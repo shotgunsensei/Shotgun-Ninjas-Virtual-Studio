@@ -2,7 +2,7 @@
 
 ## 2026-12-08 · Studio route teardown
 
-The transport provider revokes pending playback and recording, aborts preparation waits, clears its arrangement schedules and count-in, cancels recorders, and hard-stops the shared engine when the route unmounts. Reopening Studio starts with idle transport and prepares fresh schedules. Unfinished takes still cancel on exit. The project and completed takes stay available on re-entry. See [release verification](../../docs/RELEASE_CHECKLIST.md).
+The transport provider revokes pending playback and recording, aborts preparation waits, clears its arrangement schedules and count-in, cancels recorders, and hard-stops the shared engine when the route unmounts. Reopening Studio starts with idle transport and prepares fresh schedules. Unfinished takes still cancel on exit. The project and completed takes stay available on re-entry. The full release gate and built ten-minute playback check passed. See [release verification](../../docs/RELEASE_CHECKLIST.md).
 
 ## 2026-12-08 · Reliability foundations
 
@@ -12,7 +12,7 @@ Project audio fingerprints queue one uncached digest at a time. Successful diges
 
 Export reports loading and native mixing as indeterminate and encoding as measured progress. Native mixing may finish after Cancel, and its in-flight result is discarded before encoding or delivery. See [release verification](../../docs/RELEASE_CHECKLIST.md).
 
-All 14 focused browser regressions and the six built static workflow checks passed. The candidate completed the opt-in ten-minute static playback check. The combined development run required focused reruns for three cases, and the route-exit defect remains open. See [current benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md).
+All 14 focused browser regressions and the six built static workflow checks passed. The candidate completed the opt-in ten-minute static playback check. The combined development run required focused reruns for three cases and identified the route-exit defect addressed above. See [current benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md).
 
 ## 2026-10-27 - Lifecycle-aware SIGINT fixture readiness
 

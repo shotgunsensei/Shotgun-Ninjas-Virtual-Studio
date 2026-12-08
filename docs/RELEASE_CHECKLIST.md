@@ -20,12 +20,22 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Studio route teardown verification
+
+Candidate `10a42dd` ran `pnpm verify:release` from a frozen pnpm 10.34.5 install on Windows with Node 24.23.0 and sandboxed Chrome. The run enabled `STUDIO_LEARNING_SOAK=1` for the built playback test. Workspace builds and type checks, 135 Studio unit cases, six API and post-merge cases, Select values and bundle budgets passed. The reporter suite had 16 passes and one POSIX signal skip on Windows.
+
+The source browser phase finished with 104 passes, seven configured skips and zero failures. It passed all five new route and capture cases. Six of the source-phase skips are built-only checks and the seventh is the opt-in AudioWorklet case. The baseline `c2787f0` reproduced the leaked schedule, late unlock and active count-in in isolated Chromium regressions.
+
+All seven built browser checks passed on their first attempts, including the ten-minute playback test, demo startup, mobile layout, static routes and a complete save, export, reload and re-import workflow. The full release command exited zero.
+
+The separate dependency audit remains nonzero with 80 workspace advisories and three in the production-only audit. See [Security](SECURITY.md) for affected package paths.
+
 ## Reliability foundation acceptance record
 
 The December 8 run used fresh synthetic projects and headless Chrome on Windows. Automated browser checks and the scripted UI smoke exercise the real application workflows. Physical device and production-host checks require separate acceptance.
 
 - A clean locked pnpm 10.34.5 install, the Node 24.23.0 workspace type checks and production builds, Studio unit tests, API loopback and dependency regressions, post-merge tests, bundle budgets, and the Select values guard passed. Reporter tests passed 16 cases with the POSIX signal case skipped on Windows. No lint script is configured.
-- The first combined dev browser run lost its Vite server. The supervised rerun finished with 96 passing, 7 skipped and 3 failing. The automation locator was corrected, and the dense-demo heartbeat and sidebar reset passed independent warmed reruns. The final focused recorder, export, persistence, and automation suite passed all 14 tests. A clean combined browser run remains a release gate.
+- The first combined dev browser run lost its Vite server. The supervised rerun finished with 96 passing, 7 skipped and 3 failing. The automation locator was corrected, and the dense-demo heartbeat and sidebar reset passed independent warmed reruns. The final focused recorder, export, persistence, and automation suite passed all 14 tests. The later route-teardown run above passed the full gate.
 - Workspace advisory checks were nonzero in the baseline and candidate. Review the affected paths and planned remediation in [Security](SECURITY.md).
 
 | Check | Evidence |

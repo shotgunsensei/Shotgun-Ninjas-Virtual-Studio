@@ -34,3 +34,11 @@ The baseline and candidate built playback soaks passed on local Chrome. All 19 b
 The candidate dense-demo pack-switch benchmark logged a 972 ms maximum heartbeat gap against a 750 ms threshold in the concurrent dev suite. The same test passed in an isolated rerun with the original threshold. Treat responsiveness under contention as an open qualification item.
 
 The reproducible checks are in `artifacts/studio/tests/storage-persistence.spec.ts` and `artifacts/studio/scripts/check-bundle-budget.mjs`. Historical measurements and scenario fixtures live under `artifacts/studio/PERF_BASELINE.md` and `artifacts/studio/PERFORMANCE_*_PROFILE.md`. Historical results apply to their recorded build and device.
+
+## Studio route teardown
+
+At baseline `c2787f0`, Chrome reproduced three distinct navigation failures. Back to home left one tracked metronome event. Browser Back during a held unlock invoked Play and published the unlocked state on the landing route. Browser Back during count-in left Tone running with both timer handles still recorded in the store.
+
+The candidate leaves zero tracked events on home. Reopening the same drum fixture restores the metronome setting, keeps the note clip and schedules fresh events on Play. With controlled late completions, a microphone grant releases its stream and a rejected clip load produces no unhandled browser error. These are same-document route and resource-ownership tests. Physical microphone permission and full-document back-forward-cache behavior are separate from this run.
+
+The candidate also passed the built ten-minute playback test with advancing transport and responsive mixer interactions while switching Studio versions. Playwright reported 602.6 seconds including setup and teardown.
