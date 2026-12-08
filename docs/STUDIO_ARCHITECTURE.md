@@ -1,0 +1,50 @@
+# Studio architecture
+
+Audit baseline `5487706` on 2026-12-08. The public product is Shotgun Ninjas Virtual Studio, a free, local-first browser DAW. Its studio build requires a static web host and browser storage. The workspace also holds separate development artifacts and an API scaffold.
+
+## Workspace and runtime
+
+| Boundary | Source | Responsibility |
+| --- | --- | --- |
+| Package management | `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` | pnpm workspace with TypeScript 5.9, installed with the frozen lockfile. The root rejects npm and Yarn installs. GitHub CI declares Node 24 and pnpm 10.34.5. |
+| Public app | `artifacts/studio/src/main.tsx`, `router.tsx`, `pages/` | React 19 and wouter. The public entry, changelog, credits, press page and Studio are lazy routes. The branding uses graphite, red and blue with selectable themes and a locally served Inter font. |
+| Editing shell | `artifacts/studio/src/App.tsx`, `store.ts`, `types.ts`, `components/` | Basic and Advanced clients edit the same in-memory project. The store owns project graph edits and publishes snapshots to subscribers. The project model carries track, clip, sound, automation, mixer and sample-reference data. |
+| Live audio | `artifacts/studio/src/lib/audio/`, `hooks/useTransport.ts`, `lib/performance/` | Tone.js and native Web Audio implement transport, lookahead scheduling, instrument voices, buses, live inputs, real microphone capture, metering and teardown. The audio engine owns the live graph. Performance inputs converge on the input router. |
+| Rendering and interchange | `artifacts/studio/src/lib/audio/export.ts`, `lib/export/`, `lib/import/` | A separate native `OfflineAudioContext` renders audio. WAV, MP3, stems, MIDI, MusicXML, project JSON and DAW Pack outputs use independent serializers or encoders. Live/native parity varies by processor and voice. |
+| Local storage | `artifacts/studio/src/lib/storage/`, `App.tsx`, `lib/settings.ts` | IndexedDB holds project metadata and binary media. localStorage holds preferences, MIDI mapping banks and bounded jam recovery. User-initiated JSON export is the portable backup path. |
+| Offline distribution | `artifacts/studio/public/sw.js`, `src/lib/pwa.ts` | Production registers a versioned service worker. Shell assets are precached and lazy chunks and factory zones are cached on demand. Project blobs remain in IndexedDB. A vended sample still requires a successful first fetch before it can play offline. |
+| Separate applications | `artifacts/shotgun-ninjas-video`, `artifacts/mockup-sandbox` | Promotional video and preview workspaces built by the monorepo. The Replit Studio deploy selects only the Studio artifact. |
+| Server scaffolding | `artifacts/api-server`, `lib/api-spec`, `lib/api-zod`, `lib/api-client-react`, `lib/db` | Express exposes `GET /api/healthz`. OpenAPI, Zod and a generated React client describe that endpoint. The Drizzle/PostgreSQL package has an empty schema. The static Studio has no authenticated runtime service or dependency on this database. |
+
+## Workflow and device boundaries
+
+- The studio selects a phone layout below 600 px, tablet drawers from 600 to 1023 px and the desktop workspace from 1024 px. The local device still determines microphone, touch, keyboard, MIDI and audio-policy behavior. Chromium viewport tests provide UI coverage. Physical phone, tablet, assistive technology, MIDI and microphone acceptance requires device runs.
+- The browser audio context requires activation from a user gesture. Standard Web MIDI uses `sysex: false` and reports unavailable or denied access. Microphone capture uses `getUserMedia` and `MediaRecorder` and requires the browser permission and a secure context.
+- The default audio path uses Tone.js and native Web Audio. `VITE_STUDIO_ENABLE_AUDIO_WORKLETS=1` enables a profiling path. Remote WAM loading fails closed. See [Audio engine](AUDIO_ENGINE.md) and [Security](SECURITY.md).
+
+## Persistence and rollback
+
+The IndexedDB name is `shotgun-ninjas-studio`, version 2, with `projects`, `blobs` and `meta` stores. Project payload migration is separately versioned at 7. The client normalizes older snapshots when loading and hydrates referenced media from blobs. Write calls are serialized per page, with metadata and media coordinated in IndexedDB transactions. Autosave and recovery draft are separate paths governed by the same user setting. Simultaneous edits from separate tabs can win in write order because the local project has no cross-tab revision conflict protocol.
+
+Keep the same origin and storage keys when updating the Studio. A different origin opens a different browser store. Use portable `.snproj.json` with embedded media to move between origins, and verify the import on a disposable browser profile before assuming it is a complete backup. Re-link any media reported missing. For future schema changes, preserve old field readers and fixtures, validate round trips including audio, and establish the previous build’s read behavior before release. Compatible code rollback uses the previously verified static artifact or a Git revert while preserving origin storage. An incompatible persisted schema would require a tested backward reader or a restore from a verified backup. Current reliability work introduces no planned storage-schema or infrastructure migration.
+
+## Build and hosting
+
+Replit targets a static build from `artifacts/studio/dist/public` using `NODE_ENV=production BASE_PATH=/ pnpm --filter @workspace/studio run build`. Vite builds the client and a build-time SSR entry. The prerender script injects landing markup into `index.html`, and the client handles routes after mount. The SSR output in `dist/server` is a build input. The checked-in Replit rewrites cover `/studio`, `/changelog`, `/credits` and `/press` with their trailing-slash variants. Missing asset and API routes must retain their HTTP errors. The checked-in post-merge hook installs frozen dependencies and has a test against accidental database actions. [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md)
+
+| Setting | Scope and current meaning |
+| --- | --- |
+| `PORT` | Studio Vite defaults to 5173 and the Replit development workflow selects 18425. The separate API entry requires a port. |
+| `BASE_PATH` | Static output base, `/` for the current Replit deployment. Keep the selected host’s path and service-worker scope in agreement. |
+| `STUDIO_BUILD_SOURCEMAP` | Optional build diagnostics. Value `1` emits hidden maps as files. Keep those files private. Ordinary builds omit them. |
+| `VITE_STUDIO_ENABLE_AUDIO_WORKLETS` | Optional compile-time profiling flag. Default builds leave worklets off. |
+| `REPL_ID`, `NODE_ENV` | Replit dev tooling selection and build/runtime mode. `REPL_ID` is supplied by the environment where applicable. |
+| `DATABASE_URL`, `LOG_LEVEL` | `DATABASE_URL` is a secret required by the separate database package if loaded. `LOG_LEVEL` is optional for the API logger. The static Studio requires neither setting. |
+
+CI validates the checked-out source with `pnpm verify:release`, which builds the workspace, runs unit and API checks, verifies bundle budgets, and exercises dev-browser and built-static browser paths. The checked-in development/deployment and CI Node versions differ. Release compatibility needs validation against the actual publishing runtime. [Release checklist](RELEASE_CHECKLIST.md)
+
+## Repository and tracker history
+
+The baseline is `5487706` on `main`. Relevant integration points include `7198cea` for live audio and native rendering, `11a8438` for instrument fidelity and spatial DSP, `80d0bf0` for static routes and offline shell behavior, and merged PRs #4, #5 and #6 for readiness, public/browser checks and the explicit static artifact build. The connected repository issue and PR searches returned zero visible open records on 2026-12-08. [Issues](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/issues) · [Pull requests](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pulls)
+
+Engineering work tracked in the repository audit includes qualifying larger projects on real devices, isolating long imports and export work, preserving project edits across tabs, expanding built-in content with verified rights and improving live/export fidelity. Deployment status and provider settings require separate verification. [Feature matrix](FEATURE_MATRIX.md) · [Implementation roadmap](IMPLEMENTATION_ROADMAP.md)

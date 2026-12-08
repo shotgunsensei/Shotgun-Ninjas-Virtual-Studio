@@ -8,6 +8,18 @@ The current priority is stability, latency reduction, crash prevention, and perf
 
 Do not add creative features during stabilization work.
 
+## Professional Studio Program
+
+Develop the existing Studio into an original, professional browser DAW. Use Soundtrap, BandLab, and Audiotool as competitive references and FL Studio, Ableton Live, Logic Pro, Cubase, and Studio One as workflow references. Preserve Shotgun Ninjas branding and the existing implementation where it works. Use original or licensed code, assets, and interfaces.
+
+Before each milestone, inspect the owning code, routes and integrations, platform compatibility, dependency and deployment configuration, version history, and relevant issues. Start on a dedicated branch from an identified Git revision. Preserve user edits, imported projects, and production configuration. Document rollback before changing any storage format or hosted infrastructure. Keep prior project formats readable and prove backup, restoration, and recovery paths before migrating user data.
+
+Complete work in dependency order. Gate production exposure on audio reliability, then instrument realism, core recording and editing, professional mixing, project persistence, export reliability, interface quality, collaboration, and advanced features. The free product policy governs all production work. Subscription and marketplace concepts require an explicit owner decision and policy amendment before implementation. Keep core creation, editing, save, and export local and free.
+
+Record shipped, partial, unavailable, and planned capabilities with dependencies, priorities, acceptance criteria, and actual test coverage. Hide or accurately disable incomplete controls. A synthesis model is labeled as such, licensed samples carry provenance, and progress claims are tied to measured work. Treat 128 tracks, 500 distinct presets, 10,000 legally distributable sounds and loops, 60 distinct effects, high-resolution export, cloud sync, collaboration, and intelligent assistance as targets. Count unique, tested capabilities from inventories. Distinguish aliases, pitch-shifted copies, presets, sample zones, effects, and variants.
+
+Run the applicable type checks, lint checks, tests, dependency audit, and production build after each major milestone. Report actual failures and residual risk. Commit completed milestones locally. Obtain authorization before pushing or changing hosted infrastructure, and open a pull request before production integration. Obtain owner input for credentials, paid licenses, destructive actions, and product-policy changes.
+
 ## Business Rule
 
 Shotgun Ninjas Virtual Studio must remain free.
@@ -79,6 +91,17 @@ Every stabilization PR/change must update or create:
 - `PERFORMANCE_AUDIT.md`
 - `PERFORMANCE_FIXES.md`
 
+Also maintain `AGENTS.md`, `CHANGELOG.md`, and the following source-of-truth documents in `docs/` for professional Studio milestones:
+
+- `STUDIO_ARCHITECTURE.md`
+- `FEATURE_MATRIX.md`
+- `IMPLEMENTATION_ROADMAP.md`
+- `AUDIO_ENGINE.md`
+- `SAMPLE_LICENSES.md`
+- `PERFORMANCE_BENCHMARKS.md`
+- `SECURITY.md`
+- `RELEASE_CHECKLIST.md`
+
 ## Required Testing
 
 At minimum run:
@@ -89,6 +112,7 @@ npm run build
 npm run lint || true
 npm run test || true
 npm run preview || true
+```
 
 If scripts differ, inspect package.json and use the available equivalents.
 
