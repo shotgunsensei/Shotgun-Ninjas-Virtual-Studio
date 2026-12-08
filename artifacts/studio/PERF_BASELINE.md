@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## 2026-12-08 · Workspace build dependencies
+
+Baseline `32bf031` reported 77 workspace advisories, including 12 critical and 36 high, and zero production-only advisories. The follow-up compares audit results, generated client compatibility, Windows process launching and the Studio release workflows.
+
 ## 2026-12-08 · Production dependencies
 
 Baseline `fabc7ba` reported three production-only and 80 full-workspace advisories with pnpm 10.34.5. The comparison for this milestone measures registry audit results and release workflow behavior. Audio latency and memory were outside the dependency check.

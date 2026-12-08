@@ -17,7 +17,7 @@ Source review for baseline `5487706` on 2026-12-08. Production scope is the stat
 
 ## Dependency audit
 
-At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three in the production-only scan. After the updates below, `pnpm audit --prod --json` exited 0 with zero advisories. `pnpm audit --json` exited 1 with 77 advisories (12 critical, 36 high, 23 moderate and 6 low). The workspace result remains the broader input to browser bundle and build-tool review because Vite can bundle dependencies declared for development.
+At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three in the production-only scan. The production dependency patches reduced those counts to 77 and zero. The follow-up moved the workspace audit from 12 critical and 36 high findings to zero in both categories. It left four moderate and two low findings. The production-only audit still exits 0 with zero advisories. The workspace result covers build tools and dependencies that Vite can bundle from development packages.
 
 | Production dependency path | Severity | Patched release |
 | --- | --- | --- |
@@ -27,7 +27,15 @@ At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three i
 
 The Express dependencies use the existing workspace overrides. The frozen install, OpenAPI regeneration and a local Drizzle schema probe passed. Both generated API directories matched the checked-in contracts. The API suite verifies normal gzip JSON and form decoding and the health schema response contract.
 
-Workspace follow-up includes 11 critical advisories in the Orval generator and one critical `cross-spawn` advisory through the promotional video tooling. The Zod advisory also remains on `artifacts/mockup-sandbox > zod` in the workspace scan. The shared Zod v3 development catalog requires its own compatibility review.
+The workspace follow-up updated Orval to `8.22.0` and resolved both 7.x `cross-spawn` paths to `7.1.2`. Vite `7.3.8` covers the 7.x advisory floor, including the additional maintainer-published critical advisory. The shared Zod catalog now uses `4.6.6`. Compatible updates also cover PostCSS, Nano ID, both Picomatch majors, Browserslist, Lodash, source-map-js, fast-uri and js-yaml. Regenerated API output preserves the OpenAPI health route and schema. [Orval release](https://github.com/orval-labs/orval/releases/tag/v8.22.0) · [cross-spawn release](https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.2) · [Vite advisory](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
+
+| Open advisory path | Severity | Advisory |
+| --- | --- | --- |
+| API development logging through `pino-pretty > fast-copy` | Moderate | [GHSA-jggr-w7fw-pc2j](https://github.com/advisories/GHSA-jggr-w7fw-pc2j) |
+| API code generation through `orval > typedoc > minimatch` | Moderate, two findings | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) |
+| Studio CSS tooling through `@tailwindcss/typography > postcss-selector-parser` | Moderate | [GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) |
+| Mockup React tooling through `@vitejs/plugin-react > @babel/core` | Low | [GHSA-4x5r-pxfx-6jf8](https://github.com/advisories/GHSA-4x5r-pxfx-6jf8) |
+| API build through `esbuild` | Low | [GHSA-g7r4-m6w7-qqqr](https://github.com/advisories/GHSA-g7r4-m6w7-qqqr) |
 
 ## Open hardening items
 

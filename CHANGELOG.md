@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updated Orval, cross-spawn, Vite and their affected workspace dependency paths. The workspace audit now reports zero critical and high findings.
 - Updated the production API and database dependency paths to patched Zod, body-parser and qs releases. The production-only dependency audit reports zero advisories.
 - Leaving Studio stops playback, clears transport schedules and count-in timers, and releases recording resources. Reopening starts a fresh transport session on the same project.
 - Playback stops immediately while a recording finishes. Repeated Stop requests finalize the take once, and the recorded duration ends at the Stop request.

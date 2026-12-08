@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## 2026-12-08 · Workspace dependency scope
+
+The high and critical advisory paths included the API generator, promotional video tooling, and shared Vite, CSS, globbing and validation dependencies. The dependency updates retain the established framework and package majors where compatible fixes are available. The shared Zod catalog moves to v4. See the [workspace dependency audit](../../docs/SECURITY.md) for the remaining findings.
+
 ## 2026-12-08 · Production dependency scope
 
 The three production audit findings affected the Express parser overrides and Zod used by the generated health response contract. The database workspace also declared Zod as a production dependency and supplied the Drizzle schema generator's peer. The shared development catalog and the full-workspace advisories are recorded in [Security](../../docs/SECURITY.md).
