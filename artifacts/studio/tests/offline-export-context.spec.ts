@@ -1,6 +1,70 @@
 import { expect, test } from "@playwright/test";
 
+declare global {
+  interface Window {
+    __SN_TEST_EXPORT_RENDER__?: {
+      started: boolean;
+      completed: boolean;
+      bufferReads: number;
+      finishRender: () => void;
+    };
+  }
+}
+
 test.describe("offline export audio ownership", () => {
+  test("shows indeterminate native rendering and discards a cancelled render", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(() => {
+      localStorage.setItem("studio.onboardingShown", "1");
+      Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: undefined });
+    });
+    const downloads: string[] = [];
+    page.on("download", (download) => downloads.push(download.suggestedFilename()));
+    await page.goto("/studio", { waitUntil: "domcontentloaded" });
+    await page.getByTestId("open-export").waitFor();
+    await page.evaluate(async () => {
+      await import("/src/lib/audio/export.ts");
+      let finishRender!: () => void;
+      const renderGate = new Promise<void>((resolve) => { finishRender = resolve; });
+      const probe = { started: false, completed: false, bufferReads: 0, finishRender };
+      window.__SN_TEST_EXPORT_RENDER__ = probe;
+      const startRendering = OfflineAudioContext.prototype.startRendering;
+      OfflineAudioContext.prototype.startRendering = async function () {
+        probe.started = true;
+        const buffer = await startRendering.call(this);
+        await renderGate;
+        const getChannelData = buffer.getChannelData.bind(buffer);
+        buffer.getChannelData = (channel) => {
+          probe.bufferReads++;
+          return getChannelData(channel);
+        };
+        probe.completed = true;
+        return buffer;
+      };
+    });
+
+    await page.getByTestId("open-export").click();
+    await page.getByTestId("export-wav").click();
+    const dialog = page.getByRole("dialog", { name: "Export song" });
+    await expect(dialog.getByRole("status")).toHaveText("Mixing down…");
+    const bar = dialog.getByRole("progressbar", { name: "Export progress" });
+    expect(await bar.evaluate((element: HTMLProgressElement) => element.position)).toBe(-1);
+    await expect(dialog.getByText(/\d+%/)).toHaveCount(0);
+    await page.waitForFunction(() => window.__SN_TEST_EXPORT_RENDER__?.started);
+
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog.getByRole("status")).toHaveText("Cancelling export…");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await page.evaluate(() => window.__SN_TEST_EXPORT_RENDER__?.finishRender());
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId("open-export")).toBeEnabled();
+    expect(await page.evaluate(() => window.__SN_TEST_EXPORT_RENDER__)).toMatchObject({
+      completed: true,
+      bufferReads: 0,
+    });
+    expect(downloads).toEqual([]);
+  });
+
   test("renders sampled MP3 natively without disturbing the live Tone context", async ({
     page,
   }) => {
@@ -28,6 +92,7 @@ test.describe("offline export audio ownership", () => {
 
       const liveContext = Tone.getContext();
       let phase = "decoding";
+      const reportedProgress: Record<string, Array<number | null>> = { decoding: [], rendering: [], encoding: [] };
       let renderObservations = 0;
       let wrongContextObservations = 0;
       let probeContextWasLive = true;
@@ -48,8 +113,9 @@ test.describe("offline export audio ownership", () => {
         const exported = await renderProject(
           project,
           "mp3",
-          (progress) => {
-            phase = progress.phase;
+          (update) => {
+            phase = update.phase;
+            reportedProgress[phase].push(update.progress);
           },
           { customStartBeat: 0, customEndBeat: 2 },
         );
@@ -60,6 +126,7 @@ test.describe("offline export audio ownership", () => {
           renderObservations,
           wrongContextObservations,
           probeContextWasLive,
+          reportedProgress,
           contextRestored: Tone.getContext() === liveContext,
         };
       } finally {
@@ -74,6 +141,11 @@ test.describe("offline export audio ownership", () => {
     expect(result.wrongContextObservations).toBe(0);
     expect(result.probeContextWasLive).toBe(true);
     expect(result.contextRestored).toBe(true);
+    expect(result.reportedProgress.decoding).toEqual([null]);
+    expect(result.reportedProgress.rendering).toEqual([null]);
+    expect(result.reportedProgress.encoding[0]).toBe(0);
+    expect(result.reportedProgress.encoding.at(-1)).toBe(1);
+    expect(result.reportedProgress.encoding.some((value) => value !== null && value > 0 && value < 1)).toBe(true);
   });
 
   test("uses assigned drum-pad audio in both WAV and MP3 exports", async ({ page }) => {

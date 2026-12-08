@@ -68,10 +68,9 @@ export function isExportInProgress(): boolean {
 }
 
 export type RenderPhase = "decoding" | "rendering" | "encoding";
-export interface RenderProgress {
-  phase: RenderPhase;
-  progress: number;
-}
+export type RenderProgress =
+  | { phase: "decoding" | "rendering"; progress: null }
+  | { phase: "encoding"; progress: number };
 
 export type ExportFormat = "wav" | "mp3";
 
@@ -101,6 +100,8 @@ export interface RenderOptions {
    */
   customStartBeat?: number;
   customEndBeat?: number;
+  /** Discard cancelled output once an already-running native render settles. */
+  signal?: AbortSignal;
 }
 
 export async function renderProject(
@@ -154,6 +155,8 @@ async function _renderProjectInner(
   onProgress?: (p: RenderProgress) => void,
   options: RenderOptions = {},
 ): Promise<ExportResult> {
+  const { signal } = options;
+  signal?.throwIfAborted();
   const plan = createExportPlan(project, format, options);
   recordExportTrace("preflight", {
     format,
@@ -177,32 +180,29 @@ async function _renderProjectInner(
     throw new Error(message);
   }
 
-  onProgress?.({ phase: "decoding", progress: 0 });
-  const decoded = await decodeAudioClips(project, plan, (p) =>
-    onProgress?.({ phase: "decoding", progress: p * 0.5 }),
-  );
+  onProgress?.({ phase: "decoding", progress: null });
+  const decoded = await decodeAudioClips(project, plan, signal);
+  signal?.throwIfAborted();
   const nativeSampleBanks = await decodeNativeSampleBanks(plan.audibleTracks, decoded);
-  onProgress?.({ phase: "decoding", progress: 1 });
+  signal?.throwIfAborted();
 
   recordExportTrace("route", { format, route: plan.route });
   // Both formats share the bounded native renderer. MP3 is an encoding choice,
   // not permission to reconstruct the retired thousands-of-node Tone drum
   // graph inside an OfflineContext.
-  const buffer = await renderNativeWav(
-    project,
-    decoded,
-    nativeSampleBanks,
-    plan,
-    (p) => onProgress?.({ phase: "rendering", progress: p }),
-  );
+  onProgress?.({ phase: "rendering", progress: null });
+  const buffer = await renderNativeWav(project, decoded, nativeSampleBanks, plan, signal);
+  signal?.throwIfAborted();
   const clipping = detectClipping(buffer);
 
-  onProgress?.({ phase: "encoding", progress: 0 });
+  const reportEncodingProgress = (progress: number) => {
+    signal?.throwIfAborted();
+    onProgress?.({ phase: "encoding", progress });
+  };
+  reportEncodingProgress(0);
   if (format === "mp3") {
-    const mp3 = await encodeMp3(buffer, (p) =>
-      onProgress?.({ phase: "encoding", progress: p }),
-    );
-    onProgress?.({ phase: "encoding", progress: 1 });
+    const mp3 = await encodeMp3(buffer, reportEncodingProgress);
+    signal?.throwIfAborted();
     return {
       blob: new Blob([mp3.buffer as ArrayBuffer], { type: "audio/mpeg" }),
       extension: "mp3",
@@ -212,10 +212,8 @@ async function _renderProjectInner(
       warnings: plan.warnings,
     };
   }
-  const wav = await encodeWav(buffer, (p) =>
-    onProgress?.({ phase: "encoding", progress: p }),
-  );
-  onProgress?.({ phase: "encoding", progress: 1 });
+  const wav = await encodeWav(buffer, reportEncodingProgress);
+  signal?.throwIfAborted();
   recordExportTrace("result", {
     format,
     route: plan.route,
@@ -402,7 +400,7 @@ function resolveExportRange(project: Project, options: RenderOptions): ExportRan
 async function decodeAudioClips(
   project: Project,
   plan: ExportPlan,
-  onProgress?: (p: number) => void,
+  signal?: AbortSignal,
 ): Promise<Map<string, AudioBuffer>> {
   const out = new Map<string, AudioBuffer>();
   const failedAssignedSamples = new Set<string>();
@@ -461,11 +459,11 @@ async function decodeAudioClips(
 
   const ac = new AudioContext();
   try {
-    // Decode in batches of 4 to prevent simultaneous decodeAudioData calls
-    // from spiking memory/CPU and triggering page-unresponsive warnings on
-    // projects with many large audio clips.
+    // Limit concurrent decodeAudioData calls to prevent memory and CPU spikes
+    // on projects with many large audio clips.
     const BATCH = 2;
     for (let i = 0; i < entries.length; i += BATCH) {
+      signal?.throwIfAborted();
       const batch = entries.slice(i, i + BATCH);
       await Promise.all(
         batch.map(async ({ bufferKey, blob, assignedSampleName, timelineClipName, instrumentSampleName }) => {
@@ -482,12 +480,10 @@ async function decodeAudioClips(
           }
         }),
       );
-      // Yield to the UI thread between batches so progress indicators
-      // can update and the page remains interactive during long exports.
+      // Yield between batches so the page stays interactive during long exports.
       if (i + BATCH < entries.length) {
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
-      onProgress?.(Math.min(1, (i + batch.length) / entries.length));
     }
   } finally {
     await ac.close();
@@ -676,8 +672,9 @@ async function renderNativeWav(
   audioBuffers: Map<string, AudioBuffer>,
   nativeSampleBanks: NativeSampleBanks,
   plan: ExportPlan,
-  onProgress: (p: number) => void,
+  signal?: AbortSignal,
 ): Promise<AudioBuffer> {
+  signal?.throwIfAborted();
   const untrackOfflineRender = trackAudioResource("native-offline-render");
   const frames = Math.max(1, Math.ceil(plan.renderSec * SAMPLE_RATE));
   const ctx = new OfflineAudioContext(CHANNELS, frames, SAMPLE_RATE);
@@ -690,8 +687,6 @@ async function renderNativeWav(
   const noiseBuffer = makeNativeNoiseBuffer(ctx);
   const cleanupNodes: AudioNode[] = [...master.nodes, ...sendBuses.nodes];
   let scheduled = 0;
-
-  onProgress(0);
 
   try {
     for (const track of plan.audibleTracks) {
@@ -814,8 +809,8 @@ async function renderNativeWav(
           recordExportTrace("native-note", { trackId: track.id, kind: track.kind });
           if (scheduled % 256 === 0) {
             recordExportTrace("native-yield", { scheduled });
-            onProgress(Math.min(0.15, scheduled / Math.max(1, plan.noteEvents) * 0.15));
             await yieldToMain();
+            signal?.throwIfAborted();
           }
       }
 
@@ -824,26 +819,9 @@ async function renderNativeWav(
       }
     }
 
-    const estimatedMs = Math.max(500, plan.renderSec * 120);
-    const startedAt = performance.now();
-    let progressError: unknown = null;
-    const tick = window.setInterval(() => {
-      if (progressError) return;
-      try {
-        const elapsed = performance.now() - startedAt;
-        onProgress(Math.min(0.95, 0.15 + (elapsed / estimatedMs) * 0.8));
-      } catch (err) {
-        progressError = err;
-      }
-    }, 100);
-    try {
-      const buffer = await ctx.startRendering();
-      if (progressError) throw progressError;
-      onProgress(1);
-      return buffer;
-    } finally {
-      window.clearInterval(tick);
-    }
+    signal?.throwIfAborted();
+    // The browser exposes completion but no render progress or abort method.
+    return await ctx.startRendering();
   } finally {
     for (const node of cleanupNodes) {
       try {

@@ -291,9 +291,18 @@ export function Header() {
   const [exporting, setExporting] = useState(false);
   const [exportFormat, setExportFormat] = useState<ExportFormat>("wav");
   const [exportProgress, setExportProgress] = useState<RenderProgress>({
-    phase: "rendering",
-    progress: 0,
+    phase: "decoding",
+    progress: null,
   });
+  const [exportCancelling, setExportCancelling] = useState(false);
+  const exportPercent = exportProgress.progress === null
+    ? undefined
+    : Math.round(exportProgress.progress * 100);
+  const exportStatus = exportCancelling ? "Cancelling export…" : {
+    decoding: "Loading audio clips and samples…",
+    rendering: "Mixing down…",
+    encoding: `Encoding ${exportFormat.toUpperCase()}…`,
+  }[exportProgress.phase];
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   // Export range state lives in the store so the timeline drag-region and
@@ -344,7 +353,7 @@ export function Header() {
   const [lastWav, setLastWav] = useState<{ blob: Blob; filename: string } | null>(
     null,
   );
-  const cancelRef = useRef<{ cancelled: boolean }>({ cancelled: false });
+  const exportAbortRef = useRef<AbortController | null>(null);
   const jsonImportRef = useRef<HTMLInputElement>(null);
   const midiImportRef = useRef<HTMLInputElement>(null);
   const [stemsExporting, setStemsExporting] = useState(false);
@@ -390,13 +399,14 @@ export function Header() {
 
   const startExport = async (format: ExportFormat, options: { loopOnly?: boolean } = {}) => {
     const { loopOnly = false } = options;
-    if (exporting) return;
+    if (exportAbortRef.current) return;
     audio.stop();
+    const controller = new AbortController();
+    exportAbortRef.current = controller;
     setExportFormat(format);
     setExportError(null);
-    setExportProgress({ phase: "decoding", progress: 0 });
+    setExportProgress({ phase: "decoding", progress: null });
     setExporting(true);
-    cancelRef.current = { cancelled: false };
     const endCriticalOperation = beginStorageCriticalOperation();
     try {
       const proj = getStore().state.project;
@@ -413,15 +423,10 @@ export function Header() {
       const result = await renderProject(
         proj,
         format,
-        (p) => {
-          if (cancelRef.current.cancelled) {
-            throw new Error("Export cancelled");
-          }
-          setExportProgress(p);
-        },
-        renderOptions,
+        setExportProgress,
+        { ...renderOptions, signal: controller.signal },
       );
-      if (cancelRef.current.cancelled) throw new Error("Export cancelled");
+      controller.signal.throwIfAborted();
       if (result.clipping?.clipped) {
         getStore().setStatus(
           `Master clipped (${result.clipping.peakDb.toFixed(1)} dBFS) — consider lowering master.`,
@@ -466,7 +471,7 @@ export function Header() {
       setShareCardOpen(true);
     } catch (err) {
       const msg = (err as Error).message || "Export failed";
-      if (msg === "Export cancelled") {
+      if (controller.signal.aborted) {
         getStore().setStatus("Export cancelled", "warn");
         setExportModalOpen(false);
         setExportError(null);
@@ -476,6 +481,8 @@ export function Header() {
       }
     } finally {
       endCriticalOperation();
+      exportAbortRef.current = null;
+      setExportCancelling(false);
       setExporting(false);
     }
   };
@@ -1687,22 +1694,23 @@ export function Header() {
 
           {exporting && !exportError && (
             <div className="space-y-3">
-              <div className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-                {exportProgress.phase === "decoding" && "Loading audio clips…"}
-                {exportProgress.phase === "rendering" && "Mixing down…"}
-                {exportProgress.phase === "encoding" &&
-                  `Encoding ${exportFormat.toUpperCase()}…`}
+              <div role="status" className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                {exportStatus}
               </div>
-              <Progress value={Math.round(exportProgress.progress * 100)} />
-              <div className="flex justify-between items-center text-xs font-mono">
-                <span className="text-muted-foreground">
-                  {Math.round(exportProgress.progress * 100)}%
-                </span>
+              {!exportCancelling && (
+                <progress aria-label="Export progress" className="block h-2 w-full accent-primary" max={100} value={exportPercent} />
+              )}
+              <div className="flex justify-end items-center gap-3 text-xs font-mono">
+                {!exportCancelling && exportPercent !== undefined && (
+                  <span className="text-muted-foreground">{exportPercent}%</span>
+                )}
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={exportCancelling}
                   onClick={() => {
-                    cancelRef.current.cancelled = true;
+                    exportAbortRef.current?.abort();
+                    setExportCancelling(true);
                   }}
                 >
                   Cancel
