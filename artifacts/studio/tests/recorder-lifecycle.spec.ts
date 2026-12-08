@@ -285,3 +285,96 @@ test("Panic cancellation invalidates pending microphone permission", async ({ pa
     owner: null,
   });
 });
+
+test("a microphone stream granted after leaving Studio is released without starting a take", async ({ page }) => {
+  type PermissionProbe = {
+    pending: (() => void) | null;
+    stoppedTracks: number;
+    recorderCreations: number;
+  };
+  const trackId = await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    const store = getStore();
+    const track = store.state.project.tracks.find((item) => item.kind === "vocals");
+    if (!track) throw new Error("The test project must have a vocal track.");
+    store.patchProject({ countIn: false });
+    store.patchTrack(track.id, { armed: true });
+
+    const probe: PermissionProbe = { pending: null, stoppedTracks: 0, recorderCreations: 0 };
+    Object.assign(window, { studioVocalPermissionProbe: probe });
+    const stream = {
+      getTracks: () => [{ stop: () => { probe.stoppedTracks += 1; } }],
+    } as unknown as MediaStream;
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      configurable: true,
+      value: () => new Promise<MediaStream>((resolve) => {
+        probe.pending = () => {
+          probe.pending = null;
+          resolve(stream);
+        };
+      }),
+    });
+    class UnexpectedMediaRecorder {
+      static isTypeSupported() { return false; }
+      constructor() {
+        probe.recorderCreations += 1;
+        throw new Error("A stale microphone request constructed a recorder.");
+      }
+    }
+    Object.defineProperty(window, "MediaRecorder", { configurable: true, value: UnexpectedMediaRecorder });
+    return track.id;
+  });
+
+  const state = () => page.evaluate(async (id) => {
+    const [{ audio }, { vocalRecorder }, { getStore }] = await Promise.all([
+      import("/src/lib/audio/engine.ts"),
+      import("/src/lib/audio/recorder.ts"),
+      import("/src/store.ts"),
+    ]);
+    const { studioVocalPermissionProbe: probe } = window as typeof window & {
+      studioVocalPermissionProbe: PermissionProbe;
+    };
+    const store = getStore().state;
+    return {
+      permissionPending: Boolean(probe.pending),
+      stoppedTracks: probe.stoppedTracks,
+      recorderCreations: probe.recorderCreations,
+      recorderBusy: vocalRecorder.isBusy(),
+      recorderOwner: vocalRecorder.getTrackId(),
+      playback: audio.getPlaybackState(),
+      transport: audio.state,
+      isPlaying: store.isPlaying,
+      isRecording: store.isRecording,
+      clips: store.project.tracks.find((track) => track.id === id)?.audioClips.length,
+      status: store.statusMessage,
+    };
+  }, trackId);
+
+  await page.getByRole("button", { name: "Record", exact: true }).first().click();
+  await expect.poll(state).toMatchObject({
+    permissionPending: true, recorderBusy: true, recorderOwner: trackId,
+    playback: "playing", transport: "started", isPlaying: true, isRecording: false,
+  });
+  const before = await state();
+
+  await page.getByRole("button", { name: "Back to home", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Launch Studio", exact: true }).first()).toBeVisible();
+  await expect.poll(state).toMatchObject({
+    permissionPending: true, recorderBusy: false, recorderOwner: null,
+    playback: "stopped", transport: "stopped", isPlaying: false, isRecording: false,
+  });
+  await page.evaluate(async () => {
+    const { studioVocalPermissionProbe: probe } = window as typeof window & {
+      studioVocalPermissionProbe: PermissionProbe;
+    };
+    if (!probe.pending) throw new Error("Expected a pending microphone permission request.");
+    probe.pending();
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+  });
+
+  await expect.poll(state).toEqual({
+    permissionPending: false, stoppedTracks: 1, recorderCreations: 0,
+    recorderBusy: false, recorderOwner: null, playback: "stopped", transport: "stopped",
+    isPlaying: false, isRecording: false, clips: before.clips, status: before.status,
+  });
+});

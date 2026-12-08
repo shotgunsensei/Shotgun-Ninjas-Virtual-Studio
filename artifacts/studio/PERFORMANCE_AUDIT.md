@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## 2026-12-08 · Transport after navigation
+
+The transport provider previously cleared its arrangement events on unmount. Engine-level metronome and automation schedules, running transport, count-in timers and pending user intents outlived that cleanup. Recorder cancellation lived in a separate component. Back to home and browser Back can leave the shared store and audio graph running in the same page, so route teardown needs to retire both transport and capture before re-entry.
+
 ## 2026-12-08 · Transport, persistence, and export
 
 - Stop awaited asynchronous microphone finalization before stopping the audio graph, and concurrent Stop callers could share the finalized result and both append it. Take length included time waiting for the stop event.

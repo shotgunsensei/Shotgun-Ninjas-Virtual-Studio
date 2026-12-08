@@ -1257,17 +1257,6 @@ function Studio() {
     clearBootstrapResult("draftAvailable");
   };
 
-  // stop vocals on unmount safety
-  useEffect(() => {
-    return () => {
-      getStore().state.project.tracks.forEach((t) => {
-        if (t.kind === "vocals") audio.stopVocalMonitor(t.id);
-      });
-      cancelAllRecorders();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const viewport = useViewport();
   const isTablet = viewport === "tablet";
 

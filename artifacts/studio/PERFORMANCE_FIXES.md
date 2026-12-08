@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## 2026-12-08 · Studio route teardown
+
+The transport provider revokes pending playback and recording, aborts preparation waits, clears its arrangement schedules and count-in, cancels recorders, and hard-stops the shared engine when the route unmounts. Reopening Studio starts with idle transport and prepares fresh schedules. Unfinished takes still cancel on exit. The project and completed takes stay available on re-entry. See [release verification](../../docs/RELEASE_CHECKLIST.md).
+
 ## 2026-12-08 · Reliability foundations
 
 Stop clears count-in timers and stops playback before a vocal finalization can finish. The original track and project revision own the take commit. The recorder captures duration when Stop is requested, and Stop restores the project metronome after an interrupted count-in.

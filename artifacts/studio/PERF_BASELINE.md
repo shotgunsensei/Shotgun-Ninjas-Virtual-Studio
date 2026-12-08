@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## 2026-12-08 · Studio route exit
+
+At `c2787f0`, navigating from Studio to the landing page during playback removed arrangement events but left Tone started. In the six-track smoke, active tracked events fell from 97 to one and the beat advanced on the landing page. The route regression uses a smaller controlled project and checks for stopped transport, zero tracked events and successful replay after reopening the same project.
+
 ## 2026-12-08 · Reliability foundations
 
 Baseline `5487706`. A Chrome regression holding the MediaRecorder stop event showed that transport and recording state remained active until finalization. A project fingerprint regression invoked eight simultaneous cache misses and observed eight full-buffer reads in flight. A separate read-failure fixture attempted the underlying Blob read once because its rejected result was cached. These measurements isolate control-flow and allocation concurrency. See [current benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md) for the browser checks and their limits.

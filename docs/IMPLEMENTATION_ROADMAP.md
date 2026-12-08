@@ -24,7 +24,7 @@ P0 starts with a checked-in baseline, issue review, local production fixture, so
 
 The existing recording, editing, mixing, persistence, and export paths stay in use while later milestones qualify improvements. Keep features that have no working audio implementation out of normal selection paths, or provide accurate unavailable states. Preserve imported legacy data when a currently unavailable setting is encountered.
 
-Finish P0 by defining Studio route-exit ownership for playback, count-in and pending takes. Exercise the logo navigation, browser Back, reopened Studio and active recording in the regression. Preserve committed takes and warn before discarding any take that cannot complete. Keep this gate separate from cross-tab project conflict handling in P4.
+The P0 route-exit patch puts playback, count-in and pending capture cleanup under the transport provider. Browser regressions exercise logo navigation, browser Back, reopening Studio and late microphone permission. Finalizing and saving an unfinished take during navigation remains a separate recording workflow. Keep that work separate from cross-tab project conflict handling in P4.
 
 The desktop inspector can place the MOD tab behind the footer when a tall sample instrument is selected at 1480 × 940. Include that viewport and a tall inspector in the P6 pointer and keyboard acceptance matrix. Stems and DAW Pack still use older progress reporting and belong in P5 export verification.
 

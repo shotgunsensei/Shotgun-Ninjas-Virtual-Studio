@@ -16,7 +16,9 @@ Track output passes through its filter and enabled inserts to a channel, with po
 
 `recorder.ts` captures note attacks and releases against transport position and records microphone data through native `getUserMedia` and `MediaRecorder`. Stop captures note timing before resetting the playhead, clears the count-in timers and restores the saved metronome setting. The recorder measures take length when Stop is requested. A vocal take finalizes asynchronously while the transport is available for the next user action. The Stop coordinator commits the finalized clip and preview once, with the original track and project revision. Panic and project replacement invalidate in-flight capture and use the recorder cancellation path to release microphone resources.
 
-Panic cancels owned schedules and pending events, stops preview and drums, closes microphone monitoring, and attenuates effect tails. Normal Stop releases live notes and preserves natural tails and reusable arrangement schedules. Full disposal also releases track graphs, master resources and worklets. The Studio route can unmount while the shared audio engine is still active. Its provider cleanup clears project schedules, while stopping capture and transport on route exit requires its own acceptance work.
+Panic cancels owned schedules and pending events, stops preview and drums, closes microphone monitoring, and attenuates effect tails. Normal Stop releases live notes and preserves natural tails and reusable arrangement schedules. Full disposal also releases track graphs, master resources and worklets.
+
+When the Studio route unmounts, its transport provider revokes pending Play and Record actions, cancels count-in and clip preparation, releases recorder resources and hard-stops the engine. The transport flags return to idle without resetting the project or disposing the shared graph. Previously committed takes remain in the project. An unfinished take is cancelled, as it was before this change. Reopening Studio reapplies the project metronome setting and prepares fresh arrangements on Play.
 
 ## Offline rendering
 
@@ -26,5 +28,6 @@ Panic cancels owned schedules and pending events, stops preview and drums, close
 
 - `tests/audio-continuity.spec.ts` covers transport invalidation, Panic, drum/preset changes, and live output continuity in browser fixtures.
 - `tests/recorder-lifecycle.spec.ts` includes UI transport checks with the browser graph and deterministic microphone and MediaRecorder fixtures. Physical-device permission prompts, recording formats and capture timing need separate validation.
+- `tests/transport-route-exit.spec.ts` exercises Back to home, browser Back, pending unlock and count-in, and replay after returning to the same project.
 - `tests/offline-export-context.spec.ts`, `tests/sample-envelope.spec.ts` and `scripts/native-export-mix.test.ts` cover offline isolation, sample envelopes and selected mix controls.
 - Measure output and round-trip latency separately by device and browser. Use repeated playback, Stop/Panic, sampler changes, route transitions and project loads to verify event and node counts return to a stable idle baseline. See [performance benchmarks](PERFORMANCE_BENCHMARKS.md) for acceptance evidence.
