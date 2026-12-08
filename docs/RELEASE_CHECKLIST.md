@@ -20,6 +20,21 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Moderate and low workspace dependency verification
+
+Candidate `f7a0c82` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome 158 on Windows. Two consecutive OpenAPI generation runs produced identical hashes. React Query v5 hook and Zod schema checks preserved the existing health contract. The emitted API returned HTTP 200 with JSON logging in production and worker-formatted logging in development. Drizzle's TypeScript configuration loaded offline and reached its missing database URL guard.
+
+An isolated Linux x64 Node 24 check on the same commit passed frozen installation, code generation, TypeScript library checks, and the API build. Generated contracts agreed after normalizing line endings. The installed Orval parser loaded the native Oxc binding, and esbuild 0.28.1 ran its Linux binary.
+
+| Audit | Baseline `541994e` | Candidate |
+| --- | --- | --- |
+| `pnpm audit --json` | 4 moderate and 2 low advisories | 0 advisories, exit 0 |
+| `pnpm audit --prod --json` | 0 advisories | 0 advisories, exit 0 |
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. All workspace type checks and production builds, 135 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter suite passed 16 cases with one Windows skip for POSIX signal handling. The source browser suite passed 104 cases with seven configured skips, six built-only cases and the opt-in AudioWorklet case. All seven built browser cases passed on their first attempt, including the ten-minute playback test at 602,369 ms.
+
+Hosted CI, deployed-origin checks and physical audio-device acceptance remain separate. See [Security](SECURITY.md) for package versions and advisory links.
+
 ## Critical and high workspace dependency verification
 
 Candidate `f1ba75a` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome on Windows. Both OpenAPI generation runs produced identical output. The generated health schema, client requests and React Query result passed contract probes. Recharts rendered a populated chart with the patched Lodash release, and the resolved cross-spawn module passed normal Windows executable and command-shim launches from both workspace dependency paths.
@@ -29,7 +44,7 @@ Candidate `f1ba75a` used a frozen pnpm 10.34.5 install with Node 24.23.0 and san
 | `pnpm audit --json` | 77 advisories, including 12 critical and 36 high | 6 advisories, with 4 moderate and 2 low, exit 1 |
 | `pnpm audit --prod --json` | 0 advisories | 0 advisories, exit 0 |
 
-`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace builds and type checks, unit tests, API parser and health regressions, reporter checks, Select values and bundle budgets passed. The source browser phase passed 104 cases with seven configured skips. All seven built browser cases passed on their first attempts, including the ten-minute playback test. The remaining workspace advisories are listed in [Security](SECURITY.md).
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace builds and type checks, unit tests, API parser and health regressions, reporter checks, Select values and bundle budgets passed. The source browser phase passed 104 cases with seven configured skips. All seven built browser cases passed on their first attempts, including the ten-minute playback test.
 
 ## Production dependency verification
 

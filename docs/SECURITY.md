@@ -17,7 +17,7 @@ Source review for baseline `5487706` on 2026-12-08. Production scope is the stat
 
 ## Dependency audit
 
-At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three in the production-only scan. The production dependency patches reduced those counts to 77 and zero. The follow-up moved the workspace audit from 12 critical and 36 high findings to zero in both categories. It left four moderate and two low findings. The production-only audit still exits 0 with zero advisories. The workspace result covers build tools and dependencies that Vite can bundle from development packages.
+At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three in the production-only scan. The production dependency patches reduced those counts to 77 and zero. The critical and high follow-up left four moderate and two low findings. The latest frozen candidate `f7a0c82` cleared all six. Both audits exited 0 with zero advisories. The workspace audit includes build tools and dependencies that Vite can bundle from development packages.
 
 | Production dependency path | Severity | Patched release |
 | --- | --- | --- |
@@ -29,13 +29,17 @@ The Express dependencies use the existing workspace overrides. The frozen instal
 
 The workspace follow-up updated Orval to `8.22.0` and resolved both 7.x `cross-spawn` paths to `7.1.2`. Vite `7.3.8` covers the 7.x advisory floor, including the additional maintainer-published critical advisory. The shared Zod catalog now uses `4.6.6`. Compatible updates also cover PostCSS, Nano ID, both Picomatch majors, Browserslist, Lodash, source-map-js, fast-uri and js-yaml. Regenerated API output preserves the OpenAPI health route and schema. [Orval release](https://github.com/orval-labs/orval/releases/tag/v8.22.0) · [cross-spawn release](https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.2) · [Vite advisory](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
 
-| Open advisory path | Severity | Advisory |
+| Remediated workspace path | Severity | Resolution |
 | --- | --- | --- |
-| API development logging through `pino-pretty > fast-copy` | Moderate | [GHSA-jggr-w7fw-pc2j](https://github.com/advisories/GHSA-jggr-w7fw-pc2j) |
-| API code generation through `orval > typedoc > minimatch` | Moderate, two findings | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) |
-| Studio CSS tooling through `@tailwindcss/typography > postcss-selector-parser` | Moderate | [GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) |
-| Mockup React tooling through `@vitejs/plugin-react > @babel/core` | Low | [GHSA-4x5r-pxfx-6jf8](https://github.com/advisories/GHSA-4x5r-pxfx-6jf8) |
-| API build through `esbuild` | Low | [GHSA-g7r4-m6w7-qqqr](https://github.com/advisories/GHSA-g7r4-m6w7-qqqr) |
+| API development logging through `pino-pretty > fast-copy` | Moderate | `fast-copy` `4.1.0`. [GHSA-jggr-w7fw-pc2j](https://github.com/advisories/GHSA-jggr-w7fw-pc2j) |
+| API code generation through `orval > typedoc > minimatch` | Moderate, two findings | Orval `8.52.0` makes TypeDoc optional. The frozen graph has neither TypeDoc nor minimatch. [Orval 8.52.0](https://github.com/orval-labs/orval/releases/tag/v8.52.0) · [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) |
+| Studio CSS tooling through `@tailwindcss/typography > postcss-selector-parser` | Moderate, plus a later high advisory | Scoped override to `6.1.6` covers both published advisories. [GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) · [GHSA-73q4-x9m2-5h2r](https://github.com/advisories/GHSA-73q4-x9m2-5h2r) |
+| Mockup React tooling through `@vitejs/plugin-react > @babel/core` | Low | `@babel/core` `7.29.6`. [GHSA-4x5r-pxfx-6jf8](https://github.com/advisories/GHSA-4x5r-pxfx-6jf8) |
+| API and shared build tooling through `esbuild` | Low | `esbuild` `0.28.1` with `tsx` `4.23.15`, which declares support for esbuild 0.28.x. [GHSA-g7r4-m6w7-qqqr](https://github.com/advisories/GHSA-g7r4-m6w7-qqqr) |
+
+TypeDoc failed a normal glob expansion with minimatch 11. The workspace generates React Query and Zod contracts, so Orval's optional documentation dependencies can stay out of the install. The updated configuration explicitly generates React Query v5 hooks for the workspace's catalog dependency.
+
+The existing esbuild override exceeds the declared ranges in Drizzle Kit 0.31.9 and esbuild-plugin-pino 2.3.3. The patched graph passed native builds on Windows and Linux, offline Drizzle configuration loading, and production and development logging with the emitted API bundle.
 
 ## Open hardening items
 

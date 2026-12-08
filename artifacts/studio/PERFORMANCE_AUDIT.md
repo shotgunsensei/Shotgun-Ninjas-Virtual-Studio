@@ -1,8 +1,12 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## 2026-12-08 · Remaining workspace dependencies
+
+The remaining advisory paths reached API code generation and development logging, React and Tailwind tooling, and the shared build tool. A normal TypeDoc glob check exposed an incompatible minimatch override. Orval 8.52.0 excludes TypeDoc from the resolved graph when documentation generation is unused. esbuild 0.28.1 also updates the existing Windows and Linux x64 package resolutions. See [the security audit](../../docs/SECURITY.md).
+
 ## 2026-12-08 · Workspace dependency scope
 
-The high and critical advisory paths included the API generator, promotional video tooling, and shared Vite, CSS, globbing and validation dependencies. The dependency updates retain the established framework and package majors where compatible fixes are available. The shared Zod catalog moves to v4. See the [workspace dependency audit](../../docs/SECURITY.md) for the remaining findings.
+The high and critical advisory paths included the API generator, promotional video tooling, and shared Vite, CSS, globbing and validation dependencies. The dependency updates retain the established framework and package majors where compatible fixes are available. The shared Zod catalog moves to v4. See the [workspace dependency audit](../../docs/SECURITY.md) for the advisory history.
 
 ## 2026-12-08 · Production dependency scope
 

@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## 2026-12-08 · Remaining workspace dependencies
+
+Baseline `541994e` reported four moderate and two low workspace advisories, with zero in the production-only audit. This follow-up compares both audit results, generated API contracts, and the existing Studio workflow and playback checks.
+
 ## 2026-12-08 · Workspace build dependencies
 
 Baseline `32bf031` reported 77 workspace advisories, including 12 critical and 36 high, and zero production-only advisories. The follow-up compares audit results, generated client compatibility, Windows process launching and the Studio release workflows.
