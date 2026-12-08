@@ -30,6 +30,9 @@ export default defineConfig({
       clean: true,
       formatter: "prettier",
       override: {
+        query: {
+          version: 5,
+        },
         fetch: {
           includeHttpResponseReturnType: false,
         },
