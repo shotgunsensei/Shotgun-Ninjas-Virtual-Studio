@@ -1,11 +1,162 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort());
   await page.addInitScript(() => {
     localStorage.setItem("studio.onboardingShown", "1");
+    localStorage.setItem("studio.settings.v1", JSON.stringify({
+      uiMode: "expert", tutorEnabled: false,
+    }));
   });
-  await page.goto("/studio", { waitUntil: "domcontentloaded" });
+  await page.goto("/studio?snDisableProjectSchedules=1", { waitUntil: "domcontentloaded" });
   await page.locator("header").waitFor({ state: "visible", timeout: 20_000 });
+});
+
+test("Stop silences an active vocal take immediately and commits it only once", async ({ page }) => {
+  const takeOwner = await page.evaluate(async () => {
+    const [{ getStore }, { sampleRecording }, { resolveNativeAudioContext }] = await Promise.all([
+      import("/src/store.ts"),
+      import("/tests/helpers/sample-recording.ts"),
+      import("/src/lib/audio/toneConnection.ts"),
+    ]);
+    const store = getStore();
+    store.patchProject({ countIn: false });
+    const track = store.state.project.tracks.find((item) => item.kind === "vocals");
+    if (!track) throw new Error("The test project must have a vocal track.");
+    store.patchTrack(track.id, { armed: true });
+
+    const context = resolveNativeAudioContext();
+    const probe = {
+      stoppedTracks: 0,
+      stopCalls: 0,
+      startedAt: 0,
+      stoppedAt: 0,
+      timeSinceStop: () => context.currentTime - probe.stoppedAt,
+      finish: null as (() => void) | null,
+    };
+    Object.assign(window, { studioVocalStopProbe: probe });
+    const stream = { getTracks: () => [{ stop: () => { probe.stoppedTracks += 1; } }] };
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      configurable: true, value: async () => stream,
+    });
+    class DeferredMediaRecorder {
+      static isTypeSupported() { return false; }
+      state: RecordingState = "inactive";
+      mimeType = "audio/wav";
+      ondataavailable: ((event: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start() {
+        probe.startedAt = context.currentTime;
+        this.state = "recording";
+      }
+      stop() {
+        probe.stopCalls += 1;
+        probe.stoppedAt = context.currentTime;
+        this.state = "inactive";
+        probe.finish = () => {
+          this.ondataavailable?.({ data: sampleRecording(44_100, 0.1, 233) });
+          this.onstop?.();
+        };
+      }
+    }
+    Object.defineProperty(window, "MediaRecorder", { configurable: true, value: DeferredMediaRecorder });
+    return { id: track.id, initialClips: track.audioClips.length };
+  });
+
+  const state = () => page.evaluate(async (id) => {
+    const [{ audio }, { getStore }, { vocalRecorder }] = await Promise.all([
+      import("/src/lib/audio/engine.ts"),
+      import("/src/store.ts"),
+      import("/src/lib/audio/recorder.ts"),
+    ]);
+    const store = getStore();
+    const { studioVocalStopProbe: probe } = window as typeof window & {
+      studioVocalStopProbe: { stoppedTracks: number; stopCalls: number };
+    };
+    return {
+      playback: audio.getPlaybackState(),
+      transport: audio.state,
+      isRecording: store.state.isRecording,
+      isPlaying: store.state.isPlaying,
+      recorderBusy: vocalRecorder.isBusy(),
+      clips: store.state.project.tracks.find((track) => track.id === id)?.audioClips.length,
+      previewOwner: store.state.pendingSample?.recordedTrackId,
+      stoppedTracks: probe.stoppedTracks,
+      stopCalls: probe.stopCalls,
+    };
+  }, takeOwner.id);
+
+  await page.getByRole("button", { name: "Record", exact: true }).first().click();
+  await expect.poll(state).toMatchObject({ playback: "playing", isRecording: true });
+
+  const stop = page.getByRole("button", { name: "Stop", exact: true }).first();
+  await stop.click();
+  await stop.click();
+  await expect.poll(state, { timeout: 2_000 }).toMatchObject({
+    playback: "stopped", transport: "stopped", isRecording: false,
+    isPlaying: false, recorderBusy: true, clips: takeOwner.initialClips, stopCalls: 1,
+  });
+
+  await page.getByRole("button", { name: "Play", exact: true }).first().click();
+  await expect.poll(state).toMatchObject({ playback: "playing", transport: "started" });
+  await expect.poll(() => page.evaluate(() => (
+    window as typeof window & { studioVocalStopProbe: { timeSinceStop: () => number } }
+  ).studioVocalStopProbe.timeSinceStop())).toBeGreaterThan(0.3);
+  await page.evaluate(() => {
+    const { studioVocalStopProbe: probe } = window as typeof window & {
+      studioVocalStopProbe: { finish: () => void };
+    };
+    probe.finish();
+  });
+  await expect.poll(state).toEqual({
+    playback: "playing", transport: "started", isRecording: false,
+    isPlaying: true, recorderBusy: false, clips: takeOwner.initialClips + 1,
+    previewOwner: takeOwner.id, stoppedTracks: 1, stopCalls: 1,
+  });
+
+  const duration = await page.evaluate(async (id) => {
+    const { getStore } = await import("/src/store.ts");
+    const clip = getStore().state.project.tracks.find((track) => track.id === id)?.audioClips.at(-1);
+    const { studioVocalStopProbe: probe } = window as typeof window & {
+      studioVocalStopProbe: { startedAt: number; stoppedAt: number };
+    };
+    if (!clip) throw new Error("The finalized microphone clip is missing.");
+    return { actual: clip.durationSec, expected: Math.max(0.1, probe.stoppedAt - probe.startedAt) };
+  }, takeOwner.id);
+  expect(duration.actual).toBeCloseTo(duration.expected, 1);
+});
+
+test("Stop cancels an active count-in and restores the saved metronome setting", async ({ page }) => {
+  await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    const store = getStore();
+    const track = store.state.project.tracks.find((item) => item.kind === "piano");
+    if (!track) throw new Error("The test project must have a piano track.");
+    store.patchTrack(track.id, { armed: true });
+    store.patchProject({ bpm: 40, countIn: true, countInBars: 2, metronome: false });
+  });
+
+  const state = () => page.evaluate(async () => {
+    const [{ audio }, { getStore }, { noteRecorder }] = await Promise.all([
+      import("/src/lib/audio/engine.ts"),
+      import("/src/store.ts"),
+      import("/src/lib/audio/recorder.ts"),
+    ]);
+    return {
+      countingIn: getStore().state.countingIn,
+      timers: getStore().state.countInTimers,
+      playback: audio.getPlaybackState(),
+      metronome: audio.isMetronomeOn(),
+      recording: noteRecorder.isActive(),
+    };
+  });
+  await page.getByRole("button", { name: "Record", exact: true }).first().click();
+  await expect.poll(state).toMatchObject({ countingIn: true, metronome: true });
+  await page.getByRole("button", { name: "Stop", exact: true }).first().click();
+  await expect.poll(state).toEqual({
+    countingIn: false, timers: { interval: null, timeout: null },
+    playback: "stopped", metronome: false, recording: false,
+  });
 });
 
 test("concurrent vocal Stop calls share one MediaRecorder finalization", async ({ page }) => {

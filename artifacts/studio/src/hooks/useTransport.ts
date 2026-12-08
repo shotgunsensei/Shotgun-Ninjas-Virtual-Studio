@@ -77,6 +77,7 @@ function useTransportController(): TransportActions {
   // Stop must be able to revoke a Play/Record action while it is awaiting
   // AudioContext resume, project preparation, or microphone permission.
   const transportIntentGenerationRef = useRef(0);
+  const vocalFinalizationRef = useRef<Promise<void> | null>(null);
   const handledPanicRevisionRef = useRef(panicRevision);
 
   // View-independent project → engine synchronization. Keeping this beside
@@ -379,38 +380,32 @@ function useTransportController(): TransportActions {
     }
     const endTiming = startPerfTimer("transport-stop");
     try {
-      // cancel any pending count-in BEFORE doing anything else so deferred
-      // timers cannot start a new recording after stop.
-      const timers = getStore().state.countInTimers;
+      const store = getStore();
+      const { countingIn, countInTimers: timers, projectLoadRevision } = store.state;
       if (timers.interval !== null) window.clearInterval(timers.interval);
       if (timers.timeout !== null) window.clearTimeout(timers.timeout);
-      getStore().set({
-        countInTimers: { interval: null, timeout: null },
-        countingIn: false,
-        countInBeat: 0,
-      });
 
-      // Commit recordings to the track that actually owns the recorder. The
-      // currently armed track is UI state and can change during a take.
+      // One Stop owns the take commit. MediaRecorder can finish after the
+      // user starts playback again, changes projects or uses Panic.
       const vocalOwner = vocalRecorder.getTrackId();
-      if (vocalRecorder.isBusy()) {
-        const result = await vocalRecorder.stop();
-        const ownerTrack = vocalOwner
-          ? getStore().state.project.tracks.find(
-              (track) => track.id === vocalOwner,
-            )
-          : undefined;
-        if (result && ownerTrack) {
+      if (vocalOwner && !vocalFinalizationRef.current) {
+        const silenceGeneration = audio.getSilenceGeneration();
+        vocalFinalizationRef.current = vocalRecorder.stop().then((result) => {
+          if (
+            !result ||
+            store.state.projectLoadRevision !== projectLoadRevision ||
+            audio.getSilenceGeneration() !== silenceGeneration
+          ) return;
+          const ownerTrack = store.state.project.tracks.find((track) => track.id === vocalOwner);
+          if (!ownerTrack) return;
           const recordedClipId = makeId();
-          getStore().addAudioClip(ownerTrack.id, {
+          store.addAudioClip(ownerTrack.id, {
             id: recordedClipId,
             start: result.startBeat,
             durationSec: result.durationSec,
             blob: result.blob,
           });
-          // Surface the take in the sample preview dialog so the user can
-          // trim silence / normalize / fade and save it to the library.
-          getStore().set({
+          store.set({
             pendingSample: {
               blob: result.blob,
               defaultName: `${ownerTrack.name} take ${new Date().toLocaleTimeString()}`,
@@ -418,33 +413,32 @@ function useTransportController(): TransportActions {
               recordedClipId,
             },
           });
-        }
+        }).finally(() => {
+          vocalFinalizationRef.current = null;
+        });
       }
 
+      // Read the last note positions before the engine resets its playhead.
       const noteOwner = noteRecorder.getTrackId();
-      if (noteRecorder.isActive()) {
-        const result = noteRecorder.stop();
-        const ownerTrack = noteOwner
-          ? getStore().state.project.tracks.find(
-              (track) => track.id === noteOwner,
-            )
-          : undefined;
-        if (result && result.events.length > 0 && ownerTrack) {
-          getStore().addNoteClip(ownerTrack.id, {
-            id: makeId(),
-            start: result.startBeat,
-            length: Math.max(result.lengthBeats, 1),
-            notes: result.events,
-          });
-        }
-      }
+      const notes = noteRecorder.stop();
       audio.stop();
-      getStore().set({
+      if (countingIn) audio.setMetronome(store.state.project.metronome);
+      if (noteOwner && notes?.events.length && store.state.project.tracks.some((track) => track.id === noteOwner)) {
+        store.addNoteClip(noteOwner, {
+          id: makeId(),
+          start: notes.startBeat,
+          length: Math.max(notes.lengthBeats, 1),
+          notes: notes.events,
+        });
+      }
+      store.set({
         isPlaying: false,
         isRecording: false,
         countingIn: false,
         countInBeat: 0,
+        countInTimers: { interval: null, timeout: null },
       });
+      await vocalFinalizationRef.current;
     } finally {
       endTiming();
     }

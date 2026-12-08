@@ -216,7 +216,7 @@ class VocalRecorder {
     const stream = this.stream;
     const chunks = this.chunks;
     const startBeat = this.startBeat;
-    const startTime = this.startTime;
+    const durationSec = Math.max(0.1, Tone.now() - this.startTime);
     let resolveStop!: (result: VocalRecordingResult | null) => void;
     const stopPromise = new Promise<VocalRecordingResult | null>((resolve) => {
       resolveStop = resolve;
@@ -239,8 +239,7 @@ class VocalRecorder {
     };
     rec.onstop = () => {
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-      const dur = Tone.now() - startTime;
-      finish({ blob, durationSec: Math.max(0.1, dur), startBeat });
+      finish({ blob, durationSec, startBeat });
     };
     try {
       rec.stop();
