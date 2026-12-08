@@ -2,7 +2,7 @@
 
 ## 2026-12-08 · Production dependency patches
 
-Updated the production Zod paths to 4.6.6 and the existing parser overrides to body-parser 2.4.0 and qs 6.16.1. The frozen install, API code generation with identical output, and a local Drizzle schema probe passed. The production-only audit reports zero advisories and the full workspace audit reports 77. See [Security](../../docs/SECURITY.md).
+Updated the production Zod paths to 4.6.6 and the existing parser overrides to body-parser 2.4.0 and qs 6.16.1. The frozen install, API code generation with identical output, and a local Drizzle schema probe passed. The production-only audit reports zero advisories and the full workspace audit reports 77. The full release gate passed, including the built ten-minute playback test. See [Security](../../docs/SECURITY.md) and [Release verification](../../docs/RELEASE_CHECKLIST.md).
 
 ## 2026-12-08 · Studio route teardown
 

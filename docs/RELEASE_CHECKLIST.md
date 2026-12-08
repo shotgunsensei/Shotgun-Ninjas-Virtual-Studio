@@ -20,6 +20,17 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Production dependency verification
+
+Candidate `138e6ca` updated the production dependency graph on a fresh pnpm 10.34.5 frozen install. Installed resolution confirmed body-parser 2.4.0, qs 6.16.1 through Express and body-parser, and Zod 4.6.6 through the API schema, database workspace and Drizzle peer. OpenAPI code generation reproduced the checked-in contracts, and an in-memory Drizzle schema check passed.
+
+| Audit | Before | After |
+| --- | --- | --- |
+| `pnpm audit --prod --json` | 3 advisories | 0 advisories, exit 0 |
+| `pnpm audit --json` | 80 advisories | 77 advisories, exit 1 |
+
+`pnpm verify:release` exited 0 on Windows with Node 24.23.0, sandboxed Chrome and `STUDIO_LEARNING_SOAK=1`. Workspace build and type checks, 135 Studio unit cases, eight API and post-merge cases, Select values and bundle budgets passed. The reporter suite passed 16 cases with one POSIX signal skip. The source browser phase passed 104 cases with seven configured skips. All seven built browser cases passed, including the ten-minute playback test. The remaining workspace advisories and package paths are in [Security](SECURITY.md).
+
 ## Studio route teardown verification
 
 Candidate `10a42dd` ran `pnpm verify:release` from a frozen pnpm 10.34.5 install on Windows with Node 24.23.0 and sandboxed Chrome. The run enabled `STUDIO_LEARNING_SOAK=1` for the built playback test. Workspace builds and type checks, 135 Studio unit cases, six API and post-merge cases, Select values and bundle budgets passed. The reporter suite had 16 passes and one POSIX signal skip on Windows.
@@ -28,7 +39,7 @@ The source browser phase finished with 104 passes, seven configured skips and ze
 
 All seven built browser checks passed on their first attempts, including the ten-minute playback test, demo startup, mobile layout, static routes and a complete save, export, reload and re-import workflow. The full release command exited zero.
 
-The separate dependency audit remains nonzero with 80 workspace advisories and three in the production-only audit. See [Security](SECURITY.md) for affected package paths.
+At that revision the dependency audit reported 80 workspace advisories and three in the production-only scan. The production dependency verification above records the follow-up.
 
 ## Reliability foundation acceptance record
 
