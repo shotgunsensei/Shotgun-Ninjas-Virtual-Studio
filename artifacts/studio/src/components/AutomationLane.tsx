@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { getStore, useStore } from "../store";
 import { evalBreakpoints } from "../lib/audio/engine";
 import type { AutomationBreakpoint, AutomationLane, Track } from "../types";
-import { AUTOMATION_PARAM_LABELS, AUTOMATION_PARAM_IDS } from "../types";
+import { AUTOMATION_PARAM_LABELS, LIVE_AUTOMATION_PARAM_IDS, isLiveAutomationParam } from "../types";
 
 const PX_PER_BEAT = 32;
 const LANE_HEIGHT = 52; // px
@@ -264,6 +264,26 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
     dragRef.current = null;
   };
 
+  const removeButton = (
+    <button
+      type="button"
+      className="absolute top-0.5 right-0.5 z-20 w-4 h-4 flex items-center justify-center rounded-sm text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
+      onClick={() => getStore().removeAutomationLane(track.id, lane.id)}
+      title="Remove automation lane"
+    >
+      <X className="w-2.5 h-2.5" />
+    </button>
+  );
+
+  if (!isLiveAutomationParam(lane.param)) {
+    return (
+      <div className="relative border-t border-border/50 bg-black/20 py-1 pl-[72px] pr-6 font-mono text-[10px] text-muted-foreground">
+        {AUTOMATION_PARAM_LABELS[lane.param] ?? lane.param} automation is unavailable in playback. Saved points are kept.
+        {removeButton}
+      </div>
+    );
+  }
+
   return (
     <div className="relative border-t border-border/50 bg-black/20" style={{ height: LANE_HEIGHT }}>
       {/* Param label + controls */}
@@ -305,15 +325,7 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
           {tooltip.beat.toFixed(2)}b · {(tooltip.value * 100).toFixed(0)}%
         </div>
       )}
-      {/* Delete lane button */}
-      <button
-        type="button"
-        className="absolute top-0.5 right-0.5 z-20 w-4 h-4 flex items-center justify-center rounded-sm text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
-        onClick={() => getStore().removeAutomationLane(track.id, lane.id)}
-        title="Remove automation lane"
-      >
-        <X className="w-2.5 h-2.5" />
-      </button>
+      {removeButton}
     </div>
   );
 });
@@ -324,7 +336,7 @@ export function AddAutomationLaneRow({ track }: { track: Track }) {
   const [open, setOpen] = useState(false);
   const lanes = track.automationLanes ?? [];
   const usedParams = new Set(lanes.map((l) => l.param));
-  const available = AUTOMATION_PARAM_IDS.filter((p) => !usedParams.has(p));
+  const available = LIVE_AUTOMATION_PARAM_IDS.filter((p) => !usedParams.has(p));
 
   if (available.length === 0) return null;
 

@@ -2,12 +2,13 @@ import { useState } from "react";
 import { X, Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { getStore, useStore } from "../store";
 import type {
+  AutomationParamId,
   ModulationSource,
   ModulationSourceType,
   ModulationRouting,
   Track,
 } from "../types";
-import { AUTOMATION_PARAM_LABELS, AUTOMATION_PARAM_IDS } from "../types";
+import { AUTOMATION_PARAM_LABELS, LIVE_AUTOMATION_PARAM_IDS, isLiveAutomationParam } from "../types";
 
 const EMPTY_MODULATION_SOURCES: ModulationSource[] = [];
 const EMPTY_MODULATION_ROUTINGS: ModulationRouting[] = [];
@@ -30,12 +31,10 @@ const SOURCE_TYPE_ICONS: Record<ModulationSourceType, string> = {
   sidechainEnv: "↓",
 };
 
-const ALL_SOURCE_TYPES: ModulationSourceType[] = [
+const LIVE_SOURCE_TYPES: readonly ModulationSourceType[] = [
   "lfo",
-  "envelopeFollower",
   "randomDrift",
   "stepMod",
-  "sidechainEnv",
 ];
 
 // ---- helpers ----------------------------------------------------------------
@@ -234,117 +233,11 @@ function StepModRow({ source }: { source: ModulationSource }) {
   );
 }
 
-function EnvFollowerRow({ source, tracks }: { source: ModulationSource; tracks: Track[] }) {
-  const s = source.envelopeFollower ?? { attack: 0.01, release: 0.1, sourceTrackId: "" };
-  return (
-    <div className="flex flex-wrap gap-3 items-end pt-2">
-      <label className="flex flex-col gap-0.5">
-        <span className="font-mono text-[8px] text-muted-foreground uppercase tracking-wider">Source Track</span>
-        <select
-          className="bg-background/60 border border-border/60 rounded text-[10px] font-mono px-1 py-0.5 text-foreground"
-          value={s.sourceTrackId}
-          onChange={(e) =>
-            getStore().updateModulationSource(source.id, {
-              envelopeFollower: { ...s, sourceTrackId: e.target.value },
-            })
-          }
-        >
-          <option value="">— pick track —</option>
-          {tracks.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}</option>
-          ))}
-        </select>
-      </label>
-      <SmallKnob
-        label="Attack"
-        value={s.attack}
-        min={0.001}
-        max={0.5}
-        step={0.001}
-        format={(v) => `${(v * 1000).toFixed(0)}ms`}
-        onChange={(v) =>
-          getStore().updateModulationSource(source.id, { envelopeFollower: { ...s, attack: v } })
-        }
-      />
-      <SmallKnob
-        label="Release"
-        value={s.release}
-        min={0.01}
-        max={2}
-        step={0.01}
-        format={(v) => `${(v * 1000).toFixed(0)}ms`}
-        onChange={(v) =>
-          getStore().updateModulationSource(source.id, { envelopeFollower: { ...s, release: v } })
-        }
-      />
-    </div>
-  );
-}
-
-function SidechainRow({ source, tracks }: { source: ModulationSource; tracks: Track[] }) {
-  const s = source.sidechainEnv ?? { sourceTrackId: "", attack: 0.01, release: 0.2, depth: 0.8 };
-  return (
-    <div className="flex flex-wrap gap-3 items-end pt-2">
-      <label className="flex flex-col gap-0.5">
-        <span className="font-mono text-[8px] text-muted-foreground uppercase tracking-wider">Source Track</span>
-        <select
-          className="bg-background/60 border border-border/60 rounded text-[10px] font-mono px-1 py-0.5 text-foreground"
-          value={s.sourceTrackId}
-          onChange={(e) =>
-            getStore().updateModulationSource(source.id, {
-              sidechainEnv: { ...s, sourceTrackId: e.target.value },
-            })
-          }
-        >
-          <option value="">— pick track —</option>
-          {tracks.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}</option>
-          ))}
-        </select>
-      </label>
-      <SmallKnob
-        label="Attack"
-        value={s.attack}
-        min={0.001}
-        max={0.5}
-        step={0.001}
-        format={(v) => `${(v * 1000).toFixed(0)}ms`}
-        onChange={(v) =>
-          getStore().updateModulationSource(source.id, { sidechainEnv: { ...s, attack: v } })
-        }
-      />
-      <SmallKnob
-        label="Release"
-        value={s.release}
-        min={0.01}
-        max={2}
-        step={0.01}
-        format={(v) => `${(v * 1000).toFixed(0)}ms`}
-        onChange={(v) =>
-          getStore().updateModulationSource(source.id, { sidechainEnv: { ...s, release: v } })
-        }
-      />
-      <SmallKnob
-        label="Depth"
-        value={s.depth}
-        onChange={(v) =>
-          getStore().updateModulationSource(source.id, { sidechainEnv: { ...s, depth: v } })
-        }
-      />
-    </div>
-  );
-}
-
 // ---- source card ------------------------------------------------------------
 
-function SourceCard({
-  source,
-  tracks,
-}: {
-  source: ModulationSource;
-  tracks: Track[];
-}) {
+function SourceCard({ source }: { source: ModulationSource }) {
   const [expanded, setExpanded] = useState(false);
+  const isLive = LIVE_SOURCE_TYPES.includes(source.type);
 
   return (
     <div className="border border-border/50 rounded bg-background/30 mb-1.5">
@@ -352,31 +245,37 @@ function SourceCard({
         <div className="flex items-center gap-2">
           <span className="text-neon font-mono text-sm">{SOURCE_TYPE_ICONS[source.type]}</span>
           <div className="flex flex-col">
-            <input
-              className="bg-transparent font-mono text-[11px] text-foreground w-28 outline-none border-b border-transparent hover:border-border focus:border-neon"
-              value={source.label}
-              onChange={(e) =>
-                getStore().updateModulationSource(source.id, { label: e.target.value })
-              }
-            />
+            {isLive ? (
+              <input
+                className="bg-transparent font-mono text-[11px] text-foreground w-28 outline-none border-b border-transparent hover:border-border focus:border-neon"
+                value={source.label}
+                onChange={(e) =>
+                  getStore().updateModulationSource(source.id, { label: e.target.value })
+                }
+              />
+            ) : (
+              <span className="font-mono text-[11px] text-foreground">{source.label}</span>
+            )}
             <span className="font-mono text-[9px] text-muted-foreground">
               {SOURCE_TYPE_LABELS[source.type]}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            className="text-muted-foreground hover:text-foreground p-0.5"
-            onClick={() => setExpanded((x) => !x)}
-            title={expanded ? "Collapse" : "Expand settings"}
-          >
-            {expanded ? (
-              <ChevronDown className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5" />
-            )}
-          </button>
+          {isLive && (
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground p-0.5"
+              onClick={() => setExpanded((x) => !x)}
+              title={expanded ? "Collapse" : "Expand settings"}
+            >
+              {expanded ? (
+                <ChevronDown className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             className="text-muted-foreground hover:text-red-400 p-0.5"
@@ -387,17 +286,16 @@ function SourceCard({
           </button>
         </div>
       </div>
-      {expanded && (
+      {!isLive && (
+        <p className="px-2 pb-1.5 font-mono text-[9px] text-muted-foreground">
+          Live signal tracking is unavailable. Saved fixed-offset settings are kept.
+        </p>
+      )}
+      {isLive && expanded && (
         <div className="px-2 pb-2 border-t border-border/30">
           {source.type === "lfo" && <LfoSourceRow source={source} />}
           {source.type === "randomDrift" && <RandomDriftRow source={source} />}
           {source.type === "stepMod" && <StepModRow source={source} />}
-          {source.type === "envelopeFollower" && (
-            <EnvFollowerRow source={source} tracks={tracks} />
-          )}
-          {source.type === "sidechainEnv" && (
-            <SidechainRow source={source} tracks={tracks} />
-          )}
         </div>
       )}
     </div>
@@ -417,6 +315,8 @@ function RoutingRow({
 }) {
   const src = sources.find((s) => s.id === routing.sourceId);
   const track = tracks.find((t) => t.id === routing.trackId);
+  const targetAvailable = Boolean(track) && isLiveAutomationParam(routing.param);
+  const isLive = targetAvailable && src && LIVE_SOURCE_TYPES.includes(src.type);
 
   return (
     <div className="flex items-center gap-2 border border-border/40 rounded px-2 py-1.5 mb-1 bg-background/20">
@@ -427,17 +327,23 @@ function RoutingRow({
         <div className="font-mono text-[10px] text-foreground truncate">
           {src?.label ?? "Unknown"}{" "}
           <span className="text-muted-foreground">→</span>{" "}
-          {track?.name ?? "Unknown"}: {AUTOMATION_PARAM_LABELS[routing.param]}
+          {track?.name ?? "Unknown"}: {AUTOMATION_PARAM_LABELS[routing.param] ?? routing.param}
         </div>
       </div>
-      <SmallKnob
-        label="Depth"
-        value={(routing.depth + 1) / 2}
-        format={(v) => `${Math.round((v * 2 - 1) * 100)}%`}
-        onChange={(v) =>
-          getStore().updateModulationRouting(routing.id, { depth: v * 2 - 1 })
-        }
-      />
+      {isLive ? (
+        <SmallKnob
+          label="Depth"
+          value={(routing.depth + 1) / 2}
+          format={(v) => `${Math.round((v * 2 - 1) * 100)}%`}
+          onChange={(v) =>
+            getStore().updateModulationRouting(routing.id, { depth: v * 2 - 1 })
+          }
+        />
+      ) : (
+        <span className="font-mono text-[9px] text-muted-foreground">
+          {targetAvailable && src ? "Fixed offset" : "Playback unavailable"}
+        </span>
+      )}
       <button
         type="button"
         className="text-muted-foreground hover:text-red-400 shrink-0"
@@ -463,14 +369,16 @@ function AddRoutingForm({
 }) {
   const [sourceId, setSourceId] = useState(sources[0]?.id ?? "");
   const [trackId, setTrackId] = useState(tracks[0]?.id ?? "");
-  const [param, setParam] = useState<string>(AUTOMATION_PARAM_IDS[0]);
+  const [param, setParam] = useState<AutomationParamId>("volume");
+  const selectedSource = sources.find((source) => source.id === sourceId) ?? sources[0];
+  const selectedTrack = tracks.find((track) => track.id === trackId) ?? tracks[0];
 
   const onAdd = () => {
-    if (!sourceId || !trackId || !param) return;
+    if (!selectedSource || !selectedTrack || !isLiveAutomationParam(param)) return;
     getStore().addModulationRouting({
-      sourceId,
-      trackId,
-      param: param as import("../types").AutomationParamId,
+      sourceId: selectedSource.id,
+      trackId: selectedTrack.id,
+      param,
       depth: 0.5,
     });
     onClose();
@@ -483,7 +391,7 @@ function AddRoutingForm({
           <span className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider">Source</span>
           <select
             className="bg-background/60 border border-border/60 rounded text-[10px] font-mono px-1 py-0.5 text-foreground"
-            value={sourceId}
+            value={selectedSource?.id ?? ""}
             onChange={(e) => setSourceId(e.target.value)}
           >
             {sources.map((s) => (
@@ -497,7 +405,7 @@ function AddRoutingForm({
           <span className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider">Track</span>
           <select
             className="bg-background/60 border border-border/60 rounded text-[10px] font-mono px-1 py-0.5 text-foreground"
-            value={trackId}
+            value={selectedTrack?.id ?? ""}
             onChange={(e) => setTrackId(e.target.value)}
           >
             {tracks.map((t) => (
@@ -510,14 +418,17 @@ function AddRoutingForm({
           <select
             className="bg-background/60 border border-border/60 rounded text-[10px] font-mono px-1 py-0.5 text-foreground"
             value={param}
-            onChange={(e) => setParam(e.target.value)}
+            onChange={(e) => setParam(e.target.value as AutomationParamId)}
           >
-            {AUTOMATION_PARAM_IDS.map((p) => (
+            {LIVE_AUTOMATION_PARAM_IDS.map((p) => (
               <option key={p} value={p}>{AUTOMATION_PARAM_LABELS[p]}</option>
             ))}
           </select>
         </label>
       </div>
+      <p className="mt-1.5 font-mono text-[9px] text-muted-foreground">
+        Add a point to the target automation lane to hear modulation during playback.
+      </p>
       <div className="flex gap-2 mt-2">
         <button
           type="button"
@@ -550,6 +461,8 @@ export function ModulationPanel() {
   const tracks = useStore((s) => s.project.tracks);
   const [addingSource, setAddingSource] = useState(false);
   const [addingRouting, setAddingRouting] = useState(false);
+  const liveSources = sources.filter((source) => LIVE_SOURCE_TYPES.includes(source.type));
+  const canAddRouting = liveSources.length > 0 && tracks.length > 0;
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -572,7 +485,7 @@ export function ModulationPanel() {
 
         {addingSource && (
           <div className="flex flex-wrap gap-1 mb-2 p-1 border border-neon/20 rounded bg-background/20">
-            {ALL_SOURCE_TYPES.map((type) => (
+            {LIVE_SOURCE_TYPES.map((type) => (
               <button
                 key={type}
                 type="button"
@@ -600,7 +513,7 @@ export function ModulationPanel() {
             No sources — click Add above
           </p>
         ) : (
-          sources.map((s) => <SourceCard key={s.id} source={s} tracks={tracks} />)
+          sources.map((s) => <SourceCard key={s.id} source={s} />)
         )}
       </div>
 
@@ -610,7 +523,7 @@ export function ModulationPanel() {
           <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
             Routings
           </span>
-          {sources.length > 0 && tracks.length > 0 && (
+          {canAddRouting && (
             <button
               type="button"
               className="flex items-center gap-0.5 font-mono text-[9px] text-neon/70 hover:text-neon"
@@ -623,9 +536,9 @@ export function ModulationPanel() {
           )}
         </div>
 
-        {addingRouting && sources.length > 0 && (
+        {addingRouting && canAddRouting && (
           <AddRoutingForm
-            sources={sources}
+            sources={liveSources}
             tracks={tracks}
             onClose={() => setAddingRouting(false)}
           />

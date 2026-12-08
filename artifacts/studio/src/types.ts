@@ -210,18 +210,20 @@ export type AutomationParamId =
   | "sampleStart"
   | "effectWetDry";
 
-/** Ordered list of all automatable param ids (used for pickers and iteration). */
-export const AUTOMATION_PARAM_IDS: AutomationParamId[] = [
+/** Parameters implemented by the live audio engine. Older projects also carry reserved IDs. */
+export const LIVE_AUTOMATION_PARAM_IDS: readonly AutomationParamId[] = [
   "volume",
   "pan",
   "filterCutoff",
   "reverbSend",
   "delaySend",
   "distortionAmount",
-  "pitch",
-  "sampleStart",
   "effectWetDry",
 ];
+
+export function isLiveAutomationParam(param: AutomationParamId): boolean {
+  return LIVE_AUTOMATION_PARAM_IDS.includes(param);
+}
 
 export const AUTOMATION_PARAM_LABELS: Record<AutomationParamId, string> = {
   volume: "Volume",
