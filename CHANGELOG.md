@@ -1,0 +1,11 @@
+# Changelog
+
+## Unreleased
+
+- Playback stops immediately while a recording finishes. Repeated Stop requests finalize the take once, and the recorded duration ends at the Stop request.
+- Project save and recovery writes queue audio fingerprints one at a time. A failed read can retry on the same audio blob.
+- Export shows the actual loading and mixdown phases, plus measured encoding progress. Cancelling an in-flight native mixdown prevents encoding and delivery of its output.
+- Unimplemented automation targets and signal-follow modulation controls show their limits while saved settings remain readable.
+- Documented the Studio architecture, feature coverage, sample provenance, security review, benchmarks, and release gates.
+
+The existing public release history is available from the Studio's `/changelog` page.

@@ -12,7 +12,8 @@ Ship the reliability work on the dedicated development branch in independently r
 | P3 | Mixer topology, automation, and DSP | P0–P2 · graph lifetime and shared parameter capability model | Establish live/offline parity for each supported effect and automation curve. Verify bypass, sends and buses, gain and dynamics, detector response, graph teardown, and stable state across mute, solo, and undo. Count 60+ effects only after distinct algorithms pass functional and parity tests. |
 | P4 | Project persistence and offline recovery | P0–P3 · stable data model and media ownership | Recover from interrupted writes, duplicate-tab conflicts, quota limits, stale service workers, missing media, and old-version restore. Keep save/load and portable project restore independently usable without network access. |
 | P5 | Export fidelity, formats, and resource bounds | P1–P4 · shared mix plan and source graph parameters | Compare live and offline fixtures. Validate stem identity, timing, tail handling and repeated deterministic renders. Add verified sample rate/bit depth options and cancel/failure recovery. Qualify long renders and ZIP generation against bounded memory. |
-| P7 | Interface quality and capacity | P0–P5 · measured scheduler/graph/persistence and export behavior | Preserve Basic/Advanced parity for shared project state. Complete touch and keyboard editing, screen reader, zoom, reduced-motion, and Chrome/Edge/Firefox/Safari desktop/tablet/phone workflows. Qualify 128-track projects via a defined workload and reference device tiers. |
+| P6 | Interface quality | P0–P5 · stable controls and error states | Preserve Basic/Advanced parity for shared project state. Complete touch and keyboard editing, screen reader, zoom, reduced-motion, and Chrome/Edge/Firefox/Safari desktop/tablet/phone workflows. |
+| P7 | Capacity qualification | P0–P6 · measured scheduler, graph, persistence, routing and layout behavior | Qualify 128-track projects via a defined workload and reference device tiers. Report live and export resource ceilings separately. |
 | P8 | Optional cloud synchronization and real-time collaboration | P4/P7 · stable revisions, portable assets, opt-in identity and permissions, authorized infrastructure | Design versioned project operations and blob access before building sync. Prove conflict handling, reconnect/offline convergence, invite/revoke authorization, asset integrity, version restore, deletion, and local-first independent operation. |
 | P9 | Advanced creative and interop features | P1–P8 as needed · DSP budgets, stable edit transactions, data consent | Qualify pitch-preserving stretch, tempo mapping, reversible freeze, and intelligent assistance independently. Maintain remote plugin restrictions until execution isolation, asset rights, and dependable live/offline behavior are proven. |
 | P10 | Business and ecosystem options | Paid-market, legal, and product-policy review | Subscription and marketplace concepts require owner decisions and external authorization. The published Studio remains free under its policy. Preserve account-free production and export in all release acceptance tests. |
@@ -23,6 +24,10 @@ P0 starts with a checked-in baseline, issue review, local production fixture, so
 
 The existing recording, editing, mixing, persistence, and export paths stay in use while later milestones qualify improvements. Keep features that have no working audio implementation out of normal selection paths, or provide accurate unavailable states. Preserve imported legacy data when a currently unavailable setting is encountered.
 
+Finish P0 by defining Studio route-exit ownership for playback, count-in and pending takes. Exercise the logo navigation, browser Back, reopened Studio and active recording in the regression. Preserve committed takes and warn before discarding any take that cannot complete. Keep this gate separate from cross-tab project conflict handling in P4.
+
+The desktop inspector can place the MOD tab behind the footer when a tall sample instrument is selected at 1480 × 940. Include that viewport and a tall inspector in the P6 pointer and keyboard acceptance matrix. Stems and DAW Pack still use older progress reporting and belong in P5 export verification.
+
 ### Roadmap targets
 
 | Target | Release accounting rule |
@@ -30,7 +35,7 @@ The existing recording, editing, mixing, persistence, and export paths stay in u
 | 128 tracks | Specify active versus present tracks, media length, voice count, effects load, device/browser, and peak resource figures. Publish the workload, continuity results and limits. |
 | 500+ instrument presets | Count only independently reviewable configurations with meaningful authored or sampled behavior. Exclude labels, duplicate mappings and transposition-only variations. |
 | 10,000+ sounds and loops | Count unique cleared recordings or loop assets with provenance and content identity. Exclude aliases, format conversions, pitch variants, and duplicate copies across packs. |
-| 60+ effects | Count independently useful processing behavior, with parameter controls, signal fixtures, and a documented live/offline path. Presets and stacked combinations do not add to the effect count. |
+| 60+ effects | Count independently useful processing behavior, with parameter controls, signal fixtures, and a documented live/offline path. Count each distinct processor once. |
 | High-resolution audio and professional recording | Verify actual sample rate, bit depth, channel declarations, frame count and baseline signals. Separately measure end-to-end physical capture and monitoring latency with a reproducible device setup. |
 | Desktop, tablet, mobile, sync and collaboration | Qualify actual devices and browser capabilities. Verify local recovery and cloud reconciliation with network interruption, stale revisions, and revoked access. |
 

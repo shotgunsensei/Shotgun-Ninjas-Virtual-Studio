@@ -1,5 +1,11 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## 2026-12-08 · Transport, persistence, and export
+
+- Stop awaited asynchronous microphone finalization before stopping the audio graph, and concurrent Stop callers could share the finalized result and both append it. Take length included time waiting for the stop event.
+- Project save and draft serialization could enqueue a full buffer read for every uncached Blob. The fallback reproduced the fan-out, and a rejected fingerprint stayed cached for that Blob's lifetime.
+- The native offline renderer receives a completion promise from the browser. The export progress meter previously used a wall-clock estimate during that phase. Encoding can report work from frame count instead.
+
 ## 2026-10-27 - Reporter fixture lifecycle review
 
 Reviewed the actual child spawn, readiness-file writer, fixture timeout configuration, signal handling, teardown/report assertions and reporter exit fallback after hosted run `40546485852`. The readiness loop could wait on a child that had already exited or failed to spawn, with its diagnostics hidden. Its 10-second parent deadline could also expire before the fixture's 15-second runner budget. These are test-supervision defects; the old log does not prove an application regression or a specific child-startup cause.

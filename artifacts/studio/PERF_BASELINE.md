@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## 2026-12-08 · Reliability foundations
+
+Baseline `5487706`. A Chrome regression holding the MediaRecorder stop event showed that transport and recording state remained active until finalization. A project fingerprint regression invoked eight simultaneous cache misses and observed eight full-buffer reads in flight. A separate read-failure fixture attempted the underlying Blob read once because its rejected result was cached. These measurements isolate control-flow and allocation concurrency. See [current benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md) for the browser checks and their limits.
+
 ## 2026-10-27 - Reporter readiness follow-on
 
 Hosted PR5 head `0fa253012bc404d5abedf1a64747776aedbf4de3` passed locked installation, builds and earlier unit gates, then failed the reporter suite (7 passed, 1 failed) at `fixture must begin before SIGINT`. The test used a separate 10-second readiness poll while its Playwright fixture allowed a 15-second global runner budget. Child output was discarded and early exit was not observed during the poll, so the original failure does not establish whether startup was slow or failed.

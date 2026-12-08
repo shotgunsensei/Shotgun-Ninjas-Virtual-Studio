@@ -1,0 +1,36 @@
+# Studio Performance Benchmarks
+
+## Measurement protocol
+
+Record source revision, build mode, OS and browser version, hardware, viewport, audio devices and browser sample rate. Use the same fixture, settings, origin policy, and interaction sequence for baseline and candidate. Collect cold and warm results separately. A browser meter or successful export establishes signal in that path. Physical loopback is required for input-to-output latency and real device dropouts.
+
+| Scenario | Measure | Acceptance evidence |
+| --- | --- | --- |
+| Cold startup and first Play | Time to interactive workspace, first scheduled/audible onset, main-thread long tasks, console and asset errors | Direct and reloaded static routes, with a repeatable comparison of timing and errors across candidate and baseline |
+| Demo for ten minutes | Advancing transport, bounded quiet gaps, mixer and visualizer interaction, long tasks, browser crashes | A full ten-minute run with responsive controls, continuous expected signal during active sections, and no uncaught errors |
+| Stop, Panic and count-in | Transport state, voice release, take duration, number of committed clips and teardown state | A delayed recorder finalization, repeated Stop, cancellation during count-in, and normal replay |
+| Project save and import | Peak simultaneous full-buffer reads, elapsed time, long tasks, media content and retry behavior | Same-project save/draft/import roundtrips on actual IndexedDB and injected failure regression coverage |
+| Kit, instrument and project replacement | Active voices, pending tasks, Tone Transport event count, JS/native memory trend | Repeated replacements and context teardown, stable counts after idle/GC, and no sustained native-memory growth |
+| Large mixdown | Decoding, render and encoding duration, peak memory, audible PCM output, cancellation | A representative large project on a constrained device, matching stems/mix length and stable control after cancel |
+| Visual load | Active animation loops, frame budget and main-thread long tasks before/after hiding panels or enabling Performance Mode | Panels stop repainting when hidden and Performance Mode measurably lowers visual work |
+| Scaling | Tracks and active voices by fixture, audible dropouts, long tasks, memory, and export completion | Publish results by tested workload. A 128-track target requires calibrated projects with recorded device-specific active workloads |
+
+## December 8 reliability baseline
+
+The comparison begins at `5487706`. Eight simultaneous fallback fingerprint calls reached eight simultaneous full-buffer reads. A first failed read stayed cached and the second call performed zero additional reads. The fingerprint regression checks deliberately force the browser's main-thread fallback to measure in-flight reads deterministically. The worker route uses the same queue, with its own timeout and cleanup. This measures concurrency and retry behavior rather than total browser memory, throughput, or sound latency.
+
+The candidate produced eight distinct fingerprints with one full-buffer read at a time. A repeated call after a failed read succeeded and reused the resulting digest on the third request. Chrome passed all five storage-persistence cases, including actual IndexedDB re-save, duplication, and portable import scenarios.
+
+The recorder regression held a real browser MediaRecorder stop event while Chrome continued running the audio graph. Stop returned transport to idle during the held event. Overlapping Stops produced one clip and one preview when the event was released, and the recorded duration excluded the artificial delay. A separate case verified that Stop restores the saved metronome setting after cancelling count-in. The test sources are in `artifacts/studio/tests/recorder-lifecycle.spec.ts`.
+
+In the 1920 × 1080 desktop smoke, Chrome enabled audio, accepted Space to play, pause and resume with the workspace focused, and opened the mixer and Audio Diagnostics during playback without console errors. Diagnostics added one visual ticker subscriber and released it when closed. The master oscilloscope stopped painting when Basic unmounted it and resumed when Advanced remounted it. The Performance Mode ticker cap changed from 25 to 15 fps, and the number of rendered backdrop layers went from one to zero. This measures visual scheduling and presentation on the test system.
+
+A separate dev smoke dropped, decoded, assigned and reloaded a 44,144-byte mono WAV. The busiest observed frame gap was about 364 ms in a 3.32-second scripted interaction that included lazy UI loads on the loaded test host. This verifies a normal import could complete with an intact media blob. The run did not isolate time spent in import or establish an import latency target. An unchanged saved project skipped the next 15-second autosave, with zero observed blob writes and the saved timestamp unchanged.
+
+The bundle guard reported 356.02 kB to 356.35 kB gzip for initial Studio JavaScript and 74.23 kB to 74.22 kB gzip for initial landing JavaScript. Both builds passed the configured budgets. The comparison uses a baseline built on Node 26 and a candidate built on Node 24. It measures approximate transfer size. Neither build establishes a latency improvement.
+
+The baseline and candidate built playback soaks passed on local Chrome. All 19 baseline interaction checks observed an advancing transport and a responsive mixer over 600 seconds. The candidate test passed in 605.7 seconds including setup and teardown. The fixture alternates Basic and Advanced while the same project loops. It tests UI and engine responsiveness, with physical output latency and dropout measurement requiring a separate device run.
+
+The candidate dense-demo pack-switch benchmark logged a 972 ms maximum heartbeat gap against a 750 ms threshold in the concurrent dev suite. The same test passed in an isolated rerun with the original threshold. Treat responsiveness under contention as an open qualification item.
+
+The reproducible checks are in `artifacts/studio/tests/storage-persistence.spec.ts` and `artifacts/studio/scripts/check-bundle-budget.mjs`. Historical measurements and scenario fixtures live under `artifacts/studio/PERF_BASELINE.md` and `artifacts/studio/PERFORMANCE_*_PROFILE.md`. Historical results apply to their recorded build and device.

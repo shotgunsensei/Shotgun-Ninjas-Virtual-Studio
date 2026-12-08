@@ -1,5 +1,15 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## 2026-12-08 · Reliability foundations
+
+Stop clears count-in timers and stops playback before a vocal finalization can finish. The original track and project revision own the take commit. The recorder captures duration when Stop is requested, and Stop restores the project metronome after an interrupted count-in.
+
+Project audio fingerprints queue one uncached digest at a time. Successful digests still share a per-Blob cache. A failed digest can retry and a timed-out worker is retired before falling back. Browser regression observed one full-buffer read at a time for eight distinct fingerprints, corrected retry, and preserved three existing IndexedDB workflow checks.
+
+Export reports loading and native mixing as indeterminate and encoding as measured progress. Native mixing may finish after Cancel, and its in-flight result is discarded before encoding or delivery. See [release verification](../../docs/RELEASE_CHECKLIST.md).
+
+All 14 focused browser regressions and the six built static workflow checks passed. The candidate completed the opt-in ten-minute static playback check. The combined development run required focused reruns for three cases, and the route-exit defect remains open. See [current benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md).
+
 ## 2026-10-27 - Lifecycle-aware SIGINT fixture readiness
 
 Reporter regression supervision now waits for the actual `interrupt-ready` event or rejects on child error/exit, with bounded stdout/stderr diagnostics. A 20-second outer readiness budget covers the unchanged 15-second runner budget plus launch allowance; a dead child fails immediately. The test still requires successful SIGINT delivery, exit code 130 with no terminating signal, completed teardown and a JSON report. It does not skip failures or accept a successful exit for an interrupted run.
