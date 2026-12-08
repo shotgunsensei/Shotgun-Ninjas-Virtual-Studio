@@ -2,7 +2,7 @@
 
 ## 2026-12-08 · Workspace dependency patches
 
-Updated Orval, cross-spawn and the affected high-severity dependency paths. Two OpenAPI generation runs produced identical output. The workspace audit now reports zero critical and high findings, with four moderate and two low findings remaining. The production-only audit reports zero findings. See [Security](../../docs/SECURITY.md).
+Updated Orval, cross-spawn and the affected high-severity dependency paths. Two OpenAPI generation runs produced identical output. The workspace audit now reports zero critical and high findings, with four moderate and two low findings remaining. The production-only audit reports zero findings. The full release gate passed, including the ten-minute built playback test. See [Security](../../docs/SECURITY.md) and the [release checklist](../../docs/RELEASE_CHECKLIST.md).
 
 ## 2026-12-08 · Production dependency patches
 

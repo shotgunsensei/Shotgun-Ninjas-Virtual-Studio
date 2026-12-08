@@ -20,6 +20,17 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Critical and high workspace dependency verification
+
+Candidate `f1ba75a` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome on Windows. Both OpenAPI generation runs produced identical output. The generated health schema, client requests and React Query result passed contract probes. Recharts rendered a populated chart with the patched Lodash release, and the resolved cross-spawn module passed normal Windows executable and command-shim launches from both workspace dependency paths.
+
+| Audit | Baseline `32bf031` | Candidate |
+| --- | --- | --- |
+| `pnpm audit --json` | 77 advisories, including 12 critical and 36 high | 6 advisories, with 4 moderate and 2 low, exit 1 |
+| `pnpm audit --prod --json` | 0 advisories | 0 advisories, exit 0 |
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace builds and type checks, unit tests, API parser and health regressions, reporter checks, Select values and bundle budgets passed. The source browser phase passed 104 cases with seven configured skips. All seven built browser cases passed on their first attempts, including the ten-minute playback test. The remaining workspace advisories are listed in [Security](SECURITY.md).
+
 ## Production dependency verification
 
 Candidate `138e6ca` updated the production dependency graph on a fresh pnpm 10.34.5 frozen install. Installed resolution confirmed body-parser 2.4.0, qs 6.16.1 through Express and body-parser, and Zod 4.6.6 through the API schema, database workspace and Drizzle peer. OpenAPI code generation reproduced the checked-in contracts, and an in-memory Drizzle schema check passed.
