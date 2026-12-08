@@ -5,6 +5,9 @@ const MAX_JSON_IMPORT_BYTES = 150 * 1024 * 1024;
 let criticalOperationDepth = 0;
 
 const blobHashCache = new WeakMap<Blob, Promise<string>>();
+// Each digest holds a full Blob buffer. Serialize cache misses across samples,
+// recordings and Chop Lab so a large save cannot allocate all of them together.
+let fingerprintTail: Promise<void> = Promise.resolve();
 let worker: Worker | null = null;
 let workerSeq = 0;
 const workerRequests = new Map<
@@ -64,11 +67,17 @@ export function formatBytes(bytes: number): string {
 }
 
 export async function blobContentFingerprint(blob: Blob): Promise<string> {
-  let pending = blobHashCache.get(blob);
-  if (!pending) {
-    pending = workerFingerprint(blob).catch(() => mainThreadFingerprint(blob));
-    blobHashCache.set(blob, pending);
-  }
+  const cached = blobHashCache.get(blob);
+  if (cached) return cached;
+
+  const pending = fingerprintTail.then(() =>
+    workerFingerprint(blob).catch(() => mainThreadFingerprint(blob)),
+  );
+  blobHashCache.set(blob, pending);
+  fingerprintTail = pending.then(
+    () => undefined,
+    () => { blobHashCache.delete(blob); },
+  );
   return pending;
 }
 
@@ -122,10 +131,17 @@ async function workerFingerprint(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const timeout = window.setTimeout(() => {
       workerRequests.delete(id);
+      if (worker === activeWorker) disposeWorker();
       reject(new Error("Sample fingerprint worker timed out"));
     }, 30_000);
     workerRequests.set(id, { resolve, reject, timeout });
-    activeWorker.postMessage({ id, type: "fingerprint", blob });
+    try {
+      activeWorker.postMessage({ id, type: "fingerprint", blob });
+    } catch (error) {
+      window.clearTimeout(timeout);
+      workerRequests.delete(id);
+      reject(error);
+    }
   });
 }
 

@@ -8,6 +8,78 @@ async function openStorageTestPage(page: Page): Promise<void> {
   await page.locator("header").waitFor({ state: "visible", timeout: 20_000 });
 }
 
+async function openFingerprintTestPage(page: Page): Promise<void> {
+  await page.route("**/fingerprint-test", (route) => route.fulfill({
+    contentType: "text/html",
+    body: "<!doctype html><title>Fingerprint test</title>",
+  }));
+  await page.goto("/fingerprint-test");
+}
+
+test("simultaneous blob fingerprints keep a single full-buffer read in flight", async ({ page }) => {
+  await openFingerprintTestPage(page);
+
+  const reads = await page.evaluate(async () => {
+    const { blobContentFingerprint } = await import("/src/lib/storage/performanceGuards.ts");
+    const worker = Object.getOwnPropertyDescriptor(window, "Worker");
+    Object.defineProperty(window, "Worker", { configurable: true, value: undefined });
+    let active = 0;
+    let peak = 0;
+    class MeasuredBlob extends Blob {
+      async arrayBuffer(): Promise<ArrayBuffer> {
+        active++;
+        peak = Math.max(peak, active);
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          return await super.arrayBuffer();
+        } finally {
+          active--;
+        }
+      }
+    }
+
+    try {
+      const blobs = Array.from({ length: 8 }, (_, index) => new MeasuredBlob([`${index}`]));
+      const hashes = await Promise.all(blobs.map(blobContentFingerprint));
+      return { peak, distinctHashes: new Set(hashes).size };
+    } finally {
+      if (worker) Object.defineProperty(window, "Worker", worker);
+    }
+  });
+
+  expect(reads).toEqual({ peak: 1, distinctHashes: 8 });
+});
+
+test("a temporary fingerprint read failure can be retried on the same blob", async ({ page }) => {
+  await openFingerprintTestPage(page);
+
+  const result = await page.evaluate(async () => {
+    const { blobContentFingerprint } = await import("/src/lib/storage/performanceGuards.ts");
+    const worker = Object.getOwnPropertyDescriptor(window, "Worker");
+    Object.defineProperty(window, "Worker", { configurable: true, value: undefined });
+    let attempts = 0;
+    class RetryBlob extends Blob {
+      async arrayBuffer(): Promise<ArrayBuffer> {
+        if (++attempts === 1) throw new Error("Temporary read failure");
+        return super.arrayBuffer();
+      }
+    }
+
+    try {
+      const blob = new RetryBlob(["retry audio"]);
+      const read = () => blobContentFingerprint(blob).then(
+        (hash) => hash.startsWith("sha256:"),
+        () => false,
+      );
+      return { first: await read(), retry: await read(), cached: await read(), attempts };
+    } finally {
+      if (worker) Object.defineProperty(window, "Worker", worker);
+    }
+  });
+
+  expect(result).toEqual({ first: false, retry: true, cached: true, attempts: 2 });
+});
+
 test("persistence calls stay FIFO even when the first blob hash resolves last", async ({
   page,
 }) => {
