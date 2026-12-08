@@ -213,3 +213,62 @@ test("browser Back clears the active Record count-in and leaves no recorder acti
   await expect.poll(() => snapshot(page)).toEqual({ ...stopped, activeEvents: [] });
   expect(await page.getByRole("button", { name: "Play", exact: true }).first().isVisible()).toBe(true);
 });
+
+test("a clip load that rejects just after route exit stays handled", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await enterStudio(page);
+  type ClipLoadGate = { reject: () => void; unhandledRejections: string[] };
+  await page.evaluate(async () => {
+    const [{ audio }, { getStore, resetStore }, { sampleRecording }] = await Promise.all([
+      import("/src/lib/audio/engine.ts"),
+      import("/src/store.ts"),
+      import("/tests/helpers/sample-recording.ts"),
+    ]);
+    const { project } = getStore().state;
+    const vocals = project.tracks.find((track) => track.kind === "vocals");
+    if (!vocals) throw new Error("Default vocals are missing.");
+    resetStore({
+      ...project,
+      metronome: false,
+      tracks: [{ ...vocals, audioClips: [{
+        id: "route-exit-delayed-clip", start: 0, durationSec: 0.1,
+        blob: sampleRecording(44_100, 0.1, 233),
+      }] }],
+    });
+
+    const scheduleClip = audio.scheduleAudioClip.bind(audio);
+    const delayed = Promise.withResolvers<void>();
+    const gate: ClipLoadGate = {
+      reject: () => delayed.reject(new Error("Clip readiness failed after route exit")),
+      unhandledRejections: [],
+    };
+    window.addEventListener("unhandledrejection", (event) => gate.unhandledRejections.push(String(event.reason)));
+    audio.scheduleAudioClip = (...args) => {
+      const scheduled = scheduleClip(...args);
+      if (!scheduled) throw new Error("The fixture audio clip was not scheduled.");
+      void scheduled.ready.catch(() => undefined);
+      const back = document.querySelector<HTMLButtonElement>('button[aria-label="Back to home"]');
+      if (!back) throw new Error("The route exit button is missing.");
+      Object.assign(window, { studioRouteClipLoadGate: gate });
+      // Leave before preparation reaches its first yield with a scheduled clip.
+      back.click();
+      return { ...scheduled, ready: delayed.promise };
+    };
+  });
+
+  await page.getByRole("button", { name: "Play", exact: true }).first().click();
+  await expectHome(page);
+  const afterReject = await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    const { studioRouteClipLoadGate: gate } = window as typeof window & { studioRouteClipLoadGate: ClipLoadGate };
+    if (!gate) throw new Error("Expected preparation to schedule the fixture clip.");
+    gate.reject();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const clips = getStore().state.project.tracks.flatMap((track) => track.audioClips);
+    return { clips: clips.map((clip) => ({ id: clip.id, hasBlob: Boolean(clip.blob) })), unhandled: gate.unhandledRejections };
+  });
+  expect(afterReject).toEqual({ clips: [{ id: "route-exit-delayed-clip", hasBlob: true }], unhandled: [] });
+  await expect.poll(() => snapshot(page)).toEqual({ ...stopped, activeEvents: [] });
+  expect(pageErrors).toEqual([]);
+});

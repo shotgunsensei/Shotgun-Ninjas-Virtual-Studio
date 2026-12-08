@@ -240,6 +240,8 @@ function useTransportController(): TransportActions {
             if (scheduled) {
               audioIds.push(scheduled.id);
               audioPlayers.push(scheduled.player);
+              // The route can leave before this run reaches Promise.all.
+              void scheduled.ready.catch(() => undefined);
               audioReady.push(scheduled.ready);
             }
           }
