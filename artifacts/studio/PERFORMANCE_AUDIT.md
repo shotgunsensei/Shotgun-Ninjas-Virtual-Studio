@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## 2026-12-08 · Production dependency scope
+
+The three production audit findings affected the Express parser overrides and Zod used by the generated health response contract. The database workspace also declared Zod as a production dependency and supplied the Drizzle schema generator's peer. The shared development catalog and the full-workspace advisories are recorded in [Security](../../docs/SECURITY.md).
+
 ## 2026-12-08 · Transport after navigation
 
 The transport provider previously cleared its arrangement events on unmount. Engine-level metronome and automation schedules, running transport, count-in timers and pending user intents outlived that cleanup. Recorder cancellation lived in a separate component. Back to home and browser Back can leave the shared store and audio graph running in the same page, so route teardown needs to retire both transport and capture before re-entry.

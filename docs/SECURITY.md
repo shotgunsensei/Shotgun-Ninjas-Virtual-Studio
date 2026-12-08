@@ -17,15 +17,17 @@ Source review for baseline `5487706` on 2026-12-08. Production scope is the stat
 
 ## Dependency audit
 
-The baseline pnpm 10.34.5 workspace audit returned 80 findings (12 critical, 38 high, 24 moderate and 6 low). Critical paths were primarily in the Orval generator and included a promotional-tooling `cross-spawn` path. The production-only workspace audit returned three findings through `lib/api-zod` and the API artifact. Those production paths are outside the Studio package’s listed production dependencies. Vite also bundles some packages declared as development dependencies, so a production-only package-manager audit does not establish browser bundle exposure.
+At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three in the production-only scan. After the updates below, `pnpm audit --prod --json` exited 0 with zero advisories. `pnpm audit --json` exited 1 with 77 advisories (12 critical, 36 high, 23 moderate and 6 low). The workspace result remains the broader input to browser bundle and build-tool review because Vite can bundle dependencies declared for development.
 
 | Production dependency path | Severity | Patched release |
 | --- | --- | --- |
-| `lib/api-zod > zod` | High | Zod `4.6.6`. Scope the major upgrade to the API Zod package first and verify its generated schema and health route. [Advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) |
+| `lib/api-zod > zod` and the Zod dependency in `lib/db` | High | Zod `4.6.6` in both production packages. Drizzle's schema generator accepts Zod v4. Orval reads the API schema package manifest for its Zod output. [Advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) |
 | `artifacts/api-server > express > body-parser` | High | `body-parser` `2.4.0` for the installed 2.x line. [Advisory](https://github.com/advisories/GHSA-27r3-jxmh-p828) |
 | `artifacts/api-server > express > qs` | Moderate | `qs` `6.16.1`. [Advisory](https://github.com/advisories/GHSA-6pq8-jhm2-2vcw) |
 
-Both Express transitive dependencies already have workspace overrides. Refresh the lockfile for any dependency updates and rerun the full and production-only workspace audits, API tests, browser bundle and build checks before release. Orval and promotional tooling require a wider compatibility pass.
+The Express dependencies use the existing workspace overrides. The frozen install, OpenAPI regeneration and a local Drizzle schema probe passed. Both generated API directories matched the checked-in contracts. The API suite verifies normal gzip JSON and form decoding and the health schema response contract.
+
+Workspace follow-up includes 11 critical advisories in the Orval generator and one critical `cross-spawn` advisory through the promotional video tooling. The Zod advisory also remains on `artifacts/mockup-sandbox > zod` in the workspace scan. The shared Zod v3 development catalog requires its own compatibility review.
 
 ## Open hardening items
 

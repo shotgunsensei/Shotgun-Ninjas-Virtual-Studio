@@ -49,6 +49,7 @@ export default defineConfig({
     },
     output: {
       workspace: apiZodSrc,
+      packageJson: path.resolve(apiZodSrc, "..", "package.json"),
       client: "zod",
       target: "generated",
       schemas: { path: "generated/types", type: "typescript" },

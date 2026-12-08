@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## 2026-12-08 · Production dependencies
+
+Baseline `fabc7ba` reported three production-only and 80 full-workspace advisories with pnpm 10.34.5. The comparison for this milestone measures registry audit results and release workflow behavior. Audio latency and memory were outside the dependency check.
+
 ## 2026-12-08 · Studio route exit
 
 At `c2787f0`, navigating from Studio to the landing page during playback removed arrangement events but left Tone started. In the desktop smoke, active tracked events fell from 97 to one and the beat advanced on the landing page. The route regression uses a smaller controlled project and checks for stopped transport, zero tracked events and successful replay after reopening the same project.
