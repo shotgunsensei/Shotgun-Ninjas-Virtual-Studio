@@ -20,6 +20,14 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Range-export round-robin candidate verification
+
+Candidate `c22c92c` used Node 24.23.0, a frozen pnpm 10.34.5 install, and sandboxed Chrome 158 on Windows. The custom and loop WAVs matched the full render's six tested attack and release layers. Both focused regressions verified that earlier notes advance the sequence without scheduling earlier audio sources. [Measured results](PERFORMANCE_BENCHMARKS.md#range-export-round-robin-state)
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 166 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 123 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 603,307 ms. The separately enabled AudioWorklet metronome check also passed.
+
+`pnpm audit --json` and `pnpm audit --prod --json` both exited 0 with zero advisories. Peak memory and sort latency for dense mapped history, hosted verification, and physical-device listening remain open.
+
 ## Mapped retrigger parity candidate verification
 
 Candidate `0f294cc` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome 158 on Windows. Workspace and production audits both exited 0 with zero advisories.
