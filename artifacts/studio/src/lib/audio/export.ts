@@ -755,30 +755,22 @@ async function renderNativeWav(
       const groove = getGroove(track.groove, project.globalGroove);
       const chokeState: NativeDrumChokeState = new Map();
       const mappedBank = nativeSampleBanks.get(`custom:${track.id}`)?.mapped;
-      const mapped = mappedBank
-        ? new MultisamplePlayback(ctx, graph.input, mappedBank.definition, mappedBank.buffers, true)
-        : undefined;
-      if (mapped && track.sound?.attack !== undefined) mapped.attack = Math.max(0.002, track.sound.attack * 0.4);
-      if (mapped && track.sound?.release !== undefined) mapped.release = Math.max(0.08, track.sound.release * 2);
-      const mappedEvents: (MappedArrangementOrder & { fire: () => void })[] = [];
-      const keyswitch = mappedBank?.definition.keyswitch;
-      const chaseRange = { startBeat: 0, endBeat: plan.startBeat };
+      const isMappedTrack = track.kind !== "drums" && track.sampleInstrument?.definition !== undefined;
+      if (isMappedTrack && mappedBank) {
+        const mapped = new MultisamplePlayback(ctx, graph.input, mappedBank.definition, mappedBank.buffers, true);
+        if (track.sound?.attack !== undefined) mapped.attack = Math.max(0.002, track.sound.attack * 0.4);
+        if (track.sound?.release !== undefined) mapped.release = Math.max(0.08, track.sound.release * 2);
+        await scheduleMappedExportNotes(mapped, mappedBank.definition, project, track, plan, groove, signal);
+      }
 
       // Chokes and retriggers are time-order dependent. Projects imported from
       // older versions do not guarantee clip/note array ordering, so normalize
       // it here before scheduling the offline graph.
-      const noteEntries = track.noteClips
-        .flatMap((clip, clipIndex) => clip.notes.map((ev, noteIndex) => ({
-          clip, clipIndex, ev, noteIndex, beat: clip.start + ev.time + (ev.microTiming ?? 0),
-        })))
-        .filter(({ clip, ev }) => {
-          if (shouldRenderNote(clip.start, clip.length, ev, plan)) return true;
-          if (!keyswitch || !shouldRenderNote(clip.start, clip.length, ev, chaseRange)) return false;
-          const midi = noteToMidi(ev.note);
-          return midi >= keyswitch.low && midi <= keyswitch.high;
-        })
+      const noteEntries = isMappedTrack ? [] : track.noteClips
+        .flatMap((clip) => clip.notes.map((ev) => ({ clip, ev, beat: clip.start + ev.time + (ev.microTiming ?? 0) })))
+        .filter(({ clip, ev }) => shouldRenderNote(clip.start, clip.length, ev, plan))
         .sort((a, b) => a.beat - b.beat);
-      for (const { clip, clipIndex, ev, noteIndex, beat } of noteEntries) {
+      for (const { clip, ev, beat } of noteEntries) {
           const eventKey = `${project.id}:${track.id}:${clip.id}:${ev.time}:${ev.note}`;
           const performance = applyNativeGroove(
             ev.time,
@@ -789,17 +781,7 @@ async function renderNativeWav(
             eventKey,
           );
           if (performance.skip) continue;
-          const isChasedSwitch = beat < plan.startBeat;
-          const beatSec = 60 / project.bpm;
-          const offsetTime = mapped
-            ? (clip.start + ev.time - plan.startBeat) * beatSec + Math.max(
-              -MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC,
-              (ev.microTiming ?? 0) * beatSec + performance.timeOffsetSec,
-            )
-            : ((beat - plan.startBeat) * 60) / project.bpm + performance.timeOffsetSec;
-          // Pre-range entries only update the instrument's articulation.
-          // Earlier timestamps keep them ahead of audible events at beat zero.
-          const time = isChasedSwitch ? Math.min(-1e-9, offsetTime) : Math.max(0, offsetTime);
+          const time = Math.max(0, ((beat - plan.startBeat) * 60) / project.bpm + performance.timeOffsetSec);
           const velocity = clamp01(
             performance.velocity * (ev.accent ? 1.25 : 1),
           );
@@ -809,14 +791,7 @@ async function renderNativeWav(
             eventTime: number,
             eventVelocity: number,
             eventDurationSec = stepSec,
-            hitIndex = 0,
           ) => {
-            if (isChasedSwitch && mapped) {
-              const midi = noteToMidi(ev.note);
-              mappedEvents.push({ time: eventTime, end: false, clipIndex, noteIndex, hitIndex,
-                fire: () => { mapped.noteOn(midi, eventVelocity, eventTime); } });
-              return;
-            }
             if (track.kind === "drums") {
               const piece = ev.note as DrumPiece;
               const assignedBlobKey = track.padSamples?.[piece];
@@ -836,17 +811,6 @@ async function renderNativeWav(
                   : undefined,
                 assignedBlobKey,
               );
-            } else if (track.sampleInstrument?.definition) {
-              if (mapped) {
-                const midi = noteToMidi(ev.note);
-                const order = { clipIndex, noteIndex, hitIndex };
-                let note: ReturnType<MultisamplePlayback["noteOn"]>;
-                mappedEvents.push(
-                  { ...order, time: eventTime, end: false, fire: () => { note = mapped.noteOn(midi, eventVelocity, eventTime); } },
-                  { ...order, time: eventTime + eventDurationSec, end: true,
-                    fire: () => { if (note) mapped.noteOff(note, eventTime + eventDurationSec); } },
-                );
-              }
             } else {
               scheduleNativeMelodicNote(
                 ctx,
@@ -879,40 +843,24 @@ async function renderNativeWav(
           ) {
             scheduleAt(time + 0.06, Math.max(0.05, velocity * 0.22));
           }
-          if (mapped && track.kind !== "drums") {
-            for (const hit of expandMappedArrangementHits(ev.duration * beatSec, ev.retrigger, velocity)) {
-              scheduleAt(time + hit.offsetSec, hit.velocity, hit.durationSec, hit.hitIndex);
-            }
-          } else {
-            for (let index = 0; index < retrigger; index += 1) {
-              const retriggerVelocity = track.kind === "drums"
-                ? velocity * (1 - index * 0.15)
-                : velocity * (1 - index * 0.1);
-              scheduleAt(
-                time + (stepSec / retrigger) * index,
-                Math.max(0.05, retriggerVelocity),
-                retrigger > 1
-                  ? Math.max(0.025, (stepSec / retrigger) * 0.9)
-                  : stepSec,
-              );
-            }
+          for (let index = 0; index < retrigger; index += 1) {
+            const retriggerVelocity = track.kind === "drums"
+              ? velocity * (1 - index * 0.15)
+              : velocity * (1 - index * 0.1);
+            scheduleAt(
+              time + (stepSec / retrigger) * index,
+              Math.max(0.05, retriggerVelocity),
+              retrigger > 1
+                ? Math.max(0.025, (stepSec / retrigger) * 0.9)
+                : stepSec,
+            );
           }
-          if (isChasedSwitch) continue;
           recordExportTrace("native-note", { trackId: track.id, kind: track.kind });
           if (scheduled % 256 === 0) {
             recordExportTrace("native-yield", { scheduled });
             await yieldToMain();
             signal?.throwIfAborted();
           }
-      }
-
-      mappedEvents.sort(compareMappedArrangementEvents);
-      for (const [index, event] of mappedEvents.entries()) {
-        event.fire();
-        if (index > 0 && index % 512 === 0) {
-          await yieldToMain();
-          signal?.throwIfAborted();
-        }
       }
 
       for (const clip of track.audioClips) {
@@ -932,6 +880,109 @@ async function renderNativeWav(
       }
     }
     untrackOfflineRender();
+  }
+}
+
+type MappedExportAttack = MappedArrangementOrder & {
+  end: false;
+  midi: number;
+  velocity: number;
+  audioTime: number | null;
+  paired: boolean;
+  note?: ReturnType<MultisamplePlayback["noteOn"]>;
+};
+
+type MappedExportEvent = MappedExportAttack | (MappedArrangementOrder & {
+  end: true;
+  attack: MappedExportAttack;
+  audioTime: number | null;
+});
+
+async function scheduleMappedExportNotes(
+  mapped: MultisamplePlayback,
+  definition: MultisampleDefinition,
+  project: Project,
+  track: Track,
+  plan: ExportRange,
+  groove: ReturnType<typeof getGroove>,
+  signal?: AbortSignal,
+): Promise<void> {
+  const beatSec = 60 / project.bpm;
+  const startSec = plan.startBeat * beatSec;
+  const horizon = startSec + plan.renderSec;
+  const history = { startBeat: 0, endBeat: plan.startBeat };
+  const { keyswitch } = definition;
+  const historyKeys = new Uint8Array(128);
+  const releaseSequenceKeys = new Uint8Array(128);
+  if (plan.startBeat > 0) {
+    if (keyswitch) historyKeys.fill(1, keyswitch.low, keyswitch.high + 1);
+    for (const zone of definition.zones) {
+      if (!zone.sequence) continue;
+      historyKeys.fill(1, zone.lowKey, zone.highKey + 1);
+      if (zone.trigger === "release") releaseSequenceKeys.fill(1, zone.lowKey, zone.highKey + 1);
+    }
+  }
+
+  const hasHistory = historyKeys.includes(1);
+  const events: MappedExportEvent[] = [];
+  let scanned = 0;
+  for (const [clipIndex, clip] of track.noteClips.entries()) {
+    for (const [noteIndex, ev] of clip.notes.entries()) {
+      if (++scanned % 512 === 0) {
+        await yieldToMain();
+        signal?.throwIfAborted();
+      }
+      const audible = shouldRenderNote(clip.start, clip.length, ev, plan);
+      if (!audible && (!hasHistory || !shouldRenderNote(clip.start, clip.length, ev, history))) continue;
+      const midi = noteToMidi(ev.note);
+      if (!audible && !historyKeys[midi]) continue;
+      const eventKey = `${project.id}:${track.id}:${clip.id}:${ev.time}:${ev.note}`;
+      const performance = applyNativeGroove(ev.time, ev.velocity, ev.probability, groove, project.bpm, eventKey);
+      if (performance.skip) continue;
+
+      const authoredTime = Math.max(0, (clip.start + ev.time) * beatSec + Math.max(
+        -MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC,
+        (ev.microTiming ?? 0) * beatSec + performance.timeOffsetSec,
+      ));
+      // Event order is the full project's audio order. Separately preserve the
+      // existing crop: selected parents can start at range zero, while earlier
+      // parents and their overlapping taps and releases never start sources.
+      const audibleStart = Math.max(0, authoredTime - startSec);
+      const velocity = clamp01(performance.velocity * (ev.accent ? 1.25 : 1));
+      for (const hit of expandMappedArrangementHits(ev.duration * beatSec, ev.retrigger, velocity)) {
+        const time = authoredTime + hit.offsetSec;
+        if (!audible && time >= horizon) break;
+        const releaseAt = time + hit.durationSec;
+        const paired = audible || Boolean(releaseSequenceKeys[midi] && releaseAt < horizon);
+        const order = { clipIndex, noteIndex, hitIndex: hit.hitIndex };
+        const audioTime = audible ? audibleStart + hit.offsetSec : null;
+        const attack: MappedExportAttack = { ...order, midi, time, end: false, audioTime, velocity: hit.velocity, paired };
+        events.push(attack);
+        if (paired) {
+          events.push({ ...order, time: releaseAt, end: true, attack,
+            audioTime: audioTime === null ? null : audioTime + hit.durationSec });
+        }
+      }
+      if (audible) recordExportTrace("native-note", { trackId: track.id, kind: track.kind });
+    }
+  }
+
+  signal?.throwIfAborted();
+  events.sort(compareMappedArrangementEvents);
+  for (const [index, event] of events.entries()) {
+    const time = event.audioTime ?? event.time;
+    const stateOnly = event.audioTime === null;
+    if (event.end) {
+      if (event.attack.note) mapped.noteOff(event.attack.note, time);
+      event.attack.note = undefined;
+    } else {
+      const note = mapped.noteOn(event.midi, event.velocity, time, stateOnly);
+      if (event.paired) event.note = note;
+    }
+    if ((index + 1) % 512 === 0) {
+      await yieldToMain();
+      signal?.throwIfAborted();
+    }
   }
 }
 

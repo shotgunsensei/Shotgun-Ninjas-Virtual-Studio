@@ -244,3 +244,115 @@ test("range WAV export chases a prior keyswitch without rendering prior notes", 
   expect(result.frequency).toBeGreaterThanOrEqual(430);
   expect(result.frequency).toBeLessThanOrEqual(450);
 });
+
+test("a pre-range retrigger advances later in-range state without allocating audio", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const [{ getStore }, { renderProject }, { importSfz }, { instrumentWave }] = await Promise.all([
+      import("/src/store.ts"),
+      import("/src/lib/audio/export.ts"),
+      import("/src/lib/audio/instrumentImport.ts"),
+      import("/tests/helpers/instrumentWaveFixture.ts"),
+    ]);
+    const frequencies = [220, 330, 440, 550];
+    const source = [
+      "<group> key=60 seq_length=4",
+      ...frequencies.map((_, index) =>
+        `<region> sample=layer-${index + 1}.wav seq_position=${index + 1}`),
+    ].join("\n");
+    const instrument = await importSfz(
+      new File([source], "Crossing range.sfz"),
+      frequencies.map((hz, index) => instrumentWave(`layer-${index + 1}.wav`, 0.035, [hz])),
+    );
+    const project = getStore().state.project;
+    const piano = project.tracks.find((track) => track.kind === "piano")!;
+    const arranged = {
+      ...project,
+      bpm: 120,
+      bars: 1,
+      globalGroove: undefined,
+      modulationSources: [],
+      modulationRoutings: [],
+      samples: instrument.samples,
+      tracks: [{
+        ...piano,
+        muted: false,
+        solo: false,
+        volume: 0.8,
+        pan: 0,
+        sound: undefined,
+        groove: undefined,
+        presetId: undefined,
+        automationLanes: [],
+        fx: { reverb: 0, delay: 0, filter: 1 },
+        sends: { roomReverb: 0, neonHall: 0, tapeDelay: 0, darkSlapback: 0 },
+        fxRack: {},
+        sampleInstrument: instrument.instrument,
+        audioClips: [],
+        noteClips: [{
+          id: "crossing-round-robin",
+          start: 0,
+          length: 4,
+          notes: [
+            // Sub-hits at .25, .50, .75 and 1.00 seconds.
+            { note: "C4", time: 0.5, duration: 2, velocity: 1, retrigger: 4 },
+            { note: "C4", time: 1.6, duration: 0.12, velocity: 1 },
+            { note: "C4", time: 2.4, duration: 0.12, velocity: 1 },
+          ],
+        }],
+      }],
+    };
+    const full = await renderProject(arranged, "wav");
+    const prototype = OfflineAudioContext.prototype;
+    const originalDescriptor = Object.getOwnPropertyDescriptor(prototype, "createBufferSource");
+    const createBufferSource = prototype.createBufferSource;
+    let rangeSources = 0;
+    Object.defineProperty(prototype, "createBufferSource", {
+      configurable: true,
+      value(this: OfflineAudioContext) {
+        rangeSources++;
+        return createBufferSource.call(this);
+      },
+    });
+    const range = await (async () => {
+      try {
+        return await renderProject(arranged, "wav", undefined, {
+          customStartBeat: 1.5,
+          customEndBeat: 2.7,
+        });
+      } finally {
+        if (originalDescriptor) Object.defineProperty(prototype, "createBufferSource", originalDescriptor);
+        else Reflect.deleteProperty(prototype, "createBufferSource");
+      }
+    })();
+
+    const decoder = new OfflineAudioContext(1, 1, 44_100);
+    const pcm = (await decoder.decodeAudioData(await range.blob.arrayBuffer())).getChannelData(0);
+    const fullPcm = (await decoder.decodeAudioData(await full.blob.arrayBuffer())).getChannelData(0);
+    const section = (data: Float32Array, from: number, to: number) =>
+      data.subarray(Math.round(from * 44_100), Math.round(to * 44_100));
+    const frequency = (data: Float32Array) => {
+      const crossings: number[] = [];
+      for (let frame = 1; frame < data.length; frame++) {
+        if (data[frame - 1] < 0 && data[frame] >= 0) {
+          crossings.push(frame - data[frame] / (data[frame] - data[frame - 1]));
+        }
+      }
+      const last = crossings.length - 1;
+      return last > 0 ? last * 44_100 / (crossings[last] - crossings[0]) : 0;
+    };
+    return {
+      rangeSources,
+      boundaryPeak: Math.max(...section(pcm, 0, 0.04).map(Math.abs)),
+      crossingPeak: Math.max(...section(pcm, 0.24, 0.29).map(Math.abs)),
+      fullLayerHz: [frequency(section(fullPcm, 0.805, 0.83)), frequency(section(fullPcm, 1.205, 1.23))],
+      rangeLayerHz: [frequency(section(pcm, 0.055, 0.08)), frequency(section(pcm, 0.455, 0.48))],
+    };
+  });
+  expect(result.rangeSources).toBe(2);
+  expect(result.boundaryPeak).toBeLessThan(0.0001);
+  expect(result.crossingPeak).toBeLessThan(0.0001);
+  expect(Math.abs(result.fullLayerHz[0] - 550)).toBeLessThan(12);
+  expect(Math.abs(result.fullLayerHz[1] - 330)).toBeLessThan(12);
+  expect(Math.abs(result.rangeLayerHz[0] - result.fullLayerHz[0])).toBeLessThan(12);
+  expect(Math.abs(result.rangeLayerHz[1] - result.fullLayerHz[1])).toBeLessThan(12);
+});

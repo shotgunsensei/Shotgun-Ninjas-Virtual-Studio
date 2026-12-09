@@ -28,7 +28,7 @@ The baseline browser fixture reproduced the wrong articulation and a surviving c
 
 `pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 166 Studio unit cases, eight API and post-merge cases, Select values, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 121 cases with seven configured skips. All seven built browser cases passed on their first attempts, including the ten-minute playback case at 602,630 ms. The separately enabled AudioWorklet metronome check also passed.
 
-During the superseded run, one native drum automation meter assertion passed on retry. It passed on the first attempt on the final candidate. Range export still restarts round-robin sequences at the range boundary. [Audio engine](AUDIO_ENGINE.md)
+During the superseded run, one native drum automation meter assertion passed on retry. It passed on the first attempt on the final candidate. [Audio engine](AUDIO_ENGINE.md)
 
 ## Next-generation audio candidate verification
 

@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Range-export round-robin state
+
+Custom and loop ranges reuse full-export event ordering and sampler region checks to carry forward round-robin counters and articulation state. History advances those counters without creating sources. The PCM regressions compare both range modes to the full WAV and cover overlapping retriggers whose parent was outside the range. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
 ## Mapped retrigger ordering
 
 Tone's existing audio-clock tick drains mapped hits after publishing the current transport anchors. Stop, Panic, schedule removal, instrument replacement and seeks retire pending work. Pause preserves hits before its effective boundary, and releases from a continuous playback pass still cross loop wraps. The full release gate, including the ten-minute built playback test, passed. [Audio engine](../../docs/AUDIO_ENGINE.md) · [Release checklist](../../docs/RELEASE_CHECKLIST.md)

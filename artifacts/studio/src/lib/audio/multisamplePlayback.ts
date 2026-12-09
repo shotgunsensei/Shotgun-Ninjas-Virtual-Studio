@@ -21,6 +21,7 @@ interface PlayedNote {
   voices: LayerVoice[];
   released: boolean;
   switchNote?: number;
+  stateOnly: boolean;
 }
 
 const MIN_FADE_SEC = 0.005;
@@ -68,14 +69,17 @@ export class MultisamplePlayback {
 
   setPolyphony(value: number): void { this.polyphony = value; }
 
-  noteOn(midi: number, velocity: number, time: number): PlayedNote | undefined {
+  /** State-only events restore export history without starting or choking audio. */
+  noteOn(midi: number, velocity: number, time: number, stateOnly = false): PlayedNote | undefined {
     if (!Number.isInteger(midi) || midi < 0 || midi > 127 ||
         !Number.isFinite(time) || !Number.isFinite(velocity) || velocity <= 0) return;
     if (this.definition.keyswitch && midi >= this.definition.keyswitch.low && midi <= this.definition.keyswitch.high) {
       this.switchNote = midi;
       return;
     }
-    const note = { midi, velocity: Math.min(1, velocity), voices: [] as LayerVoice[], released: false, switchNote: this.switchNote };
+    const note = { midi, velocity: Math.min(1, velocity), voices: [] as LayerVoice[], released: false,
+      switchNote: this.switchNote, stateOnly,
+    };
     this.playRegions(note, time, false);
     return note;
   }
@@ -195,7 +199,7 @@ export class MultisamplePlayback {
         this.sequence.set(zone, position % zone.sequence.length);
         if (position !== zone.sequence.position) continue;
       }
-      selected.push(zone);
+      if (!note.stateOnly) selected.push(zone);
     }
     if (!selected.length) return;
     const groups = new Set(selected.map((zone) => zone.group));

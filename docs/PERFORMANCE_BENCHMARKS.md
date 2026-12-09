@@ -15,6 +15,18 @@ Record source revision, build mode, OS and browser version, hardware, viewport, 
 | Visual load | Active animation loops, frame budget and main-thread long tasks before/after hiding panels or enabling Performance Mode | Panels stop repainting when hidden and Performance Mode measurably lowers visual work |
 | Scaling | Tracks and active voices by fixture, audible dropouts, long tasks, memory, and export completion | Publish results by tested workload. A 128-track target requires calibrated projects with recorded device-specific active workloads |
 
+## Range-export round-robin state
+
+A Chrome 158 fixture rendered a project from beat zero, then exported the same passage as a custom range and a loop range. It used original PCM tones to distinguish sample layers, including a microtimed keyswitch, velocity-gated sequences, deterministic probability, and a sequenced release that retained the articulation of its attack.
+
+| Measurement | Baseline `3c98821` | Fixed renderer |
+| --- | --- | --- |
+| Whole-range RMS difference against the full render, both range modes | 0.0211429 | 0.0000009892 |
+| Tested attack and release sample layers | Six divergent layers in each range mode | All six layers matched in each range mode |
+| Native buffer sources, full/custom/loop | 13/6/6 | 13/6/6 |
+
+The range was digitally silent before its first intended note. A second fixture checks that two retriggered hits from an earlier parent can advance the sequence after the range begins while only the two in-range parent notes allocate sources. The fixtures measure PCM and source counts. Sort latency and peak memory with very long or dense mapped histories still need measurement. [Audio engine](AUDIO_ENGINE.md)
+
 ## Mapped retrigger parity
 
 Five isolated Chrome 158 runs on Windows compared live Web Audio with the exported WAV using generated PCM. The fixture includes two same-time keyswitches in authored order, a choke between retriggered notes, and a retriggered choke with a note between its hits.

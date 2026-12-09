@@ -39,6 +39,7 @@ The shared audio context also owns the count-in completion callback. The visual 
 - `tests/audio-continuity.spec.ts` covers transport invalidation, Panic, drum/preset changes, and live output continuity in browser fixtures.
 - `scripts/musical-time.test.ts` covers configurable PPQ, tempo changes and mixed meter coordinates. `tests/musical-transport.spec.ts` covers fractional live timing, mapped releases across a loop wrap, cancellation on Stop, old retrigger hits on seek, and the effective pause boundary.
 - `tests/mapped-retrigger-order.spec.ts` compares measured live and exported PCM for switches and chokes between retrigger hits.
+- `tests/mapped-range-history.spec.ts` compares custom and loop WAV samples with a full render. `tests/multisample-playback.spec.ts` also checks that overlapping retriggers from an earlier note advance the sequence without starting audio sources in the range.
 - `tests/recorder-lifecycle.spec.ts` includes UI transport checks with the browser graph and deterministic microphone and MediaRecorder fixtures. Physical-device permission prompts, recording formats and capture timing need separate validation.
 - `tests/transport-route-exit.spec.ts` exercises Back to home, browser Back, pending unlock and count-in, and replay after returning to the same project.
 - `tests/offline-export-context.spec.ts`, `tests/sample-envelope.spec.ts` and `scripts/native-export-mix.test.ts` cover offline isolation, sample envelopes and selected mix controls.
@@ -52,7 +53,7 @@ The mapped player uses native AudioBufferSourceNodes and AudioParam scheduling i
 
 Assets are decoded when a track is realized or included in an export. Shared in-flight decodes are bounded. WAV headers are inspected before live decoding and PCM has a 96 MiB per-instrument ceiling. Parsed maps accept up to 512 zones and 128 referenced assets. Disposing a voice drops its decoded buffer ownership. This is whole-sample on-demand loading, with no disk streaming or persistent decoded cache. The diagnostic PCM figure sums track buffers and can include a shared buffer once per track.
 
-Range export restores the most recent authored key switch before the range start and initializes a fresh round-robin sequence there. Full playback and range export can select different round-robin samples at that boundary. Export uses deterministic probability and humanization, while live playback can vary those choices.
+Custom and loop exports replay the state changes from earlier eligible attacks, keyswitches, and sequenced releases in the same order as a full export. This uses the same deterministic probability, groove, velocity and region matching, including subhits from earlier retriggers that land inside the range. These historical events update state without allocating sample sources or triggering chokes. The mix uses the existing range selection for audible notes and tails. Live playback can vary probability and humanization choices.
 
 ### SFZ subset
 

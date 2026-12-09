@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Range-export round-robin state
+
+The offline sampler restored prior keyswitches while earlier eligible hits and releases were excluded from its sequence counters. Range mixdown now replays the relevant history for one track at a time, with cancellation checks during event collection and dispatch. The event collection is sorted before playback and its peak size on dense arrangements remains unmeasured. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
 ## Mapped retrigger ordering
 
 The parent transport callback selected sample regions for every future hit in a burst immediately. WAV export sorted attacks and releases on its offline timeline. That difference affected articulation selection and whether a later group could choke a release layer that had yet to be scheduled live. Both paths now order mapped attacks and releases by audio time and share retrigger durations and velocity floors. [Audio engine](../../docs/AUDIO_ENGINE.md)
