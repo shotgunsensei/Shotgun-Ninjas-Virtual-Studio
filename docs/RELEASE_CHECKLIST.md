@@ -20,6 +20,16 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Mapped retrigger parity candidate verification
+
+Candidate `0f294cc` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome 158 on Windows. Workspace and production audits both exited 0 with zero advisories.
+
+The baseline browser fixture reproduced the wrong articulation and a surviving choked note. On the candidate, five isolated Chromium repeats passed the live and WAV PCM checks. Transport coverage also verifies Pause, seek, Stop, and a mapped release across a loop wrap. [Measured results](PERFORMANCE_BENCHMARKS.md)
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 166 Studio unit cases, eight API and post-merge cases, Select values, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 121 cases with seven configured skips. All seven built browser cases passed on their first attempts, including the ten-minute playback case at 602,630 ms. The separately enabled AudioWorklet metronome check also passed.
+
+During the superseded run, one native drum automation meter assertion passed on retry. It passed on the first attempt on the final candidate. Range export still restarts round-robin sequences at the range boundary. [Audio engine](AUDIO_ENGINE.md)
+
 ## Next-generation audio candidate verification
 
 Candidate `fbb09cb` uses the unchanged frozen pnpm 10.34.5 lockfile. Windows verification uses Node 24.23.0 and sandboxed Chrome 158. Both registry audits exited 0 with zero advisories. The separate opt-in AudioWorklet metronome test passed on the same candidate. All 12 factory WAV staging tests passed on Windows and Linux x64 with Node 24.

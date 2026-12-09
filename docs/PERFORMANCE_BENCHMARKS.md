@@ -15,6 +15,18 @@ Record source revision, build mode, OS and browser version, hardware, viewport, 
 | Visual load | Active animation loops, frame budget and main-thread long tasks before/after hiding panels or enabling Performance Mode | Panels stop repainting when hidden and Performance Mode measurably lowers visual work |
 | Scaling | Tracks and active voices by fixture, audible dropouts, long tasks, memory, and export completion | Publish results by tested workload. A 128-track target requires calibrated projects with recorded device-specific active workloads |
 
+## Mapped retrigger parity
+
+Five isolated Chrome 158 runs on Windows compared live Web Audio with the exported WAV using generated PCM. The fixture includes two same-time keyswitches in authored order, a choke between retriggered notes, and a retriggered choke with a note between its hits.
+
+| Measurement | Baseline `decd354` | Candidate `0f294cc` |
+| --- | --- | --- |
+| Carrier after the keyswitch | Live 220.005 Hz and WAV 440.003 Hz | Live 440.004 Hz and WAV 440.003 Hz |
+| RMS after the later choke | Live 0.05159 and WAV 0.000211 | Live 0.000050 and WAV 0.000211 |
+| Live attack submission lead | An intermediate candidate submitted attacks up to 10.67 ms late at a 50 ms callback interval | 20.0–49.3 ms early across the expected 11 attacks in each repeat |
+
+The live probe measures a mixer input, while the WAV includes the offline master. RMS is used here to distinguish signal from silence within each path. The pause and seek tests also verify attack counts against the audio clock after moving the playhead.
+
 ## Next-generation audio milestone
 
 Windows and Chrome 158 ran the original generated fixtures in `artifacts/studio/tests/multisample-playback.spec.ts`, `soundfont-import.spec.ts` and `musical-transport.spec.ts`. These are focused signal and scheduling checks on one host.

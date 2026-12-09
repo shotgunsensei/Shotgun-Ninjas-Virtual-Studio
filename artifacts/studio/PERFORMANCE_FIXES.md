@@ -2,7 +2,7 @@
 
 ## Mapped retrigger ordering
 
-Tone's existing audio-clock tick drains mapped hits after publishing the current transport anchors. Stop, Panic, schedule removal, instrument replacement and seeks retire pending work. Releases from a continuous playback pass still cross loop wraps. [Audio engine](../../docs/AUDIO_ENGINE.md)
+Tone's existing audio-clock tick drains mapped hits after publishing the current transport anchors. Stop, Panic, schedule removal, instrument replacement and seeks retire pending work. Pause preserves hits before its effective boundary, and releases from a continuous playback pass still cross loop wraps. The full release gate, including the ten-minute built playback test, passed. [Audio engine](../../docs/AUDIO_ENGINE.md) · [Release checklist](../../docs/RELEASE_CHECKLIST.md)
 
 ## Next-generation audio
 
