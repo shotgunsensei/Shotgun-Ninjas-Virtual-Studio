@@ -26,6 +26,7 @@ import type {
 } from "../../types";
 import { SEND_BUS_IDS } from "../../types";
 import { MasterChain } from "./master";
+import { quarterNotesToSeconds, quarterNotesToTicks, ticksToQuarterNotes } from "./musicalTime";
 import { describeError, workletManager } from "./worklet-manager";
 import {
   getWorkletPlayerEnabled,
@@ -61,6 +62,7 @@ import { LeanDrumTrackSettingsCache } from "./leanDrumTrackSettings";
 import type { LevelMeter } from "./meterTypes";
 import { DrumPadSampleManager } from "./drumPadSamples";
 import { SampleInstrumentVoice } from "./sampleInstrumentVoice";
+import { instrumentSampleKeys } from "./multisampleDefinition";
 import {
   startPerfTimer,
   trackAudioResource,
@@ -80,6 +82,19 @@ import { jamCapture } from "../performance/jamCapture";
 const AUDIO_WORKLETS_ENABLED = import.meta.env?.VITE_STUDIO_ENABLE_AUDIO_WORKLETS === "1";
 const AUDIO_START_TIMEOUT_MS = 5_000;
 const FIRST_PLAY_WATCHDOG_MS = 2_000;
+
+/** Persisted clips use quarter notes. Keep sub-tick placement at the Tone boundary. */
+function arrangementTick(quarterNotes: number, ppq: number): number {
+  return Number.isFinite(quarterNotes) && quarterNotes > 0
+    ? quarterNotesToTicks(quarterNotes, ppq)
+    : 0;
+}
+
+function tonePositionAtTick(tick: number, ppq: number): Tone.Unit.TimeObject {
+  // Tone's literal tick notation parses integers. Weighted quarter-note
+  // notation preserves fractional ticks through Transport's public API.
+  return { "4n": ticksToQuarterNotes(tick, ppq) };
+}
 
 // Re-export voice primitives so existing call sites that import from
 // `./engine` (export.ts, components) keep compiling without churn.
@@ -137,7 +152,7 @@ interface TrackVoice {
   /** Active melodic preset id (when track.presetId is set). */
   presetId?: string;
   sampleInstrument?: Track["sampleInstrument"];
-  sampleBlob?: Blob;
+  sampleFiles?: readonly (Blob | undefined)[];
   /** Invalidates async sampler loads when an instrument is replaced/disposed. */
   instrumentGeneration: number;
   mic?: Tone.UserMedia;
@@ -152,7 +167,7 @@ interface InstrumentState {
   kitId?: DrumKitId;
   presetId?: string;
   sampleInstrument?: Track["sampleInstrument"];
-  sampleBlob?: Blob;
+  sampleFiles?: readonly (Blob | undefined)[];
 }
 
 type VoiceMode = "shell" | "lean" | "tone" | "disposed";
@@ -175,6 +190,11 @@ type PlaybackState =
 interface ScheduledTransportResource {
   label: string;
   trackId?: string;
+}
+
+interface MappedArrangementRelease {
+  voice: SampleInstrumentVoice;
+  cancel: () => void;
 }
 
 interface AudioClipResource {
@@ -294,6 +314,7 @@ class AudioEngine {
   private activeAudioPlayers = new Set<Tone.Player>();
   private audioClipResources = new Map<Tone.Player, AudioClipResource>();
   private scheduledTransportIds = new Map<number, ScheduledTransportResource>();
+  private mappedArrangementReleases = new Map<number, Map<number, MappedArrangementRelease>>();
   private metronomeId: number | null = null;
   private metronomeEnabled = false;
   private playbackState: PlaybackState = "stopped";
@@ -1031,9 +1052,13 @@ class AudioEngine {
       contextState: this.getAudioContextState(),
     });
     try {
-      Tone.getTransport().stop();
-      Tone.getTransport().position = 0;
+      const transport = Tone.getTransport();
+      transport.stop();
+      transport.ticks = 0;
       this.stopScheduledAudioPlayers(false);
+      for (const eventId of this.mappedArrangementReleases.keys()) {
+        this.cancelMappedArrangementReleases(eventId);
+      }
       for (const v of this.voices.values()) {
         releaseAllNotes(v.poly);
       }
@@ -1048,22 +1073,25 @@ class AudioEngine {
     }
   }
   seekToBeat(beat: number) {
-    Tone.getTransport().position = `0:${beat}:0`;
+    const transport = Tone.getTransport();
+    transport.ticks = arrangementTick(beat, transport.PPQ);
   }
   get state(): "started" | "stopped" | "paused" {
     return Tone.getTransport().state;
   }
   positionBeats(): number {
-    const pos = Tone.getTransport().position.toString();
-    const [bars, beats, sixteenths] = pos.split(":").map(parseFloat);
-    return bars * 4 + beats + sixteenths / 4;
+    const transport = Tone.getTransport();
+    return ticksToQuarterNotes(transport.getTicksAtTime(transport.now()), transport.PPQ);
   }
 
   setLoop(enabled: boolean, startBeat: number, endBeat: number) {
-    const t = Tone.getTransport();
-    t.loop = enabled;
-    t.loopStart = `0:${startBeat}:0`;
-    t.loopEnd = `0:${endBeat}:0`;
+    const transport = Tone.getTransport();
+    const ppq = transport.PPQ;
+    transport.loop = enabled;
+    transport.setLoopPoints(
+      tonePositionAtTick(arrangementTick(startBeat, ppq), ppq),
+      tonePositionAtTick(arrangementTick(endBeat, ppq), ppq),
+    );
   }
 
   /**
@@ -1083,7 +1111,7 @@ class AudioEngine {
     });
     try {
       transport.stop();
-      transport.position = 0;
+      transport.ticks = 0;
       this.clearAllScheduledTransportEvents();
       this.clearMetronomeSchedule();
       this.stopAutomationScheduler();
@@ -1294,7 +1322,7 @@ class AudioEngine {
         trackId: track.id,
         blobKey: selected.blobKey,
         rootNote: selected.rootNote,
-        status: this.projectSamples.some((sample) => sample.blobKey === selected.blobKey && sample.blob)
+        status: instrumentSampleKeys(selected).every((key) => this.projectSamples.some((sample) => sample.blobKey === key && sample.blob))
           ? "unloaded" as const : "missing" as const,
         error: undefined as string | undefined,
         activeSources: 0,
@@ -1302,6 +1330,11 @@ class AudioEngine {
         ...(voice instanceof SampleInstrumentVoice ? voice.snapshot() : {}),
       }];
     });
+  }
+
+  whenMappedInstrumentReady(trackId: string): Promise<void> | undefined {
+    const voice = this.voices.get(trackId)?.poly;
+    return voice instanceof SampleInstrumentVoice && voice.isMappedInstrument ? voice.ready : undefined;
   }
 
   /** Read-only assignment/decode status for diagnostics and regression tests. */
@@ -1834,12 +1867,17 @@ class AudioEngine {
       kitId: v.kitId,
       presetId: v.presetId,
       sampleInstrument: v.sampleInstrument,
-      sampleBlob: v.sampleBlob,
+      sampleFiles: v.sampleFiles,
     };
   }
 
   private disposeInstrumentState(state: InstrumentState): void {
     if (state.poly) {
+      if (state.poly instanceof SampleInstrumentVoice) {
+        for (const eventId of this.mappedArrangementReleases.keys()) {
+          this.cancelMappedArrangementReleases(eventId, state.poly);
+        }
+      }
       try {
         releaseAllNotes(state.poly);
         (state.poly as unknown as { disconnect?: () => void }).disconnect?.();
@@ -1868,7 +1906,7 @@ class AudioEngine {
     v.kitId = next.kitId;
     v.presetId = next.presetId;
     v.sampleInstrument = next.sampleInstrument;
-    v.sampleBlob = next.sampleBlob;
+    v.sampleFiles = next.sampleFiles;
     this.disposeInstrumentState(previous);
   }
 
@@ -1971,23 +2009,30 @@ class AudioEngine {
   private reconcileSampleInstrument(v: TrackVoice, track: Track): void {
     const config = track.sampleInstrument;
     if (!config) return;
-    const blob = this.projectSamples.find((sample) => sample.blobKey === config.blobKey)?.blob;
+    const files = instrumentSampleKeys(config).map(
+      (key) => this.projectSamples.find((sample) => sample.blobKey === key)?.blob,
+    );
     if (
       v.sampleInstrument?.blobKey === config.blobKey &&
-      v.sampleBlob === blob &&
+      v.sampleInstrument?.definition?.zones === config.definition?.zones &&
+      v.sampleInstrument?.definition?.assets === config.definition?.assets &&
+      v.sampleFiles?.length === files.length &&
+      v.sampleFiles.every((file, index) => file === files[index]) &&
       v.poly instanceof SampleInstrumentVoice
     ) {
       v.poly.setRootNote(config.rootNote);
+      if (config.definition) v.poly.setPolyphony(config.definition.polyphony);
       v.sampleInstrument = config;
       return;
     }
     this.pendingSamplerPromotions.delete(track.id);
     // The new source owns this selector immediately, including while missing
     // or decoding. Retaining a factory synth here would play the wrong sound.
-    this.commitInstrument(v, { sampleInstrument: config, sampleBlob: blob });
+    this.commitInstrument(v, { sampleInstrument: config, sampleFiles: files });
     let poly: SampleInstrumentVoice | undefined;
     try {
-      poly = new SampleInstrumentVoice(config.rootNote, blob);
+      poly = new SampleInstrumentVoice(config.rootNote, files[0], undefined,
+        config.definition ? { definition: config.definition, files } : undefined);
       poly.connect(v.filter);
       v.poly = poly;
       this.rehydrateTrackVoice(track);
@@ -2679,7 +2724,7 @@ class AudioEngine {
     v.kit = undefined;
     v.presetId = undefined;
     v.sampleInstrument = undefined;
-    v.sampleBlob = undefined;
+    v.sampleFiles = undefined;
     v.kitId = undefined;
     this.disposeInstrumentState(current);
   }
@@ -2805,6 +2850,19 @@ class AudioEngine {
       // ignore
     }
     jamCapture.noteOff(trackId, note);
+  }
+
+  setMappedInstrumentMidi(trackId: string, control: "sustain" | "bend" | "modulation", value: number) {
+    const voice = this.voices.get(trackId)?.poly;
+    if (!(voice instanceof SampleInstrumentVoice)) return;
+    if (control === "sustain") voice.setSustain(value >= 0.5);
+    else if (control === "bend") voice.setPitchBend(value);
+    else voice.setModWheel(value);
+  }
+
+  releaseInstrumentPerformanceKeys(trackId: string) {
+    const voice = this.voices.get(trackId)?.poly;
+    if (voice instanceof SampleInstrumentVoice) voice.releasePerformanceKeys();
   }
 
   /** Map drum piece names to Chop Lab slice indices (for "Use as Kit"). */
@@ -3035,6 +3093,8 @@ class AudioEngine {
     const hasToneVoice = this.voices.has(track.id);
     const hasLeanDrumVoice = track.kind === "drums" && this.leanDrumVoices.has(track.id);
     if (!hasToneVoice && !hasLeanDrumVoice) return ids;
+    const transport = Tone.getTransport();
+    const ppq = transport.PPQ;
     const startBeats = clip.start;
     // Merge project-wide groove (global defaults) under track overrides.
     const groove = getGroove(track.groove, this.globalGroove);
@@ -3052,15 +3112,15 @@ class AudioEngine {
         continue;
       }
       const t = startBeats + ev.time;
-      let id = -1;
-      id = Tone.getTransport().schedule((time) => {
+      const tick = arrangementTick(t, ppq);
+      const id = transport.schedule((time) => {
         firstPlayMark("transport-callback:note-clip", {
           trackId: track.id,
           clipId: clip.id,
           beat: t,
           audioTime: time,
         });
-        const bpm = Tone.getTransport().bpm.value;
+        const bpm = transport.bpm.value;
         // Per-step probability gate (independent of groove template prob).
         if (ev.probability !== undefined && ev.probability < 1) {
           if (Math.random() > ev.probability) return;
@@ -3068,15 +3128,13 @@ class AudioEngine {
         const g = applyGroove(ev.time, ev.velocity, groove, bpm);
         if (g.skip) return;
         // Per-step microTiming nudge (beats -> sec) added on top of groove.
-        const microSec = ev.microTiming
-          ? (ev.microTiming * 60) / bpm
-          : 0;
+        const microSec = quarterNotesToSeconds(ev.microTiming ?? 0, bpm);
         // Accent boosts velocity ~25% and is capped at 1.
         const accentMul = ev.accent ? 1.25 : 1;
         const baseVel = Math.max(0.05, Math.min(1, g.velocity * accentMul));
         const fireAt = Math.max(time + g.timeOffsetSec + microSec, time - 0.05);
         const retrigger = Math.max(1, Math.min(8, ev.retrigger ?? 1));
-        const stepSec = (ev.duration * 60) / bpm;
+        const stepSec = quarterNotesToSeconds(ev.duration, bpm);
         if (track.kind === "drums") {
           const piece = ev.note as DrumPiece;
           // Per-step flam (explicit) OR groove-template flam.
@@ -3122,15 +3180,17 @@ class AudioEngine {
           // event was scheduled; capturing the old object would keep firing a
           // disposed voice for the remainder of the arrangement.
           const activeVoice = this.voices.get(track.id);
-          if (!activeVoice?.poly) return;
-          const dur = Math.max(0.05, (ev.duration * 60) / bpm);
+          if (!activeVoice) return;
+          const dur = Math.max(0.05, stepSec);
           if (retrigger > 1) {
             const spacing = stepSec / retrigger;
             const subDur = Math.max(0.04, spacing * 0.9);
             for (let i = 0; i < retrigger; i++) {
               const vel = baseVel * (1 - i * 0.1);
               try {
-                activeVoice.poly.triggerAttackRelease(
+                this.playArrangementNote(
+                  id,
+                  activeVoice,
                   ev.note,
                   subDur,
                   fireAt + spacing * i,
@@ -3142,17 +3202,70 @@ class AudioEngine {
             }
           } else {
             try {
-              activeVoice.poly.triggerAttackRelease(ev.note, dur, fireAt, baseVel);
+              this.playArrangementNote(id, activeVoice, ev.note, dur, fireAt, baseVel);
             } catch {
               // skip
             }
           }
         }
-      }, `0:${t}:0`);
+      }, tonePositionAtTick(tick, ppq));
       this.registerScheduledTransportEvent(id, "note-clip", track.id);
       ids.push(id);
     }
     return ids;
+  }
+
+  private playArrangementNote(
+    eventId: number,
+    track: TrackVoice,
+    note: string,
+    duration: number,
+    time: number,
+    velocity: number,
+  ): void {
+    const voice = track.poly;
+    if (!(voice instanceof SampleInstrumentVoice) || !voice.isMappedInstrument) {
+      voice?.triggerAttackRelease(note, duration, time, velocity);
+      return;
+    }
+
+    const token = voice.beginMappedArrangementNote(note, time, velocity);
+    if (token === undefined) return;
+
+    // Use the owning audio context's callback queue. The timestamp remains
+    // valid across a transport loop wrap and a later attack cannot preemptively
+    // trigger a release layer or choke planned at note-on.
+    const context = Tone.getContext();
+    const releaseAt = time + duration;
+    const trackId = track.trackId;
+    const pending = this.mappedArrangementReleases.get(eventId)
+      ?? new Map<number, MappedArrangementRelease>();
+    const timeoutId = context.setTimeout(() => {
+      if (!pending.delete(timeoutId)) return;
+      if (pending.size === 0) this.mappedArrangementReleases.delete(eventId);
+      if (this.voices.get(trackId)?.poly === voice) {
+        try { voice.endMappedArrangementNote(token, releaseAt); } catch { /* keep the context scheduler running */ }
+      }
+    }, Math.max(0, releaseAt - context.now()));
+    pending.set(timeoutId, {
+      voice,
+      cancel: () => {
+        context.clearTimeout(timeoutId);
+        voice.cancelMappedArrangementNote(token);
+      },
+    });
+    this.mappedArrangementReleases.set(eventId, pending);
+  }
+
+  private cancelMappedArrangementReleases(eventId: number, voice?: SampleInstrumentVoice): void {
+    const pending = this.mappedArrangementReleases.get(eventId);
+    if (!pending) return;
+    for (const [timeoutId, release] of pending) {
+      if (voice && release.voice !== voice) continue;
+      pending.delete(timeoutId);
+      try { release.cancel(); } catch { /* continue detaching pending releases */ }
+    }
+    if (pending.size === 0) this.mappedArrangementReleases.delete(eventId);
   }
 
   /** Documented v2 alias for `scheduleClip`. */
@@ -3269,8 +3382,10 @@ class AudioEngine {
     };
     const offset = Math.max(0, clip.offsetSec ?? 0);
     const duration = Math.max(0, clip.durationSec);
-    let evId = -1;
-    evId = Tone.getTransport().schedule((time) => {
+    const transport = Tone.getTransport();
+    const ppq = transport.PPQ;
+    const tick = arrangementTick(clip.start, ppq);
+    const evId = transport.schedule((time) => {
       firstPlayMark("transport-callback:audio-clip", {
         trackId: track.id,
         clipId: clip.id,
@@ -3281,7 +3396,7 @@ class AudioEngine {
       } catch {
         // ignore
       }
-    }, `0:${clip.start}:0`);
+    }, tonePositionAtTick(tick, ppq));
     this.registerScheduledTransportEvent(evId, "audio-clip", track.id);
     this.audioClipResources.set(player, { url, trackId: track.id, eventId: evId });
     return { id: evId, player, ready };
@@ -3300,6 +3415,7 @@ class AudioEngine {
   }
 
   private clearScheduledTransportEvent(id: number) {
+    this.cancelMappedArrangementReleases(id);
     try {
       Tone.getTransport().clear(id);
     } catch {
@@ -3511,7 +3627,7 @@ class AudioEngine {
         voice.instrumentGeneration += 1;
         voice.presetId = undefined;
         voice.sampleInstrument = undefined;
-        voice.sampleBlob = undefined;
+        voice.sampleFiles = undefined;
         voice.kitId = undefined;
         if (voice.poly) voice.poly.dispose();
         if (voice.drums) {

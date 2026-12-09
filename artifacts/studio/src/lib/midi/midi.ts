@@ -9,7 +9,7 @@ export type MidiStatus =
   | "error";
 
 export interface MidiEvent {
-  type: "noteon" | "noteoff" | "cc";
+  type: "noteon" | "noteoff" | "cc" | "pitchbend";
   channel: number;
   data1: number; // note or controller number
   data2: number; // velocity or value
@@ -170,6 +170,9 @@ class MidiBus {
     } else if (messageType === 0xb0) {
       type = "cc";
       signature = `cc:${ch}:${data1}`;
+    } else if (messageType === 0xe0 && msg.data.length === 3) {
+      type = "pitchbend";
+      signature = `pitchbend:${ch}`;
     }
     if (!type) return;
     const ev: MidiEvent = {

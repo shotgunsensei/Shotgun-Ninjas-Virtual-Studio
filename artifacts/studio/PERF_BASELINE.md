@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Next-generation audio
+
+At `4228852`, custom melodic instruments used one recording and a root note. The workspace had no SF2/SFZ mapped-instrument path, no fractional arrangement coverage, and no sampled-instrument PCM readout. Existing factory voices and mixer benchmarks provide a separate baseline. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
 ## 2026-12-08 · Remaining workspace dependencies
 
 Baseline `541994e` reported four moderate and two low workspace advisories, with zero in the production-only audit. This follow-up compares both audit results, generated API contracts, and the existing Studio workflow and playback checks.

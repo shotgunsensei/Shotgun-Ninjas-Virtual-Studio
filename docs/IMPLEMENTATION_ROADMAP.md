@@ -28,6 +28,10 @@ The P0 route-exit patch puts playback, count-in and pending capture cleanup unde
 
 The desktop inspector can place the MOD tab behind the footer when a tall sample instrument is selected at 1480 × 940. Include that viewport and a tall inspector in the P6 pointer and keyboard acceptance matrix. Stems and DAW Pack still use older progress reporting and belong in P5 export verification.
 
+The next-generation audio milestone adds fractional arrangement clocks, imported multisample instruments, pinned factory-media staging, diagnostic source counts and manual input alignment. Project tempo and meter editing still requires a persisted map, clock transitions while editing, and matching offline and MIDI conversion. Broader SF2 and SFZ controls require shared DSP and parity tests before exposure.
+
+Factory promotion requires rights-checked recordings for each advertised family and articulation, measured memory and download tiers, playback and listening acceptance, and authorized versioned storage. Reversible freeze needs a rendered audio path with clear ownership of the original notes, routing, and effects. It remains separate from existing WAV and stem bounce. Expanded synthesizer topology, wavetable and granular synthesis, arpeggiation and general modulation routing require independent audio tests.
+
 ### Roadmap targets
 
 | Target | Release accounting rule |

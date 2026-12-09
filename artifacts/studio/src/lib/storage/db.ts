@@ -6,10 +6,10 @@ import type {
   Track,
 } from "../../types";
 import {
-  CURRENT_SCHEMA_VERSION,
   migrateProject,
   missingInstrumentSamplePlaceholders,
   normalizeSampleInstrument,
+  projectWriteSchemaVersion,
 } from "./migrate";
 import { APP_NAME, APP_URL, APP_VERSION, CREATED_WITH } from "../version";
 import { countPerf, timePerfAsync } from "../../utils/performanceDiagnostics";
@@ -207,7 +207,7 @@ async function serializeAndCollectBlobs(project: Project): Promise<{
 
   const serialized: SerializedProject = {
     ...project,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: projectWriteSchemaVersion(project.tracks),
     updatedAt: Date.now(),
     samples: serializedSamples,
     chopLab: serializedChopLab,
@@ -545,7 +545,13 @@ function remapSampleInstrument(
   if (!instrument) return undefined;
   const blobKey = sampleKeyMap.get(instrument.blobKey);
   if (!blobKey) throw new Error("The custom instrument source could not be copied.");
-  return { ...instrument, blobKey };
+  if (!instrument.definition) return { ...instrument, blobKey };
+  const assets = instrument.definition.assets.map((asset) => {
+    const copiedKey = sampleKeyMap.get(asset.blobKey);
+    if (!copiedKey) throw new Error(`The instrument sample "${asset.path}" could not be copied.`);
+    return { ...asset, blobKey: copiedKey };
+  });
+  return { ...instrument, blobKey, definition: { ...instrument.definition, assets } };
 }
 
 async function duplicateProjectUnqueued(
@@ -628,7 +634,7 @@ async function duplicateProjectUnqueued(
     samples,
     chopLab: dupChopLab,
     updatedAt: Date.now(),
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: projectWriteSchemaVersion(tracks),
   };
   await saveProjectUnqueued(dup);
   return dup;
@@ -795,7 +801,7 @@ export async function projectToJson(
       appName: APP_NAME,
       appUrl: APP_URL,
       appVersion: APP_VERSION,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
+      schemaVersion: projectWriteSchemaVersion(project.tracks),
       exportedAt: now,
       exportMode: mode,
     };
@@ -805,7 +811,7 @@ export async function projectToJson(
       brand,
       project: {
         ...project,
-        schemaVersion: CURRENT_SCHEMA_VERSION,
+        schemaVersion: brand.schemaVersion,
         createdAt: project.createdAt ?? project.updatedAt ?? now,
         updatedAt: now,
         tracks,

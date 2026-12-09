@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Next-generation audio
+
+Tracks reuse a single live clock. New instrument WAVs are inspected before decode, decoding is bounded, and disposal drops buffer references. Native sample scheduling is shared with offline export. Playback and export use whole-sample loads. Disk streaming, cross-instrument PCM budgeting, and physical capture latency require separate qualification. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
 ## 2026-12-08 · Remaining workspace dependencies
 
 The remaining advisory paths reached API code generation and development logging, React and Tailwind tooling, and the shared build tool. A normal TypeDoc glob check exposed an incompatible minimatch override. Orval 8.52.0 excludes TypeDoc from the resolved graph when documentation generation is unused. esbuild 0.28.1 also updates the existing Windows and Linux x64 package resolutions. See [the security audit](../../docs/SECURITY.md).

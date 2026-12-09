@@ -420,6 +420,10 @@ function Studio() {
   const selectedTrack = useStore(
     (s) => s.project.tracks.find((t) => t.id === s.selectedTrackId) ?? s.project.tracks[0],
   );
+  const selectedInstrumentId = selectedTrack?.id;
+  useEffect(() => () => {
+    if (selectedInstrumentId) audio.releaseInstrumentPerformanceKeys(selectedInstrumentId);
+  }, [selectedInstrumentId]);
   const { play, pause, stop, record } = useTransport();
   const isPlaying = useStore((s) => s.isPlaying);
   const selectedClipId = useStore((s) => s.selectedClipId);
@@ -708,6 +712,19 @@ function Studio() {
   // central MIDI router: bind midi events to mappings + monitor
   useMidiEvents(
     (e) => {
+      const store = getStore();
+      const control = e.type === "pitchbend" ? "bend"
+        : e.type === "cc" && e.data1 === 64 ? "sustain"
+        : e.type === "cc" && e.data1 === 1 ? "modulation" : undefined;
+      if (control && selectedInstrumentId && getSettings().midiPassthrough &&
+          !store.state.midiLearnTargetId &&
+          (midiBus.selectedDeviceChannel === 0 || midiBus.selectedDeviceChannel === e.channel + 1) &&
+          !store.state.project.midiMappings.some((entry) => midiSigMatch(entry.signature, e.signature))) {
+        const raw = ((e.data2 << 7) | e.data1) - 8192;
+        audio.setMappedInstrumentMidi(selectedInstrumentId, control,
+          control === "bend" ? raw / (raw < 0 ? 8192 : 8191) : e.data2 / 127);
+      }
+      if (e.type === "pitchbend") return;
       // monitor
       getStore().pushMidiMonitor({
         type: e.type,
@@ -716,7 +733,6 @@ function Studio() {
         data2: e.data2,
         device: e.device,
       });
-      const store = getStore();
       // if learning, bind — but respect the device's default channel filter
       if (store.state.midiLearnTargetId && (e.type === "noteon" || e.type === "cc")) {
         const defaultCh = midiBus.selectedDeviceChannel;

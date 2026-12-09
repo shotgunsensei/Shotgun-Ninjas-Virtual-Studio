@@ -7,6 +7,7 @@ import type {
   Track,
 } from "../../types";
 import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
+import { instrumentSampleKeys, normalizeInstrumentDefinition } from "../audio/multisampleDefinition";
 
 /**
  * Current project schema version. Bumped whenever we add or rename a
@@ -26,8 +27,14 @@ import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
  *        state across every IndexedDB, draft-recovery, and JSON load path.
  *   v6 — Preserve project sample-library assignments to individual drum pads.
  *   v7 — Preserve sample-based melodic instruments and their original MIDI root.
+ *   v8 — Preserve imported multisample mappings and all of their media references.
  */
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
+
+/** Keep existing projects rollback-readable until they contain a v8 feature. */
+export function projectWriteSchemaVersion(tracks: readonly Pick<Track, "sampleInstrument">[]): number {
+  return tracks.some((track) => track.sampleInstrument?.definition) ? CURRENT_SCHEMA_VERSION : 7;
+}
 
 /** Known FX module ids — anything else is dropped (with a warning) by
  *  `checkProjectHealth`. Kept in sync with `FxModuleId`. */
@@ -87,7 +94,13 @@ export function normalizeSampleInstrument(raw: unknown): Track["sampleInstrument
   ) {
     throw new Error("Invalid custom instrument: a sample reference and a MIDI root note from 0 to 127 are required.");
   }
-  return { blobKey: value.blobKey, rootNote: value.rootNote as number };
+  const base = { blobKey: value.blobKey, rootNote: value.rootNote as number };
+  if (value.definition === undefined) return base;
+  const definition = normalizeInstrumentDefinition(value.definition);
+  if (definition.assets[0].blobKey !== base.blobKey) {
+    throw new Error("Invalid multisample instrument: first asset reference does not match.");
+  }
+  return { ...base, definition };
 }
 
 /** Keep broken custom references visible to the existing sample relink wizard. */
@@ -100,18 +113,21 @@ export function missingInstrumentSamplePlaceholders(
   const missing: SampleLibraryItem[] = [];
   for (const track of tracks) {
     const instrument = normalizeSampleInstrument(track.sampleInstrument);
-    if (!instrument || keys.has(instrument.blobKey)) continue;
-    let id = `missing-instrument-${track.id}`;
-    while (ids.has(id)) id += "-missing";
-    ids.add(id);
-    keys.add(instrument.blobKey);
-    missing.push({
-      id,
-      name: `${track.name} instrument source`,
-      blobKey: instrument.blobKey,
-      durationSec: 0,
-      createdAt: 0,
-    });
+    if (!instrument) continue;
+    for (const [index, blobKey] of instrumentSampleKeys(instrument).entries()) {
+      if (keys.has(blobKey)) continue;
+      let id = `missing-instrument-${track.id}${index === 0 ? "" : `-${index}`}`;
+      while (ids.has(id)) id += "-missing";
+      ids.add(id);
+      keys.add(blobKey);
+      missing.push({
+        id,
+        name: instrument.definition?.assets[index].path ?? `${track.name} instrument source`,
+        blobKey,
+        durationSec: 0,
+        createdAt: 0,
+      });
+    }
   }
   return missing;
 }

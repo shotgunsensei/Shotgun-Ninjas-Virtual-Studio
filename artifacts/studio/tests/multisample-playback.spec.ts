@@ -1,0 +1,169 @@
+import { expect, test } from "@playwright/test";
+import { writeFile } from "node:fs/promises";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
+  await page.goto("/studio", { waitUntil: "domcontentloaded" });
+  await page.locator("header").waitFor();
+});
+
+test("SFZ velocity, round robin, stereo, key switch and release use actual PCM", async ({ page }, testInfo) => {
+  const results = await page.evaluate(async () => {
+    const [{ MultisamplePlayback }, { importSfz }, { instrumentWave }] = await Promise.all([
+      import("/src/lib/audio/multisamplePlayback.ts"), import("/src/lib/audio/instrumentImport.ts"),
+      import("/tests/helpers/instrumentWaveFixture.ts"),
+    ]);
+    const source = new File([[
+      "<global> sw_lokey=24 sw_hikey=25 sw_default=24 ampeg_release=0.008",
+      "<group> key=60 sw_last=24",
+      "<region> sample=soft1.wav hivel=64 seq_length=2 seq_position=1",
+      "<region> sample=soft2.wav hivel=64 seq_length=2 seq_position=2",
+      "<region> sample=hard.wav lovel=65",
+      "<region> sample=key-up.wav trigger=release",
+      "<group> key=60 sw_last=25",
+      "<region> sample=alternate.wav",
+    ].join("\n")], "Test instrument.sfz");
+    const files = [
+      instrumentWave("soft1.wav", .17, [220, 280]),
+      instrumentWave("soft2.wav", .17, [330, 390]),
+      instrumentWave("hard.wav", .17, [440, 480]),
+      instrumentWave("key-up.wav", .09, [880, 900]),
+      instrumentWave("alternate.wav", .17, [550, 600]),
+    ];
+    const installed = await importSfz(source, files);
+    const ctx = new OfflineAudioContext(2, 48_000 * 2, 48_000);
+    const definition = installed.instrument.definition!;
+    const buffers = new Map<string, AudioBuffer>();
+    for (const [index, asset] of definition.assets.entries()) {
+      buffers.set(asset.id, await ctx.decodeAudioData(await installed.samples[index].blob!.arrayBuffer()));
+    }
+    const startedAt = performance.now();
+    const engine = new MultisamplePlayback(ctx, ctx.destination, definition, buffers, true);
+    engine.noteOff(engine.noteOn(60, .4, .04)!, .22);
+    engine.noteOff(engine.noteOn(60, .4, .36)!, .54);
+    engine.noteOff(engine.noteOn(60, .95, .7)!, .88);
+    engine.noteOn(25, 1, 1.01);
+    engine.noteOff(engine.noteOn(60, .6, 1.13)!, 1.31);
+    const rendered = await ctx.startRendering();
+    const renderMs = performance.now() - startedAt;
+    function measure(channel: number, start: number, end: number) {
+      const data = rendered.getChannelData(channel).subarray(start * 48_000, end * 48_000);
+      let energy = 0, crossings = 0;
+      for (let i = 1; i < data.length; i++) {
+        energy += data[i] ** 2;
+        if (data[i - 1] < 0 && data[i] >= 0) crossings++;
+      }
+      return { hz: crossings / (end - start), rms: Math.sqrt(energy / data.length) };
+    }
+    return {
+      soft1: measure(0, .06, .16), stereo: measure(1, .06, .16),
+      soft2: measure(0, .38, .48), hard: measure(0, .72, .82),
+      keyUp: measure(0, .23, .29), switchSilence: measure(0, 1.02, 1.09), alternate: measure(0, 1.15, 1.25),
+      tail: measure(0, 1.5, 1.55), renderMs,
+      decodedBytes: [...buffers.values()].reduce((bytes, buffer) => bytes + buffer.length * buffer.numberOfChannels * 4, 0),
+    };
+  });
+  expect(results.soft1.hz).toBeCloseTo(220, 0);
+  expect(results.stereo.hz).toBeCloseTo(280, 0);
+  expect(results.soft2.hz).toBeCloseTo(330, 0);
+  expect(results.hard.hz).toBeCloseTo(440, 0);
+  expect(results.hard.rms / results.soft1.rms).toBeGreaterThan(2.2);
+  expect(results.keyUp.hz).toBeGreaterThan(850);
+  expect(results.keyUp.hz).toBeLessThan(900);
+  expect(results.alternate.hz).toBeCloseTo(550, 0);
+  expect(results.switchSilence.rms).toBeLessThan(0.000001);
+  expect(results.tail.rms).toBeLessThan(0.000001);
+  const evidence = testInfo.outputPath("multisample-pcm-measurements.json");
+  await writeFile(evidence, JSON.stringify(results, null, 2));
+  await testInfo.attach("multisample-pcm-measurements", { path: evidence, contentType: "application/json" });
+});
+
+test("continuous loop, sustain, bend and choke follow the Web Audio clock", async ({ page }) => {
+  const output = await page.evaluate(async () => {
+    const [{ MultisamplePlayback }, { importSfz }, { instrumentWave }] = await Promise.all([
+      import("/src/lib/audio/multisamplePlayback.ts"), import("/src/lib/audio/instrumentImport.ts"),
+      import("/tests/helpers/instrumentWaveFixture.ts"),
+    ]);
+    const source = new File([[
+      "<global> ampeg_release=0.015",
+      "<region> key=60 sample=loop.wav loop_mode=loop_continuous loop_start=960 loop_end=3359 off_by=3",
+      "<region> key=62 sample=closed.wav group=3 loop_mode=one_shot",
+    ].join("\n")], "Loop fixture.sfz");
+    const installed = await importSfz(source, [
+      instrumentWave("loop.wav", .12, [200]), instrumentWave("closed.wav", .05, [500]),
+    ]);
+    const ctx = new OfflineAudioContext(1, 48_000, 48_000);
+    const definition = installed.instrument.definition!;
+    const buffers = new Map<string, AudioBuffer>();
+    for (const [index, asset] of definition.assets.entries()) {
+      buffers.set(asset.id, await ctx.decodeAudioData(await installed.samples[index].blob!.arrayBuffer()));
+    }
+    const engine = new MultisamplePlayback(ctx, ctx.destination, definition, buffers, true);
+    // Parameter automation and note gates are submitted before the audio clock starts.
+    engine.keyDown(60, .9, .02);
+    engine.setSustain(true, .03);
+    engine.keyUp(60, .09);
+    engine.setPitchBend(1, .2);
+    engine.setSustain(false, .44);
+    engine.setPitchBend(0, .5);
+    engine.keyDown(60, .9, .55);
+    engine.noteOn(62, .9, .7);
+    const audio = (await ctx.startRendering()).getChannelData(0);
+    const sample = (from: number, to: number) => {
+      const segment = audio.subarray(from * 48_000, to * 48_000);
+      let squared = 0;
+      const crossings: number[] = [];
+      for (let i = 1; i < segment.length; i++) {
+        squared += segment[i] ** 2;
+        if (segment[i - 1] < 0 && segment[i] >= 0) {
+          crossings.push(i - segment[i] / (segment[i] - segment[i - 1]));
+        }
+      }
+      const periods = crossings.length - 1;
+      const frequency = periods > 0 ? periods * 48_000 / (crossings[periods] - crossings[0]) : 0;
+      return { rms: Math.sqrt(squared / segment.length), frequency };
+    };
+    return {
+      loop: sample(.125, .175), bent: sample(.28, .38), pedalUp: sample(.47, .49),
+      second: sample(.63, .68), choke: sample(.78, .86),
+    };
+  });
+  expect(output.loop.rms).toBeGreaterThan(.05);
+  expect(output.loop.frequency).toBeCloseTo(200, 0);
+  expect(output.bent.rms).toBeGreaterThan(.05);
+  expect(output.bent.frequency).toBeGreaterThan(210);
+  expect(output.bent.frequency).toBeLessThan(235);
+  expect(output.pedalUp.rms).toBeLessThan(.000001);
+  expect(output.second.rms).toBeGreaterThan(.05);
+  expect(output.choke.rms).toBeLessThan(.000001);
+});
+
+test("live mapped retriggers enforce a source budget and Panic deletes every source", async ({ page }) => {
+  await page.getByRole("button", { name: /Tap to Enable Audio/i }).first().click();
+  const result = await page.evaluate(async () => {
+    const [{ audio }, { getStore }, { importSfz }, { instrumentWave }] = await Promise.all([
+      import("/src/lib/audio/engine.ts"), import("/src/store.ts"),
+      import("/src/lib/audio/instrumentImport.ts"), import("/tests/helpers/instrumentWaveFixture.ts"),
+    ]);
+    const installed = await importSfz(new File([
+      "<region> sample=source.wav pitch_keycenter=60",
+    ], "Voice budget.sfz"), [instrumentWave("source.wav", .3)]);
+    installed.instrument.definition!.polyphony = 4;
+    const store = getStore();
+    const track = store.state.project.tracks.find((item) => item.kind === "piano")!;
+    if (!store.applyImportedInstrument(store.state.project.id, track.id, installed.instrument, installed.samples)) {
+      throw new Error("Fixture could not place instrument");
+    }
+    audio.ensureTrack(store.state.project.tracks.find((item) => item.id === track.id)!);
+    await audio.whenMappedInstrumentReady(track.id);
+    for (let n = 0; n < 400; n++) audio.startNote(track.id, ["C4", "D4", "E4", "F4", "G4", "A4"][n % 6]);
+    const before = audio.getSampleInstrumentSnapshot().find((item) => item.trackId === track.id)!;
+    audio.panicStopAll();
+    const after = audio.getSampleInstrumentSnapshot().find((item) => item.trackId === track.id)!;
+    return { before: before.activeSources, after: after.activeSources, status: before.status };
+  });
+  expect(result.status).toBe("ready");
+  expect(result.before).toBeGreaterThan(0);
+  expect(result.before).toBeLessThanOrEqual(8);
+  expect(result.after).toBe(0);
+});

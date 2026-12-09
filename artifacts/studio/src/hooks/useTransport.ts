@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import * as Tone from "tone";
 import { audio } from "../lib/audio/engine";
+import { ticksToQuarterNotes } from "../lib/audio/musicalTime";
 import { getStore, useStore, makeId } from "../store";
 import { cancelAllRecorders, noteRecorder, vocalRecorder } from "../lib/audio/recorder";
 import { startPerfTimer } from "../utils/performanceDiagnostics";
@@ -19,7 +20,7 @@ import {
   firstPlayMeasure,
   getFirstPlayFlags,
 } from "../lib/performance/firstPlayTrace";
-import { useSettings } from "../lib/settings";
+import { getSettings, useSettings } from "../lib/settings";
 
 /**
  * Hook providing the play/pause/stop/record actions for the transport bar.
@@ -231,6 +232,10 @@ function useTransportController(): TransportActions {
             allowHeavy: track.kind !== "drums",
             deadlineMs: track.kind === "drums" ? 50 : undefined,
           });
+          if (track.sampleInstrument?.definition && track.noteClips.length > 0) {
+            const ready = audio.whenMappedInstrumentReady(track.id);
+            if (ready) audioReady.push(ready);
+          }
           for (const clip of track.noteClips) {
             noteIds.push(...audio.scheduleClip(track, clip));
           }
@@ -269,7 +274,7 @@ function useTransportController(): TransportActions {
               }),
               new Promise<never>((_, reject) => {
                 timeoutId = window.setTimeout(
-                  () => reject(new Error("Audio clip preparation timed out.")),
+                  () => reject(new Error("Audio preparation timed out.")),
                   15_000,
                 );
               }),
@@ -530,11 +535,17 @@ function useTransportController(): TransportActions {
         audio.getSilenceGeneration() !== silenceGeneration
       )
         return;
-      const beat = audio.positionBeats();
       if (armed.kind === "vocals") {
         try {
           const dev = getStore().state.vocalDeviceId ?? undefined;
-          await vocalRecorder.start(armed.id, dev, beat);
+          const { inputLatencyCompensationMs } = getSettings();
+          await vocalRecorder.start(armed.id, dev, (audioTime) => {
+            const transport = Tone.getTransport();
+            const startBeat = ticksToQuarterNotes(transport.getTicksAtTime(audioTime), transport.PPQ);
+            const beats = (inputLatencyCompensationMs * transport.bpm.getValueAtTime(audioTime)) / 60_000;
+            // Keep the entire source when compensation reaches project zero.
+            return Math.max(0, startBeat - beats);
+          });
           if (audio.getSilenceGeneration() !== silenceGeneration) return;
           if (!intentIsCurrent()) {
             vocalRecorder.cancel();
@@ -555,7 +566,7 @@ function useTransportController(): TransportActions {
           audio.getSilenceGeneration() !== silenceGeneration
         )
           return;
-        if (!noteRecorder.start(armed.id, beat)) {
+        if (!noteRecorder.start(armed.id, audio.positionBeats())) {
           getStore().setStatus("A note recording is already active.", "warn");
           return;
         }

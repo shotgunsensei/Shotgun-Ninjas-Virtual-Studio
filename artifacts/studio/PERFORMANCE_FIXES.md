@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Next-generation audio
+
+Fractional arrangement events retain their timing on the shared clock. Mapped voices bound sustain and release sources and share zone selection with native offline export. The Chromium fixtures verified stereo output, sample layers, switches, pedal and bend, choking, and zero active sources after Panic. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
 ## 2026-12-08 · Remaining workspace dependency patches
 
 Orval 8.52.0 removed the unused TypeDoc dependency path. esbuild and its TypeScript runner, Fast Copy, Tailwind Typography's selector parser and Babel resolved to patched releases. Both dependency audits report zero advisories. The generated health API passed client, query hook and schema compatibility checks. The full release gate passed with all seven built browser cases, including ten minutes of playback with transport and mixer responsiveness checks. See [Security](../../docs/SECURITY.md) and the [release checklist](../../docs/RELEASE_CHECKLIST.md).

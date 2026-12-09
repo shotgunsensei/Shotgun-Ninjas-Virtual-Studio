@@ -15,6 +15,20 @@ Record source revision, build mode, OS and browser version, hardware, viewport, 
 | Visual load | Active animation loops, frame budget and main-thread long tasks before/after hiding panels or enabling Performance Mode | Panels stop repainting when hidden and Performance Mode measurably lowers visual work |
 | Scaling | Tracks and active voices by fixture, audible dropouts, long tasks, memory, and export completion | Publish results by tested workload. A 128-track target requires calibrated projects with recorded device-specific active workloads |
 
+## Next-generation audio milestone
+
+Windows and Chrome 158 ran the original generated fixtures in `artifacts/studio/tests/multisample-playback.spec.ts`, `soundfont-import.spec.ts` and `musical-transport.spec.ts`. These are focused signal and scheduling checks on one host.
+
+| Fixture | Observed result |
+| --- | --- |
+| SFZ stereo, velocity and articulation | The 48 kHz render used 295,680 bytes of decoded fixture PCM. The two low-velocity samples produced 220 and 330 Hz on the left, with a 280 Hz right channel in the first sample. The high layer produced 440 Hz at 2.37 times the low-layer RMS. The alternate articulation produced 550 Hz. Key-switch and final-tail windows were silent. |
+| SFZ offline cost | Voice scheduling plus the browser's two-second offline render took 4.8 ms in one focused run, measured after sample decode. This fixture omits the full project mix, storage, network and UI. |
+| Voice lifecycle | An instrument configured for four sustaining voices stayed within eight native sources including release tails during 400 rapid retriggers. Panic reduced the managed source count to zero. |
+| Arrangement precision | Two note callbacks fired 0.9766 ms apart at 120 BPM, with the WAV callback 0.4883 ms after the first. The mapped release fixture crossed repeat boundaries and canceled the next pending release on Stop. |
+| Input compensation | The 200 ms setting moved a fixture take from beat 4 to 3.6 at 120 BPM. The near-zero test clamped placement and preserved the captured WAV byte for byte. |
+
+Listening evaluation, physical microphone/device timing, broad device capacity and 128-track acceptance remain separate.
+
 ## December 8 reliability baseline
 
 The comparison begins at `5487706`. Eight simultaneous fallback fingerprint calls reached eight simultaneous full-buffer reads. A first failed read stayed cached and the second call performed zero additional reads. The fingerprint regression checks deliberately force the browser's main-thread fallback to measure in-flight reads deterministically. The worker route uses the same queue, with its own timeout and cleanup. This measures concurrency and retry behavior rather than total browser memory, throughput, or sound latency.

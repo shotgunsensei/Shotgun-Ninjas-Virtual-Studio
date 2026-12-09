@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { importSfz } from "../src/lib/audio/instrumentImport";
+import { instrumentWave } from "../tests/helpers/instrumentWaveFixture";
 import type { Project } from "../src/types";
 import {
   parseProjectJson,
@@ -171,4 +173,39 @@ test("JSON import rejects invalid custom configuration before accepting the proj
   const envelope = JSON.parse(await projectToJson(project));
   envelope.project.tracks[0].sampleInstrument = { blobKey: project.samples![0].blobKey, rootNote: "60" };
   assert.throws(() => parseProjectJson(JSON.stringify(envelope)), /Invalid custom instrument/);
+});
+
+test("multisample JSON uses v8 and reowns all media while legacy exports stay at v7", async () => {
+  const project = projectFixture();
+  const legacy = JSON.parse(await projectToJson(project, "project-only"));
+  assert.equal(legacy.project.schemaVersion, 7);
+  assert.equal(legacy.brand.schemaVersion, 7);
+
+  const source = new File([
+    "<region> key=C4 sample=low.wav hivel=58\n<region> key=C4 sample=high.wav lovel=59",
+  ], "Layers.sfz");
+  const imported = await importSfz(source, [
+    instrumentWave("low.wav", .02, [220]), instrumentWave("high.wav", .02, [440]),
+  ]);
+  project.tracks[0] = { ...project.tracks[0], kind: "piano", preset: "grand", sampleInstrument: imported.instrument };
+  project.samples!.push(...imported.samples);
+  const text = await projectToJson(project, "project-with-samples");
+  const envelope = JSON.parse(text);
+  assert.equal(envelope.project.schemaVersion, 8);
+  assert.equal(envelope.brand.schemaVersion, 8);
+  const restored = parseProjectJson(text);
+  const definition = restored.tracks[0].sampleInstrument!.definition!;
+  assert.deepEqual(definition.zones, imported.instrument.definition!.zones);
+  assert.equal(definition.assets[0].blobKey, restored.tracks[0].sampleInstrument!.blobKey);
+  for (const [index, asset] of definition.assets.entries()) {
+    assert.notEqual(asset.blobKey, imported.samples[index].blobKey);
+    const sample = restored.samples!.find((item) => item.blobKey === asset.blobKey);
+    assert.ok(sample?.blob);
+    assert.equal(sample.blob.size, imported.samples[index].blob!.size);
+  }
+
+  envelope.project.samples = envelope.project.samples.filter((sample: NonNullable<Project["samples"]>[number]) =>
+    sample.blobKey !== imported.samples[1].blobKey);
+  const missing = summarizeProjectJson(JSON.stringify(envelope));
+  assert.ok(missing.missingSampleNames.includes("high.wav"));
 });

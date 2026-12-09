@@ -41,6 +41,10 @@ TypeDoc failed a normal glob expansion with minimatch 11. The workspace generate
 
 The existing esbuild override exceeds the declared ranges in Drizzle Kit 0.31.9 and esbuild-plugin-pino 2.3.3. The patched graph passed native builds on Windows and Linux, offline Drizzle configuration loading, and production and development logging with the emitted API bundle.
 
+## Imported instrument safeguards
+
+SF2 and SFZ import reads only user-selected local files and bounded WAV regions. SFZ directives, remote paths, and directory traversal are rejected. The SF2 worker parses bytes and returns data and audio blobs. It cannot enable extra script or plugins. The factory sample stager separately requires exact asset and license evidence hashes. Its opt-in fetch only stages directly reviewed HTTPS assets. It does not publish data. [Sample licenses](SAMPLE_LICENSES.md)
+
 ## Open hardening items
 
 | Priority | Finding and scope | Acceptance evidence |

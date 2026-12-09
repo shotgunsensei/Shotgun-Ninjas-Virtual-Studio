@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
     }));
   });
   await page.goto("/studio?snDisableProjectSchedules=1", { waitUntil: "domcontentloaded" });
-  await page.locator("header").waitFor({ state: "visible", timeout: 20_000 });
+  await page.getByRole("button", { name: "Record", exact: true }).first().waitFor({ state: "visible", timeout: 20_000 });
 });
 
 test("Stop silences an active vocal take immediately and commits it only once", async ({ page }) => {
@@ -198,7 +198,7 @@ test("concurrent vocal Stop calls share one MediaRecorder finalization", async (
     });
 
     try {
-      await vocalRecorder.start("vocal-owner", undefined, 12);
+      await vocalRecorder.start("vocal-owner", undefined, () => 12);
       const [first, second] = await Promise.all([
         vocalRecorder.stop(),
         vocalRecorder.stop(),
@@ -253,7 +253,7 @@ test("Panic cancellation invalidates pending microphone permission", async ({ pa
     });
 
     try {
-      const starting = vocalRecorder.start("pending-owner", undefined, 4);
+      const starting = vocalRecorder.start("pending-owner", undefined, () => 4);
       await Promise.resolve();
       cancelAllRecorders();
       releasePermission(fakeStream);

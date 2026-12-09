@@ -11,12 +11,13 @@ import type {
   MelodicPresetDef,
 } from "../lib/audio/sounds/types";
 import { FACTORY_SAMPLE_SOURCE } from "../lib/audio/sounds/factorySamples";
+import { UserSynthPresets } from "./UserSynthPresets";
 
 /**
  * Preset Browser — filter / search / favorite / preview / load.
  *
  * Favorites live in localStorage. Selecting "Load" applies the preset
- * id to the currently-selected track via `audio.setMelodicPreset` and
+ * id to the currently-selected track via `applyMelodicPreset` and
  * persists the choice on the track so it survives reloads.
  */
 
@@ -122,6 +123,7 @@ export function PresetBrowser({ track }: { track: Track }) {
           {filtered.length} / {MELODIC_PRESETS.length}
         </span>
       </div>
+      <UserSynthPresets track={track} />
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}

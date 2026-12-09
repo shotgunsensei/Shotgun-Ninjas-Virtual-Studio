@@ -1,4 +1,5 @@
 import type { Project, SampleLibraryItem, Track } from "../../types";
+import { instrumentSampleKeys } from "./multisampleDefinition";
 
 export type MissingSampleEntry =
   | {
@@ -151,7 +152,7 @@ export function buildMissingSampleSkipPatch(
     );
   }
   const owners = project.tracks.filter((track) =>
-    track.sampleInstrument?.blobKey === entry.blobKey ||
+    (track.sampleInstrument !== undefined && instrumentSampleKeys(track.sampleInstrument).includes(entry.blobKey)) ||
     Object.values(track.padSamples ?? {}).includes(entry.blobKey),
   );
   if (owners.length === 0) return { action: "skipped" };

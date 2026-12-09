@@ -30,8 +30,10 @@ import type {
   NoteClip,
   NoteEvent,
   Project,
+  SampleLibraryItem,
   Section,
   SendBusId,
+  SoundParams,
   Track,
   TrackEq,
 } from "./types";
@@ -337,11 +339,11 @@ class Store {
   }
 
   /** Apply and persist a complete melodic preset in one authoritative path. */
-  applyMelodicPreset(trackId: string, presetId: string): boolean {
+  applyMelodicPreset(trackId: string, presetId: string, soundOverrides?: SoundParams): boolean {
     const track = this.state.project.tracks.find((item) => item.id === trackId);
     const preset = findPreset(presetId);
     if (!track || !preset || !preset.compatibleWith.includes(track.kind)) return false;
-    const sound = { ...(track.sound ?? {}), ...presetSoundParams(preset) };
+    const sound = { ...(track.sound ?? {}), ...presetSoundParams(preset), ...soundOverrides };
     this.patchTrack(trackId, { presetId, sound, sampleInstrument: undefined });
     audio.setMelodicPreset(trackId, presetId);
     audio.setSoundParams(trackId, sound);
@@ -373,6 +375,25 @@ class Store {
       sampleInstrument: { blobKey, rootNote }, presetId: undefined, sound,
     });
     audio.setSoundParams(trackId, sound);
+    return true;
+  }
+
+  applyImportedInstrument(
+    projectId: string,
+    trackId: string,
+    instrument: NonNullable<Track["sampleInstrument"]>,
+    samples: SampleLibraryItem[],
+  ): boolean {
+    const project = this.state.project;
+    const track = project.tracks.find((item) => item.id === trackId);
+    if (project.id !== projectId || !track || !["piano", "guitar", "bass"].includes(track.kind)) return false;
+    // The same state update makes every referenced blob visible to the project.
+    this.patchProject({
+      tracks: project.tracks.map((item) => item.id === trackId
+        ? { ...item, sampleInstrument: instrument, presetId: undefined, sound: undefined }
+        : item),
+      samples: [...(project.samples ?? []), ...samples],
+    });
     return true;
   }
 

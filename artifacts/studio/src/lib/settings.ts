@@ -12,6 +12,8 @@ export type LatencyMode = "balanced" | "low" | "playback";
 export type WorkspaceView = "compose" | "mix" | "perform";
 export type UIMode = "beginner" | "expert";
 
+export const MAX_INPUT_LATENCY_COMPENSATION_MS = 500;
+
 /** Periodic real-autosave cadence options (in seconds; 0 = off). */
 export type AutosaveIntervalSec = 0 | 15 | 30 | 60;
 
@@ -34,6 +36,7 @@ export interface StudioSettings {
   defaultMasterVolume: number; // 0..1
   metronomeVolume: number; // 0..1
   latencyMode: LatencyMode;
+  inputLatencyCompensationMs: number;
 
   // UI
   themeId: ThemeId;
@@ -94,6 +97,7 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   defaultMasterVolume: 0.8,
   metronomeVolume: 0.7,
   latencyMode: "balanced",
+  inputLatencyCompensationMs: 0,
 
   themeId: "dojo-dark",
   compactMode: false,
@@ -189,6 +193,10 @@ export function normalizeStoredSettings(input: unknown): StudioSettings {
     ...(otherSettings as Partial<StudioSettings>),
     autosaveEnabled,
     autosaveIntervalSec,
+    inputLatencyCompensationMs:
+      typeof stored.inputLatencyCompensationMs === "number" && Number.isFinite(stored.inputLatencyCompensationMs)
+        ? Math.max(0, Math.min(MAX_INPUT_LATENCY_COMPENSATION_MS, Math.round(stored.inputLatencyCompensationMs)))
+        : DEFAULT_SETTINGS.inputLatencyCompensationMs,
     uiMode: stored.uiMode === "expert" ? "expert" : "beginner",
     // Existing expert users keep a quiet workspace until they opt in.
     tutorEnabled: typeof stored.tutorEnabled === "boolean"

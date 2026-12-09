@@ -30,3 +30,68 @@ Factory files are served on demand from the Studio origin. The worker precaches 
 ## New factory content
 
 Record the source revision, creator or rights holder, license identifier and text, required notices, source path, integrity hash, any transformation and the specific permitted distribution uses. Keep the notice with the shipped package and validate duplicate content, supported formats, safe decode size and scientific root-note metadata before release. Negotiate and record permission for content with ambiguous or restrictive terms. Per-note transposition, aliases and variations of metadata count toward neither the distinct-preset nor the distinct-source targets. A new sample zone counts as a source recording only when it contains genuinely different recorded material.
+
+### Source review
+
+| Source | Primary licensing evidence | Scope for intake |
+| --- | --- | --- |
+| Salamander Grand Piano v3 | Original author Alexander Holm’s archive identifies CC BY 3.0 Unported. The SFZ Instruments repository includes the same license text and identifies kinwie’s FLAC/SFZ remap. [Original release](https://archive.org/details/SalamanderGrandPianoV3) · [Remap license](https://github.com/sfzinstruments/SalamanderGrandPiano/blob/master/LICENSE) · [Attribution terms](https://creativecommons.org/licenses/by/3.0/) | Pin one specific edition and file list. Keep Alexander Holm’s attribution, the original title and links. Credit kinwie and the SFZ source where the remap informs the mapping. Record conversions and other changes. The SFZ remap uses ARIA extensions and includes release and pedal behavior beyond the intake’s key/velocity model. Preserve the authored velocity layers when selecting playable zones. |
+| Versilian Community Sample Library | Versilian Studios identifies the VCSL collection as CC0 and links its source repository. [Publisher collection](https://versilian-studios.com/vcsl/) · [Pinned source license](https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE) | Pin the exact archive edition or source commit. Keep asset paths and hashes. Treat paid Versilian products, promotional demo music, and third-party packs linked from the site as separate works. |
+| VSCO 2 Community Edition | Versilian Studios identifies the original CE WAV edition as CC0. The upstream raw sample repository supplies its own CC0 license file. [Publisher raw WAV terms](https://versilian-studios.com/vsco-community/) · [Raw CE repository](https://github.com/sgossner/VSCO-2-CE) | Select and pin the original CE recordings. Check editions, separate bonus packs, derivative mappings and mixed-source repacks against their own notices. Track contributor credits and possible overlap with VCSL selections. |
+| FreePats | FreePats’ intake policy requires suitable free licenses. The instrument pages document differing terms by download, including CC0 and CC BY 3.0 grand pianos and CC BY 4.0 acoustic drums. [Project policy](https://freepats.zenvoid.org/about.html) · [Piano licenses](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) · [Drum kit licenses](https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html) | Review the exact download and any component notices. Record its author and edition. A directory listing alone cannot establish rights for a pack, mapping, or raw sample. For CC BY releases retain the author and supplied notices, link the license, and describe changes. [CC BY 4.0 terms](https://creativecommons.org/licenses/by/4.0/) |
+| SFZ Instruments | The site explicitly catalogs both free and commercial instruments and points to separate maintainers and downloads. [Directory](https://sfzinstruments.github.io/) | Use the catalog to discover sources. For every selected pack obtain the original license covering the exact samples and separately identify any SFZ mapping terms. Exclude items whose grant remains unclear, requires noncommercial use, or prohibits sample redistribution or adaptation. |
+
+### Review, download and staging
+
+Provide a locally acquired, unpacked source and its license notices. Write a review manifest in the source directory with the upstream revision, a license record for each grant, and a zone that references its grant for each recording. Store the evidence from the original provider or archive alongside the selected files. The staging tool supports CC0 1.0, CC BY 3.0 Unported and CC BY 4.0 International. Its heading checks and evidence hashes confirm which reviewed bytes are being staged. The reviewer establishes that the grant covers each recording and permits commercial use, redistribution of the sample itself and adaptation. Record required credits and the grant scope before setting `review` to `approved`.
+
+```json
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "reviewed-piano",
+    "name": "Reviewed Piano",
+    "url": "https://example.invalid/source",
+    "revision": "exact-upstream-release-or-commit"
+  },
+  "licenses": [{
+    "id": "recordings-cc0",
+    "spdx": "CC0-1.0",
+    "review": "approved",
+    "commercialUse": true,
+    "sampleRedistribution": true,
+    "adaptation": true,
+    "creator": "Credit specified by the source",
+    "attribution": "Title, rights notices and required credit",
+    "scope": "Selected original recordings covered by this edition",
+    "evidenceUrl": "https://example.invalid/license",
+    "evidencePath": "LICENSE.txt",
+    "evidenceSha256": "replace-with-the-64-digit-sha256"
+  }],
+  "samples": [{
+    "sourcePath": "Samples/piano-c4.wav",
+    "sha256": "replace-with-the-64-digit-sha256",
+    "licenseId": "recordings-cc0",
+    "instrument": "reviewed-piano",
+    "articulation": "sustain",
+    "rootMidi": 60,
+    "lowMidi": 59,
+    "highMidi": 61,
+    "lowVelocity": 1,
+    "highVelocity": 127,
+    "roundRobin": 1
+  }]
+}
+```
+
+Verify a manifest with `node scripts/stage-factory-samples.mjs reviewed-source.json`. Add a new output directory as the second argument to stage the pack. Stage outside the Studio public and build directories. The tool preserves the original WAV bytes and writes normalized playback metadata, original evidence and an attribution file. It writes the completed manifest last. Repeated staging with the same inputs yields the same manifest and files. [Staging tool](../scripts/stage-factory-samples.mjs)
+
+Intake defaults to offline. To allow acquisition of an absent WAV, add a `download` object to that sample’s reviewed manifest entry with a direct public HTTPS `url` and the exact `bytes` of the approved file. The sample’s `sha256` and `licenseId` still identify the reviewed audio and its grant. Supply stable links without credentials. Run `node scripts/stage-factory-samples.mjs --fetch-missing reviewed-source.json new-stage-directory`. Local license evidence and present WAVs must verify before any request opens. A failed local hash requires resolving the discrepancy before download can proceed.
+
+The fetcher requires public DNS answers and a valid TLS certificate, rejects redirects and encoded responses, and limits each request to 30 seconds and the reviewed byte count. It verifies the final SHA-256 before WAV inspection and staging. Downloads use temporary files that the tool removes after each attempt. The source directory keeps its original contents. Only a completed stage contains `MANIFEST.json`.
+
+The intake validates file and audio fingerprints, format and resource budgets, scientific MIDI roots, key and velocity intervals and round-robin identity. It accepts mono or stereo integer PCM WAV at 22,050 to 192,000 Hz with 16-, 24- or 32-bit samples. It rejects identical PCM even if WAV metadata differs and rejects intersecting zones for the same instrument, articulation and round-robin slot. The publisher batch is bounded at 2,048 files, 20 MiB per WAV, 128 MiB total source audio and 40 MiB of decoded source PCM per instrument. The audio bytes retain their original dynamics. The explicit ranges control which recorded layer receives each nonzero MIDI velocity.
+
+The existing pinned VCSL fetcher handles the current shipped subset. Archive extraction, reproducible lossless conversion, preview generation, per-platform decoded memory measurements and optional object-storage publication require additional implementation and verification. The stage command accepts individual reviewed PCM WAVs and provides a manifest for those later steps. Promote a stage only after selecting the exact files, completing the source review, listening to and validating pitches and dynamic layers, and qualifying the browser runtime. External storage additionally requires an authorized destination and credentials. [VCSL fetcher](../scripts/fetch-vcsl-factory-samples.mjs)
+
+Run the standalone intake tests with `node --test scripts/tests/stage-factory-samples.test.mjs`. The fixtures verify deterministic staging, preserved sample bytes, license and hash errors, traversal, link escapes, duplicate PCM, invalid mappings and format checks. Controlled HTTPS responses verify offline defaults, private DNS and redirect rejection, byte bounds, hash checks and download cleanup. A local smoke run also staged the existing CC0 VCSL Ocarina A4 zone as its original 1,730,756-byte, 44.1 kHz stereo WAV under the pinned manifest and verified a byte-for-byte match. [Intake tests](../scripts/tests/stage-factory-samples.test.mjs)

@@ -17,6 +17,9 @@ import { findPreset } from "./sounds/presets";
 import { scheduleModeledNote } from "./soundQuality";
 import { createSendEffect } from "./spatialEffects";
 import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope";
+import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
+import { MultisamplePlayback } from "./multisamplePlayback";
+import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
 import {
   loadSampleLayers,
   type DecodedSampleLayer,
@@ -183,7 +186,7 @@ async function _renderProjectInner(
   onProgress?.({ phase: "decoding", progress: null });
   const decoded = await decodeAudioClips(project, plan, signal);
   signal?.throwIfAborted();
-  const nativeSampleBanks = await decodeNativeSampleBanks(plan.audibleTracks, decoded);
+  const nativeSampleBanks = await decodeNativeSampleBanks(plan.audibleTracks, decoded, plan.warnings);
   signal?.throwIfAborted();
 
   recordExportTrace("route", { format, route: plan.route });
@@ -334,8 +337,7 @@ function createExportPlan(
   );
   for (const track of audibleTracks) {
     if (hasInstrumentNotesInRange(track, range)) {
-      const sample = sampleByBlobKey.get(track.sampleInstrument!.blobKey);
-      if (!sample?.blob) warnings.push(
+      if (instrumentSampleKeys(track.sampleInstrument!).some((key) => !sampleByBlobKey.get(key)?.blob)) warnings.push(
         `Custom instrument source unavailable on "${track.name}" during export. That instrument was silent; relink its source for a complete mix.`,
       );
     }
@@ -418,11 +420,32 @@ async function decodeAudioClips(
   >();
   for (const t of plan.audibleTracks) {
     if (hasInstrumentNotesInRange(t, plan)) {
-      const sample = sampleByBlobKey.get(t.sampleInstrument!.blobKey);
-      if (sample?.blob) pending.set(instrumentSampleBufferKey(sample.blobKey), {
-        blob: sample.blob,
-        instrumentSampleName: sample.name || t.name,
-      });
+      const samples = instrumentSampleKeys(t.sampleInstrument!).map((key) => sampleByBlobKey.get(key));
+      let canDecode = samples.every((sample) => sample?.blob);
+      if (canDecode && t.sampleInstrument?.definition) {
+        try {
+          let estimatedBytes = 0;
+          for (const sample of samples) {
+            signal?.throwIfAborted();
+            const info = await inspectInstrumentWave(sample!.blob!, sample!.name);
+            estimatedBytes += instrumentPcmBytes(info, Math.max(48_000, info.sampleRate));
+            if (estimatedBytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB PCM budget.");
+          }
+        } catch (error) {
+          signal?.throwIfAborted();
+          const detail = error instanceof Error ? error.message : "The source WAV could not be read.";
+          plan.warnings.push(`Multisample instrument "${t.name}" was omitted. ${detail}`);
+          canDecode = false;
+        }
+      }
+      if (canDecode) {
+        for (const sample of samples) {
+          if (sample?.blob) pending.set(instrumentSampleBufferKey(sample.blobKey), {
+            blob: sample.blob,
+            instrumentSampleName: sample.name || t.name,
+          });
+        }
+      }
     }
     for (const c of t.audioClips) {
       if (!c.blob || c.start >= plan.endBeat) continue;
@@ -519,6 +542,7 @@ interface NativeSampleBank {
   releaseSec: number;
   zones: NativeSampleZone[];
   custom?: boolean;
+  mapped?: { definition: MultisampleDefinition; buffers: ReadonlyMap<string, AudioBuffer> };
 }
 
 type NativeSampleBanks = Map<string, NativeSampleBank>;
@@ -529,10 +553,31 @@ type NativeSampleBanks = Map<string, NativeSampleBank>;
  * limits decode concurrency; AudioBuffers can then be attached directly to
  * native offline buffer sources without routing WAV export through Tone.
  */
-async function decodeNativeSampleBanks(tracks: Track[], decodedAudio: Map<string, AudioBuffer>): Promise<NativeSampleBanks> {
+async function decodeNativeSampleBanks(tracks: Track[], decodedAudio: Map<string, AudioBuffer>, warnings: string[]): Promise<NativeSampleBanks> {
   const banks: NativeSampleBanks = new Map();
   for (const track of tracks) {
     if (!track.sampleInstrument) continue;
+    const definition = track.sampleInstrument.definition;
+    if (definition) {
+      const buffers = new Map<string, AudioBuffer>();
+      let pcmBytes = 0;
+      for (const asset of definition.assets) {
+        const buffer = decodedAudio.get(instrumentSampleBufferKey(asset.blobKey));
+        if (!buffer) break;
+        pcmBytes += buffer.length * buffer.numberOfChannels * 4;
+        buffers.set(asset.id, buffer);
+      }
+      if (buffers.size === definition.assets.length) {
+        if (pcmBytes > MAX_INSTRUMENT_PCM_BYTES || definition.zones.some((zone) =>
+          zone.loop && zone.loop.end > buffers.get(zone.sampleId)!.duration + 1 / SAMPLE_RATE)) {
+          warnings.push(`Multisample instrument "${definition.name}" exceeds the PCM budget or has invalid loop bounds. Its notes were omitted.`);
+        } else {
+          banks.set(`custom:${track.id}`, { presetId: definition.id, attackSec: 0.002, releaseSec: 0.6,
+            zones: [], custom: true, mapped: { definition, buffers } });
+        }
+      }
+      continue;
+    }
     const buffer = decodedAudio.get(instrumentSampleBufferKey(track.sampleInstrument.blobKey));
     if (!buffer) continue;
     const midi = track.sampleInstrument.rootNote;
@@ -703,6 +748,13 @@ async function renderNativeWav(
         Object.values(track.pieceSettings ?? {}).some((settings) => settings?.solo);
       const groove = getGroove(track.groove, project.globalGroove);
       const chokeState: NativeDrumChokeState = new Map();
+      const mappedBank = nativeSampleBanks.get(`custom:${track.id}`)?.mapped;
+      const mapped = mappedBank
+        ? new MultisamplePlayback(ctx, graph.input, mappedBank.definition, mappedBank.buffers, true)
+        : undefined;
+      if (mapped && track.sound?.attack !== undefined) mapped.attack = Math.max(0.002, track.sound.attack * 0.4);
+      if (mapped && track.sound?.release !== undefined) mapped.release = Math.max(0.08, track.sound.release * 2);
+      const mappedEvents: { time: number; end: boolean; fire: () => void }[] = [];
 
       // Chokes and retriggers are time-order dependent. Projects imported from
       // older versions do not guarantee clip/note array ordering, so normalize
@@ -762,6 +814,17 @@ async function renderNativeWav(
                   : undefined,
                 assignedBlobKey,
               );
+            } else if (track.sampleInstrument?.definition) {
+              if (mapped) {
+                const frequency = noteToFrequency(ev.note);
+                const midi = Math.round(69 + 12 * Math.log2(frequency / 440));
+                let note: ReturnType<MultisamplePlayback["noteOn"]>;
+                mappedEvents.push(
+                  { time: eventTime, end: false, fire: () => { note = mapped.noteOn(midi, eventVelocity, eventTime); } },
+                  { time: eventTime + eventDurationSec, end: true,
+                    fire: () => { if (note) mapped.noteOff(note, eventTime + eventDurationSec); } },
+                );
+              }
             } else {
               scheduleNativeMelodicNote(
                 ctx,
@@ -812,6 +875,15 @@ async function renderNativeWav(
             await yieldToMain();
             signal?.throwIfAborted();
           }
+      }
+
+      mappedEvents.sort((left, right) => left.time - right.time || Number(right.end) - Number(left.end));
+      for (const [index, event] of mappedEvents.entries()) {
+        event.fire();
+        if (index > 0 && index % 512 === 0) {
+          await yieldToMain();
+          signal?.throwIfAborted();
+        }
       }
 
       for (const clip of track.audioClips) {

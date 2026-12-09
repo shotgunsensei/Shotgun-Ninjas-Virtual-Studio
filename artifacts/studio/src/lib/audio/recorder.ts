@@ -109,10 +109,7 @@ class NoteRecorder {
 
 export const noteRecorder = new NoteRecorder();
 
-/**
- * Vocal recorder. Wraps Tone.UserMedia output through MediaRecorder so we get
- * a Blob the user can play back from the timeline.
- */
+/** Captures the selected microphone with MediaRecorder for timeline playback. */
 type VocalRecordingResult = {
   blob: Blob;
   durationSec: number;
@@ -131,14 +128,13 @@ class VocalRecorder {
   private stopPromise: Promise<VocalRecordingResult | null> | null = null;
   private stopResolver: ((result: VocalRecordingResult | null) => void) | null = null;
 
-  async start(trackId: string, deviceId: string | undefined, atBeat: number): Promise<void> {
+  async start(trackId: string, deviceId: string | undefined, positionAtStart: (audioTime: number) => number): Promise<void> {
     if (this.starting || this.rec || this.stopPromise) {
       throw new Error("A vocal recording is already active.");
     }
     const generation = ++this.generation;
     this.starting = true;
     this.trackId = trackId;
-    this.startBeat = atBeat;
     const chunks: Blob[] = [];
     const constraints: MediaStreamConstraints = {
       audio: deviceId
@@ -164,6 +160,10 @@ class VocalRecorder {
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunks.push(e.data);
       };
+      // Permission can outlast several beats. Use the playhead at the capture
+      // request, after granting access to the selected stream.
+      const startTime = Tone.immediate();
+      const startBeat = positionAtStart(startTime);
       recorder.start();
       if (generation !== this.generation) {
         throw new DOMException("Vocal recording start was cancelled.", "AbortError");
@@ -171,7 +171,8 @@ class VocalRecorder {
       this.stream = stream;
       this.rec = recorder;
       this.chunks = chunks;
-      this.startTime = Tone.now();
+      this.startBeat = startBeat;
+      this.startTime = startTime;
     } catch (error) {
       if (recorder?.state === "recording") {
         try { recorder.stop(); } catch { /* ignore */ }
@@ -216,7 +217,7 @@ class VocalRecorder {
     const stream = this.stream;
     const chunks = this.chunks;
     const startBeat = this.startBeat;
-    const durationSec = Math.max(0.1, Tone.now() - this.startTime);
+    const durationSec = Math.max(0.1, Tone.immediate() - this.startTime);
     let resolveStop!: (result: VocalRecordingResult | null) => void;
     const stopPromise = new Promise<VocalRecordingResult | null>((resolve) => {
       resolveStop = resolve;

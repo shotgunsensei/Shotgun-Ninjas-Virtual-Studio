@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added local SF2 and SFZ multisample import with explicit unsupported-feature errors, project sample ownership, and shared live and offline playback. Supported SFZ maps can use velocity layers, round robins, key switches, release samples, continuous loops, and choke groups.
+- Preserved fractional transport positions for arranged notes and audio and added a tested timing model for tempo and meter maps. Added manual recording input alignment and sample instrument memory diagnostics.
+- Added browser-local saving and portable JSON import and export for edited modeled synth presets. Added hash-verified staging for reviewed factory WAVs and license evidence.
 - Cleared the remaining four moderate and two low workspace dependency advisories. Updated Orval, esbuild, Fast Copy, the Tailwind Typography selector parser, and Babel. Both dependency audits report zero advisories.
 - Updated Orval, cross-spawn, Vite and their affected workspace dependency paths. The workspace audit now reports zero critical and high findings.
 - Updated the production API and database dependency paths to patched Zod, body-parser and qs releases. The production-only dependency audit reports zero advisories.
