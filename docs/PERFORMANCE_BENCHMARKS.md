@@ -21,11 +21,12 @@ Windows and Chrome 158 ran the original generated fixtures in `artifacts/studio/
 
 | Fixture | Observed result |
 | --- | --- |
-| SFZ stereo, velocity and articulation | The 48 kHz render used 295,680 bytes of decoded fixture PCM. The two low-velocity samples produced 220 and 330 Hz on the left, with a 280 Hz right channel in the first sample. The high layer produced 440 Hz at 2.37 times the low-layer RMS. The alternate articulation produced 550 Hz. Key-switch and final-tail windows were silent. |
+| SFZ stereo, velocity and articulation | The 48 kHz render used 295,680 bytes of decoded fixture PCM. The two low-velocity samples produced 220 and 330 Hz on the left, with a 280 Hz right channel in the first sample. The high layer produced 440 Hz at 5.63 times the low-layer RMS. The alternate articulation produced 550 Hz. Key-switch and final-tail windows were silent. |
 | SFZ offline cost | Voice scheduling plus the browser's two-second offline render took 4.8 ms in one focused run, measured after sample decode. This fixture omits the full project mix, storage, network and UI. |
 | Voice lifecycle | An instrument configured for four sustaining voices stayed within eight native sources including release tails during 400 rapid retriggers. Panic reduced the managed source count to zero. |
 | Arrangement precision | Two note callbacks fired 0.9766 ms apart at 120 BPM, with the WAV callback 0.4883 ms after the first. The mapped release fixture crossed repeat boundaries and canceled the next pending release on Stop. |
 | Input compensation | The 200 ms setting moved a fixture take from beat 4 to 3.6 at 120 BPM. The near-zero test clamped placement and preserved the captured WAV byte for byte. |
+| Production bundle | Studio initial JavaScript measured 362.93 kB gzip against 356.52 kB at `4228852`. Landing initial JavaScript measured 74.23 kB gzip at both revisions. The candidate passed the existing budgets. |
 
 Listening evaluation, physical microphone/device timing, broad device capacity and 128-track acceptance remain separate.
 

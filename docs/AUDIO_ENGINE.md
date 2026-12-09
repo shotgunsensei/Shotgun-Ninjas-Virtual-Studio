@@ -26,6 +26,8 @@ When the Studio route unmounts, its transport provider revokes pending Play and 
 
 Settings saves a manual recording input offset of 0–500 ms on the browser. Vocal placement uses the position and tempo sampled on the native context when capture starts after permission. Compensation advances new clips and clamps placement at beat zero while retaining the original media bytes and duration. The separate output latency reading is a browser estimate. Physical loopback is still required to measure the correct input offset.
 
+The shared audio context also owns the count-in completion callback. The visual beat indicator updates independently. Suspension pauses the completion handoff until the audio clock advances. Stop, Panic, project replacement, and route exit cancel the pending callback and the display interval.
+
 ## Offline rendering
 
 `export.ts` plans the audible range and decodes required media, then uses a bounded native offline render path. Both mix encoders use stereo 44.1 kHz rendering. WAV writes PCM and MP3 uses the encoder after rendering. Stem and DAW package handlers reuse the export pipeline. An in-flight guard prevents concurrent mix render requests, and size/duration preflight rejects unsafe workloads with a user-facing message. Export can report known renderer approximations, enabled settings without offline equivalents, and unavailable media. Render fidelity and memory on large projects remain separate acceptance gates.
@@ -46,6 +48,8 @@ The track instrument selector accepts a local SF2 preset or a local SFZ map with
 The mapped player uses native AudioBufferSourceNodes and AudioParam scheduling in the existing live context and in the offline renderer. Note and velocity ranges are inclusive. A note can trigger multiple layers. Each instrument has its own round-robin histories, articulation selection, choke groups, input controls, and polyphony budget. The allocator steals the oldest sustaining voice with a short fade and bounds live release tails and future sources. MIDI sustain holds released keys until pedal-up. Pitch wheel uses a smoothed two-semitone range in either direction, and CC1 controls vibrato depth. Routing, effects and persistence reuse the existing track and mixer paths. MIDI controller gestures are live input and are not recorded as automation by this milestone.
 
 Assets are decoded when a track is realized or included in an export. Shared in-flight decodes are bounded. WAV headers are inspected before live decoding and PCM has a 96 MiB per-instrument ceiling. Parsed maps accept up to 512 zones and 128 referenced assets. Disposing a voice drops its decoded buffer ownership. This is whole-sample on-demand loading, with no disk streaming or persistent decoded cache. The diagnostic PCM figure sums track buffers and can include a shared buffer once per track.
+
+Range export restores the most recent authored key switch before the range start. It initializes a fresh round-robin sequence at that boundary. Live retrigger bursts schedule their sub-hits together. An articulation switch or choke that falls between those hits can therefore behave differently from chronological export. These cases remain open for timing parity.
 
 ### SFZ subset
 
