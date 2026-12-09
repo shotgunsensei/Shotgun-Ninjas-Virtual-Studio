@@ -26,6 +26,14 @@ interface PlayedNote {
 const MIN_FADE_SEC = 0.005;
 const INSTRUMENT_GAIN = 10 ** (-8 / 20);
 
+export function defaultMultisampleRelease(definition?: MultisampleDefinition): number {
+  return definition?.source === "sfz" ? 0.001 : 0.6;
+}
+
+function midiVelocity(velocity: number): number {
+  return Math.max(1, Math.round(velocity * 127));
+}
+
 /** Shared live/offline node scheduler. All timestamps use the owning context. */
 export class MultisamplePlayback {
   private readonly voices = new Set<LayerVoice>();
@@ -41,7 +49,7 @@ export class MultisamplePlayback {
   attack = 0.002;
   decay = 0;
   sustain = 1;
-  release = 0.6;
+  release: number;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -51,6 +59,7 @@ export class MultisamplePlayback {
     private readonly planning = false,
   ) {
     this.polyphony = definition.polyphony;
+    this.release = defaultMultisampleRelease(definition);
     this.switchNote = definition.keyswitch?.initial;
     for (const zone of definition.zones) {
       for (let key = zone.lowKey; key <= zone.highKey; key++) this.keyZones[key].push(zone);
@@ -94,7 +103,7 @@ export class MultisamplePlayback {
   keyDown(midi: number, velocity: number, time: number): void {
     this.keyUp(midi, time);
     const note = this.noteOn(midi, velocity, time);
-    if (note && note.voices.length) this.held.set(midi, note);
+    if (note) this.held.set(midi, note);
   }
 
   keyUp(midi: number, time: number): void {
@@ -175,7 +184,7 @@ export class MultisamplePlayback {
   }
 
   private playRegions(note: PlayedNote, time: number, releasing: boolean): void {
-    const velocity = Math.max(1, Math.round(note.velocity * 127));
+    const velocity = midiVelocity(note.velocity);
     const selected: InstrumentZone[] = [];
     for (const zone of this.keyZones[note.midi]) {
       if ((zone.trigger === "release") !== releasing ||
@@ -231,7 +240,10 @@ export class MultisamplePlayback {
     const naturalEnd = zone.loop ? Infinity : started + buffer.duration / pitch;
     const attackEnd = started + Math.max(0.002, zone.envelope?.attack ?? this.attack);
     const decayEnd = attackEnd + (zone.envelope?.decay ?? this.decay);
-    const peak = note.velocity * INSTRUMENT_GAIN * 10 ** ((zone.gainDb ?? 0) / 20);
+    const velocityGain = this.definition.source === "sfz"
+      ? (midiVelocity(note.velocity) / 127) ** 2
+      : note.velocity;
+    const peak = velocityGain * INSTRUMENT_GAIN * 10 ** ((zone.gainDb ?? 0) / 20);
     const sustain = peak * (zone.envelope?.sustain ?? this.sustain);
     gain.gain.setValueAtTime(0, started);
     gain.gain.linearRampToValueAtTime(peak, attackEnd);

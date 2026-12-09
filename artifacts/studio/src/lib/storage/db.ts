@@ -15,7 +15,7 @@ import { APP_NAME, APP_URL, APP_VERSION, CREATED_WITH } from "../version";
 import { countPerf, timePerfAsync } from "../../utils/performanceDiagnostics";
 import { blobContentFingerprint } from "./performanceGuards";
 import { markSampleImport, timeSampleImport } from "../performance/sampleImportTrace";
-import { validateProjectImport } from "./importValidation";
+import { MAX_JSON_IMPORT_BYTES, validateProjectImport } from "./importValidation";
 
 const DB_NAME = "shotgun-ninjas-studio";
 /** v1 — initial projects/blobs/meta stores.
@@ -753,6 +753,19 @@ export async function projectToJson(
 ): Promise<string> {
   return timePerfAsync("json-export", async () => {
     const embed = mode === "project-with-samples";
+    const sizeError = () => new Error(embed
+      ? "This portable backup exceeds Studio's 150 MiB import limit. Save locally or export JSON without samples."
+      : "This project exceeds Studio's 150 MiB JSON import limit.");
+    if (embed) {
+      let encodedBytes = 0;
+      const count = (blob?: Blob) => {
+        if (blob) encodedBytes += 4 * Math.ceil(blob.size / 3);
+        if (encodedBytes >= MAX_JSON_IMPORT_BYTES) throw sizeError();
+      };
+      for (const track of project.tracks) for (const clip of track.audioClips) count(clip.blob);
+      for (const sample of project.samples ?? []) count(sample.blob);
+      count(project.chopLab?.sampleBlob);
+    }
     const tracks: ProjectJsonV1["project"]["tracks"] = [];
     for (const t of project.tracks) {
       const audioClips: ProjectJsonV1["project"]["tracks"][number]["audioClips"] = [];
@@ -819,7 +832,14 @@ export async function projectToJson(
         chopLab,
       } as ProjectJsonV1["project"],
     };
-    return JSON.stringify(payload, null, 2);
+    const json = JSON.stringify(payload, null, 2);
+    // A UTF-16 code unit occupies at most three UTF-8 bytes. Smaller strings
+    // cannot exceed the import budget, even when metadata contains Unicode.
+    if (json.length > MAX_JSON_IMPORT_BYTES ||
+        (json.length > MAX_JSON_IMPORT_BYTES / 3 && new Blob([json]).size > MAX_JSON_IMPORT_BYTES)) {
+      throw sizeError();
+    }
+    return json;
   }, {
     mode,
     tracks: project.tracks.length,
@@ -828,9 +848,7 @@ export async function projectToJson(
 }
 
 /**
- * True when any sample blob would be dropped if the project was
- * exported in "project-only" mode but the user has embedded samples in
- * mind. Used by the Export dialog to surface a warning.
+ * Identify project media that has no audio data to embed in a portable backup.
  */
 export function projectHasUnembeddableSamples(project: Project): {
   hasMissing: boolean;
@@ -842,8 +860,11 @@ export function projectHasUnembeddableSamples(project: Project): {
   }
   for (const t of project.tracks) {
     for (const c of t.audioClips) {
-      if (!c.blob && !c.blobKey) missing.push(`${t.name} clip`);
+      if (!c.blob) missing.push(`${t.name} clip`);
     }
+  }
+  if (project.chopLab?.sampleName && !project.chopLab.sampleBlob) {
+    missing.push(`Chop Lab: ${project.chopLab.sampleName}`);
   }
   return { hasMissing: missing.length > 0, missingNames: missing };
 }

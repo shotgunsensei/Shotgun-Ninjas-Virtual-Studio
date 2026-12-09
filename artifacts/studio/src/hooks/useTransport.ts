@@ -13,7 +13,7 @@ import * as Tone from "tone";
 import { audio } from "../lib/audio/engine";
 import { ticksToQuarterNotes } from "../lib/audio/musicalTime";
 import { getStore, useStore, makeId } from "../store";
-import { cancelAllRecorders, noteRecorder, vocalRecorder } from "../lib/audio/recorder";
+import { cancelAllRecorders, clearCountInTimers, noteRecorder, vocalRecorder } from "../lib/audio/recorder";
 import { startPerfTimer } from "../utils/performanceDiagnostics";
 import {
   firstPlayMark,
@@ -405,8 +405,7 @@ function useTransportController(): TransportActions {
     try {
       const store = getStore();
       const { countingIn, countInTimers: timers, projectLoadRevision } = store.state;
-      if (timers.interval !== null) window.clearInterval(timers.interval);
-      if (timers.timeout !== null) window.clearTimeout(timers.timeout);
+      clearCountInTimers(timers);
 
       // One Stop owns the take commit. MediaRecorder can finish after the
       // user starts playback again, changes projects or uses Panic.
@@ -595,7 +594,7 @@ function useTransportController(): TransportActions {
         n++;
         getStore().set({ countInBeat: n % 4 });
       }, beatMs);
-      const timeoutId = window.setTimeout(async () => {
+      const timeoutId = Tone.getContext().setTimeout(async () => {
         const cur = getStore().state.countInTimers;
         // if stop() already cleared us, abort
         if (cur.timeout !== timeoutId) {
@@ -627,7 +626,7 @@ function useTransportController(): TransportActions {
         audio.stop();
         audio.play();
         await startRecording();
-      }, beatMs * countInBeats);
+      }, (beatMs * countInBeats) / 1_000);
       getStore().set({
         isPlaying: true,
         countingIn: true,
@@ -671,9 +670,7 @@ function useTransportController(): TransportActions {
     // another Studio mount can reuse them.
     transportIntentGenerationRef.current += 1;
     const store = getStore();
-    const { interval, timeout } = store.state.countInTimers;
-    if (interval !== null) window.clearInterval(interval);
-    if (timeout !== null) window.clearTimeout(timeout);
+    clearCountInTimers(store.state.countInTimers);
     cancelAllRecorders();
     clearProjectSchedules();
     audio.panicStopAll();

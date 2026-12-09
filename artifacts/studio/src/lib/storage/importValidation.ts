@@ -8,6 +8,7 @@ type JsonObject = Record<string, unknown>;
 // work and rejects non-finite JSON number overflow even in optional fields.
 export const MAX_PROJECT_IMPORT_DEPTH = 32;
 export const MAX_PROJECT_IMPORT_VALUES = 1_000_000;
+export const MAX_JSON_IMPORT_BYTES = 150 * 1024 * 1024;
 
 function invalid(path: string, requirement: string): never {
   throw new Error(`Invalid project file: ${path} ${requirement}.`);

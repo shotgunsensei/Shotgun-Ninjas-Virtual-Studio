@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
   await page.goto("/studio", { waitUntil: "domcontentloaded" });
-  await page.locator("header").waitFor();
+  await page.getByRole("spinbutton", { name: "BPM — project tempo" }).first().waitFor();
 });
 
 test("SFZ velocity, round robin, stereo, key switch and release use actual PCM", async ({ page }, testInfo) => {
@@ -166,4 +166,81 @@ test("live mapped retriggers enforce a source budget and Panic deletes every sou
   expect(result.before).toBeGreaterThan(0);
   expect(result.before).toBeLessThanOrEqual(8);
   expect(result.after).toBe(0);
+});
+
+test("SFZ key-up plays release-only layers and preserves the format's amp defaults", async ({ page }) => {
+  const levels = await page.evaluate(async () => {
+    const [{ MultisamplePlayback }, { importSfz }, { instrumentWave }] = await Promise.all([
+      import("/src/lib/audio/multisamplePlayback.ts"), import("/src/lib/audio/instrumentImport.ts"),
+      import("/tests/helpers/instrumentWaveFixture.ts"),
+    ]);
+    const installed = await importSfz(new File([[
+      "<region> key=60 sample=source.wav trigger=release",
+      "<region> key=61 sample=source.wav",
+      "<region> key=62 sample=source.wav ampeg_release=0.12",
+    ].join("\n")], "Release tests.sfz"), [instrumentWave("source.wav", .32, [200])]);
+    const ctx = new OfflineAudioContext(1, 48_000, 48_000);
+    const definition = installed.instrument.definition!;
+    const source = await ctx.decodeAudioData(await installed.samples[0].blob!.arrayBuffer());
+    const player = new MultisamplePlayback(ctx, ctx.destination, definition,
+      new Map([[definition.assets[0].id, source]]), true);
+    player.keyDown(60, 1, .01);
+    player.keyUp(60, .08);
+    player.noteOff(player.noteOn(61, 64 / 127, .43)!, .49);
+    player.noteOff(player.noteOn(61, 1, .59)!, .65);
+    player.noteOff(player.noteOn(62, 1, .77)!, .83);
+    const pcm = (await ctx.startRendering()).getChannelData(0);
+    const rms = (from: number, to: number) => {
+      const slice = pcm.subarray(from * 48_000, to * 48_000);
+      return Math.sqrt(slice.reduce((sum, value) => sum + value ** 2, 0) / slice.length);
+    };
+    return {
+      beforeKeyUp: rms(.03, .065), afterKeyUp: rms(.095, .125),
+      halfVelocity: rms(.445, .475), fullVelocity: rms(.605, .635),
+      defaultTail: rms(.66, .70), explicitTail: rms(.86, .90),
+    };
+  });
+  expect(levels.beforeKeyUp).toBe(0);
+  expect(levels.afterKeyUp).toBeGreaterThan(.05);
+  expect(levels.halfVelocity / levels.fullVelocity).toBeCloseTo((64 / 127) ** 2, 2);
+  expect(levels.defaultTail).toBe(0);
+  expect(levels.explicitTail).toBeGreaterThan(.02);
+});
+
+test("range WAV export chases a prior keyswitch without rendering prior notes", async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const [{ getStore }, { renderProject }, { importSfz }, { instrumentWave }] = await Promise.all([
+      import("/src/store.ts"), import("/src/lib/audio/export.ts"), import("/src/lib/audio/instrumentImport.ts"),
+      import("/tests/helpers/instrumentWaveFixture.ts"),
+    ]);
+    const project = getStore().state.project;
+    const piano = project.tracks.find((track) => track.kind === "piano")!;
+    const installed = await importSfz(new File([[
+      "<global> sw_lokey=24 sw_hikey=25 sw_default=24",
+      "<region> key=60 sw_last=24 sample=default.wav",
+      "<region> key=60 sw_last=25 sample=alternate.wav",
+    ].join("\n")], "Articulations.sfz"), [
+      instrumentWave("default.wav", .3, [220]), instrumentWave("alternate.wav", .3, [440]),
+    ]);
+    const clip = { id: "articulation-range", start: 0, length: 4, notes: [
+      { note: "C#1", time: .4, duration: .1, velocity: 1 },
+      { note: "C4", time: .8, duration: .1, velocity: 1 },
+      { note: "C4", time: 2.3, duration: .4, velocity: 1 },
+    ] };
+    const rendered = await renderProject({ ...project, bpm: 120, samples: installed.samples, tracks: [{
+      ...piano, muted: false, solo: false, volume: .8, pan: 0, sound: undefined, presetId: undefined,
+      sampleInstrument: installed.instrument, audioClips: [], noteClips: [clip],
+    }] }, "wav", undefined, { customStartBeat: 2, customEndBeat: 3 });
+    const ctx = new OfflineAudioContext(1, 1, 44_100);
+    const pcm = (await ctx.decodeAudioData(await rendered.blob.arrayBuffer())).getChannelData(0);
+    const before = pcm.subarray(0, .08 * 44_100);
+    const hit = pcm.subarray(.18 * 44_100, .28 * 44_100);
+    let crossings = 0;
+    for (let index = 1; index < hit.length; index++) if (hit[index - 1] <= 0 && hit[index] > 0) crossings++;
+    return { beforePeak: Math.max(...before.map(Math.abs)), hitPeak: Math.max(...hit.map(Math.abs)), frequency: crossings * 10 };
+  });
+  expect(result.beforePeak).toBeLessThan(.0001);
+  expect(result.hitPeak).toBeGreaterThan(.01);
+  expect(result.frequency).toBeGreaterThanOrEqual(430);
+  expect(result.frequency).toBeLessThanOrEqual(450);
 });

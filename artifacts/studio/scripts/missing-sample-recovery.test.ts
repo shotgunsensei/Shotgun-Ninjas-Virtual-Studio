@@ -5,9 +5,12 @@ import {
   buildMissingSampleSkipPatch,
   isMissingSampleRecovered,
   missingSampleEntryKey,
+  preflightMappedSampleRecovery,
   type MissingSampleEntry,
 } from "../src/lib/audio/missingSampleRecovery";
 import type { AudioClip, Project, Track } from "../src/types";
+import { instrumentWave } from "../tests/helpers/instrumentWaveFixture";
+import { projectHasUnembeddableSamples } from "../src/lib/storage/db";
 
 function audioClip(id: string, blobKey: string): AudioClip {
   return {
@@ -79,6 +82,46 @@ function project(): Project {
     updatedAt: 1,
   };
 }
+
+test("mapped relink checks format and loop bounds across every track sharing the asset", async () => {
+  const source = project();
+  const blobKey = "blob:library-target";
+  const entry = { kind: "library", sampleId: "duplicate-id", blobKey, name: "shared.wav" } as const;
+  for (const [name, end] of [["Lead A", 0.1], ["Lead B", 0.4]] as const) {
+    const owner = track(name, "piano");
+    owner.sampleInstrument = {
+      blobKey, rootNote: 60, definition: {
+        id: name, name, family: "imported", version: 1, source: "sfz", license: "user-provided", polyphony: 8,
+        assets: [{ id: name, path: "shared.wav", blobKey, bytes: 96_044 }],
+        zones: [{ sampleId: name, lowKey: 60, highKey: 60, lowVelocity: 1, highVelocity: 127, rootNote: 60,
+          loop: { start: 0.02, end } }],
+      },
+    };
+    source.tracks.push(owner);
+  }
+
+  await assert.rejects(preflightMappedSampleRecovery(source, entry, new Blob(["not PCM"])), /complete mono or stereo PCM WAV/);
+  await assert.rejects(preflightMappedSampleRecovery(source, entry, instrumentWave("short.wav", 0.25)), /0.400 s.*Lead B/);
+  await preflightMappedSampleRecovery(source, entry, instrumentWave("good.wav", 0.4));
+  assert.equal(source.samples?.[0]?.blob, undefined);
+
+  const plain = { ...source, tracks: source.tracks.filter((item) => !item.sampleInstrument) };
+  await preflightMappedSampleRecovery(plain, entry, new Blob(["checked by the browser’s existing decoder"]));
+});
+
+test("portable backup warning includes missing keyed recording and Chop Lab audio", () => {
+  const source = project();
+  source.samples = [];
+  source.chopLab = {
+    sampleName: "missing-chop.wav", sampleBlobKey: "blob:chop",
+    markers: [], sliceSettings: [], sensitivity: 0.5,
+  };
+  source.tracks[1].audioClips[0].blob = instrumentWave("recovered-recording.wav", 0.1);
+  assert.deepEqual(projectHasUnembeddableSamples(source), {
+    hasMissing: true,
+    missingNames: ["vocals-b clip", "Chop Lab: missing-chop.wav"],
+  });
+});
 
 test("library recovery hydrates only the exact id/blob-key owner", () => {
   const source = project();

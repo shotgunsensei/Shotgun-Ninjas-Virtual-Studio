@@ -20,6 +20,8 @@ Record shipped, partial, unavailable, and planned capabilities with dependencies
 
 Run the applicable type checks, lint checks, tests, dependency audit, and production build after each major milestone. Report actual failures and residual risk. Commit completed milestones locally. Obtain authorization before pushing or changing hosted infrastructure, and open a pull request before production integration. Obtain owner input for credentials, paid licenses, destructive actions, and product-policy changes.
 
+Keep a single live audio clock. Verify real-time and offline instrument paths with original audio fixtures, retain existing project media across format changes, and document unsupported imported controls. Qualify device latency and sound quality separately from automated signal tests. Tie factory claims to asset-level rights, immutable hashes, and verified playback.
+
 ## Business Rule
 
 Shotgun Ninjas Virtual Studio must remain free.

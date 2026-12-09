@@ -19,6 +19,7 @@ import {
 } from "../lib/storage/db";
 import { assertSampleImportAllowed, isLargeSample, formatBytes } from "../lib/storage/performanceGuards";
 import { audio } from "../lib/audio/engine";
+import { preflightMappedSampleRecovery } from "../lib/audio/missingSampleRecovery";
 import type { SampleLibraryItem } from "../types";
 import { InstrumentUploadButton } from "./SampleInstrumentPanel";
 
@@ -369,6 +370,7 @@ function SamplesTab() {
     const store = getStore();
     const projectId = store.state.project.id;
     const projectLoadRevision = store.state.projectLoadRevision;
+    const projectRevision = store.state.projectRevision;
     const isCurrentProject = () =>
       store.state.project.id === projectId &&
       store.state.projectLoadRevision === projectLoadRevision;
@@ -382,6 +384,9 @@ function SamplesTab() {
           "warn",
         );
       }
+      await preflightMappedSampleRecovery(store.state.project, {
+        kind: "library", sampleId, blobKey: target.blobKey, name: target.name,
+      }, file);
       const ac = new (window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       let durationSec: number;
@@ -394,6 +399,9 @@ function SamplesTab() {
         });
       }
       if (!isCurrentProject()) return;
+      if (store.state.projectRevision !== projectRevision) {
+        throw new Error("The project changed while the audio file was being checked. Try again.");
+      }
       const currentTarget = (store.state.project.samples ?? []).find(
         (sample) => sample.id === sampleId,
       );

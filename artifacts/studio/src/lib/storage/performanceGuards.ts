@@ -1,6 +1,7 @@
+import { MAX_JSON_IMPORT_BYTES } from "./importValidation";
+
 const HUGE_SAMPLE_BYTES = 50 * 1024 * 1024;
 const LARGE_SAMPLE_BYTES = 20 * 1024 * 1024;
-const MAX_JSON_IMPORT_BYTES = 150 * 1024 * 1024;
 
 let criticalOperationDepth = 0;
 

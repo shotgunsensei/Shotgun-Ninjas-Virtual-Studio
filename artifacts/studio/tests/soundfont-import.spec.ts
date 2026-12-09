@@ -205,6 +205,8 @@ test("SoundFont waves survive project reload and the exported mix preserves velo
   const saved = await instrumentState(page, trackId);
   expect(saved.library).toHaveLength(2);
   expect(saved.library.every((sample) => sample.bytes === 44 + sampleRate * 2)).toBe(true);
+  expect(saved.library.every((sample) => sample.blobKey.startsWith(`${saved.projectId}:sample:`))).toBe(true);
+  expect(saved.config?.definition?.assets.map((asset) => asset.blobKey)).toEqual(saved.library.map((sample) => sample.blobKey));
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("project-name-input")).toHaveValue("SoundFont acceptance", { timeout: 40_000 });
@@ -227,4 +229,31 @@ test("SoundFont waves survive project reload and the exported mix preserves velo
   expect(Math.abs(soft.frequency - 220)).toBeLessThan(12);
   expect(Math.abs(hard.frequency - 440)).toBeLessThan(12);
   expect(silent.peak).toBeLessThan(10);
+
+  const storage = await page.evaluate(async (projectId) => {
+    const [{ getStore }, { clearDraft, deleteProject, duplicateProject, loadProject }] = await Promise.all([
+      import("/src/store.ts"), import("/src/lib/storage/db.ts"),
+    ]);
+    const original = getStore().state.project;
+    const duplicate = await duplicateProject(original, "Owned SoundFont duplicate");
+    await clearDraft();
+    await deleteProject(projectId);
+    const hydrated = await loadProject(duplicate.id);
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("shotgun-ninjas-studio");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const request = db.transaction("blobs").objectStore("blobs").getAllKeys();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return {
+      sourceAssets: (original.samples ?? []).filter((sample) => keys.includes(sample.blobKey)).length,
+      duplicateAssets: hydrated?.samples?.filter((sample) => sample.blob && sample.blobKey.startsWith(`${duplicate.id}:sample:`)).length,
+    };
+  }, saved.projectId);
+  expect(storage).toEqual({ sourceAssets: 0, duplicateAssets: 2 });
 });

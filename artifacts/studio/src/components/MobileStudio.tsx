@@ -41,7 +41,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { cancelAllRecorders } from "../lib/audio/recorder";
+import { cancelAllRecorders, clearCountInTimers } from "../lib/audio/recorder";
 import { usePwaInstallAction } from "./PwaInstallControls";
 
 /**
@@ -132,9 +132,7 @@ export function MobileStudio() {
         <button
           type="button"
           onClick={() => {
-            const timers = getStore().state.countInTimers;
-            if (timers.interval !== null) window.clearInterval(timers.interval);
-            if (timers.timeout !== null) window.clearTimeout(timers.timeout);
+            clearCountInTimers(getStore().state.countInTimers);
             cancelAllRecorders();
             audio.panicStopAll();
             getStore().set((s) => ({

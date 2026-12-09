@@ -100,7 +100,9 @@ export function SampleInstrumentPanel({ track }: { track: Track }) {
           <select aria-label="Instrument sample" value={definition ? "" : config?.blobKey ?? ""}
             onKeyDown={(event) => event.stopPropagation()}
             onChange={(event) => {
-              if (event.target.value) getStore().applySampleInstrument(track.id, event.target.value, config?.rootNote ?? 60);
+              if (event.target.value) {
+                getStore().applySampleInstrument(track.id, event.target.value, definition ? 60 : config?.rootNote ?? 60);
+              }
             }} className="block w-full rounded border border-border bg-background px-2 py-1 text-foreground">
             <option value="" disabled>Choose a sample…</option>
             {config && !definition && !source && <option value={config.blobKey} disabled>Missing source sample</option>}

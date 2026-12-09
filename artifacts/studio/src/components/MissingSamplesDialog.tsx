@@ -14,12 +14,14 @@ import {
   Loader2,
 } from "lucide-react";
 import { relocateSampleBlob } from "../lib/storage/db";
+import { assertSampleImportAllowed } from "../lib/storage/performanceGuards";
 import { decodeBlob } from "../lib/audio/sampleEdits";
 import {
   buildMissingSampleRecoveryPatch,
   buildMissingSampleSkipPatch,
   isMissingSampleRecovered,
   missingSampleEntryKey,
+  preflightMappedSampleRecovery,
   type MissingSampleEntry,
 } from "../lib/audio/missingSampleRecovery";
 import { getStore } from "../store";
@@ -111,16 +113,19 @@ async function recoverMissingSampleBlob(
   const store = getStore();
   const projectId = store.state.project.id;
   const projectLoadRevision = store.state.projectLoadRevision;
+  const projectRevision = store.state.projectRevision;
+  assertSampleImportAllowed(blob);
+  await preflightMappedSampleRecovery(store.state.project, entry, blob);
   const decoded = await decodeBlob(blob);
 
   if (
     store.state.project.id !== projectId ||
-    store.state.projectLoadRevision !== projectLoadRevision
+    store.state.projectLoadRevision !== projectLoadRevision ||
+    store.state.projectRevision !== projectRevision
   ) {
     throw new Error("The project changed while the audio file was being checked. Try again.");
   }
 
-  const projectRevision = store.state.projectRevision;
   const patch = buildMissingSampleRecoveryPatch(
     store.state.project,
     entry,

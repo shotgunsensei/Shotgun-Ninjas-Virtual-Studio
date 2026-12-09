@@ -159,6 +159,46 @@ test("Stop cancels an active count-in and restores the saved metronome setting",
   });
 });
 
+test("count-in waits for the audio clock and starts capture after it resumes", async ({ page }) => {
+  await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    const store = getStore();
+    const track = store.state.project.tracks.find((item) => item.kind === "piano");
+    if (!track) throw new Error("The test project must have a piano track.");
+    store.patchTrack(track.id, { armed: true });
+    store.patchProject({ bpm: 240, countIn: true, countInBars: 1, metronome: false });
+  });
+
+  const read = () => page.evaluate(async () => {
+    const [{ getStore }, { noteRecorder }, { resolveNativeAudioContext }] = await Promise.all([
+      import("/src/store.ts"), import("/src/lib/audio/recorder.ts"), import("/src/lib/audio/toneConnection.ts"),
+    ]);
+    return {
+      countingIn: getStore().state.countingIn,
+      recording: noteRecorder.isActive(),
+      audioTime: resolveNativeAudioContext().currentTime,
+    };
+  });
+  await page.getByRole("button", { name: "Record", exact: true }).first().click();
+  await expect.poll(read).toMatchObject({ countingIn: true, recording: false });
+  const frozenTime = await page.evaluate(async () => {
+    const { resolveNativeAudioContext } = await import("/src/lib/audio/toneConnection.ts");
+    const context = resolveNativeAudioContext();
+    await context.suspend();
+    return context.currentTime;
+  });
+  await page.waitForTimeout(1_250);
+  expect(await read()).toEqual({ countingIn: true, recording: false, audioTime: frozenTime });
+
+  await page.evaluate(async () => {
+    const { resolveNativeAudioContext } = await import("/src/lib/audio/toneConnection.ts");
+    await resolveNativeAudioContext().resume();
+  });
+  await expect.poll(read).toMatchObject({ countingIn: false, recording: true });
+  await page.getByRole("button", { name: "Stop", exact: true }).first().click();
+  await expect.poll(read).toMatchObject({ countingIn: false, recording: false });
+});
+
 test("concurrent vocal Stop calls share one MediaRecorder finalization", async ({ page }) => {
   const result = await page.evaluate(async () => {
     const { vocalRecorder } = await import("/src/lib/audio/recorder.ts");

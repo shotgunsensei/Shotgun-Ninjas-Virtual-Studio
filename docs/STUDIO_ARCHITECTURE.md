@@ -24,7 +24,7 @@ Audit baseline `5487706` on 2026-12-08. The public product is Shotgun Ninjas Vir
 
 ## Persistence and rollback
 
-Imported multisample maps extend the existing custom instrument field. A version 8 write carries the map, asset links, and authored zones. Save As, local saves, and portable import use the existing sample ownership path. Projects without mapped instruments still write version 7, and the current reader accepts earlier versions. A rollback to a pre-v8 Studio cannot open a v8 project. Preserve its portable backup and the last compatible app build if rollback is needed.
+Imported multisample maps extend the existing custom instrument field. A version 8 write carries the map, asset links, and authored zones. Direct import, Save As, local saves, and portable import use project-owned sample keys. Sample-inclusive JSON checks the existing 150 MiB import boundary before encoding oversized media. Projects without mapped instruments still write version 7, and the current reader accepts earlier versions. A rollback to a pre-v8 Studio cannot open a v8 project. Preserve its portable backup and the last compatible app build if rollback is needed.
 
 The IndexedDB name is `shotgun-ninjas-studio`, version 2, with `projects`, `blobs` and `meta` stores. Project payload migration is separately versioned at 7. The client normalizes older snapshots when loading and hydrates referenced media from blobs. Write calls are serialized per page, with metadata and media coordinated in IndexedDB transactions. Autosave and recovery draft are separate paths governed by the same user setting. Simultaneous edits from separate tabs can win in write order because the local project has no cross-tab revision conflict protocol.
 

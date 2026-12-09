@@ -7,7 +7,7 @@ import { DEFAULT_MASTER_BUS } from "./lib/audio/master-defaults";
 import { applyMixPreset, DEFAULTS } from "./lib/audio/mixPresets";
 import { wireTrackAutomationTargets } from "./lib/plugins/automation";
 import { findPreset, presetSoundParams } from "./lib/audio/sounds/presets";
-import { cancelAllRecorders } from "./lib/audio/recorder";
+import { cancelAllRecorders, clearCountInTimers } from "./lib/audio/recorder";
 import type {
   AnyPreset,
   AutomationBreakpoint,
@@ -386,13 +386,25 @@ class Store {
   ): boolean {
     const project = this.state.project;
     const track = project.tracks.find((item) => item.id === trackId);
-    if (project.id !== projectId || !track || !["piano", "guitar", "bass"].includes(track.kind)) return false;
-    // The same state update makes every referenced blob visible to the project.
+    const definition = instrument.definition;
+    if (project.id !== projectId || !track || !definition || !["piano", "guitar", "bass"].includes(track.kind)) return false;
+    const ownedSamples = samples.map((sample) => ({ ...sample, blobKey: `${projectId}:sample:${sample.id}` }));
+    const keys = new Map(samples.map((sample, index) => [sample.blobKey, ownedSamples[index].blobKey]));
+    const blobKey = keys.get(instrument.blobKey);
+    if (!blobKey) return false;
+    const assets: typeof definition.assets = [];
+    for (const asset of definition.assets) {
+      const ownedKey = keys.get(asset.blobKey);
+      if (!ownedKey) return false;
+      assets.push({ ...asset, blobKey: ownedKey });
+    }
+    const ownedInstrument = { ...instrument, blobKey, definition: { ...definition, assets } };
+    // Publish the mapping and project-owned media together.
     this.patchProject({
       tracks: project.tracks.map((item) => item.id === trackId
-        ? { ...item, sampleInstrument: instrument, presetId: undefined, sound: undefined }
+        ? { ...item, sampleInstrument: ownedInstrument, presetId: undefined, sound: undefined }
         : item),
-      samples: [...(project.samples ?? []), ...samples],
+      samples: [...(project.samples ?? []), ...ownedSamples],
     });
     return true;
   }
@@ -1392,12 +1404,7 @@ export function resetStore(project: Project) {
   // MediaRecorder streams live outside React/store serialization, so stop them
   // before the fresh state overwrites their handles.
   const countInTimers = storeInstance?.state.countInTimers;
-  if (countInTimers?.interval !== null && countInTimers?.interval !== undefined) {
-    window.clearInterval(countInTimers.interval);
-  }
-  if (countInTimers?.timeout !== null && countInTimers?.timeout !== undefined) {
-    window.clearTimeout(countInTimers.timeout);
-  }
+  if (countInTimers) clearCountInTimers(countInTimers);
   cancelAllRecorders();
   audio.replaceProject(project);
   audio.setMetronome(project.metronome);

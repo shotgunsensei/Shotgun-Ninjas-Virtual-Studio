@@ -86,14 +86,14 @@ export default function InstrumentImportDialog({
         {sfz && (
           <label className="grid gap-1 text-sm">
             {directoryPicker ? "Folder containing the SFZ and WAV files" : "WAV files referenced by the SFZ"}
-            <input type="file" {...(directoryPicker ? { webkitdirectory: "" } : { accept: ".wav" })} multiple
+            <input type="file" {...(directoryPicker ? { webkitdirectory: "" } : { accept: ".wav" })} multiple disabled={pending}
               onChange={(event) => setFolder(Array.from(event.target.files ?? []))} />
           </label>
         )}
         {presets.length > 0 && (
           <label className="grid gap-1 text-sm">
             SoundFont preset
-            <select className="rounded border bg-background px-2 py-1" value={choice}
+            <select className="rounded border bg-background px-2 py-1" value={choice} disabled={pending}
               onChange={(event) => setChoice(Number(event.target.value))}>
               {presets.map((preset, index) =>
                 <option key={`${preset.bank}:${preset.program}`} value={index}>

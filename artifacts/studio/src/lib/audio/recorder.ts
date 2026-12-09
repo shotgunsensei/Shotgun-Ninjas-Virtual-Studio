@@ -277,6 +277,12 @@ class VocalRecorder {
 
 export const vocalRecorder = new VocalRecorder();
 
+/** The count badge uses a browser interval. Capture starts on Tone's context clock. */
+export function clearCountInTimers({ interval, timeout }: { interval: number | null; timeout: number | null }): void {
+  if (interval !== null) window.clearInterval(interval);
+  if (timeout !== null) Tone.getContext().clearTimeout(timeout);
+}
+
 /** Synchronous replacement/Panic barrier for every recorder-owned resource. */
 export function cancelAllRecorders(): void {
   noteRecorder.cancel();

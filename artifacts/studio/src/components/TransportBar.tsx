@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { useStore, getStore } from "../store";
 import type { ClipHistoryEntry } from "../store";
 import { audio } from "../lib/audio/engine";
-import { cancelAllRecorders } from "../lib/audio/recorder";
+import { cancelAllRecorders, clearCountInTimers } from "../lib/audio/recorder";
 import { useTransport } from "../hooks/useTransport";
 import { MidiLearnButton } from "./MidiLearnButton";
 import { Tip } from "./Tip";
@@ -102,9 +102,7 @@ export function TransportBar() {
           onClick={() => {
             // Tear down any in-flight recording before silencing the
             // engine so the mic stream / recorder state can't linger.
-            const timers = getStore().state.countInTimers;
-            if (timers.interval !== null) window.clearInterval(timers.interval);
-            if (timers.timeout !== null) window.clearTimeout(timers.timeout);
+            clearCountInTimers(getStore().state.countInTimers);
             cancelAllRecorders();
             audio.panicStopAll();
             getStore().set((s) => ({
@@ -329,9 +327,7 @@ function BasicTransport() {
   const loop = useStore((s) => s.project.loopEnabled);
   const [unlocking, setUnlocking] = useState(false);
   const panic = () => {
-    const timers = getStore().state.countInTimers;
-    if (timers.interval !== null) window.clearInterval(timers.interval);
-    if (timers.timeout !== null) window.clearTimeout(timers.timeout);
+    clearCountInTimers(getStore().state.countInTimers);
     cancelAllRecorders();
     audio.panicStopAll();
     getStore().set((s) => ({ transportScheduleRevision: s.transportScheduleRevision + 1, panicRevision: s.panicRevision + 1 }));

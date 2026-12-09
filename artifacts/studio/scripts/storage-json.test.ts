@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { importSfz } from "../src/lib/audio/instrumentImport";
-import { instrumentWave } from "../tests/helpers/instrumentWaveFixture";
+import { buildInstrumentImport } from "../src/lib/audio/instrumentImportData";
 import type { Project } from "../src/types";
 import {
   parseProjectJson,
@@ -175,17 +174,29 @@ test("JSON import rejects invalid custom configuration before accepting the proj
   assert.throws(() => parseProjectJson(JSON.stringify(envelope)), /Invalid custom instrument/);
 });
 
+test("portable export rejects oversized embedded data before reading it", async () => {
+  const project = projectFixture();
+  const tooLarge = new Blob();
+  Object.defineProperty(tooLarge, "size", { value: 150 * 1024 * 1024 });
+  tooLarge.arrayBuffer = async () => { throw new Error("Oversized media must not be read"); };
+  project.samples![0].blob = tooLarge;
+  await assert.rejects(projectToJson(project, "project-with-samples"), /150 MiB import limit/);
+  assert.equal(parseProjectJson(await projectToJson(project, "project-only")).samples![0].blob, undefined);
+});
+
 test("multisample JSON uses v8 and reowns all media while legacy exports stay at v7", async () => {
   const project = projectFixture();
   const legacy = JSON.parse(await projectToJson(project, "project-only"));
   assert.equal(legacy.project.schemaVersion, 7);
   assert.equal(legacy.brand.schemaVersion, 7);
 
-  const source = new File([
-    "<region> key=C4 sample=low.wav hivel=58\n<region> key=C4 sample=high.wav lovel=59",
-  ], "Layers.sfz");
-  const imported = await importSfz(source, [
-    instrumentWave("low.wav", .02, [220]), instrumentWave("high.wav", .02, [440]),
+  const source = { lowKey: 60, highKey: 60, rootNote: 60 };
+  const imported = buildInstrumentImport("sfz", "Layers", [
+    { ...source, sampleId: "low", lowVelocity: 1, highVelocity: 58 },
+    { ...source, sampleId: "high", lowVelocity: 59, highVelocity: 127 },
+  ], [
+    { id: "low", name: "low.wav", blob: new Blob(["low-source-bytes"], { type: "audio/wav" }), durationSec: .02 },
+    { id: "high", name: "high.wav", blob: new Blob(["high-source-bytes"], { type: "audio/wav" }), durationSec: .02 },
   ]);
   project.tracks[0] = { ...project.tracks[0], kind: "piano", preset: "grand", sampleInstrument: imported.instrument };
   project.samples!.push(...imported.samples);

@@ -5,7 +5,7 @@ import {
 } from "./toneConnection";
 import { decodeInstrumentSample } from "./sampleInstrumentDecode";
 import { MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
-import { MultisamplePlayback } from "./multisamplePlayback";
+import { defaultMultisampleRelease, MultisamplePlayback } from "./multisamplePlayback";
 import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
 import {
   scheduleSampleEnvelope,
@@ -36,7 +36,7 @@ export class SampleInstrumentVoice {
   private status: SampleInstrumentStatus;
   private error?: string;
   private attackSec = 0.002;
-  private releaseSec = 0.6;
+  private releaseSec: number;
   private mapped?: MultisamplePlayback;
   private pcmBytes = 0;
   private polyphony?: number;
@@ -53,6 +53,7 @@ export class SampleInstrumentVoice {
   ) {
     this.output = this.context.createGain();
     this.rootNote = rootNote;
+    this.releaseSec = defaultMultisampleRelease(instrument?.definition);
     this.output.gain.value = Math.pow(10, -8 / 20);
     const missing = instrument?.files.findIndex((file) => !file) ?? -1;
     this.status = missing >= 0 || (!instrument && !blob) ? "missing" : "loading";
