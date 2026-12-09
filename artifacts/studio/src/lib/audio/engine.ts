@@ -88,6 +88,7 @@ import { jamCapture } from "../performance/jamCapture";
 const AUDIO_WORKLETS_ENABLED = import.meta.env?.VITE_STUDIO_ENABLE_AUDIO_WORKLETS === "1";
 const AUDIO_START_TIMEOUT_MS = 5_000;
 const FIRST_PLAY_WATCHDOG_MS = 2_000;
+const MAPPED_TRANSPORT_UPDATE_INTERVAL_SEC = 0.025;
 
 /** Persisted clips use quarter notes. Keep sub-tick placement at the Tone boundary. */
 function arrangementTick(quarterNotes: number, ppq: number): number {
@@ -202,7 +203,7 @@ interface PendingMappedArrangementEvent extends MappedArrangementOrder {
   eventId: number;
   trackId: string;
   voice: SampleInstrumentVoice;
-  hit: { committed: boolean };
+  attackTime: number;
   fire: () => void;
   cancel?: () => void;
 }
@@ -327,6 +328,8 @@ class AudioEngine {
   private readonly mappedArrangementContext: ReturnType<typeof Tone.getContext>;
   private readonly mappedArrangementEvents = new Map<number, Set<PendingMappedArrangementEvent>>();
   private mappedArrangementInvalidBefore = -Infinity;
+  private readonly mappedArrangementPauses: number[] = [];
+  private mappedPreviousUpdateInterval: number | undefined;
   private metronomeId: number | null = null;
   private metronomeEnabled = false;
   private playbackState: PlaybackState = "stopped";
@@ -554,6 +557,7 @@ class AudioEngine {
     if (this.disposed) return;
     this.disposed = true;
     this.mappedArrangementContext.off("tick", this.drainMappedArrangementEvents);
+    this.setMappedArrangementCadence(false);
     this.pendingSamplerPromotions.clear();
     if (this.samplerPromotionDrainTimer !== null) {
       globalThis.clearTimeout(this.samplerPromotionDrainTimer);
@@ -1047,10 +1051,11 @@ class AudioEngine {
     if (this.noAudio) return;
     if (this.playbackState === "stopped" || this.playbackState === "stopping") return;
     try {
-      Tone.getTransport().pause();
-      this.mappedArrangementInvalidBefore = this.mappedArrangementContext.now();
+      const pauseAt = this.mappedArrangementContext.now();
+      Tone.getTransport().pause(pauseAt);
+      this.mappedArrangementPauses.push(pauseAt);
       for (const eventId of this.mappedArrangementEvents.keys()) {
-        this.cancelMappedArrangementEvents(eventId, { uncommittedOnly: true });
+        this.cancelMappedArrangementEvents(eventId, { attacksAtOrAfter: pauseAt });
       }
       this.playbackState = "paused";
     } catch (err) {
@@ -1310,6 +1315,7 @@ class AudioEngine {
   setProjectTrackSnapshots(tracks: readonly Track[]) {
     const previousSnapshots = this.projectTrackSnapshots;
     this.projectTrackSnapshots = new Map(tracks.map((track) => [track.id, track]));
+    this.setMappedArrangementCadence(tracks.some((track) => Boolean(track.sampleInstrument?.definition)));
     this.soloSet = new Set(
       tracks.filter((track) => track.solo).map((track) => track.id),
     );
@@ -1332,6 +1338,20 @@ class AudioEngine {
         );
         this.leanTrackSettings.markApplied(track);
       }
+    }
+  }
+
+  private setMappedArrangementCadence(active: boolean): void {
+    const context = this.mappedArrangementContext;
+    if (this.noAudio || !(context instanceof Tone.Context)) return;
+    if (active && context.updateInterval > MAPPED_TRANSPORT_UPDATE_INTERVAL_SEC) {
+      // Keep the existing lookahead. More frequent ticks leave time to
+      // submit audio after the 50 ms early-note ordering window closes.
+      this.mappedPreviousUpdateInterval ??= context.updateInterval;
+      context.updateInterval = MAPPED_TRANSPORT_UPDATE_INTERVAL_SEC;
+    } else if (!active && this.mappedPreviousUpdateInterval !== undefined) {
+      context.updateInterval = this.mappedPreviousUpdateInterval;
+      this.mappedPreviousUpdateInterval = undefined;
     }
   }
 
@@ -1715,7 +1735,12 @@ class AudioEngine {
 
   removeTrack(trackId: string) {
     this.pendingSamplerPromotions.delete(trackId);
+    const removedMapping = this.projectTrackSnapshots.get(trackId)?.sampleInstrument?.definition;
     this.projectTrackSnapshots.delete(trackId);
+    if (removedMapping) {
+      this.setMappedArrangementCadence(Array.from(this.projectTrackSnapshots.values())
+        .some((track) => Boolean(track.sampleInstrument?.definition)));
+    }
     this.drumPadSampleManager.removeTrack(trackId);
     this.vocalMonitorGeneration.set(
       trackId,
@@ -3128,6 +3153,7 @@ class AudioEngine {
     const transport = Tone.getTransport();
     const ppq = transport.PPQ;
     const startBeats = clip.start;
+    const clipIndex = track.noteClips.indexOf(clip);
     // Merge project-wide groove (global defaults) under track overrides.
     const groove = getGroove(track.groove, this.globalGroove);
     for (const [noteIndex, ev] of clip.notes.entries()) {
@@ -3214,12 +3240,17 @@ class AudioEngine {
           const voice = this.voices.get(track.id)?.poly;
           if (!voice) return;
           if (voice instanceof SampleInstrumentVoice && voice.isMappedInstrument) {
-            if (this.playbackState !== "playing" || time < this.mappedArrangementInvalidBefore) return;
+            if (time < this.mappedArrangementInvalidBefore) return;
+            // An anchor from the old playing interval can arrive after the
+            // Pause action, including when Play has already requested resume.
+            const pauseAt = this.mappedArrangementPauses.find((boundary) => time < boundary);
+            if (this.playbackState !== "playing" && !(this.playbackState === "paused" && pauseAt !== undefined)) return;
             for (const hit of expandMappedArrangementHits(stepSec, ev.retrigger, baseVel)) {
               const attackTime = fireAt + hit.offsetSec;
+              if (pauseAt !== undefined && attackTime >= pauseAt) break;
               this.queueMappedArrangementHit(
                 id, track.id, voice, ev.note, hit.velocity, hit.durationSec,
-                { time: attackTime, end: false, clipId: clip.id, noteIndex, hitIndex: hit.hitIndex },
+                { time: attackTime, end: false, clipIndex, noteIndex, hitIndex: hit.hitIndex },
               );
             }
             return;
@@ -3267,8 +3298,7 @@ class AudioEngine {
   ): void {
     const attackTime = order.time;
     const releaseAt = attackTime + duration;
-    const hit = { committed: false };
-    const occurrence = { ...order, eventId, trackId, voice, hit };
+    const occurrence = { ...order, eventId, trackId, voice, attackTime };
     let token: MappedArrangementNote | undefined;
     const pending = this.mappedArrangementEvents.get(eventId) ?? new Set<PendingMappedArrangementEvent>();
     const release: PendingMappedArrangementEvent = {
@@ -3282,7 +3312,6 @@ class AudioEngine {
       ...occurrence,
       fire: () => {
         token = voice.beginMappedArrangementNote(note, attackTime, velocity);
-        hit.committed = true;
         // Keyswitches and unavailable voices have no corresponding note-off.
         if (token === undefined) {
           pending.delete(release);
@@ -3295,12 +3324,17 @@ class AudioEngine {
   }
 
   private readonly drainMappedArrangementEvents = (): void => {
-    if (this.mappedArrangementEvents.size === 0) return;
+    if (this.mappedArrangementEvents.size === 0 && this.mappedArrangementPauses.length === 0) return;
     // A later transport anchor can advance by up to 50 ms. Hold this
     // margin from the scheduler's horizon so all such events can be ordered
     // before mutating articulation, sequence or choke state. Absolute times
     // also keep queued hits/releases valid across transport loop wraps.
     const horizon = this.mappedArrangementContext.now() - MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC;
+    // Once Transport has published through a pause, later callbacks cannot
+    // belong to its preceding playing interval.
+    while (this.mappedArrangementPauses.length && this.mappedArrangementPauses[0] <= horizon) {
+      this.mappedArrangementPauses.shift();
+    }
     const due: PendingMappedArrangementEvent[] = [];
     for (const pending of this.mappedArrangementEvents.values()) {
       for (const event of pending) if (event.time < horizon) due.push(event);
@@ -3317,13 +3351,13 @@ class AudioEngine {
 
   private cancelMappedArrangementEvents(
     eventId: number,
-    { voice, uncommittedOnly }: { voice?: SampleInstrumentVoice; uncommittedOnly?: boolean } = {},
+    { voice, attacksAtOrAfter }: { voice?: SampleInstrumentVoice; attacksAtOrAfter?: number } = {},
   ): void {
     const pending = this.mappedArrangementEvents.get(eventId);
     if (!pending) return;
     for (const event of pending) {
       if (voice && event.voice !== voice) continue;
-      if (uncommittedOnly && event.hit.committed) continue;
+      if (attacksAtOrAfter !== undefined && event.attackTime < attacksAtOrAfter) continue;
       pending.delete(event);
       try { event.cancel?.(); } catch { /* continue detaching pending hits */ }
     }

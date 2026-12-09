@@ -16,7 +16,7 @@ export function expandMappedArrangementHits(stepSec: number, retrigger: number |
 export interface MappedArrangementOrder {
   time: number;
   end: boolean;
-  clipId: string;
+  clipIndex: number;
   noteIndex: number;
   hitIndex: number;
 }
@@ -26,7 +26,7 @@ export function compareMappedArrangementEvents(left: MappedArrangementOrder, rig
   // differ. Give those events the same ordering time in both render paths.
   return Math.round(left.time * 1e9) - Math.round(right.time * 1e9)
     || Number(right.end) - Number(left.end)
-    || (left.clipId < right.clipId ? -1 : left.clipId > right.clipId ? 1 : 0)
+    || left.clipIndex - right.clipIndex
     || left.noteIndex - right.noteIndex
     || left.hitIndex - right.hitIndex;
 }

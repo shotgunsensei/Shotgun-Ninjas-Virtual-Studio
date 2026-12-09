@@ -768,7 +768,9 @@ async function renderNativeWav(
       // older versions do not guarantee clip/note array ordering, so normalize
       // it here before scheduling the offline graph.
       const noteEntries = track.noteClips
-        .flatMap((clip) => clip.notes.map((ev, noteIndex) => ({ clip, ev, noteIndex, beat: clip.start + ev.time + (ev.microTiming ?? 0) })))
+        .flatMap((clip, clipIndex) => clip.notes.map((ev, noteIndex) => ({
+          clip, clipIndex, ev, noteIndex, beat: clip.start + ev.time + (ev.microTiming ?? 0),
+        })))
         .filter(({ clip, ev }) => {
           if (shouldRenderNote(clip.start, clip.length, ev, plan)) return true;
           if (!keyswitch || !shouldRenderNote(clip.start, clip.length, ev, chaseRange)) return false;
@@ -776,7 +778,7 @@ async function renderNativeWav(
           return midi >= keyswitch.low && midi <= keyswitch.high;
         })
         .sort((a, b) => a.beat - b.beat);
-      for (const { clip, ev, noteIndex, beat } of noteEntries) {
+      for (const { clip, clipIndex, ev, noteIndex, beat } of noteEntries) {
           const eventKey = `${project.id}:${track.id}:${clip.id}:${ev.time}:${ev.note}`;
           const performance = applyNativeGroove(
             ev.time,
@@ -811,7 +813,7 @@ async function renderNativeWav(
           ) => {
             if (isChasedSwitch && mapped) {
               const midi = noteToMidi(ev.note);
-              mappedEvents.push({ time: eventTime, end: false, clipId: clip.id, noteIndex, hitIndex,
+              mappedEvents.push({ time: eventTime, end: false, clipIndex, noteIndex, hitIndex,
                 fire: () => { mapped.noteOn(midi, eventVelocity, eventTime); } });
               return;
             }
@@ -837,7 +839,7 @@ async function renderNativeWav(
             } else if (track.sampleInstrument?.definition) {
               if (mapped) {
                 const midi = noteToMidi(ev.note);
-                const order = { clipId: clip.id, noteIndex, hitIndex };
+                const order = { clipIndex, noteIndex, hitIndex };
                 let note: ReturnType<MultisamplePlayback["noteOn"]>;
                 mappedEvents.push(
                   { ...order, time: eventTime, end: false, fire: () => { note = mapped.noteOn(midi, eventVelocity, eventTime); } },

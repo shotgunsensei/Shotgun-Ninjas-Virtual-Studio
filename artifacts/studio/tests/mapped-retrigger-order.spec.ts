@@ -18,9 +18,16 @@ interface Measurement {
   afterRetriggeredChoke: Segment;
 }
 
+interface NoteTiming {
+  kind: "attack" | "release";
+  note: string;
+  requestedAt: number;
+  submittedAt: number;
+}
+
 declare global {
   interface Window {
-    collectMappedRetriggerPcm?: () => Promise<{ live: Measurement; offline: Measurement }>;
+    collectMappedRetriggerPcm?: () => Promise<{ live: Measurement; offline: Measurement; noteTiming: NoteTiming[] }>;
   }
 }
 
@@ -38,9 +45,10 @@ test("live and exported WAV follow the same keyswitch and choke between mapped r
   await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first().click();
 
   await page.evaluate(async () => {
-    const [{ audio }, { getStore, resetStore }, { importSfz }, { instrumentWave }, { resolveNativeAudioContext }, { renderProject }] = await Promise.all([
+    const [{ audio }, { getStore, resetStore }, { importSfz }, { instrumentWave }, { resolveNativeAudioContext }, { renderProject }, { SampleInstrumentVoice }] = await Promise.all([
       import("/src/lib/audio/engine.ts"), import("/src/store.ts"), import("/src/lib/audio/instrumentImport.ts"),
       import("/tests/helpers/instrumentWaveFixture.ts"), import("/src/lib/audio/toneConnection.ts"), import("/src/lib/audio/export.ts"),
+      import("/src/lib/audio/sampleInstrumentVoice.ts"),
     ]);
     const installed = await importSfz(new File([[
       "<global> sw_lokey=24 sw_hikey=25 sw_default=24 ampeg_release=0.005",
@@ -62,16 +70,20 @@ test("live and exported WAV follow the same keyswitch and choke between mapped r
         ...piano, armed: false, muted: false, solo: false, volume: 0.85, pan: 0,
         sound: undefined, groove: undefined, automationLanes: [], audioClips: [], fx: { reverb: 0, delay: 0, filter: 1 },
         fxRack: {}, sends: { roomReverb: 0, neonHall: 0, tapeDelay: 0, darkSlapback: 0 },
-        noteClips: [{ id: "mapped-retrigger-order", start: 0, length: 4, notes: [
+        noteClips: [{ id: "z-first-authored-clip", start: 0, length: 4, notes: [
           { note: "D4", time: 1.25, duration: 0.1, velocity: 1 },
           // Attacks at 0.25, 0.50, 0.75, and 1.00 seconds.
           { note: "C4", time: 0.5, duration: 2, velocity: 1, retrigger: 4 },
-          { note: "C#1", time: 0.75, duration: 0.1, velocity: 1 },
+          { note: "C1", time: 0.75, duration: 0.1, velocity: 1 },
           { note: "C4", time: 2.75, duration: 0.02, velocity: 1 },
           // The late choke sub-hit must see the note started between its sub-hits.
           { note: "D4", time: 3.25, duration: 1, velocity: 1, retrigger: 2 },
           { note: "C4", time: 3.5, duration: 1.2, velocity: 1 },
-        ] }],
+        ] }, {
+          // Same-time switches follow project clip order even if IDs sort differently.
+          id: "a-second-authored-clip", start: 0, length: 4,
+          notes: [{ note: "C#1", time: 0.75, duration: 0.1, velocity: 1 }],
+        }],
       }],
     });
     const store = getStore();
@@ -114,6 +126,21 @@ test("live and exported WAV follow the same keyswitch and choke between mapped r
     });
     masterInput.connect(probe);
     probe.connect(context.destination);
+    const noteTiming: NoteTiming[] = [];
+    const voicePrototype = SampleInstrumentVoice.prototype;
+    const begin = voicePrototype.beginMappedArrangementNote;
+    const end = voicePrototype.endMappedArrangementNote;
+    const noteNames = new WeakMap<object, string>();
+    voicePrototype.beginMappedArrangementNote = function (note, requestedAt, velocity) {
+      noteTiming.push({ kind: "attack", note, requestedAt, submittedAt: context.currentTime });
+      const token = begin.call(this, note, requestedAt, velocity);
+      if (token) noteNames.set(token, note);
+      return token;
+    };
+    voicePrototype.endMappedArrangementNote = function (token, requestedAt) {
+      noteTiming.push({ kind: "release", note: noteNames.get(token) ?? "", requestedAt, submittedAt: context.currentTime });
+      return end.call(this, token, requestedAt);
+    };
     const length = Math.ceil(context.sampleRate * 1.84);
     const liveAudio = new Float32Array(length);
     let foundStart = false;
@@ -168,11 +195,13 @@ test("live and exported WAV follow the same keyswitch and choke between mapped r
         masterInput.disconnect(probe);
         probe.disconnect();
         probe.port.close();
+        voicePrototype.beginMappedArrangementNote = begin;
+        voicePrototype.endMappedArrangementNote = end;
       }
       const exported = await renderProject(activeProject, "wav");
       const offlineContext = new OfflineAudioContext(1, 1, 44_100);
       const rendered = await offlineContext.decodeAudioData(await exported.blob.arrayBuffer());
-      return { live: measure(liveAudio, context.sampleRate), offline: measure(rendered.getChannelData(0), rendered.sampleRate) };
+      return { live: measure(liveAudio, context.sampleRate), offline: measure(rendered.getChannelData(0), rendered.sampleRate), noteTiming };
     };
   });
 
@@ -181,7 +210,7 @@ test("live and exported WAV follow the same keyswitch and choke between mapped r
   await page.getByRole("button", { name: "Stop", exact: true }).first().click();
   await testInfo.attach("live-and-exported-pcm", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
 
-  for (const [source, result] of Object.entries(results)) {
+  for (const [source, result] of Object.entries({ live: results.live, offline: results.offline })) {
     const tones = [["first", 220], ["switched", 440], ["choke", 660], ["third", 440], ["fourth", 440],
       ["shortGate", 440], ["beforeRetriggeredChoke", 440], ["retriggeredChoke", 660]] as const;
     for (const [segment, expectedHz] of tones) {

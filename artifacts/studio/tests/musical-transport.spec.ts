@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { NoteEvent } from "../src/types";
 
 async function openStudio(page: Page) {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort());
@@ -179,9 +180,9 @@ test("mapped note release crosses a loop wrap and pending releases cancel on Sto
   await expect.poll(() => page.evaluate(() => window.__SN_AUDIO_ENGINE_STATUS__?.sampledInstruments()[0]?.activeSources)).toBe(0);
 });
 
-test("seeking during a mapped retrigger cancels the remaining hits from the old position", async ({ page }) => {
+async function playMappedRetriggerFixture(page: Page, notes: NoteEvent[], action: "seek" | "pause") {
   await openStudio(page);
-  await page.evaluate(async () => {
+  await page.evaluate(async ({ notes, action }) => {
     const [
       { audio },
       { SampleInstrumentVoice },
@@ -209,13 +210,10 @@ test("seeking during a mapped retrigger cancels the remaining hits from the old 
       automationLanes: [],
       audioClips: [],
       noteClips: [{
-        id: "seek-retriggers",
+        id: "retrigger-transport",
         start: 0,
         length: 8,
-        notes: [
-          { time: 0.25, note: "A4", duration: 4, velocity: 0.8, retrigger: 4 },
-          { time: 6.25, note: "A5", duration: 0.25, velocity: 0.8 },
-        ],
+        notes,
       }],
       sampleInstrument: imported.instrument,
     };
@@ -230,37 +228,66 @@ test("seeking during a mapped retrigger cancels the remaining hits from the old 
     });
     audio.ensureTrack(track, { mode: "tone", reason: "mapped-seek-test" });
 
-    const attacks: { note: string; time: number }[] = [];
+    const trace: { attacks: { note: string; time: number }[]; pausedBeat?: number } = { attacks: [] };
     const context = resolveNativeAudioContext();
     Object.assign(window, {
-      studioMappedSeekAttacks: attacks,
-      studioMappedSeekNow: () => context.currentTime,
+      studioMappedControlTrace: trace,
+      studioMappedControlNow: () => context.currentTime,
     });
     const originalBegin = SampleInstrumentVoice.prototype.beginMappedArrangementNote;
     SampleInstrumentVoice.prototype.beginMappedArrangementNote = function (...args) {
       const token = originalBegin.apply(this, args);
       if (token) {
-        attacks.push({ note: String(args[0]), time: args[1] });
-        // Seek immediately after the first attack is dispatched, before the
-        // second sub-hit is due on the audio clock.
-        if (attacks.length === 1) queueMicrotask(() => audio.seekToBeat(6));
+        trace.attacks.push({ note: String(args[0]), time: args[1] });
+        if (trace.attacks.length === 1) queueMicrotask(() => {
+          if (action === "seek") {
+            audio.seekToBeat(6);
+          } else {
+            audio.pause();
+            trace.pausedBeat = audio.positionBeats();
+          }
+        });
       }
       return token;
     };
-  });
+  }, { notes, action });
 
   await expect.poll(() => page.evaluate(() => window.__SN_AUDIO_ENGINE_STATUS__?.sampledInstruments()[0]?.status)).toBe("ready");
   await page.getByRole("button", { name: "Play", exact: true }).first().click();
-  const state = () => page.evaluate(() => {
+  return () => page.evaluate(() => {
     const instrument = window as typeof window & {
-      studioMappedSeekAttacks: { note: string; time: number }[];
-      studioMappedSeekNow: () => number;
+      studioMappedControlTrace: { attacks: { note: string; time: number }[]; pausedBeat?: number };
+      studioMappedControlNow: () => number;
     };
-    return { attacks: instrument.studioMappedSeekAttacks, now: instrument.studioMappedSeekNow() };
+    return { ...instrument.studioMappedControlTrace, now: instrument.studioMappedControlNow() };
   });
+}
+
+test("seeking during a mapped retrigger cancels the remaining hits from the old position", async ({ page }) => {
+  const state = await playMappedRetriggerFixture(page, [
+    { time: 0.25, note: "A4", duration: 4, velocity: 0.8, retrigger: 4 },
+    { time: 6.25, note: "A5", duration: 0.25, velocity: 0.8 },
+  ], "seek");
   await expect.poll(async () => (await state()).attacks.some(({ note }) => note === "A5")).toBe(true);
   const first = (await state()).attacks[0];
   await expect.poll(async () => (await state()).now - first.time).toBeGreaterThan(1.7);
   expect((await state()).attacks.map(({ note }) => note)).toEqual(["A4", "A5"]);
   await page.getByRole("button", { name: "Stop", exact: true }).first().click();
+});
+
+test("mapped retriggers before the effective pause position still play", async ({ page }) => {
+  const start = 0.25;
+  const spacing = 0.07;
+  const hits = 8;
+  const state = await playMappedRetriggerFixture(page, [
+    { time: start, note: "A4", duration: spacing * hits, velocity: 0.8, retrigger: hits },
+  ], "pause");
+  await expect.poll(async () => (await state()).pausedBeat).toBeGreaterThan(start);
+  const initial = await state();
+  const dueHits = Array.from({ length: hits }, (_, index) => start + spacing * index)
+    .filter((beat) => beat < initial.pausedBeat! - 1e-6).length;
+  expect(dueHits).toBeGreaterThan(1);
+  expect(dueHits).toBeLessThan(hits);
+  await expect.poll(async () => (await state()).now - initial.attacks[0].time).toBeGreaterThan(0.5);
+  expect((await state()).attacks).toHaveLength(dueHits);
 });
