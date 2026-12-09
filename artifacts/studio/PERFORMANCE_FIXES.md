@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Dense-history range exports
+
+Bounded parent-note sort batches and incremental hit and release scheduling lowered the median longest sort call from 703.6 ms to 0.7 ms. Time-budgeted yields lowered the median longest planning task from 706.4 ms to 9.2 ms. Median observed additional JS heap fell from 130.56 MiB to 29.63 MiB, with identical WAV bytes and the same sample-source count. [Benchmark and scope](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+
 ## Range-export round-robin state
 
 Custom and loop ranges reuse full-export event ordering and sampler region checks to carry forward round-robin counters and articulation state. History advances those counters without creating sources. The PCM regressions compare both range modes to the full WAV and cover overlapping retriggers whose parent was outside the range. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)

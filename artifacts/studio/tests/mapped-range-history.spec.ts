@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { NoteEvent } from "../src/types";
 
 test.use({ serviceWorkers: "block" });
 test.setTimeout(90_000);
@@ -156,4 +157,178 @@ test("custom and loop WAV ranges preserve full-render round-robin selection with
       expect.soft(region.deltaRms, `${mode} ${region.name} matches the full-render PCM slice`).toBeLessThan(.001);
     }
   }
+});
+
+test("dense unsorted history preserves event order and can be cancelled during replay", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("studio.onboardingShown", "1");
+    localStorage.setItem("studio.settings.v1", JSON.stringify({ restoreLastProjectOnLaunch: false }));
+  });
+  await page.goto("/studio", { waitUntil: "domcontentloaded" });
+  await page.getByTestId("open-export").waitFor();
+
+  const result = await page.evaluate(async () => {
+    const [{ getStore }, { renderProject, isExportInProgress }, { importSfz }, { instrumentWave },
+      { normalizeInstrumentDefinition }, { MultisamplePlayback }, { DEFAULT_MASTER_BUS }] = await Promise.all([
+      import("/src/store.ts"), import("/src/lib/audio/export.ts"), import("/src/lib/audio/instrumentImport.ts"),
+      import("/tests/helpers/instrumentWaveFixture.ts"), import("/src/lib/audio/multisampleDefinition.ts"),
+      import("/src/lib/audio/multisamplePlayback.ts"), import("/src/lib/audio/master-defaults.ts"),
+    ]);
+    const carriers = [
+      { name: "a-1.wav", hz: 220, region: "sw_last=24 seq_length=2 seq_position=1" },
+      { name: "a-2.wav", hz: 330, region: "sw_last=24 seq_length=2 seq_position=2" },
+      { name: "b-1.wav", hz: 440, region: "sw_last=25 seq_length=2 seq_position=1" },
+      { name: "b-2.wav", hz: 550, region: "sw_last=25 seq_length=2 seq_position=2" },
+      { name: "release-1.wav", hz: 660, region: "trigger=release" },
+      { name: "release-2.wav", hz: 770, region: "trigger=release" },
+    ];
+    const installed = await importSfz(new File([[
+      "<global> sw_lokey=24 sw_hikey=25 sw_default=24 key=60 ampeg_release=0.008",
+      ...carriers.map(({ name, region }) => `<region> sample=${name} ${region}`),
+    ].join("\n")], "Dense.sfz"), carriers.map(({ name, hz }) => instrumentWave(name, 0.06, [hz])));
+    const original = installed.instrument.definition!;
+    const definition = normalizeInstrumentDefinition({
+      ...original,
+      zones: original.zones.map((zone) => zone.trigger === "release" ? {
+        ...zone, sequence: { length: 2, position: zone.sampleId === "release-1.wav" ? 1 : 2 },
+      } : zone),
+    });
+
+    const historyClips = Array.from({ length: 2 }, (_, clipIndex) => ({
+      id: `dense-${clipIndex}`, start: 0, length: 16,
+      notes: Array.from({ length: 1_281 }, (_, noteIndex): NoteEvent => {
+        // One authored permutation per clip, with shared timestamps across clips.
+        const slot = (noteIndex * 73 + clipIndex * 11) % 1_281;
+        return {
+          note: slot % 31 === 0 ? "C1" : slot % 31 === 1 ? "C#1" : "C4",
+          time: 0.25 + slot / 128,
+          duration: (slot % 7 + 2) / 8,
+          velocity: 0.4 + (slot % 19) / 64 + clipIndex / 64,
+          retrigger: slot % 41 === 0 ? 2.5 : slot % 5 + 1,
+        };
+      }),
+    }));
+    historyClips[0].notes.push({ note: "C4", time: 15.25, duration: 0.5, velocity: 0.55 });
+    historyClips[1].notes.push({ note: "C4", time: 15.75, microTiming: -2e-10, duration: 0.125, velocity: 0.65 });
+    historyClips[0].notes.push({ note: "C4", time: 15.875, duration: 1.75, velocity: 0.75, retrigger: 4 });
+    historyClips[1].notes.push({ note: "C#1", time: 15.875, duration: 0.25, velocity: 1 });
+    const noteClips = [...historyClips, {
+      id: "audible", start: 16, length: 2, notes: [
+        { note: "C4", time: 0.25, duration: 0.5, velocity: 0.7 },
+        { note: "C4", time: 1.25, duration: 0.5, velocity: 0.8 },
+      ],
+    }];
+    const project = getStore().state.project;
+    const piano = project.tracks.find((track) => track.kind === "piano")!;
+    const fixture = {
+      ...project, bpm: 120, bars: 5, globalGroove: undefined, masterVolume: 1,
+      masterBus: { ...DEFAULT_MASTER_BUS, glueEnabled: false }, modulationSources: [], modulationRoutings: [],
+      samples: installed.samples,
+      tracks: [{
+        ...piano, muted: false, solo: false, volume: 0.85, pan: 0, sound: undefined,
+        sampleInstrument: { ...installed.instrument, definition }, groove: undefined,
+        audioClips: [], automationLanes: [], fx: { reverb: 0, delay: 0, filter: 1 },
+        fxRack: {}, sends: { roomReverb: 0, neonHall: 0, tapeDelay: 0, darkSlapback: 0 }, noteClips,
+      }],
+    };
+    const options = { customStartBeat: 16, customEndBeat: 18 };
+
+    // Compare dispatch to an eager, independently sorted reference. In-range
+    // calls use local audio time while state-only calls keep project time.
+    type Call = [end: boolean, midi: number, time: number, velocity: number, stateOnly: boolean];
+    const nanoseconds = (seconds: number) => Math.round(seconds * 1e9);
+    const expected = noteClips.flatMap((clip, clipIndex) => clip.notes.flatMap((ev, noteIndex) => {
+      const midi = ev.note === "C4" ? 60 : ev.note === "C#1" ? 25 : 24;
+      const stateOnly = clip.start < 16;
+      const count = Math.max(1, Math.min(8, ev.retrigger ?? 1));
+      const spacing = ev.duration / 2 / count;
+      const duration = count === 1 ? Math.max(0.05, spacing) : Math.max(0.04, spacing * 0.9);
+      const start = (clip.start + ev.time) / 2 + (ev.microTiming ?? 0) / 2;
+      return Array.from({ length: Math.ceil(count) }, (_, hitIndex) => {
+        const velocity = count === 1 ? ev.velocity : Math.max(0.1, ev.velocity * (1 - hitIndex / 10));
+        const attack = start + spacing * hitIndex;
+        function entry(end: boolean) {
+          const absolute = attack + (end ? duration : 0);
+          const time = nanoseconds(absolute - (stateOnly ? 0 : 8));
+          const call: Call = [end, midi, time, Math.round(velocity * 1e6), stateOnly];
+          return { absolute: nanoseconds(absolute), call, clipIndex, noteIndex, hitIndex };
+        }
+        return midi === 60 ? [entry(false), entry(true)] : [entry(false)];
+      }).flat();
+    })).sort((a, b) => a.absolute - b.absolute || Number(b.call[0]) - Number(a.call[0]) ||
+      a.clipIndex - b.clipIndex || a.noteIndex - b.noteIndex || a.hitIndex - b.hitIndex);
+
+    const sampler = MultisamplePlayback.prototype;
+    const noteOn = sampler.noteOn;
+    const noteOff = sampler.noteOff;
+    const ctx = OfflineAudioContext.prototype;
+    const startRendering = ctx.startRendering;
+    const createBufferSource = ctx.createBufferSource;
+    const sourceDescriptor = Object.getOwnPropertyDescriptor(ctx, "createBufferSource");
+    const now = performance.now.bind(performance);
+    const nowDescriptor = Object.getOwnPropertyDescriptor(performance, "now");
+    let replayClockOffset = 0;
+    Object.defineProperty(performance, "now", { configurable: true, value: () => now() + replayClockOffset });
+    const calls: Call[] = [];
+    const controller = new AbortController();
+    const reason = new DOMException("Cancel dense history", "AbortError");
+    let cancelOnReplay = true;
+    let renderCount = 0;
+    let sourceCount = 0;
+    sampler.noteOn = function (midi, velocity, time, stateOnly = false) {
+      if (cancelOnReplay && calls.length === 0) {
+        // Exhaust the work budget independent of host speed. The real timer
+        // still has to run between replay tasks, as it does for the dialog.
+        replayClockOffset = 1_000;
+        window.setTimeout(() => controller.abort(reason), 0);
+      }
+      calls.push([false, midi, nanoseconds(time), Math.round(velocity * 1e6), stateOnly]);
+      return noteOn.call(this, midi, velocity, time, stateOnly);
+    };
+    sampler.noteOff = function (note, time) {
+      calls.push([true, note.midi, nanoseconds(time), Math.round(note.velocity * 1e6), note.stateOnly]);
+      return noteOff.call(this, note, time);
+    };
+    ctx.startRendering = function () {
+      renderCount++;
+      return startRendering.call(this);
+    };
+    ctx.createBufferSource = function () {
+      sourceCount++;
+      return createBufferSource.call(this);
+    };
+    try {
+      const aborted = await renderProject(fixture, "wav", undefined, { ...options, signal: controller.signal }).then(
+        () => false, (error: unknown) => error === reason,
+      );
+      const cancellation = { aborted, calls: calls.length, renderCount, sourceCount, busy: isExportInProgress() };
+      calls.length = 0;
+      cancelOnReplay = false;
+      await renderProject(fixture, "wav", undefined, options);
+      const mismatch = expected.findIndex(({ call }, index) =>
+        !call.every((value, field) => value === calls[index]?.[field]),
+      );
+      return {
+        cancellation, expectedCount: expected.length, actualCount: calls.length,
+        mismatch: mismatch < 0 ? null : { index: mismatch, expected: expected[mismatch].call, actual: calls[mismatch] },
+        renderCount, sourceCount,
+      };
+    } finally {
+      if (nowDescriptor) Object.defineProperty(performance, "now", nowDescriptor);
+      else Reflect.deleteProperty(performance, "now");
+      sampler.noteOn = noteOn;
+      sampler.noteOff = noteOff;
+      ctx.startRendering = startRendering;
+      if (sourceDescriptor) Object.defineProperty(ctx, "createBufferSource", sourceDescriptor);
+      else Reflect.deleteProperty(ctx, "createBufferSource");
+    }
+  });
+
+  expect(result.cancellation).toMatchObject({ aborted: true, busy: false, renderCount: 0, sourceCount: 0 });
+  expect(result.cancellation.calls).toBeGreaterThan(0);
+  expect(result.cancellation.calls).toBeLessThan(result.expectedCount);
+  expect(result.actualCount).toBe(result.expectedCount);
+  expect(result.mismatch).toBeNull();
+  expect(result.renderCount).toBe(1);
+  expect(result.sourceCount).toBe(4);
 });

@@ -15,6 +15,25 @@ Record source revision, build mode, OS and browser version, hardware, viewport, 
 | Visual load | Active animation loops, frame budget and main-thread long tasks before/after hiding panels or enabling Performance Mode | Panels stop repainting when hidden and Performance Mode measurably lowers visual work |
 | Scaling | Tracks and active voices by fixture, audible dropouts, long tasks, memory, and export completion | Publish results by tested workload. A 128-track target requires calibrated projects with recorded device-specific active workloads |
 
+## Dense-history range exports
+
+Node 24.23.0, pnpm 10.34.5 and sandboxed Chrome 158.0.8127.108 ran on Windows 11 with an Intel Core i7-8700 and 32 GiB RAM. The benchmark rendered the same short WAV range after 16,384 ordered notes with four hits per note, then after 65,536 shuffled notes with eight hits per note and sequenced releases. The dense baseline sorted 1,048,600 hit and release records in one call. The candidate sorts parent notes in batches of up to 1,024 and produces hits and releases as it merges those batches.
+
+| Median of three runs | Ordered baseline `021367c` | Ordered candidate | Shuffled baseline `021367c` | Shuffled candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Total native sort time | 15.0 ms | 1.7 ms | 703.6 ms | 24.8 ms |
+| Longest single sort call | 15.0 ms | 0.3 ms | 703.6 ms | 0.7 ms |
+| Longest uninterrupted planning slice | 16.3 ms | 9.0 ms | 706.4 ms | 9.2 ms |
+| Observed peak JS heap | 24.34 MiB | 16.46 MiB | 143.35 MiB | 42.54 MiB |
+| Observed peak JS heap above pre-export heap | 15.71 MiB | 7.78 MiB | 130.56 MiB | 29.63 MiB |
+| WAV export elapsed | 1.292 s | 0.544 s | 12.999 s | 1.602 s |
+
+The largest sampled planning slice in the shuffled candidate was 9.5 ms. The heap measurement uses Chrome's precise V8 counters after a forced collection before each export and samples phase, yield and sort boundaries. It covers observed JavaScript heap, with native audio buffers and whole-renderer working set outside the measurement. Stopwatch values include benchmark probe overhead.
+
+The custom and loop exports produced byte-identical WAVs across revisions and all measured runs within each fixture. Both fixtures stayed digitally silent before the first intended note and scheduled only the four or eight expected native sample sources. The browser regression also compares 14,893 sampler calls with an independently sorted event stream and cancels from another browser task before native rendering begins.
+
+Run the opt-in loopback benchmark with `pnpm --filter @workspace/studio exec node scripts/dense-range-export-benchmark.mjs`. Use the same script in each checkout, including if benchmarking a revision that predates it. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use a specific installed Chromium. The script warms up the renderer, alternates custom and loop ranges, and writes raw readings and WAV SHA-256 hashes to stdout. [Benchmark source](../artifacts/studio/scripts/dense-range-export-benchmark.mjs)
+
 ## Range-export round-robin state
 
 A Chrome 158 fixture rendered a project from beat zero, then exported the same passage as a custom range and a loop range. It used original PCM tones to distinguish sample layers, including a microtimed keyswitch, velocity-gated sequences, deterministic probability, and a sequenced release that retained the articulation of its attack.

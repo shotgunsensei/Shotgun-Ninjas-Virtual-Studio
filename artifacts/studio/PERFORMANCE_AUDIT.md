@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Dense-history range exports
+
+The export planner retained every historical attack and release until it could sort one expanded list. One dense fixture created over a million records and spent about 704 ms in the synchronous sort. Fixed-count timer yields added thousands of timer waits while replaying history. [Measured baseline](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+
 ## Range-export round-robin state
 
 The offline sampler restored prior keyswitches while earlier eligible hits and releases were excluded from its sequence counters. Range mixdown now replays the relevant history for one track at a time, with cancellation checks during event collection and dispatch. The event collection is sorted before playback and its peak size on dense arrangements remains unmeasured. [Audio engine](../../docs/AUDIO_ENGINE.md)

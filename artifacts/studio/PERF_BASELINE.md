@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Dense-history range exports
+
+At `021367c`, a short WAV range after 65,536 shuffled parents with eight hits each and sequenced releases had a 703.6 ms median sort call over 1,048,600 event records. Median observed peak JS heap grew 130.56 MiB above the pre-export heap, and export took 12.999 s. [Protocol and comparison](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+
 ## Range-export round-robin state
 
 At `3c98821`, a Chrome fixture measured a whole-range RMS difference of 0.0211429 against the same portion of a full WAV, for both custom and loop exports. Six tested sample layers differed in each mode. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reduced sort stalls and JavaScript heap growth when exporting short ranges after dense multisample arrangements.
 - Fixed custom and loop WAV exports to carry keyswitch and round-robin state forward from earlier notes without including pre-range audio.
 - Fixed mapped instrument retriggers so intervening keyswitches and chokes take effect in order in Studio playback and WAV export. Seeking clears queued hits from the previous playhead position.
 - Added local SF2 and SFZ multisample import with explicit unsupported-feature errors, project sample ownership, and shared live and offline playback. Supported SFZ maps can use velocity layers, round robins, key switches, release samples, continuous loops, and choke groups.

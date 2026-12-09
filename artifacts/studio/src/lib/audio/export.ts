@@ -21,7 +21,9 @@ import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinit
 import { MultisamplePlayback } from "./multisamplePlayback";
 import {
   compareMappedArrangementEvents,
-  expandMappedArrangementHits,
+  compareMappedArrangementTimes,
+  getMappedArrangementHitPattern,
+  mappedArrangementHitVelocity,
   MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC,
   type MappedArrangementOrder,
 } from "./mappedArrangementTiming";
@@ -883,20 +885,111 @@ async function renderNativeWav(
   }
 }
 
-type MappedExportAttack = MappedArrangementOrder & {
-  end: false;
-  midi: number;
-  velocity: number;
-  audioTime: number | null;
-  paired: boolean;
-  note?: ReturnType<MultisamplePlayback["noteOn"]>;
-};
+type MappedNoteToken = NonNullable<ReturnType<MultisamplePlayback["noteOn"]>>;
 
-type MappedExportEvent = MappedExportAttack | (MappedArrangementOrder & {
-  end: true;
-  attack: MappedExportAttack;
-  audioTime: number | null;
-});
+/** An attack stream and its parallel release stream share one cursor per parent. */
+class MappedExportNote implements MappedArrangementOrder {
+  time = 0;
+  end = false;
+  hitIndex = 0;
+  private nextAttack = 0;
+  private nextRelease = 0;
+  private notes?: (MappedNoteToken | undefined)[];
+
+  constructor(
+    readonly clipIndex: number,
+    readonly noteIndex: number,
+    private readonly midi: number,
+    private readonly velocity: number,
+    private readonly start: number,
+    private readonly audibleStart: number | null,
+    private readonly count: number,
+    private readonly spacing: number,
+    private readonly duration: number,
+    private readonly horizon: number,
+    private readonly releaseEnabled: boolean,
+  ) {
+    this.chooseNext();
+  }
+
+  private eventTime(index: number, end: boolean): number {
+    if (index >= this.count || (end && !this.releaseEnabled)) return Infinity;
+    const attack = this.start + this.spacing * index;
+    const time = end ? attack + this.duration : attack;
+    return this.audibleStart === null && time >= this.horizon ? Infinity : time;
+  }
+
+  private chooseNext(): void {
+    const attack = this.eventTime(this.nextAttack, false);
+    const release = this.eventTime(this.nextRelease, true);
+    this.end = compareMappedArrangementTimes(release, attack) <= 0;
+    this.hitIndex = this.end ? this.nextRelease : this.nextAttack;
+    this.time = this.end ? release : attack;
+  }
+
+  playNext(mapped: MultisamplePlayback): boolean {
+    const { hitIndex } = this;
+    const audibleAttack = this.audibleStart === null ? null : this.audibleStart + this.spacing * hitIndex;
+    const time = audibleAttack === null ? this.time : this.end ? audibleAttack + this.duration : audibleAttack;
+    if (this.end) {
+      const note = this.notes?.[hitIndex];
+      if (note) {
+        mapped.noteOff(note, time);
+        this.notes![hitIndex] = undefined;
+      }
+      this.nextRelease++;
+    } else {
+      const velocity = mappedArrangementHitVelocity(this.count, this.velocity, hitIndex);
+      const note = mapped.noteOn(this.midi, velocity, time, this.audibleStart === null);
+      if (note && this.eventTime(hitIndex, true) !== Infinity) {
+        (this.notes ??= [])[hitIndex] = note;
+      }
+      this.nextAttack++;
+    }
+    this.chooseNext();
+    return this.time !== Infinity;
+  }
+}
+
+/** Ordered roots can advance in place because their next event only moves forward. */
+class MappedExportHeap<T> {
+  private readonly items: T[] = [];
+
+  constructor(private readonly compare: (left: T, right: T) => number) {}
+
+  get first(): T | undefined { return this.items[0]; }
+
+  push(value: T): void {
+    const { items, compare } = this;
+    let index = items.length;
+    while (index > 0) {
+      const parent = (index - 1) >>> 1;
+      if (compare(items[parent], value) <= 0) break;
+      items[index] = items[parent];
+      index = parent;
+    }
+    items[index] = value;
+  }
+
+  advance(keepFirst: boolean): void {
+    const { items, compare } = this;
+    const value = keepFirst ? items[0] : items.pop()!;
+    if (!items.length) return;
+    let index = 0;
+    while (index * 2 + 1 < items.length) {
+      let child = index * 2 + 1;
+      if (child + 1 < items.length && compare(items[child + 1], items[child]) < 0) child++;
+      if (compare(value, items[child]) <= 0) break;
+      items[index] = items[child];
+      index = child;
+    }
+    items[index] = value;
+  }
+}
+
+const MAPPED_EXPORT_SORT_RUN = 1024;
+const MAPPED_EXPORT_WORK_CHECK = 128;
+const MAPPED_EXPORT_SLICE_MS = 8;
 
 async function scheduleMappedExportNotes(
   mapped: MultisamplePlayback,
@@ -924,14 +1017,33 @@ async function scheduleMappedExportNotes(
   }
 
   const hasHistory = historyKeys.includes(1);
-  const events: MappedExportEvent[] = [];
-  let scanned = 0;
+  const runs = new MappedExportHeap<MappedExportNote[]>((left, right) =>
+    compareMappedArrangementEvents(left[left.length - 1], right[right.length - 1]));
+  const pending = new MappedExportHeap<MappedExportNote>(compareMappedArrangementEvents);
+  let batch: MappedExportNote[] = [];
+  let work = 0;
+  let sliceStart = performance.now();
+  const shouldYield = () => {
+    if (++work < MAPPED_EXPORT_WORK_CHECK) return false;
+    work = 0;
+    signal?.throwIfAborted();
+    return performance.now() - sliceStart >= MAPPED_EXPORT_SLICE_MS;
+  };
+  const yieldForInput = async () => {
+    await yieldToMain();
+    signal?.throwIfAborted();
+    sliceStart = performance.now();
+  };
+  const finishBatch = () => {
+    batch.sort(compareMappedArrangementEvents);
+    batch.reverse();
+    runs.push(batch);
+    batch = [];
+  };
+
   for (const [clipIndex, clip] of track.noteClips.entries()) {
     for (const [noteIndex, ev] of clip.notes.entries()) {
-      if (++scanned % 512 === 0) {
-        await yieldToMain();
-        signal?.throwIfAborted();
-      }
+      if (shouldYield()) await yieldForInput();
       const audible = shouldRenderNote(clip.start, clip.length, ev, plan);
       if (!audible && (!hasHistory || !shouldRenderNote(clip.start, clip.length, ev, history))) continue;
       const midi = noteToMidi(ev.note);
@@ -947,43 +1059,35 @@ async function scheduleMappedExportNotes(
       // Event order is the full project's audio order. Separately preserve the
       // existing crop: selected parents can start at range zero, while earlier
       // parents and their overlapping taps and releases never start sources.
-      const audibleStart = Math.max(0, authoredTime - startSec);
+      const audibleStart = audible ? Math.max(0, authoredTime - startSec) : null;
       const velocity = clamp01(performance.velocity * (ev.accent ? 1.25 : 1));
-      for (const hit of expandMappedArrangementHits(ev.duration * beatSec, ev.retrigger, velocity)) {
-        const time = authoredTime + hit.offsetSec;
-        if (!audible && time >= horizon) break;
-        const releaseAt = time + hit.durationSec;
-        const paired = audible || Boolean(releaseSequenceKeys[midi] && releaseAt < horizon);
-        const order = { clipIndex, noteIndex, hitIndex: hit.hitIndex };
-        const audioTime = audible ? audibleStart + hit.offsetSec : null;
-        const attack: MappedExportAttack = { ...order, midi, time, end: false, audioTime, velocity: hit.velocity, paired };
-        events.push(attack);
-        if (paired) {
-          events.push({ ...order, time: releaseAt, end: true, attack,
-            audioTime: audioTime === null ? null : audioTime + hit.durationSec });
-        }
+      const { count, spacing, durationSec } = getMappedArrangementHitPattern(ev.duration * beatSec, ev.retrigger);
+      if (Number.isFinite(authoredTime) && Number.isFinite(spacing) && (audible || authoredTime < horizon)) {
+        batch.push(new MappedExportNote(
+          clipIndex, noteIndex, midi, velocity, authoredTime, audibleStart, count, spacing, durationSec,
+          horizon, audible || Boolean(releaseSequenceKeys[midi]),
+        ));
+        if (batch.length === MAPPED_EXPORT_SORT_RUN) finishBatch();
       }
       if (audible) recordExportTrace("native-note", { trackId: track.id, kind: track.kind });
     }
   }
 
   signal?.throwIfAborted();
-  events.sort(compareMappedArrangementEvents);
-  for (const [index, event] of events.entries()) {
-    const time = event.audioTime ?? event.time;
-    const stateOnly = event.audioTime === null;
-    if (event.end) {
-      if (event.attack.note) mapped.noteOff(event.attack.note, time);
-      event.attack.note = undefined;
+  if (batch.length) finishBatch();
+  while (runs.first || pending.first) {
+    if (shouldYield()) await yieldForInput();
+    const run = runs.first;
+    const active = pending.first;
+    if (run && (!active || compareMappedArrangementEvents(run[run.length - 1], active) < 0)) {
+      const next = run.pop()!;
+      runs.advance(run.length > 0);
+      if (next.playNext(mapped)) pending.push(next);
     } else {
-      const note = mapped.noteOn(event.midi, event.velocity, time, stateOnly);
-      if (event.paired) event.note = note;
-    }
-    if ((index + 1) % 512 === 0) {
-      await yieldToMain();
-      signal?.throwIfAborted();
+      pending.advance(active!.playNext(mapped));
     }
   }
+  signal?.throwIfAborted();
 }
 
 function createNativeMasterGraph(
