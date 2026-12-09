@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Mapped retrigger ordering
+
+At `decd354`, a Chrome fixture measured 220 Hz on the second live hit and 440 Hz at the same point in the WAV after a keyswitch. A separate seek fixture recorded all four hits from the burst before playhead relocation could cancel the remaining three. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
 ## Next-generation audio
 
 At `4228852`, custom melodic instruments used one recording and a root note. The workspace had no SF2/SFZ mapped-instrument path, no fractional arrangement coverage, and no sampled-instrument PCM readout. Existing factory voices and mixer benchmarks provide a separate baseline. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)

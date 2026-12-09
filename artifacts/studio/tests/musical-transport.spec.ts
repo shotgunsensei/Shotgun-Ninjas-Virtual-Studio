@@ -178,3 +178,89 @@ test("mapped note release crosses a loop wrap and pending releases cancel on Sto
   expect(await observedEvents()).toEqual(stoppedEvents);
   await expect.poll(() => page.evaluate(() => window.__SN_AUDIO_ENGINE_STATUS__?.sampledInstruments()[0]?.activeSources)).toBe(0);
 });
+
+test("seeking during a mapped retrigger cancels the remaining hits from the old position", async ({ page }) => {
+  await openStudio(page);
+  await page.evaluate(async () => {
+    const [
+      { audio },
+      { SampleInstrumentVoice },
+      { importSfz },
+      { getStore, resetStore },
+      { instrumentWave },
+      { resolveNativeAudioContext },
+    ] = await Promise.all([
+      import("/src/lib/audio/engine.ts"),
+      import("/src/lib/audio/sampleInstrumentVoice.ts"),
+      import("/src/lib/audio/instrumentImport.ts"),
+      import("/src/store.ts"),
+      import("/tests/helpers/instrumentWaveFixture.ts"),
+      import("/src/lib/audio/toneConnection.ts"),
+    ]);
+    const imported = await importSfz(
+      new File(["<region> sample=hit.wav pitch_keycenter=A4"], "Seek test.sfz"),
+      [instrumentWave("hit.wav", 0.2)],
+    );
+    const project = getStore().state.project;
+    const piano = project.tracks.find((track) => track.kind === "piano")!;
+    const track = {
+      ...piano,
+      presetId: undefined,
+      automationLanes: [],
+      audioClips: [],
+      noteClips: [{
+        id: "seek-retriggers",
+        start: 0,
+        length: 8,
+        notes: [
+          { time: 0.25, note: "A4", duration: 4, velocity: 0.8, retrigger: 4 },
+          { time: 6.25, note: "A5", duration: 0.25, velocity: 0.8 },
+        ],
+      }],
+      sampleInstrument: imported.instrument,
+    };
+    resetStore({
+      ...project,
+      bpm: 120,
+      loopEnabled: false,
+      metronome: false,
+      globalGroove: undefined,
+      samples: imported.samples,
+      tracks: [track],
+    });
+    audio.ensureTrack(track, { mode: "tone", reason: "mapped-seek-test" });
+
+    const attacks: { note: string; time: number }[] = [];
+    const context = resolveNativeAudioContext();
+    Object.assign(window, {
+      studioMappedSeekAttacks: attacks,
+      studioMappedSeekNow: () => context.currentTime,
+    });
+    const originalBegin = SampleInstrumentVoice.prototype.beginMappedArrangementNote;
+    SampleInstrumentVoice.prototype.beginMappedArrangementNote = function (...args) {
+      const token = originalBegin.apply(this, args);
+      if (token) {
+        attacks.push({ note: String(args[0]), time: args[1] });
+        // Seek immediately after the first attack is dispatched, before the
+        // second sub-hit is due on the audio clock.
+        if (attacks.length === 1) queueMicrotask(() => audio.seekToBeat(6));
+      }
+      return token;
+    };
+  });
+
+  await expect.poll(() => page.evaluate(() => window.__SN_AUDIO_ENGINE_STATUS__?.sampledInstruments()[0]?.status)).toBe("ready");
+  await page.getByRole("button", { name: "Play", exact: true }).first().click();
+  const state = () => page.evaluate(() => {
+    const instrument = window as typeof window & {
+      studioMappedSeekAttacks: { note: string; time: number }[];
+      studioMappedSeekNow: () => number;
+    };
+    return { attacks: instrument.studioMappedSeekAttacks, now: instrument.studioMappedSeekNow() };
+  });
+  await expect.poll(async () => (await state()).attacks.some(({ note }) => note === "A5")).toBe(true);
+  const first = (await state()).attacks[0];
+  await expect.poll(async () => (await state()).now - first.time).toBeGreaterThan(1.7);
+  expect((await state()).attacks.map(({ note }) => note)).toEqual(["A4", "A5"]);
+  await page.getByRole("button", { name: "Stop", exact: true }).first().click();
+});

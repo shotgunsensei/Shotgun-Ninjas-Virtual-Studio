@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Mapped retrigger ordering
+
+Tone's existing audio-clock tick drains mapped hits after publishing the current transport anchors. Stop, Panic, schedule removal, instrument replacement and seeks retire pending work. Releases from a continuous playback pass still cross loop wraps. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
 ## Next-generation audio
 
 Fractional arrangement events retain their timing on the shared clock. Mapped voices bound sustain and release sources and share zone selection with native offline export. The Chromium fixtures verified stereo output, sample layers, switches, pedal and bend, choking, and zero active sources after Panic. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)

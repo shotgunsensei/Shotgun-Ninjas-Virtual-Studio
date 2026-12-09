@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Mapped retrigger ordering
+
+The parent transport callback selected sample regions for every future hit in a burst immediately. WAV export sorted attacks and releases on its offline timeline. That difference affected articulation selection and whether a later group could choke a release layer that had yet to be scheduled live. Both paths now order mapped attacks and releases by audio time and share retrigger durations and velocity floors. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
 ## Next-generation audio
 
 Tracks reuse a single live clock. New instrument WAVs are inspected before decode, decoding is bounded, and disposal drops buffer references. Native sample scheduling is shared with offline export. Playback and export use whole-sample loads. Disk streaming, cross-instrument PCM budgeting, and physical capture latency require separate qualification. [Audio engine](../../docs/AUDIO_ENGINE.md)

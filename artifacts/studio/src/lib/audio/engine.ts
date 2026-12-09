@@ -26,6 +26,12 @@ import type {
 } from "../../types";
 import { SEND_BUS_IDS } from "../../types";
 import { MasterChain } from "./master";
+import {
+  compareMappedArrangementEvents,
+  expandMappedArrangementHits,
+  MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC,
+  type MappedArrangementOrder,
+} from "./mappedArrangementTiming";
 import { quarterNotesToSeconds, quarterNotesToTicks, ticksToQuarterNotes } from "./musicalTime";
 import { describeError, workletManager } from "./worklet-manager";
 import {
@@ -61,7 +67,7 @@ import { connectToneCompatible, resolveToneContextInput } from "./toneConnection
 import { LeanDrumTrackSettingsCache } from "./leanDrumTrackSettings";
 import type { LevelMeter } from "./meterTypes";
 import { DrumPadSampleManager } from "./drumPadSamples";
-import { SampleInstrumentVoice } from "./sampleInstrumentVoice";
+import { SampleInstrumentVoice, type MappedArrangementNote } from "./sampleInstrumentVoice";
 import { instrumentSampleKeys } from "./multisampleDefinition";
 import {
   startPerfTimer,
@@ -192,9 +198,13 @@ interface ScheduledTransportResource {
   trackId?: string;
 }
 
-interface MappedArrangementRelease {
+interface PendingMappedArrangementEvent extends MappedArrangementOrder {
+  eventId: number;
+  trackId: string;
   voice: SampleInstrumentVoice;
-  cancel: () => void;
+  hit: { committed: boolean };
+  fire: () => void;
+  cancel?: () => void;
 }
 
 interface AudioClipResource {
@@ -314,7 +324,9 @@ class AudioEngine {
   private activeAudioPlayers = new Set<Tone.Player>();
   private audioClipResources = new Map<Tone.Player, AudioClipResource>();
   private scheduledTransportIds = new Map<number, ScheduledTransportResource>();
-  private mappedArrangementReleases = new Map<number, Map<number, MappedArrangementRelease>>();
+  private readonly mappedArrangementContext: ReturnType<typeof Tone.getContext>;
+  private readonly mappedArrangementEvents = new Map<number, Set<PendingMappedArrangementEvent>>();
+  private mappedArrangementInvalidBefore = -Infinity;
   private metronomeId: number | null = null;
   private metronomeEnabled = false;
   private playbackState: PlaybackState = "stopped";
@@ -355,6 +367,10 @@ class AudioEngine {
 
     Tone.getTransport().bpm.value = 100;
     Tone.getTransport().timeSignature = [4, 4];
+    this.mappedArrangementContext = Tone.getContext();
+    // Transport registers its listener when it is initialized above. Drain
+    // after it has published every note anchor for this audio-clock tick.
+    this.mappedArrangementContext.on("tick", this.drainMappedArrangementEvents);
 
     // Phase 6: shared gain node for all metronome signal sources (worklet + fallback synths).
     // Volume is controlled via metronomeGain.gain so a single ramp covers both paths.
@@ -537,6 +553,7 @@ class AudioEngine {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.mappedArrangementContext.off("tick", this.drainMappedArrangementEvents);
     this.pendingSamplerPromotions.clear();
     if (this.samplerPromotionDrainTimer !== null) {
       globalThis.clearTimeout(this.samplerPromotionDrainTimer);
@@ -1031,6 +1048,10 @@ class AudioEngine {
     if (this.playbackState === "stopped" || this.playbackState === "stopping") return;
     try {
       Tone.getTransport().pause();
+      this.mappedArrangementInvalidBefore = this.mappedArrangementContext.now();
+      for (const eventId of this.mappedArrangementEvents.keys()) {
+        this.cancelMappedArrangementEvents(eventId, { uncommittedOnly: true });
+      }
       this.playbackState = "paused";
     } catch (err) {
       this.playbackState = "error";
@@ -1054,10 +1075,11 @@ class AudioEngine {
     try {
       const transport = Tone.getTransport();
       transport.stop();
+      this.mappedArrangementInvalidBefore = this.mappedArrangementContext.now();
       transport.ticks = 0;
       this.stopScheduledAudioPlayers(false);
-      for (const eventId of this.mappedArrangementReleases.keys()) {
-        this.cancelMappedArrangementReleases(eventId);
+      for (const eventId of this.mappedArrangementEvents.keys()) {
+        this.cancelMappedArrangementEvents(eventId);
       }
       for (const v of this.voices.values()) {
         releaseAllNotes(v.poly);
@@ -1074,6 +1096,15 @@ class AudioEngine {
   }
   seekToBeat(beat: number) {
     const transport = Tone.getTransport();
+    this.mappedArrangementInvalidBefore = this.mappedArrangementContext.now();
+    for (const eventId of this.mappedArrangementEvents.keys()) {
+      this.cancelMappedArrangementEvents(eventId);
+    }
+    if (this.playbackState === "playing" || this.playbackState === "paused") {
+      for (const { poly } of this.voices.values()) {
+        if (poly instanceof SampleInstrumentVoice && poly.isMappedInstrument) poly.releaseAll();
+      }
+    }
     transport.ticks = arrangementTick(beat, transport.PPQ);
   }
   get state(): "started" | "stopped" | "paused" {
@@ -1111,6 +1142,7 @@ class AudioEngine {
     });
     try {
       transport.stop();
+      this.mappedArrangementInvalidBefore = this.mappedArrangementContext.now();
       transport.ticks = 0;
       this.clearAllScheduledTransportEvents();
       this.clearMetronomeSchedule();
@@ -1874,8 +1906,8 @@ class AudioEngine {
   private disposeInstrumentState(state: InstrumentState): void {
     if (state.poly) {
       if (state.poly instanceof SampleInstrumentVoice) {
-        for (const eventId of this.mappedArrangementReleases.keys()) {
-          this.cancelMappedArrangementReleases(eventId, state.poly);
+        for (const eventId of this.mappedArrangementEvents.keys()) {
+          this.cancelMappedArrangementEvents(eventId, { voice: state.poly });
         }
       }
       try {
@@ -3098,7 +3130,7 @@ class AudioEngine {
     const startBeats = clip.start;
     // Merge project-wide groove (global defaults) under track overrides.
     const groove = getGroove(track.groove, this.globalGroove);
-    for (const ev of clip.notes) {
+    for (const [noteIndex, ev] of clip.notes.entries()) {
       // Defensive: drop events outside the clip window so a shrunk
       // pattern can't keep firing notes from its old tail. In dev we
       // warn — production users get the silent skip.
@@ -3132,7 +3164,7 @@ class AudioEngine {
         // Accent boosts velocity ~25% and is capped at 1.
         const accentMul = ev.accent ? 1.25 : 1;
         const baseVel = Math.max(0.05, Math.min(1, g.velocity * accentMul));
-        const fireAt = Math.max(time + g.timeOffsetSec + microSec, time - 0.05);
+        const fireAt = Math.max(time + g.timeOffsetSec + microSec, time - MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC);
         const retrigger = Math.max(1, Math.min(8, ev.retrigger ?? 1));
         const stepSec = quarterNotesToSeconds(ev.duration, bpm);
         if (track.kind === "drums") {
@@ -3179,8 +3211,19 @@ class AudioEngine {
           // is transactional and may publish a new instrument after this
           // event was scheduled; capturing the old object would keep firing a
           // disposed voice for the remainder of the arrangement.
-          const activeVoice = this.voices.get(track.id);
-          if (!activeVoice) return;
+          const voice = this.voices.get(track.id)?.poly;
+          if (!voice) return;
+          if (voice instanceof SampleInstrumentVoice && voice.isMappedInstrument) {
+            if (this.playbackState !== "playing" || time < this.mappedArrangementInvalidBefore) return;
+            for (const hit of expandMappedArrangementHits(stepSec, ev.retrigger, baseVel)) {
+              const attackTime = fireAt + hit.offsetSec;
+              this.queueMappedArrangementHit(
+                id, track.id, voice, ev.note, hit.velocity, hit.durationSec,
+                { time: attackTime, end: false, clipId: clip.id, noteIndex, hitIndex: hit.hitIndex },
+              );
+            }
+            return;
+          }
           const dur = Math.max(0.05, stepSec);
           if (retrigger > 1) {
             const spacing = stepSec / retrigger;
@@ -3188,9 +3231,7 @@ class AudioEngine {
             for (let i = 0; i < retrigger; i++) {
               const vel = baseVel * (1 - i * 0.1);
               try {
-                this.playArrangementNote(
-                  id,
-                  activeVoice,
+                voice.triggerAttackRelease(
                   ev.note,
                   subDur,
                   fireAt + spacing * i,
@@ -3202,7 +3243,7 @@ class AudioEngine {
             }
           } else {
             try {
-              this.playArrangementNote(id, activeVoice, ev.note, dur, fireAt, baseVel);
+              voice.triggerAttackRelease(ev.note, dur, fireAt, baseVel);
             } catch {
               // skip
             }
@@ -3215,57 +3256,78 @@ class AudioEngine {
     return ids;
   }
 
-  private playArrangementNote(
+  private queueMappedArrangementHit(
     eventId: number,
-    track: TrackVoice,
+    trackId: string,
+    voice: SampleInstrumentVoice,
     note: string,
-    duration: number,
-    time: number,
     velocity: number,
+    duration: number,
+    order: MappedArrangementOrder,
   ): void {
-    const voice = track.poly;
-    if (!(voice instanceof SampleInstrumentVoice) || !voice.isMappedInstrument) {
-      voice?.triggerAttackRelease(note, duration, time, velocity);
-      return;
-    }
-
-    const token = voice.beginMappedArrangementNote(note, time, velocity);
-    if (token === undefined) return;
-
-    // Use the owning audio context's callback queue. The timestamp remains
-    // valid across a transport loop wrap and a later attack cannot preemptively
-    // trigger a release layer or choke planned at note-on.
-    const context = Tone.getContext();
-    const releaseAt = time + duration;
-    const trackId = track.trackId;
-    const pending = this.mappedArrangementReleases.get(eventId)
-      ?? new Map<number, MappedArrangementRelease>();
-    const timeoutId = context.setTimeout(() => {
-      if (!pending.delete(timeoutId)) return;
-      if (pending.size === 0) this.mappedArrangementReleases.delete(eventId);
-      if (this.voices.get(trackId)?.poly === voice) {
-        try { voice.endMappedArrangementNote(token, releaseAt); } catch { /* keep the context scheduler running */ }
-      }
-    }, Math.max(0, releaseAt - context.now()));
-    pending.set(timeoutId, {
-      voice,
-      cancel: () => {
-        context.clearTimeout(timeoutId);
-        voice.cancelMappedArrangementNote(token);
+    const attackTime = order.time;
+    const releaseAt = attackTime + duration;
+    const hit = { committed: false };
+    const occurrence = { ...order, eventId, trackId, voice, hit };
+    let token: MappedArrangementNote | undefined;
+    const pending = this.mappedArrangementEvents.get(eventId) ?? new Set<PendingMappedArrangementEvent>();
+    const release: PendingMappedArrangementEvent = {
+      ...occurrence,
+      time: releaseAt,
+      end: true,
+      fire: () => { if (token !== undefined) voice.endMappedArrangementNote(token, releaseAt); },
+      cancel: () => { if (token !== undefined) voice.cancelMappedArrangementNote(token); },
+    };
+    pending.add({
+      ...occurrence,
+      fire: () => {
+        token = voice.beginMappedArrangementNote(note, attackTime, velocity);
+        hit.committed = true;
+        // Keyswitches and unavailable voices have no corresponding note-off.
+        if (token === undefined) {
+          pending.delete(release);
+          if (pending.size === 0) this.mappedArrangementEvents.delete(eventId);
+        }
       },
     });
-    this.mappedArrangementReleases.set(eventId, pending);
+    pending.add(release);
+    this.mappedArrangementEvents.set(eventId, pending);
   }
 
-  private cancelMappedArrangementReleases(eventId: number, voice?: SampleInstrumentVoice): void {
-    const pending = this.mappedArrangementReleases.get(eventId);
-    if (!pending) return;
-    for (const [timeoutId, release] of pending) {
-      if (voice && release.voice !== voice) continue;
-      pending.delete(timeoutId);
-      try { release.cancel(); } catch { /* continue detaching pending releases */ }
+  private readonly drainMappedArrangementEvents = (): void => {
+    if (this.mappedArrangementEvents.size === 0) return;
+    // A later transport anchor can advance by up to 50 ms. Hold this
+    // margin from the scheduler's horizon so all such events can be ordered
+    // before mutating articulation, sequence or choke state. Absolute times
+    // also keep queued hits/releases valid across transport loop wraps.
+    const horizon = this.mappedArrangementContext.now() - MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC;
+    const due: PendingMappedArrangementEvent[] = [];
+    for (const pending of this.mappedArrangementEvents.values()) {
+      for (const event of pending) if (event.time < horizon) due.push(event);
     }
-    if (pending.size === 0) this.mappedArrangementReleases.delete(eventId);
+    due.sort(compareMappedArrangementEvents);
+    for (const event of due) {
+      const pending = this.mappedArrangementEvents.get(event.eventId);
+      if (!pending?.delete(event)) continue;
+      if (pending.size === 0) this.mappedArrangementEvents.delete(event.eventId);
+      if (this.voices.get(event.trackId)?.poly !== event.voice) continue;
+      try { event.fire(); } catch { /* keep draining the context clock */ }
+    }
+  };
+
+  private cancelMappedArrangementEvents(
+    eventId: number,
+    { voice, uncommittedOnly }: { voice?: SampleInstrumentVoice; uncommittedOnly?: boolean } = {},
+  ): void {
+    const pending = this.mappedArrangementEvents.get(eventId);
+    if (!pending) return;
+    for (const event of pending) {
+      if (voice && event.voice !== voice) continue;
+      if (uncommittedOnly && event.hit.committed) continue;
+      pending.delete(event);
+      try { event.cancel?.(); } catch { /* continue detaching pending hits */ }
+    }
+    if (pending.size === 0) this.mappedArrangementEvents.delete(eventId);
   }
 
   /** Documented v2 alias for `scheduleClip`. */
@@ -3415,7 +3477,7 @@ class AudioEngine {
   }
 
   private clearScheduledTransportEvent(id: number) {
-    this.cancelMappedArrangementReleases(id);
+    this.cancelMappedArrangementEvents(id);
     try {
       Tone.getTransport().clear(id);
     } catch {

@@ -19,6 +19,12 @@ import { createSendEffect } from "./spatialEffects";
 import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope";
 import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
 import { MultisamplePlayback } from "./multisamplePlayback";
+import {
+  compareMappedArrangementEvents,
+  expandMappedArrangementHits,
+  MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC,
+  type MappedArrangementOrder,
+} from "./mappedArrangementTiming";
 import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
 import {
   loadSampleLayers,
@@ -754,7 +760,7 @@ async function renderNativeWav(
         : undefined;
       if (mapped && track.sound?.attack !== undefined) mapped.attack = Math.max(0.002, track.sound.attack * 0.4);
       if (mapped && track.sound?.release !== undefined) mapped.release = Math.max(0.08, track.sound.release * 2);
-      const mappedEvents: { time: number; end: boolean; fire: () => void }[] = [];
+      const mappedEvents: (MappedArrangementOrder & { fire: () => void })[] = [];
       const keyswitch = mappedBank?.definition.keyswitch;
       const chaseRange = { startBeat: 0, endBeat: plan.startBeat };
 
@@ -762,7 +768,7 @@ async function renderNativeWav(
       // older versions do not guarantee clip/note array ordering, so normalize
       // it here before scheduling the offline graph.
       const noteEntries = track.noteClips
-        .flatMap((clip) => clip.notes.map((ev) => ({ clip, ev, beat: clip.start + ev.time + (ev.microTiming ?? 0) })))
+        .flatMap((clip) => clip.notes.map((ev, noteIndex) => ({ clip, ev, noteIndex, beat: clip.start + ev.time + (ev.microTiming ?? 0) })))
         .filter(({ clip, ev }) => {
           if (shouldRenderNote(clip.start, clip.length, ev, plan)) return true;
           if (!keyswitch || !shouldRenderNote(clip.start, clip.length, ev, chaseRange)) return false;
@@ -770,7 +776,7 @@ async function renderNativeWav(
           return midi >= keyswitch.low && midi <= keyswitch.high;
         })
         .sort((a, b) => a.beat - b.beat);
-      for (const { clip, ev, beat } of noteEntries) {
+      for (const { clip, ev, noteIndex, beat } of noteEntries) {
           const eventKey = `${project.id}:${track.id}:${clip.id}:${ev.time}:${ev.note}`;
           const performance = applyNativeGroove(
             ev.time,
@@ -782,10 +788,16 @@ async function renderNativeWav(
           );
           if (performance.skip) continue;
           const isChasedSwitch = beat < plan.startBeat;
-          const offsetTime = ((beat - plan.startBeat) * 60) / project.bpm + performance.timeOffsetSec;
+          const beatSec = 60 / project.bpm;
+          const offsetTime = mapped
+            ? (clip.start + ev.time - plan.startBeat) * beatSec + Math.max(
+              -MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC,
+              (ev.microTiming ?? 0) * beatSec + performance.timeOffsetSec,
+            )
+            : ((beat - plan.startBeat) * 60) / project.bpm + performance.timeOffsetSec;
           // Pre-range entries only update the instrument's articulation.
           // Earlier timestamps keep them ahead of audible events at beat zero.
-          const time = isChasedSwitch ? offsetTime : Math.max(0, offsetTime);
+          const time = isChasedSwitch ? Math.min(-1e-9, offsetTime) : Math.max(0, offsetTime);
           const velocity = clamp01(
             performance.velocity * (ev.accent ? 1.25 : 1),
           );
@@ -795,10 +807,12 @@ async function renderNativeWav(
             eventTime: number,
             eventVelocity: number,
             eventDurationSec = stepSec,
+            hitIndex = 0,
           ) => {
             if (isChasedSwitch && mapped) {
               const midi = noteToMidi(ev.note);
-              mappedEvents.push({ time: eventTime, end: false, fire: () => { mapped.noteOn(midi, eventVelocity, eventTime); } });
+              mappedEvents.push({ time: eventTime, end: false, clipId: clip.id, noteIndex, hitIndex,
+                fire: () => { mapped.noteOn(midi, eventVelocity, eventTime); } });
               return;
             }
             if (track.kind === "drums") {
@@ -823,10 +837,11 @@ async function renderNativeWav(
             } else if (track.sampleInstrument?.definition) {
               if (mapped) {
                 const midi = noteToMidi(ev.note);
+                const order = { clipId: clip.id, noteIndex, hitIndex };
                 let note: ReturnType<MultisamplePlayback["noteOn"]>;
                 mappedEvents.push(
-                  { time: eventTime, end: false, fire: () => { note = mapped.noteOn(midi, eventVelocity, eventTime); } },
-                  { time: eventTime + eventDurationSec, end: true,
+                  { ...order, time: eventTime, end: false, fire: () => { note = mapped.noteOn(midi, eventVelocity, eventTime); } },
+                  { ...order, time: eventTime + eventDurationSec, end: true,
                     fire: () => { if (note) mapped.noteOff(note, eventTime + eventDurationSec); } },
                 );
               }
@@ -862,17 +877,23 @@ async function renderNativeWav(
           ) {
             scheduleAt(time + 0.06, Math.max(0.05, velocity * 0.22));
           }
-          for (let index = 0; index < retrigger; index += 1) {
-            const retriggerVelocity = track.kind === "drums"
-              ? velocity * (1 - index * 0.15)
-              : velocity * (1 - index * 0.1);
-            scheduleAt(
-              time + (stepSec / retrigger) * index,
-              Math.max(0.05, retriggerVelocity),
-              retrigger > 1
-                ? Math.max(0.025, (stepSec / retrigger) * 0.9)
-                : stepSec,
-            );
+          if (mapped && track.kind !== "drums") {
+            for (const hit of expandMappedArrangementHits(ev.duration * beatSec, ev.retrigger, velocity)) {
+              scheduleAt(time + hit.offsetSec, hit.velocity, hit.durationSec, hit.hitIndex);
+            }
+          } else {
+            for (let index = 0; index < retrigger; index += 1) {
+              const retriggerVelocity = track.kind === "drums"
+                ? velocity * (1 - index * 0.15)
+                : velocity * (1 - index * 0.1);
+              scheduleAt(
+                time + (stepSec / retrigger) * index,
+                Math.max(0.05, retriggerVelocity),
+                retrigger > 1
+                  ? Math.max(0.025, (stepSec / retrigger) * 0.9)
+                  : stepSec,
+              );
+            }
           }
           if (isChasedSwitch) continue;
           recordExportTrace("native-note", { trackId: track.id, kind: track.kind });
@@ -883,7 +904,7 @@ async function renderNativeWav(
           }
       }
 
-      mappedEvents.sort((left, right) => left.time - right.time || Number(right.end) - Number(left.end));
+      mappedEvents.sort(compareMappedArrangementEvents);
       for (const [index, event] of mappedEvents.entries()) {
         event.fire();
         if (index > 0 && index % 512 === 0) {
