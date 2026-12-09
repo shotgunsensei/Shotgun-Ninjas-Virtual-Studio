@@ -50,27 +50,38 @@ https.get = (url, options, receive) => {
 };
 `;
 
-function wave(frames, withMetadata = false) {
-  const pcm = Buffer.alloc(frames.length * 2);
-  frames.forEach((sample, index) => pcm.writeInt16LE(sample, index * 2));
+function wave(
+  samples,
+  withMetadata = false,
+  { sampleRate = 44_100, channels = 1, sampleBytes = 2 } = {},
+) {
+  const pcm = Buffer.alloc(samples.length * sampleBytes);
+  samples.forEach((sample, index) =>
+    pcm.writeIntLE(sample, index * sampleBytes, sampleBytes),
+  );
   const header = Buffer.alloc(44);
+  const frameBytes = channels * sampleBytes;
+  const pad = Buffer.alloc(pcm.length % 2);
   header.write("RIFF", 0);
-  header.writeUInt32LE(36 + pcm.length + (withMetadata ? 10 : 0), 4);
+  header.writeUInt32LE(
+    36 + pcm.length + pad.length + (withMetadata ? 10 : 0),
+    4,
+  );
   header.write("WAVEfmt ", 8);
   header.writeUInt32LE(16, 16);
   header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(44_100, 24);
-  header.writeUInt32LE(88_200, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * frameBytes, 28);
+  header.writeUInt16LE(frameBytes, 32);
+  header.writeUInt16LE(sampleBytes * 8, 34);
   header.write("data", 36);
   header.writeUInt32LE(pcm.length, 40);
-  if (!withMetadata) return Buffer.concat([header, pcm]);
+  if (!withMetadata) return Buffer.concat([header, pcm, pad]);
   const metadata = Buffer.alloc(10);
   metadata.write("JUNK");
   metadata.writeUInt32LE(2, 4);
-  return Buffer.concat([header, pcm, metadata]);
+  return Buffer.concat([header, pcm, pad, metadata]);
 }
 
 async function fixture(t) {
@@ -187,6 +198,8 @@ test("stages deterministic metadata, evidence and unchanged audio", async (t) =>
   const manifest = JSON.parse(bytes);
   assert.equal(manifest.disposition, "staging");
   assert.equal(manifest.totalBytes, f.soft.length + f.loud.length);
+  assert.equal(manifest.previews, undefined);
+  await assert.rejects(stat(join(f.stage, "previews")), { code: "ENOENT" });
   for (const sample of manifest.samples) {
     assert.equal(sample.rootMidi, 60);
     assert.equal(sample.roundRobin, 1);
@@ -207,6 +220,126 @@ test("stages deterministic metadata, evidence and unchanged audio", async (t) =>
   f.spec.samples.reverse();
   await f.run(second);
   assert.deepEqual(await readFile(join(second, "MANIFEST.json")), bytes);
+});
+
+test("stages repeatable licensed previews with unchanged source WAVs and interior samples", async (t) => {
+  const f = await fixture(t);
+  const left = Array.from(
+    { length: 5_100 },
+    (_, frame) => 100_000 + 500 * frame,
+  );
+  const audio = left.flatMap((sample) => [sample, -sample * 2]);
+  const source = wave(audio, true, { channels: 2, sampleBytes: 4 });
+  const sample = f.spec.samples[0];
+  sample.sha256 = hash(source);
+  sample.preview = { startMs: 10, durationMs: 100 };
+  await writeFile(join(f.root, sample.sourcePath), source);
+  await f.run();
+
+  const manifestBytes = await readFile(join(f.stage, "MANIFEST.json"));
+  const manifest = JSON.parse(manifestBytes);
+  assert.equal(manifest.previews.length, 1);
+  const [entry] = manifest.previews;
+  assert.equal(entry.licenseId, sample.licenseId);
+  assert.equal(entry.sourceSha256, sample.sha256);
+  assert.equal(entry.sourcePath, sample.sourcePath);
+  assert.equal(entry.instrument, sample.instrument);
+  assert.equal(entry.startFrame, 441);
+  assert.equal(entry.frames, 4_410);
+  assert.equal(entry.fadeFrames, 221);
+
+  const preview = await readFile(join(f.stage, entry.file));
+  assert.equal(entry.sha256, hash(preview));
+  assert.equal(manifest.previewBytes, preview.length);
+  assert.equal(preview.readUInt16LE(22), 2);
+  assert.equal(preview.readUInt32LE(24), 44_100);
+  assert.equal(preview.readUInt16LE(34), 32);
+  assert.equal(preview.readUInt32LE(40), 4_410 * 8);
+  const pcm = (frame, channel) =>
+    preview.readInt32LE(44 + frame * 8 + channel * 4);
+  assert.equal(pcm(0, 0), 0);
+  assert.equal(pcm(4_409, 1), 0);
+  assert.equal(pcm(110, 0), left[441 + 110] / 2);
+  assert.equal(pcm(4_299, 1), -left[441 + 4_299]);
+  assert.deepEqual(
+    preview.subarray(44 + 221 * 8, 44 + (4_410 - 221) * 8),
+    source.subarray(44 + (441 + 221) * 8, 44 + (441 + 4_410 - 221) * 8),
+  );
+  const stagedSource = manifest.samples.find(
+    ({ sha256 }) => sha256 === sample.sha256,
+  );
+  assert.deepEqual(await readFile(join(f.stage, stagedSource.file)), source);
+  assert.deepEqual(await readFile(join(f.root, sample.sourcePath)), source);
+  const attribution = await readFile(join(f.stage, "ATTRIBUTION.txt"), "utf8");
+  assert.ok(attribution.includes(entry.file));
+  assert.ok(
+    attribution.includes(`Source: ${entry.sourcePath} (${entry.licenseId})`),
+  );
+  assert.ok(attribution.includes(`Changes: ${entry.processing}`));
+  assert.match(attribution, /Fixture creator/);
+
+  const second = join(f.root, "second");
+  f.spec.samples.reverse();
+  await f.run(second);
+  assert.deepEqual(
+    await readFile(join(second, "MANIFEST.json")),
+    manifestBytes,
+  );
+  assert.deepEqual(await readFile(join(second, entry.file)), preview);
+  assert.equal(
+    await readFile(join(second, "ATTRIBUTION.txt"), "utf8"),
+    attribution,
+  );
+});
+
+test("pads odd-length 24-bit PCM preview data to the RIFF word boundary", async (t) => {
+  const f = await fixture(t);
+  const sample = f.spec.samples[0];
+  const source = wave(
+    Array.from({ length: 2_300 }, () => -800_000),
+    false,
+    {
+      sampleRate: 22_050,
+      sampleBytes: 3,
+    },
+  );
+  sample.sha256 = hash(source);
+  sample.preview = { startMs: 0, durationMs: 100 };
+  await writeFile(join(f.root, sample.sourcePath), source);
+  await f.run();
+  const {
+    previews: [entry],
+  } = JSON.parse(await readFile(join(f.stage, "MANIFEST.json")));
+  const preview = await readFile(join(f.stage, entry.file));
+  assert.equal(preview.readUInt16LE(34), 24);
+  assert.equal(preview.readUInt32LE(40), 6_615);
+  assert.equal(preview.readUInt32LE(4), preview.length - 8);
+  assert.equal(preview.length, 44 + 6_615 + 1);
+  assert.equal(preview.at(-1), 0);
+  assert.equal(preview.readIntLE(44 + 500 * 3, 3), -800_000);
+});
+
+test("rejects previews without approved derivative rights or one bounded source crop", async (t) => {
+  const f = await fixture(t);
+  const license = f.spec.licenses[0];
+  const [soft, loud] = f.spec.samples;
+  soft.preview = { startMs: 0, durationMs: 100 };
+  license.adaptation = false;
+  await expectRejected(
+    f,
+    /explicit rights review covering commercial use, sample redistribution and adaptation/,
+  );
+  license.adaptation = true;
+  soft.preview.durationMs = 3001;
+  await expectRejected(
+    f,
+    /Preview duration must be an integer from 100 to 3000/,
+  );
+  soft.preview.durationMs = 100;
+  loud.preview = { ...soft.preview };
+  await expectRejected(f, /Choose only one preview sample/);
+  delete loud.preview;
+  await expectRejected(f, /preview exceeds the source duration/);
 });
 
 test("rejects unreviewed or restricted rights and mismatched evidence", async (t) => {

@@ -33,6 +33,12 @@ const MiB = 1024 * 1024;
 const MAX_PACK_BYTES = 128 * MiB;
 const MAX_DECODED_INSTRUMENT_BYTES = 40 * MiB;
 const MAX_SAMPLE_BYTES = 20 * MiB;
+const MAX_PREVIEW_BYTES = 16 * MiB;
+const MAX_PREVIEW_START_MS = Math.floor(
+  (MAX_SAMPLE_BYTES * 1000) / (22_050 * 2),
+);
+const PREVIEW_FADE_MS = 5;
+const PREVIEW_PROCESSING = "Cropped PCM with short linear fades at both ends.";
 const DOWNLOAD_TIMEOUT_MS = 30_000;
 const STUDIO = fileURLToPath(new URL("../artifacts/studio/", import.meta.url));
 const LICENSES = {
@@ -399,6 +405,102 @@ function inspectPcmWave(buffer, label) {
     bitsPerSample,
     frames: pcm.length / frameBytes,
     pcmSha256,
+    pcmData: pcm,
+  };
+}
+
+function previewWindow(preview, sourcePath) {
+  if (preview === undefined) return undefined;
+  requireValue(
+    preview && typeof preview === "object" && !Array.isArray(preview),
+    `${sourcePath} preview requires startMs and durationMs.`,
+  );
+  return {
+    startMs: integer(preview.startMs, 0, MAX_PREVIEW_START_MS, "Preview start"),
+    durationMs: integer(preview.durationMs, 100, 3000, "Preview duration"),
+  };
+}
+
+function renderPreview(
+  { sourcePath, mapping, licenseId, expectedHash, preview },
+  pcm,
+  remainingBytes,
+) {
+  const { channels, sampleRate, bitsPerSample, pcmData } = pcm;
+  const startFrame = Math.floor((preview.startMs * sampleRate) / 1000);
+  const frames = Math.floor((preview.durationMs * sampleRate) / 1000);
+  const fadeFrames = Math.round((PREVIEW_FADE_MS * sampleRate) / 1000);
+  const sampleBytes = bitsPerSample / 8;
+  const frameBytes = channels * sampleBytes;
+  const dataBytes = frames * frameBytes;
+  const bytes = 44 + dataBytes + (dataBytes % 2);
+  requireValue(
+    startFrame + frames <= pcm.frames,
+    `${sourcePath} preview exceeds the source duration.`,
+  );
+  requireValue(
+    bytes <= remainingBytes,
+    "The reviewed batch exceeds the preview WAV budget.",
+  );
+
+  const buffer = Buffer.alloc(bytes);
+  buffer.write("RIFF");
+  buffer.writeUInt32LE(bytes - 8, 4);
+  buffer.write("WAVEfmt ", 8);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(channels, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * frameBytes, 28);
+  buffer.writeUInt16LE(frameBytes, 32);
+  buffer.writeUInt16LE(bitsPerSample, 34);
+  buffer.write("data", 36);
+  buffer.writeUInt32LE(dataBytes, 40);
+  pcmData.copy(
+    buffer,
+    44,
+    startFrame * frameBytes,
+    (startFrame + frames) * frameBytes,
+  );
+
+  for (let frame = 0; frame < fadeFrames; frame++) {
+    const gain = frame / (fadeFrames - 1);
+    for (let channel = 0; channel < channels; channel++) {
+      const head = 44 + frame * frameBytes + channel * sampleBytes;
+      const tail =
+        44 + (frames - 1 - frame) * frameBytes + channel * sampleBytes;
+      buffer.writeIntLE(
+        Math.round(buffer.readIntLE(head, sampleBytes) * gain),
+        head,
+        sampleBytes,
+      );
+      buffer.writeIntLE(
+        Math.round(buffer.readIntLE(tail, sampleBytes) * gain),
+        tail,
+        sampleBytes,
+      );
+    }
+  }
+
+  const digest = sha256(buffer);
+  return {
+    buffer,
+    entry: {
+      instrument: mapping.instrument,
+      sourcePath,
+      sourceSha256: expectedHash,
+      licenseId,
+      startFrame,
+      frames,
+      fadeFrames,
+      channels,
+      sampleRate,
+      bitsPerSample,
+      processing: PREVIEW_PROCESSING,
+      bytes,
+      sha256: digest,
+      file: `previews/${mapping.instrument}-${digest}.wav`,
+    },
   };
 }
 
@@ -510,6 +612,7 @@ async function verifyPack(specPath, fetchMissing) {
     "Provide one to 2048 WAV assets per staging batch.",
   );
   const usedLicenses = new Set();
+  const previewInstruments = new Set();
   const mappings = new Map();
   const plan = [];
   let totalBytes = 0;
@@ -528,6 +631,14 @@ async function verifyPack(specPath, fetchMissing) {
     requireHash(sourcePath, sample.sha256);
     const download = reviewedDownload(sample.download, sourcePath);
     const mapping = zone(sample);
+    const preview = previewWindow(sample.preview, sourcePath);
+    if (preview) {
+      requireValue(
+        !previewInstruments.has(mapping.instrument),
+        `Choose only one preview sample for ${mapping.instrument}.`,
+      );
+      previewInstruments.add(mapping.instrument);
+    }
     const key = `${mapping.instrument}/${mapping.articulation}/${mapping.roundRobin}`;
     const siblings = mappings.get(key) ?? [];
     requireValue(
@@ -576,6 +687,7 @@ async function verifyPack(specPath, fetchMissing) {
       expectedHash: sample.sha256,
       licenseId,
       mapping,
+      preview,
       bytes,
     });
   }
@@ -587,6 +699,8 @@ async function verifyPack(specPath, fetchMissing) {
   const audioHashes = new Set();
   const decodedByInstrument = new Map();
   const samples = [];
+  const previews = [];
+  let previewBytes = 0;
   // Validate all present inputs before using the network for any missing WAV.
   for (const item of [
     ...plan.filter((item) => item.local),
@@ -608,7 +722,7 @@ async function verifyPack(specPath, fetchMissing) {
       buffer.length === bytes,
       `${sourcePath} changed while reading.`,
     );
-    const pcm = inspectPcmWave(buffer, sourcePath);
+    const { pcmData, ...pcm } = inspectPcmWave(buffer, sourcePath);
     requireValue(
       !audioHashes.has(pcm.pcmSha256),
       `${sourcePath} duplicates another recording's PCM.`,
@@ -622,6 +736,15 @@ async function verifyPack(specPath, fetchMissing) {
       `${mapping.instrument} exceeds the decoded source PCM budget.`,
     );
     decodedByInstrument.set(mapping.instrument, decodedBytes);
+    if (item.preview) {
+      const rendered = renderPreview(
+        item,
+        { ...pcm, pcmData },
+        MAX_PREVIEW_BYTES - previewBytes,
+      );
+      previews.push(rendered);
+      previewBytes += rendered.entry.bytes;
+    }
     samples.push({
       buffer,
       entry: {
@@ -641,6 +764,7 @@ async function verifyPack(specPath, fetchMissing) {
     compare(a.entry.id, b.entry.id),
   );
   samples.sort((a, b) => compare(a.entry.file, b.entry.file));
+  previews.sort((a, b) => compare(a.entry.instrument, b.entry.instrument));
   const manifest = {
     schemaVersion: 1,
     source,
@@ -650,8 +774,12 @@ async function verifyPack(specPath, fetchMissing) {
     totalBytes,
     licenses: orderedLicenses.map(({ entry }) => entry),
     samples: samples.map(({ entry }) => entry),
+    ...(previews.length && {
+      previewBytes,
+      previews: previews.map(({ entry }) => entry),
+    }),
   };
-  return { manifest, licenses: orderedLicenses, samples };
+  return { manifest, licenses: orderedLicenses, samples, previews };
 }
 
 function compare(a, b) {
@@ -692,14 +820,26 @@ async function writeStage(root, pack) {
   for (const { entry, buffer } of pack.licenses) {
     await writeFile(join(root, entry.evidenceFile), buffer, { flag: "wx" });
   }
+  if (pack.previews.length) {
+    await mkdir(join(root, "previews"));
+    for (const { entry, buffer } of pack.previews) {
+      await writeFile(join(root, entry.file), buffer, { flag: "wx" });
+    }
+  }
   const attribution = pack.manifest.licenses.map(
     (license) =>
       `${license.id} — ${license.spdx}\nCreator: ${license.creator}\n${license.attribution}\n` +
       `Covered recordings: ${license.scope}\nSource terms: ${license.evidenceUrl}\nLicense: ${license.licenseUrl}\n`,
   );
+  const previewAttribution = pack.previews.map(
+    ({ entry }) =>
+      `${entry.file}\nSource: ${entry.sourcePath} (${entry.licenseId})\nChanges: ${entry.processing}\n`,
+  );
   await writeFile(
     join(root, "ATTRIBUTION.txt"),
-    `${attribution.join("\n")}\nAudio files are unmodified.\n`,
+    pack.previews.length
+      ? `${attribution.join("\n")}\nSource audio files are unmodified.\n\n${previewAttribution.join("\n")}`
+      : `${attribution.join("\n")}\nAudio files are unmodified.\n`,
     { flag: "wx" },
   );
   // A directory containing an interrupted write has no completed manifest.
