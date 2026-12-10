@@ -149,9 +149,9 @@ export function ChannelStripsBar() {
   }, [buses, newBusId]);
 
   return (
-    <div className="border-t border-border bg-graphite">
+    <div className="flex min-w-0 border-t border-border bg-graphite">
       <MixerBusActions onAdd={(kind) => setNewBusId(getStore().addMixerBus(kind) ?? null)} />
-      <div ref={stripsRef} className="flex overflow-x-auto">
+      <div ref={stripsRef} className="flex min-w-0 flex-1 overflow-x-auto">
         {tracks.map((t) => (
           <ChannelStrip
             key={t.id}

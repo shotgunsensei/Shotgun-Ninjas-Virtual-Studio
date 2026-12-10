@@ -122,16 +122,18 @@ export function TrackBusRouting({ track, buses }: { track: Track; buses: readonl
       {returns.length > 0 && (
         <details className="rounded border border-border/60 px-1.5">
           <summary className="cursor-pointer py-1 font-mono text-[9px] text-muted-foreground hover:text-foreground">Aux sends</summary>
-          {returns.map((bus) => (
-            <MixerRange
-              key={bus.id}
-              label={bus.name}
-              accessibleName={`${track.name} send to ${bus.name}`}
-              value={Object.hasOwn(sends, bus.id) ? sends[bus.id] : 0}
-              format={formatLevel}
-              onCommit={(value) => getStore().setTrackAuxSend(track.id, bus.id, value)}
-            />
-          ))}
+          <div className="max-h-32 overflow-y-auto" data-vaul-no-drag>
+            {returns.map((bus) => (
+              <MixerRange
+                key={bus.id}
+                label={bus.name}
+                accessibleName={`${track.name} send to ${bus.name}`}
+                value={Object.hasOwn(sends, bus.id) ? sends[bus.id] : 0}
+                format={formatLevel}
+                onCommit={(value) => getStore().setTrackAuxSend(track.id, bus.id, value)}
+              />
+            ))}
+          </div>
         </details>
       )}
     </div>
@@ -140,7 +142,7 @@ export function TrackBusRouting({ track, buses }: { track: Track; buses: readonl
 
 export function MixerBusActions({ onAdd }: { onAdd: (kind: MixerBus["kind"]) => void }) {
   return (
-    <div role="group" aria-label="Mixer buses" className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-2 py-1">
+    <div role="group" aria-label="Mixer buses" className="flex shrink-0 flex-col gap-1 border-r border-border/60 p-1.5">
       <button type="button" aria-label="Add group bus" className={BUTTON_CLASS} onClick={() => onAdd("group")}>
         <Plus aria-hidden className="h-3 w-3" /> Group
       </button>
