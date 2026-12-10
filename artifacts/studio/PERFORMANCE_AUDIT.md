@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Previous-release static assets
+
+Replit's deployment build verifies the preceding release's asset hashes and copies missing fingerprinted scripts and styles into the new static directory. The current manifest is written before copying. Subsequent deploys therefore carry one preceding generation while Studio keeps loading panels on demand.
+
 ## Firefox audio startup
 
 Tone initializes the spatial listener as soon as Studio requests the output graph and uses cancel/hold for parameter ramps. Firefox uses Tone's compatibility context for both. Native transient sources bypass its graph bookkeeping, so a zero-valued Tone source keeps the wrapped master connected without adding to the output signal.

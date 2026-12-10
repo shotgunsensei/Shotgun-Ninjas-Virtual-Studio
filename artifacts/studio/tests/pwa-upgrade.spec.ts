@@ -114,18 +114,24 @@ function updateButton(page: Page) {
   return page.getByRole("button", { name: /^(reload to update|save and reload)$/i });
 }
 
-async function expectControllerGeneration(page: Page, version: string) {
-  await expect.poll(() => page.evaluate(async () => {
+async function expectControllerGeneration(page: Page, version: string, allowActivating = false) {
+  await expect.poll(() => page.evaluate(async (allowActivating) => {
     const registration = await navigator.serviceWorker.getRegistration();
     const controller = navigator.serviceWorker.controller;
+    const activeState = controller?.state === "activated" || (allowActivating && controller?.state === "activating");
     return {
-      controlled: controller?.state === "activated" && controller === registration?.active,
+      controlled: activeState && controller === registration?.active,
       shells: (await caches.keys()).filter((key) => key.startsWith("sn-studio-shell-")),
     };
-  })).toEqual({ controlled: true, shells: [`sn-studio-shell-${version}`] });
+  }, allowActivating)).toEqual({ controlled: true, shells: [`sn-studio-shell-${version}`] });
 }
 
-async function acceptUpdate(page: Page, release: Awaited<ReturnType<typeof readRelease>>, isChromium: boolean) {
+async function acceptUpdate(
+  page: Page,
+  release: Awaited<ReturnType<typeof readRelease>>,
+  isChromium: boolean,
+  allowActivating = false,
+) {
   const [response] = await Promise.all([
     page.waitForResponse(
       (received) => received.request().isNavigationRequest() && new URL(received.url()).pathname === "/studio",
@@ -141,7 +147,7 @@ async function acceptUpdate(page: Page, release: Awaited<ReturnType<typeof readR
   // Playwright reports worker-backed responses through Chromium's transport.
   if (isChromium) expect(response.fromServiceWorker()).toBe(true);
   await expect(page.getByTestId("basic-studio")).toBeVisible();
-  await expectControllerGeneration(page, release.version);
+  await expectControllerGeneration(page, release.version, allowActivating);
   await expect(page.locator(previousReleaseMeta)).toHaveCount(0);
   await expectEntry(page, release);
   await expect(updateButton(page)).toHaveCount(0);
@@ -153,7 +159,7 @@ test("two Studio tabs update after individual consent and keep the local project
   const title = `Service worker release ${randomUUID()}`;
   const errors: string[] = [];
   const isChromium = browserName === "chromium";
-  // Exercise Firefox startup with the normal audio configuration.
+  // Exercise Firefox and WebKit startup with the normal audio configuration.
   const studioUrl = `${host.origin}/studio?${isChromium ? "disableAudio=1&" : ""}swTab=A#arrangement`;
   const landingUrl = `${host.origin}/${isChromium ? "?disableAudio=1" : ""}`;
   try {
@@ -208,7 +214,11 @@ test("two Studio tabs update after individual consent and keep the local project
     await a.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
     await expect(updateButton(a)).toBeVisible();
     await expect(updateButton(b)).toBeVisible();
-    await acceptUpdate(a, host.candidate, isChromium);
+    // Older clients reload on controllerchange. In WebKit that document can
+    // retain a stale "activating" state while the second tab sees "activated".
+    const legacyWebKit = browserName === "webkit" && Boolean(predecessorDir);
+    await acceptUpdate(a, host.candidate, isChromium, legacyWebKit);
+    const firstReloadControllerState = await a.evaluate(() => navigator.serviceWorker.controller?.state);
     await expect(a).toHaveURL(studioUrl);
     await expect(a.getByTestId("project-name-input")).toHaveValue(title);
     const updatedDocumentA = await a.evaluate(() => performance.timeOrigin);
@@ -249,6 +259,7 @@ test("two Studio tabs update after individual consent and keep the local project
         predecessor: { version: host.predecessor.version, entry: host.predecessor.entry },
         candidate: { version: host.candidate.version, entry: host.candidate.entry, sha256: sha256(host.candidate.bytes) },
         exactPredecessor: Boolean(predecessorDir),
+        firstReloadControllerState,
         legacyPrecacheThrottleDisabled: process.env.STUDIO_ALLOW_LEGACY_PRECACHE_BURST === "1",
       }, null, 2),
     });

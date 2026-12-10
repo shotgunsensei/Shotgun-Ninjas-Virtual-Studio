@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Previous-release static assets
+
+The release rehearsal opened the older Settings dialog after the worker changed. The browser had never requested the panel before the switch. The new host served the retained file, and the tab kept its original document until its own update click. [Cold-panel browser result](C:/Dev/_codex-verification/studio-release-followups/cold-panel-browser-result.json)
+
 ## Firefox audio startup
 
 Studio checks native listener and ramp capabilities before initializing Tone. The compatibility path owns one zero-valued source at the master input, with teardown alongside the other master nodes. The built playback regression checks that a playing project reaches the master.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve the preceding static build's fingerprinted scripts and styles so open Studio tabs can load panels they have never cached.
+- Wait for service-worker activation to finish before reloading an update, so WebKit tabs can complete the switch.
+
 - Restored Firefox Studio startup and playback through Tone's compatibility context while preserving the native instrument and mixer paths.
 
 - Fixed Studio updates across open tabs. Each tab waits for its own confirmation. Updated clients save pending edits before reload, and the worker keeps cached scripts and styles from the immediately preceding build for tabs still using it.
