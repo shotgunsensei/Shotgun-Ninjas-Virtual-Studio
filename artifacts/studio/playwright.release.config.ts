@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import config from "./playwright.config";
 
@@ -13,26 +13,35 @@ const legacyPrecache = process.env.STUDIO_ALLOW_LEGACY_PRECACHE_BURST === "1";
 if (legacyPrecache && !process.env.STUDIO_PREVIOUS_PUBLIC_DIR) {
   throw new Error("STUDIO_ALLOW_LEGACY_PRECACHE_BURST requires STUDIO_PREVIOUS_PUBLIC_DIR");
 }
+const chromium = config.projects ?? [];
+const chromiumProjects = legacyPrecache
+  // Recreate an already-installed predecessor without changing its worker.
+  // Stock Chromium limits installing workers to three outstanding fetches.
+  ? chromium.map((project) => ({
+    ...project,
+    use: {
+      ...project.use,
+      launchOptions: {
+        ...project.use?.launchOptions,
+        args: [
+          ...(project.use?.launchOptions?.args ?? []),
+          "--disable-features=ThrottleInstallingServiceWorker",
+        ],
+      },
+    },
+  }))
+  : chromium;
 
 export default defineConfig({
   ...config,
-  ...(legacyPrecache && {
-    // Recreate an already-installed predecessor without changing its worker.
-    // Stock Chromium limits installing workers to three outstanding fetches.
-    projects: config.projects?.map((project) => ({
-      ...project,
-      use: {
-        ...project.use,
-        launchOptions: {
-          ...project.use?.launchOptions,
-          args: [
-            ...(project.use?.launchOptions?.args ?? []),
-            "--disable-features=ThrottleInstallingServiceWorker",
-          ],
-        },
-      },
-    })),
-  }),
+  projects: [
+    ...chromiumProjects,
+    ...(process.env.STUDIO_TEST_FIREFOX === "1" ? [{
+      name: "firefox",
+      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts"],
+      use: { ...devices["Desktop Firefox"] },
+    }] : []),
+  ],
   testMatch: [
     "static-release.spec.ts",
     "release-select-startup.spec.ts",

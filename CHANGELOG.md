@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restored Firefox Studio startup and playback through Tone's compatibility context while preserving the native instrument and mixer paths.
+
 - Fixed Studio updates across open tabs. Each tab waits for its own confirmation. Updated clients save pending edits before reload, and the worker keeps cached scripts and styles from the immediately preceding build for tabs still using it.
 
 - Added automation for bus filter cutoff, compressor threshold and ratio, and sends to aux. Live mixer edits fade the affected paths, and parallel paths align around the custom bus compressors.

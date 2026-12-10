@@ -54,6 +54,7 @@ export class MasterChain {
   private widener: Tone.StereoWidener;
   private meter: Tone.Meter;
   private peakMeter: Tone.Meter;
+  private readonly inputActivationSource: Tone.Signal | null;
   private buses: Map<SendBusId, SendBusNode>;
   private readonly fixedReturn: GainNode;
   private fixedReturnsMuted = false;
@@ -114,8 +115,16 @@ export class MasterChain {
     this.makeup.connect(this.meter);
     this.makeup.connect(this.peakMeter);
 
+    const nativeContext = resolveToneContextInput(this.input).context;
+    // A native voice can feed the wrapped master without registering with
+    // standardized-audio-context. A tracked zero source keeps the downstream
+    // connections active without contributing to the signal.
+    this.inputActivationSource = Tone.getContext().rawContext === nativeContext
+      ? null
+      : new Tone.Signal(0).connect(this.input);
+
     this.buses = new Map();
-    this.fixedReturn = resolveToneContextInput(this.input).context.createGain();
+    this.fixedReturn = nativeContext.createGain();
     this.fixedReturnPath = this.createFixedReturnPath(0, 1);
     for (const id of SEND_BUS_IDS) {
       const input = new Tone.Gain(1);
@@ -224,6 +233,7 @@ export class MasterChain {
       }
       try {
         connectToneCompatible(this.saturationWorklet, this.softClipper);
+        this.inputActivationSource?.connect(this.softClipper);
       } catch (error) {
         throw new Error("saturation-to-soft-clip routing failed", { cause: error });
       }
@@ -544,6 +554,7 @@ export class MasterChain {
     this.disposeFixedReturnPath(this.fixedReturnPath);
     if (this.nextFixedReturnPath) this.disposeFixedReturnPath(this.nextFixedReturnPath);
     for (const node of [
+      this.inputActivationSource,
       this.input,
       this.glueComp,
       this.softClipper,
@@ -554,6 +565,7 @@ export class MasterChain {
       this.meter,
       this.peakMeter,
     ]) {
+      if (!node) continue;
       try {
         node.disconnect();
       } catch {
