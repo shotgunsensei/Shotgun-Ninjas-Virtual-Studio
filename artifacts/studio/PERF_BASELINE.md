@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Service worker upgrades
+
+The PR #8 release stalled during loopback shell installation in Chromium when it queued all fetches before consuming their response bodies. Its second open Studio tab could also wait indefinitely for a controller change that had already happened. PR #8 Studio startup JavaScript was 379.51 kB compressed.
+
 ## Mixer reliability
 
 At `c992874`, live mixer rewires could cut a sustained signal immediately, custom compressor branches reached summing points at different times, and ranged exports started with empty bus insert state. The new regressions measure adjacent-sample discontinuities, impulse alignment and the difference between a ranged bounce and the same region of a full bounce.

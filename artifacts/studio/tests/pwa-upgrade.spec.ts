@@ -1,0 +1,240 @@
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { createServer, type RequestListener } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  createStaticReleaseHandler,
+  readDeployment,
+} from "../scripts/static-release-server.mjs";
+
+const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
+const predecessorDir = process.env.STUDIO_PREVIOUS_PUBLIC_DIR;
+const previousReleaseMeta = 'meta[name="studio-test-previous-release"]';
+
+test.skip(
+  process.env.STUDIO_PRODUCTION_TEST !== "1",
+  "Built static release verification",
+);
+
+function sha256(bytes: Buffer) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function serveBytes(response: Parameters<RequestListener>[1], body: Buffer, contentType: string, headOnly: boolean) {
+  response.writeHead(200, {
+    "Content-Type": `${contentType}; charset=utf-8`,
+    "Content-Length": body.length,
+    "Cache-Control": "no-store",
+  }).end(headOnly ? undefined : body);
+}
+
+async function readRelease(publicDir: string) {
+  const [html, worker] = await Promise.all([
+    readFile(path.join(publicDir, "index.html"), "utf8"),
+    readFile(path.join(publicDir, "sw.js"), "utf8"),
+  ]);
+  const entry = html.match(/<script[^>]+src="([^"?]+\/index-[^"?]+\.js)"/)?.[1];
+  const version = worker.match(/^const CACHE_VERSION = "([^"\r\n]+)";/m)?.[1];
+  if (!entry || !version) throw new Error(`Missing built entry or worker version in ${publicDir}`);
+  return { html, worker, entry, version, bytes: await readFile(path.join(publicDir, entry)) };
+}
+
+async function startVersionedHost() {
+  const deployment = readDeployment(
+    await readFile(path.join(repositoryRoot, ".replit"), "utf8"),
+    repositoryRoot,
+  );
+  const candidate = await readRelease(deployment.publicDir);
+  const candidateHandler: RequestListener = createStaticReleaseHandler(deployment);
+  let predecessor: Awaited<ReturnType<typeof readRelease>>;
+  let requestListener: RequestListener;
+  if (predecessorDir) {
+    const publicDir = path.resolve(predecessorDir);
+    predecessor = await readRelease(publicDir);
+    requestListener = createStaticReleaseHandler({ ...deployment, publicDir });
+  } else {
+    // CI has one build. Give its document a fixture-only release marker and
+    // worker generation while retaining the compiled asset graph unchanged.
+    const version = `${candidate.version}-predecessor`;
+    const worker = candidate.worker.replace(`"${candidate.version}"`, `"${version}"`);
+    const html = candidate.html.replace("</head>", `<meta name="studio-test-previous-release" content="${version}"></head>`);
+    predecessor = { ...candidate, version, worker, html };
+    const markedHtml = Buffer.from(html);
+    const aliases = new Map<string, [Buffer, string]>([
+      ["/sw.js", [Buffer.from(worker), "text/javascript"]],
+      ...["/", "/index.html", "/studio", "/studio/"].map(
+        (route): [string, [Buffer, string]] => [route, [markedHtml, "text/html"]],
+      ),
+    ]);
+    requestListener = (request, response) => {
+      const override = aliases.get(new URL(request.url ?? "/", "http://localhost").pathname);
+      if (!override) return candidateHandler(request, response);
+      const [body, contentType] = override;
+      serveBytes(response, body, contentType, request.method === "HEAD");
+    };
+  }
+  if (candidate.version === predecessor.version || (predecessorDir && candidate.entry === predecessor.entry)) {
+    throw new Error("The predecessor must use a different worker version and entry URL");
+  }
+  const server = createServer((request, response) => requestListener(request, response));
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Missing release server address");
+  return {
+    candidate,
+    predecessor,
+    origin: `http://127.0.0.1:${address.port}`,
+    publish: () => { requestListener = candidateHandler; },
+    close: () => new Promise<void>((resolve) => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    }),
+  };
+}
+
+async function expectEntry(page: Page, { entry, bytes }: Awaited<ReturnType<typeof readRelease>>) {
+  await expect(page.locator(`script[type="module"][src="${entry}"]`)).toHaveCount(1);
+  const digest = await page.evaluate(async (pathname) => {
+    const loaded = performance.getEntriesByName(new URL(pathname, location.origin).href, "resource");
+    if (!loaded.length) return null;
+    const resource = await fetch(pathname);
+    if (!resource.ok) return null;
+    const hash = await crypto.subtle.digest("SHA-256", await resource.arrayBuffer());
+    return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }, entry);
+  expect(digest, `Loaded entry ${entry}`).toBe(sha256(bytes));
+}
+
+function updateButton(page: Page) {
+  return page.getByRole("button", { name: /^(reload to update|save and reload)$/i });
+}
+
+async function acceptUpdate(page: Page, release: Awaited<ReturnType<typeof readRelease>>) {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (received) => received.request().isNavigationRequest() && new URL(received.url()).pathname === "/studio",
+      { timeout: 20_000 },
+    ),
+    updateButton(page).click(),
+  ]);
+  expect(response.status()).toBe(200);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page.getByTestId("basic-studio")).toBeVisible();
+  await expect(page.locator(previousReleaseMeta)).toHaveCount(0);
+  await expectEntry(page, release);
+  await expect(updateButton(page)).toHaveCount(0);
+}
+
+test("two Studio tabs update after individual consent and keep the local project", async ({ context }, testInfo) => {
+  test.setTimeout(120_000);
+  const host = await startVersionedHost();
+  const title = `Service worker release ${randomUUID()}`;
+  const errors: string[] = [];
+  try {
+    await context.addInitScript(() => {
+      if (!localStorage.getItem("studio.settings.v1")) {
+        localStorage.setItem("studio.settings.v1", JSON.stringify({
+          uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
+        }));
+      }
+    });
+    const a = await context.newPage();
+    const b = await context.newPage();
+    const landing = predecessorDir ? await context.newPage() : null;
+    const watched = [["A", a], ["B", b], ["Landing", landing]] as const;
+    for (const [label, page] of watched) {
+      if (!page) continue;
+      page.on("pageerror", (error) => errors.push(`${label}: ${error.message}`));
+      page.on("response", (response) => {
+        if (response.url().startsWith(`${host.origin}/`) && response.status() >= 400) {
+          errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
+        }
+      });
+    }
+    await a.goto(`${host.origin}/studio?disableAudio=1&swTab=A#arrangement`);
+    await expect(a.getByTestId("onboarding-version-beginner")).toBeVisible();
+    await a.getByTestId("starting-mode-blank-project").click();
+    await a.getByRole("button", { name: /let.?s go/i }).click();
+    await expect(a.getByTestId("basic-studio")).toBeVisible();
+    await expect.poll(() => a.evaluate(() => navigator.serviceWorker.controller?.state)).toBe("activated");
+    await expectEntry(a, host.predecessor);
+    if (!predecessorDir) await expect(a.locator(previousReleaseMeta)).toHaveCount(1);
+
+    // The previous app mounted update UI only in Studio. Entering from the
+    // landing page also covers the worker's document-creation URL behavior.
+    await b.goto(`${host.origin}/?disableAudio=1`);
+    await b.getByRole("button", { name: /launch studio/i }).first().click();
+    await expect(b.getByTestId("basic-studio")).toBeVisible();
+    await expectEntry(b, host.predecessor);
+    if (!predecessorDir) await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
+    const documentB = await b.evaluate(() => performance.timeOrigin);
+    if (landing) {
+      await landing.goto(`${host.origin}/?disableAudio=1`);
+      await expect(landing.getByRole("button", { name: /launch studio/i }).first()).toBeVisible();
+      await expectEntry(landing, host.predecessor);
+    }
+
+    await a.getByTestId("project-name-input").fill(title);
+    await a.getByTestId("basic-save").click();
+    await expect(a.getByRole("status").filter({ hasText: "Project saved" }).first()).toBeVisible();
+
+    host.publish();
+    await a.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
+    await expect(updateButton(a)).toBeVisible();
+    await expect(updateButton(b)).toBeVisible();
+    await acceptUpdate(a, host.candidate);
+    await expect(a).toHaveURL(`${host.origin}/studio?disableAudio=1&swTab=A#arrangement`);
+    await expect(a.getByTestId("project-name-input")).toHaveValue(title);
+    const updatedDocumentA = await a.evaluate(() => performance.timeOrigin);
+    await expect.poll(() => b.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      return { active: registration?.active?.state, waiting: registration?.waiting?.state ?? null };
+    })).toEqual({ active: "activated", waiting: null });
+    expect(await b.evaluate(() => performance.timeOrigin)).toBe(documentB);
+    if (!predecessorDir) await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
+    await expect(b.getByTestId("project-name-input")).toBeEditable();
+    await expect(updateButton(b)).toBeVisible();
+    const titleAfterUpdate = predecessorDir ? title : `${title} edited in B`;
+    if (!predecessorDir) {
+      // Autosave is disabled in this context. The update button must save this
+      // edit before it reloads the document under the newly active worker.
+      await b.getByTestId("project-name-input").fill(titleAfterUpdate);
+    }
+    await acceptUpdate(b, host.candidate);
+    await expect(b.getByTestId("project-name-input")).toHaveValue(titleAfterUpdate);
+    expect(await a.evaluate(() => performance.timeOrigin)).toBe(updatedDocumentA);
+    if (landing) {
+      const document = await landing.evaluate(() => performance.timeOrigin);
+      const [studioChunk] = await Promise.all([
+        landing.waitForResponse(
+          (response) => /\/assets\/App-[^/?]+\.js$/.test(response.url()),
+          { timeout: 20_000 },
+        ),
+        landing.getByRole("button", { name: /launch studio/i }).first().click(),
+      ]);
+      expect(studioChunk.status()).toBe(200);
+      expect(studioChunk.fromServiceWorker()).toBe(true);
+      await expect(landing.getByTestId("basic-studio")).toBeVisible();
+      expect(await landing.evaluate(() => performance.timeOrigin)).toBe(document);
+      await acceptUpdate(landing, host.candidate);
+      await expect(landing.getByTestId("project-name-input")).toHaveValue(title);
+    }
+    expect(errors).toEqual([]);
+    await testInfo.attach("worker-generations", {
+      contentType: "application/json",
+      body: JSON.stringify({
+        predecessor: { version: host.predecessor.version, entry: host.predecessor.entry },
+        candidate: { version: host.candidate.version, entry: host.candidate.entry, sha256: sha256(host.candidate.bytes) },
+        exactPredecessor: Boolean(predecessorDir),
+        legacyPrecacheThrottleDisabled: process.env.STUDIO_ALLOW_LEGACY_PRECACHE_BURST === "1",
+      }, null, 2),
+    });
+  } finally {
+    await host.close();
+  }
+});
