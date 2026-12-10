@@ -257,6 +257,8 @@ class AudioEngine {
   private masterChain = new MasterChain();
   private liveMixer = new LiveMixerRouting(() => resolveToneContextInput(this.masterChain.input));
   private projectMixerBuses: readonly MixerBus[] = [];
+  private detachBusAutomation: (() => void) | undefined;
+  private mixerLoopEndBeat = 0;
   private metronomeSynth: Tone.MembraneSynth;
   private metronomeAccent: Tone.MembraneSynth;
   /** Phase 6: shared gain for all metronome sources so setMetronomeVolume()
@@ -585,6 +587,7 @@ class AudioEngine {
     } catch {
       // ignore
     }
+    this.detachBusAutomation?.();
     this.liveMixer.dispose();
     this.drumPadSampleManager.dispose();
     this.projectSamples = [];
@@ -871,6 +874,7 @@ class AudioEngine {
   setBpm(bpm: number) {
     Tone.getTransport().bpm.rampTo(bpm, 0.05);
     this.masterChain?.setBpm(bpm);
+    this.refreshBusAutomation();
   }
 
   getBpm() {
@@ -1124,6 +1128,9 @@ class AudioEngine {
       }
     }
     transport.ticks = arrangementTick(beat, transport.PPQ);
+    // Tone emits stop/start for a playing seek. A stopped seek only changes
+    // the cursor, so update the held automation value explicitly.
+    if (this.liveMixer.hasAutomation && transport.state !== "started") this.refreshBusAutomation();
   }
   get state(): "started" | "stopped" | "paused" {
     return Tone.getTransport().state;
@@ -1141,6 +1148,58 @@ class AudioEngine {
       tonePositionAtTick(arrangementTick(startBeat, ppq), ppq),
       tonePositionAtTick(arrangementTick(endBeat, ppq), ppq),
     );
+    this.mixerLoopEndBeat = ticksToQuarterNotes(arrangementTick(endBeat, ppq), ppq);
+    this.refreshBusAutomation();
+  }
+
+  private syncBusAutomation(): void {
+    if (!this.liveMixer.hasAutomation || getFirstPlayFlags().disableTransportCallbacks) {
+      this.detachBusAutomation?.();
+      return;
+    }
+    if (!this.detachBusAutomation) {
+      const transport = Tone.getTransport();
+      const start = (time: number) => this.scheduleBusAutomation(time);
+      // The earlier schedule ends at the loop boundary. Append the next
+      // iteration so its first value does not erase the final prior ramp.
+      const wrap = (time: number) => this.scheduleBusAutomation(time, false);
+      const pause = (time: number) => this.liveMixer.resetAutomation(this.busAutomationBeat(time), time);
+      const stop = (time: number) => this.liveMixer.resetAutomation(0, time);
+      transport.on("start", start).on("loopStart", wrap).on("pause", pause).on("stop", stop);
+      this.detachBusAutomation = () => {
+        transport.off("start", start).off("loopStart", wrap).off("pause", pause).off("stop", stop);
+        this.detachBusAutomation = undefined;
+      };
+    }
+    this.refreshBusAutomation();
+  }
+
+  private busAutomationBeat(time: number): number {
+    const transport = Tone.getTransport();
+    return ticksToQuarterNotes(transport.getTicksAtTime(time), transport.PPQ);
+  }
+
+  private scheduleBusAutomation(time: number, replace = true): void {
+    const transport = Tone.getTransport();
+    const beat = this.busAutomationBeat(time);
+    this.liveMixer.scheduleAutomation(
+      beat,
+      transport.loop ? Math.max(beat, this.mixerLoopEndBeat) : Infinity,
+      time,
+      (offset) => {
+        const ticks = quarterNotesToTicks(offset, transport.PPQ);
+        return ticks <= Number.MAX_SAFE_INTEGER ? Math.max(0, transport.bpm.getDurationOfTicks(ticks, time)) : Infinity;
+      },
+      replace,
+    );
+  }
+
+  private refreshBusAutomation(): void {
+    if (!this.detachBusAutomation) return;
+    const transport = Tone.getTransport();
+    const time = transport.now();
+    if (transport.state === "started") this.scheduleBusAutomation(time);
+    else this.liveMixer.resetAutomation(this.busAutomationBeat(time), time);
   }
 
   /**
@@ -1334,7 +1393,10 @@ class AudioEngine {
       })));
     this.projectMixerBuses = buses;
     this.projectTrackSnapshots = new Map(tracks.map((track) => [track.id, track]));
-    if (routingChanged && !this.noAudio && !this.disposed) this.liveMixer.configure(buses, tracks);
+    if (routingChanged && !this.noAudio && !this.disposed) {
+      this.masterChain.setFixedReturnsMuted(buses.some((bus) => bus.solo));
+      if (this.liveMixer.configure(buses, tracks)) this.syncBusAutomation();
+    }
     this.setMappedArrangementCadence(tracks.some((track) => Boolean(track.sampleInstrument?.definition)));
     this.soloSet = new Set(
       tracks.filter((track) => track.solo).map((track) => track.id),
@@ -1817,6 +1879,7 @@ class AudioEngine {
     this.cancelAllProjectSchedules();
     this.stopAutomationScheduler();
     this.disposeAllTracks();
+    this.detachBusAutomation?.();
     this.liveMixer.dispose();
     this.projectMixerBuses = [];
     this.drumPadSampleManager.dispose();

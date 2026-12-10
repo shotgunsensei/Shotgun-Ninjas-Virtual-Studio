@@ -38,13 +38,15 @@ Reference lanes are excluded from the native export plan before resolving solo. 
 
 ## Custom mixer routing
 
-Track dry output goes to master or a group. Track auxiliary sends tap the same post-fader, post-pan signal and use independent gain per return. Groups and auxiliaries can feed master or a parent group. Both mixers use the same acyclic topology and apply linear fader gain, mute, and stereo pan on each bus. Track mute and solo affect its sends. Muting a group affects signal through that group, so an independent aux return can still carry the source. The pre-existing reverb and delay sends and library audition paths retain their direct master routes.
+Track dry output goes to master or a group. Groups and auxiliaries can feed master or a parent group. Tracks and buses can also send post-fader, post-pan signal to auxiliary returns, with independent level per send. Bus inserts process the summed inputs before the fader and pan. Both mixers use serial high-pass and low-pass filters and a compressor, with individual bypass and editable order. Bus sends carry the processed signal.
 
-Mixdown uses the full production graph. A track stem isolates one source and keeps its downstream routing. A bus stem retains feeders into that bus and the downstream group path while dropping independent returns. Track and bus stems can contain the same performance and are alternative renders. Existing master processing still runs in each export.
+Track mute and solo affect its sends. Bus mute gates that bus's output and sends, so a source can still be heard through a separate route. Bus solo opens the selected buses' feeder and downstream paths through the mixer. It closes unrelated paths and the fixed reverb and delay returns that bypass the selected buses. Multiple bus solos open the union of their paths. Shared downstream buses process the resulting summed signals. Library auditions remain available during bus solo.
 
-Custom routing persists with the project and participates in undo and redo. Removing a group sends its direct children to master. Removing an aux deletes its track sends. Each removal is one edit. Import rejects feedback loops and invalid endpoints before decoding media, and the live and offline graph builders protect against invalid local route data.
+Volume and pan accept linear ramps and steps at quarter-note beats, with the nearest endpoint held before the first point and after the last. Lane values take over the corresponding fader or pan until its points are cleared. Live playback schedules native `AudioParam` events against the existing transport. WAV and MP3 use the same breakpoint math from the export range's project position. A ranged export starts with fresh filter and compressor state. Carrying insert state from before the range and automating insert controls and send levels remain open.
 
-The live master ramps compressor thresholds linearly in dB, including the 0 dB bypass endpoint. Bus faders, pan, mute and active send levels smooth in place. Changing a destination or adding/removing a send updates the graph at once. Click-free hot rerouting on sustained input remains unverified.
+Mixdown follows the active solo selection. A track stem isolates one source and uses the active bus solo paths. An explicitly requested bus stem captures its feeders and the downstream dry group path with bus solo cleared. Batch stems follow the active mix scope. Track and bus stems can contain the same performance and are alternative renders. Existing master processing still runs in each export.
+
+Custom routing and bus controls persist and participate in undo and redo. Removing a group sends its dry children to master. Removing an aux deletes its incoming track and bus sends. Import rejects feedback across all dry and send edges before decoding media, and both graphs normalize invalid local data. Click-free topology or insert changes on sustained input remain unverified.
 
 ## Verification boundaries
 

@@ -192,7 +192,7 @@ test("deleting then re-saving the active project restores all three media classe
 });
 
 test("routed projects keep buses and original media across saves, draft recovery and duplication", async () => {
-  const { storage } = await storageFixture();
+  const { storage, adapter } = await storageFixture();
   const project = projectFixture("routed-save");
   project.mixerBuses = [
     { id: "group", name: "Music", kind: "group", volume: 0.8, pan: 0, muted: false },
@@ -203,16 +203,46 @@ test("routed projects keep buses and original media across saves, draft recovery
   await storage.saveProject(project);
   await storage.saveDraft(project);
 
+  assert.equal(adapter.stores.get("projects").get(project.id).schemaVersion, 9);
+  assert.equal((await storage.loadDraft()).project.schemaVersion, 9);
   const saved = await storage.loadProject(project.id);
   const draft = await storage.hydrateDraft(await storage.loadDraft());
   const copy = await storage.duplicateProject(saved, "Routing copy");
   assert.notEqual(copy.id, project.id);
   assert.notEqual(copy.tracks[0].audioClips[0].blobKey, project.tracks[0].audioClips[0].blobKey);
   for (const restored of [saved, draft, await storage.loadProject(copy.id)]) {
-    assert.equal(restored.schemaVersion, 9);
+    assert.equal(restored.schemaVersion, 10);
     assert.equal(restored.mixerBuses[1].outputBusId, "group");
     assert.equal(restored.tracks[0].outputBusId, "group");
     assert.equal(restored.tracks[0].auxSends.aux, 0.25);
+    await assertMedia(restored);
+  }
+});
+
+test("advanced mixer settings and audio survive IndexedDB serialization and draft duplication", async () => {
+  const { storage, adapter } = await storageFixture();
+  const project = projectFixture("advanced-mixer-save");
+  project.mixerBuses = [
+    {
+      id: "group", name: "Music", kind: "group", volume: 0.8, pan: 0, muted: false, solo: true,
+      auxSends: { aux: 0.45 },
+      inserts: [{ id: "filter", kind: "highpass", frequency: 300, enabled: true }],
+      automationLanes: [{ param: "volume", interpolation: "step", breakpoints: [{ beat: 2, value: 0.6 }] }],
+    },
+    { id: "aux", name: "Color", kind: "aux", volume: 1, pan: 0.5, muted: false },
+  ];
+  project.tracks[0].outputBusId = "group";
+  await storage.saveProject(project);
+  await storage.saveDraft(project);
+  assert.equal(adapter.stores.get("projects").get(project.id).schemaVersion, 10);
+  const draft = await storage.loadDraft();
+  assert.equal(draft.project.schemaVersion, 10);
+  const copy = await storage.duplicateProject(await storage.hydrateDraft(draft), "Mixer copy");
+  for (const restored of [await storage.loadProject(project.id), await storage.loadProject(copy.id)]) {
+    assert.equal(restored.mixerBuses[0].solo, true);
+    assert.equal(restored.mixerBuses[0].auxSends.aux, 0.45);
+    assert.deepEqual(structuredClone(restored.mixerBuses[0].inserts), project.mixerBuses[0].inserts);
+    assert.deepEqual(structuredClone(restored.mixerBuses[0].automationLanes), project.mixerBuses[0].automationLanes);
     await assertMedia(restored);
   }
 });

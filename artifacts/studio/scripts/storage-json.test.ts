@@ -239,3 +239,32 @@ test("custom routes use v9 and portable exports retain track media and both bus 
   assert.equal(restored.mixerBuses?.[1].muted, true);
   assert.equal(await restored.tracks[0].audioClips[0].blob?.text(), await project.tracks[0].audioClips[0].blob?.text());
 });
+
+test("advanced bus projects use v10 and can write an editable v9 compatibility copy", async () => {
+  const project = projectFixture();
+  const aux = { id: "aux", name: "Parallel", kind: "aux" as const, volume: 0.5, pan: 0, muted: false };
+  const group = { id: "group", name: "Music", kind: "group" as const, volume: 0.7, pan: 0, muted: false };
+  project.mixerBuses = [{
+    ...group, solo: true, auxSends: { aux: 0.25 },
+    inserts: [
+      { id: "high", kind: "highpass", frequency: 220, enabled: true },
+      { id: "comp", kind: "compressor", threshold: -24, ratio: 4, enabled: false },
+    ],
+    automationLanes: [{ param: "pan", interpolation: "linear", breakpoints: [{ beat: 2.5, value: -1 }, { beat: 5, value: 1 }] }],
+  }, aux];
+  project.tracks[0].outputBusId = "group";
+  const text = await projectToJson(project, "project-with-samples");
+  const envelope = JSON.parse(text);
+  assert.equal(envelope.project.schemaVersion, 10);
+  assert.equal(envelope.brand.schemaVersion, 10);
+  const restored = parseProjectJson(text);
+  for (const key of ["inserts", "solo", "auxSends", "automationLanes"] as const) {
+    assert.deepEqual(restored.mixerBuses?.[0][key], project.mixerBuses[0][key]);
+  }
+  restored.mixerBuses = [group, aux];
+  const compatibilityText = await projectToJson(restored, "project-with-samples");
+  assert.equal(JSON.parse(compatibilityText).project.schemaVersion, 9);
+  const compatibility = parseProjectJson(compatibilityText);
+  assert.equal(compatibility.tracks[0].outputBusId, "group");
+  assert.equal(await compatibility.tracks[0].audioClips[0].blob?.text(), await project.tracks[0].audioClips[0].blob?.text());
+});

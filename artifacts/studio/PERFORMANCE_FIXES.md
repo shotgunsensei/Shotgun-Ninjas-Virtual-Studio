@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Bus processing
+
+Configured buses reuse their input, fader and pan across settings edits. Insert ownership follows the enabled chain and a send owns one native gain node. The transport hook lives only while the current graph has automation. Projects without custom buses retain the direct route. [Audio engine](../../docs/AUDIO_ENGINE.md#custom-mixer-routing)
+
 ## Custom mixer routing
 
 The live mixer only allocates dedicated gain and pan nodes for custom buses and a gain node for each active custom send. Legacy projects use the direct path. Offline stems render only the tracks and connected buses that feed the selected stem. [Audio engine](../../docs/AUDIO_ENGINE.md#custom-mixer-routing)

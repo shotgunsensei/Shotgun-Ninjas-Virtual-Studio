@@ -69,7 +69,7 @@ test("live mixer owns only its dry and aux edges across rerouting and disposal",
   const child: MixerBus = { ...parent, id: "child", outputBusId: "parent" };
   const aux: MixerBus = { ...parent, id: "toString", kind: "aux", outputBusId: "parent" };
   router.configure([parent, child, aux], [track]);
-  const [parentInput, childInput, auxInput, customSend] = context.gains.slice(4);
+  const [parentInput, parentFader, childInput, childFader, auxInput, auxFader, customSend] = context.gains.slice(4);
   const [parentPan, childPan, auxPan] = context.panners;
   assert.deepEqual(source.outputs, new Set([meter, fixedSend, childInput, customSend]));
   assert.deepEqual(customSend.outputs, new Set([auxInput]));
@@ -85,7 +85,7 @@ test("live mixer owns only its dry and aux edges across rerouting and disposal",
     { ...child, outputBusId: undefined },
     aux,
   ], [{ ...track, auxSends: undefined }]);
-  assert.equal(parentInput.gain.value, 0);
+  assert.equal(parentFader.gain.value, 0);
   assert.equal(parentPan.pan.value, 0.6);
   assert.deepEqual(parentPan.outputs, new Set([childInput]));
   assert.deepEqual(childPan.outputs, new Set([master]));
@@ -94,9 +94,43 @@ test("live mixer owns only its dry and aux edges across rerouting and disposal",
 
   router.configure([], [track]);
   assert.deepEqual(source.outputs, new Set([meter, fixedSend, master]));
-  for (const node of [parentInput, childInput, auxInput, parentPan, childPan, auxPan]) assert.equal(node.outputs.size, 0);
+  for (const node of [parentInput, childInput, auxInput, parentFader, childFader, auxFader, parentPan, childPan, auxPan]) {
+    assert.equal(node.outputs.size, 0);
+  }
   detach();
   detach();
   router.dispose();
   assert.deepEqual(source.outputs, new Set([meter, fixedSend]));
+});
+
+test("live bus sends use post-pan audio and are disconnected before reversing a route", () => {
+  const context = new MockContext();
+  const master = context.createGain();
+  const source = context.createGain();
+  const unrelated = context.createGain();
+  const router = new LiveMixerRouting(() => master.asAudioNode());
+  const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: 0, muted: false };
+  const aux: MixerBus = { ...group, id: "aux", kind: "aux" };
+  const groupedTrack = { id: "track", outputBusId: group.id } as Track;
+  const unrelatedTrack = { id: "unrelated" } as Track;
+  router.configure([{ ...group, auxSends: { aux: 0.25 } }, { ...aux, solo: true }], [groupedTrack, unrelatedTrack]);
+  router.attach(groupedTrack, source.asAudioNode());
+  router.attach(unrelatedTrack, unrelated.asAudioNode());
+  const [groupInput, , auxInput, , send] = context.gains.slice(3);
+  const [groupPan, auxPan] = context.panners;
+  assert.deepEqual(source.outputs, new Set([groupInput]));
+  assert.deepEqual(groupPan.outputs, new Set([send]), "solo suppresses the dry bypass");
+  assert.deepEqual(send.outputs, new Set([auxInput]));
+  assert.equal(send.gain.value, 0.25);
+  assert.deepEqual(auxPan.outputs, new Set([master]));
+  assert.equal(unrelated.outputs.size, 0);
+
+  router.configure([group, { ...aux, outputBusId: group.id }], [groupedTrack, unrelatedTrack]);
+  assert.deepEqual(groupPan.outputs, new Set([master]));
+  assert.deepEqual(auxPan.outputs, new Set([groupInput]));
+  assert.equal(send.outputs.size, 0);
+  assert.deepEqual(unrelated.outputs, new Set([master]));
+  router.dispose();
+  assert.equal(groupPan.outputs.size, 0);
+  assert.equal(auxPan.outputs.size, 0);
 });

@@ -48,6 +48,8 @@ export class MasterChain {
   private meter: Tone.Meter;
   private peakMeter: Tone.Meter;
   private buses: Map<SendBusId, SendBusNode>;
+  private readonly fixedReturn: GainNode;
+  private fixedReturnsMuted = false;
   private settings: MasterBusSettings = { ...DEFAULT_MASTER_BUS };
   private clipped = false;
   private clipCheckId: number | null = null;
@@ -102,16 +104,26 @@ export class MasterChain {
     this.makeup.connect(this.peakMeter);
 
     this.buses = new Map();
+    this.fixedReturn = resolveToneContextInput(this.input).context.createGain();
+    connectToneCompatible(this.fixedReturn, this.input);
     for (const id of SEND_BUS_IDS) {
       const input = new Tone.Gain(1);
       const fx = createSendEffect(resolveToneContextInput(input).context, id, Tone.getTransport().bpm.value);
       connectToneCompatible(input, fx.input);
-      connectToneCompatible(fx.output, this.input);
+      fx.output.connect(this.fixedReturn);
       this.buses.set(id, { id, input, fx });
     }
 
     this.applySettings(this.settings);
     this.startClipWatcher();
+  }
+
+  setFixedReturnsMuted(muted: boolean): void {
+    if (this.fixedReturnsMuted === muted) return;
+    this.fixedReturnsMuted = muted;
+    const time = this.fixedReturn.context.currentTime;
+    this.fixedReturn.gain.cancelScheduledValues(time);
+    this.fixedReturn.gain.setTargetAtTime(muted ? 0 : 1, time, 0.008);
   }
 
   // ── Phase 6: AudioWorklet integration ───────────────────────────────────
@@ -467,6 +479,7 @@ export class MasterChain {
       }
     }
     this.buses.clear();
+    this.fixedReturn.disconnect();
     for (const node of [
       this.input,
       this.glueComp,

@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Bus processing
+
+At `691ad1a`, a custom bus had static gain and pan and a single dry output. Auxiliary sends started at source tracks. The browser fixtures compare the signal after bus processing under the same live and offline routing. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md#custom-mixer-signal-checks)
+
 ## Custom mixer routing
 
 At `ca910d5`, track output fed master and the fixed wet buses. No project-specific group or auxiliary nodes existed. The routing tests check that legacy playback stays on the original direct path.

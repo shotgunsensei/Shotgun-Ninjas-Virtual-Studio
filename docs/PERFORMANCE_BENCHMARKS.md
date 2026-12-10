@@ -26,6 +26,17 @@ The Chrome fixture plays original 240 Hz, 480 Hz, and 720 Hz sources through nes
 
 Muting the inner group left the independent 240 Hz aux signal at 0.019913 on the left, while its right-channel component fell below 0.000003 in the WAV. The fixture verifies individual source, subgroup, parent-group and auxiliary stems and excludes the reference source from mixdown. This verifies signal routing on the test host. [Audio engine](AUDIO_ENGINE.md#custom-mixer-routing)
 
+### Bus inserts, solo and automation
+
+An original PCM fixture passes 120 Hz and 1,440 Hz tones through a high-pass filter, a compressor, and two chained aux returns. Soloing the last return removes the separate 760 Hz bypass tone in live playback, WAV, and decoded MP3. The fixture compares ratios because the live probe samples upstream of the master and the exports include master processing.
+
+| Ratio | Live | WAV | MP3 |
+| --- | ---: | ---: | ---: |
+| 120 Hz / 1,440 Hz after inserts | 0.02854 | 0.02922 | 0.02913 |
+| Late / early 1,440 Hz amplitude after volume step | 2.33372 | 2.33390 | 2.33586 |
+
+A second live fixture measured right-channel gain at 0.671 before the loop wrapped and left-channel gain at 0.305 after it wrapped. Paused left gain held at 0.461 and 0.457 across two windows. The tests also cover resumed ramps, seeking during playback, offline range position and isolated aux stems. They qualify signal routing and automation timing in Chromium on the test host. [Bus processing](AUDIO_ENGINE.md#custom-mixer-routing)
+
 ## Renderer memory and mobile emulation
 
 The dense-range benchmark ran in sandboxed Chrome 158.0.8127.108 on Windows 11 and the same Intel Core i7-8700 system used for the prior benchmark. The mobile profile emulated a Pixel 7 at 412 × 839 CSS pixels with touch, DPR 2.625, and 4× CPU throttling through Chrome DevTools. The device check found no attached Android device or configured Android virtual device.

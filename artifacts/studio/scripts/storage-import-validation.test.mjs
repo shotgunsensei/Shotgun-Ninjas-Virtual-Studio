@@ -124,6 +124,27 @@ const malformed = [
     p.tracks[0].outputBusId = "aux";
   }],
   ["a send targeting a missing aux return", (p) => { p.tracks[0].auxSends = { missing: 0.5 }; }],
+  ["feedback through a group output and a bus send", (p) => {
+    p.mixerBuses = [
+      { id: "g", kind: "group", name: "G", volume: 1, pan: 0, muted: false, auxSends: { a: 0.5 } },
+      { id: "a", kind: "aux", name: "A", volume: 1, pan: 0, muted: false, outputBusId: "g" },
+    ];
+  }],
+  ["a bus send targeting itself", (p) => {
+    p.mixerBuses = [{ id: "a", kind: "aux", name: "A", volume: 1, pan: 0, muted: false, auxSends: { a: 1 } }];
+  }],
+  ["an unsupported bus insert", (p) => {
+    p.mixerBuses = [{ id: "g", kind: "group", name: "G", volume: 1, pan: 0, muted: false,
+      inserts: [{ id: "fx", kind: "unknown", enabled: true }] }];
+  }],
+  ["duplicate bus automation beats", (p) => {
+    p.mixerBuses = [{ id: "g", kind: "group", name: "G", volume: 1, pan: 0, muted: false,
+      automationLanes: [{ param: "volume", interpolation: "linear", breakpoints: [{ beat: 1, value: 0.5 }, { beat: 1, value: 0.7 }] }] }];
+  }],
+  ["a bus pan breakpoint outside the supported range", (p) => {
+    p.mixerBuses = [{ id: "g", kind: "group", name: "G", volume: 1, pan: 0, muted: false,
+      automationLanes: [{ param: "pan", interpolation: "step", breakpoints: [{ beat: 1, value: 2 }] }] }];
+  }],
   ["duplicate clip id", (p) => { p.tracks[0].audioClips[0].id = "notes"; }],
   ["null library array", (p) => { p.samples = null; }],
   ["null library entry", (p) => { p.samples = [null]; }],

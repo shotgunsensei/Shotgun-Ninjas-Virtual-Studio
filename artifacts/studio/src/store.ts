@@ -40,7 +40,7 @@ import type {
 } from "./types";
 import { jamCapture } from "./lib/performance/jamCapture";
 import { replayTrackEdit, sameTrackOrder, type TrackEdit } from "./lib/project/trackEditHistory";
-import { isValidGroupOutput } from "./lib/audio/mixerRouting";
+import { isValidAuxSend, isValidGroupOutput, normalizeMixerBusProcessing } from "./lib/audio/mixerRouting";
 import { AUTOMATION_PARAM_DEFAULTS, SEND_BUS_LABELS } from "./types";
 
 import type { ChopSliceSetting } from "./lib/audio/chopEngine";
@@ -378,7 +378,7 @@ class Store {
     return id;
   }
 
-  updateMixerBus(id: string, patch: Partial<Pick<MixerBus, "name" | "volume" | "pan" | "muted" | "outputBusId">>): boolean {
+  updateMixerBus(id: string, patch: Partial<Omit<MixerBus, "id" | "kind" | "auxSends">>): boolean {
     const { tracks, mixerBuses = NO_MIXER_BUSES } = this.state.project;
     const bus = mixerBuses.find((candidate) => candidate.id === id);
     if (!bus) return false;
@@ -387,27 +387,63 @@ class Store {
       this.setStatus("That group output would create an invalid route.", "warn");
       return false;
     }
+    const processing = normalizeMixerBusProcessing(patch);
     const next: MixerBus = {
       ...bus,
       name: patch.name?.trim().slice(0, 80) || bus.name,
       volume: patch.volume !== undefined && Number.isFinite(patch.volume) ? Math.max(0, Math.min(1, patch.volume)) : bus.volume,
       pan: patch.pan !== undefined && Number.isFinite(patch.pan) ? Math.max(-1, Math.min(1, patch.pan)) : bus.pan,
       muted: patch.muted ?? bus.muted,
+      solo: (patch.solo ?? bus.solo) || undefined,
       outputBusId,
+      inserts: Object.hasOwn(patch, "inserts") ? processing.inserts : bus.inserts,
+      automationLanes: Object.hasOwn(patch, "automationLanes") ? processing.automationLanes : bus.automationLanes,
     };
     if (next.name === bus.name && next.volume === bus.volume && next.pan === bus.pan &&
-        next.muted === bus.muted && next.outputBusId === bus.outputBusId) return false;
+        next.muted === bus.muted && next.outputBusId === bus.outputBusId && next.solo === bus.solo &&
+        next.inserts === bus.inserts && next.automationLanes === bus.automationLanes) return false;
     return this.commitTrackEdit(tracks, "Edit mixer bus", undefined, {
       mixerBuses: mixerBuses.map((candidate) => candidate === bus ? next : candidate),
+    });
+  }
+
+  setMixerBusAuxSend(id: string, auxId: string, amount: number): boolean {
+    if (!Number.isFinite(amount)) return false;
+    const { tracks, mixerBuses = NO_MIXER_BUSES } = this.state.project;
+    const bus = mixerBuses.find((candidate) => candidate.id === id);
+    if (!bus) return false;
+    const send = Math.max(0, Math.min(1, amount));
+    const previous = Object.hasOwn(bus.auxSends ?? {}, auxId) ? bus.auxSends?.[auxId] ?? 0 : 0;
+    if (send === previous) return false;
+    if (send > 0 && !isValidAuxSend(mixerBuses, id, auxId)) {
+      this.setStatus("That auxiliary send would create an invalid route.", "warn");
+      return false;
+    }
+    const auxSends = { ...bus.auxSends, [auxId]: send };
+    if (send === 0) delete auxSends[auxId];
+    return this.commitTrackEdit(tracks, "Edit bus auxiliary send", undefined, {
+      mixerBuses: mixerBuses.map((candidate) => candidate === bus ? {
+        ...bus,
+        auxSends: Object.keys(auxSends).length ? auxSends : undefined,
+      } : candidate),
     });
   }
 
   removeMixerBus(id: string): boolean {
     const { tracks, mixerBuses = NO_MIXER_BUSES } = this.state.project;
     if (!mixerBuses.some((bus) => bus.id === id)) return false;
-    const remaining = mixerBuses.filter((bus) => bus.id !== id).map((bus) =>
-      bus.outputBusId === id ? { ...bus, outputBusId: undefined } : bus,
-    );
+    const remaining = mixerBuses.filter((bus) => bus.id !== id).map((bus) => {
+      const hasOutput = bus.outputBusId === id;
+      const hasSend = Object.hasOwn(bus.auxSends ?? {}, id);
+      if (!hasOutput && !hasSend) return bus;
+      const auxSends = { ...bus.auxSends };
+      if (hasSend) delete auxSends[id];
+      return {
+        ...bus,
+        outputBusId: hasOutput ? undefined : bus.outputBusId,
+        auxSends: Object.keys(auxSends).length ? auxSends : undefined,
+      };
+    });
     const next = tracks.map((track) => {
       const hasOutput = track.outputBusId === id;
       const hasSend = Object.hasOwn(track.auxSends ?? {}, id);

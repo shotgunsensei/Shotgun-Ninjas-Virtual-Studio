@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added ordered high-pass, low-pass and compressor inserts, bus solo, volume and pan automation, and sends from groups and auxiliary buses. Both playback and export use the same bus processing.
 - Added nested mixer groups and parallel auxiliary returns. Track outputs and post-fader sends follow the same routing in Studio, mixdown, and stem export.
 - Fixed live master compressor threshold transitions to and from 0 dB, including opening a project with glue compression disabled.
 - Added track creation, renaming, color, duplication and reordering with shared undo and redo. Reference audio stays available for comparison in Studio and is excluded from mixdowns and stems.

@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Bus processing
+
+Bus inserts, fader and pan run on native Web Audio nodes. Breakpoint schedules use the existing transport clock. The editor commits values through the project store and does not drive an audio-rate update loop. The routing graph rejects feedback across dry and send edges and retires changed edges before attaching their replacements.
+
 ## Custom mixer routing
 
 Live and offline reuse the same normalized topology. The live router retires changed edges before connecting replacements, so individually valid graphs cannot create a temporary cycle during an edit. Voice replacement disconnects its own edges. Project replacement releases the custom graph.

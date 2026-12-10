@@ -399,6 +399,16 @@ export interface Section {
   color?: string;
 }
 
+export type MixerBusInsert =
+  | { id: string; kind: "highpass" | "lowpass"; enabled: boolean; frequency: number }
+  | { id: string; kind: "compressor"; enabled: boolean; threshold: number; ratio: number };
+
+export interface MixerBusAutomationLane {
+  param: "volume" | "pan";
+  interpolation: "linear" | "step";
+  breakpoints: { beat: number; value: number }[];
+}
+
 export interface MixerBus {
   id: string;
   name: string;
@@ -406,8 +416,13 @@ export interface MixerBus {
   volume: number; // 0..1, linear
   pan: number; // -1..1
   muted: boolean;
+  solo?: boolean;
   /** A group ID, or master when omitted. */
   outputBusId?: string;
+  /** Post-insert, post-fader and post-pan sends to auxiliary buses. */
+  auxSends?: Record<string, number>;
+  inserts?: MixerBusInsert[];
+  automationLanes?: MixerBusAutomationLane[];
 }
 
 export interface Track {

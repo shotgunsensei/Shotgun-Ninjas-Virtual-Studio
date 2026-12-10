@@ -1,0 +1,190 @@
+import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../types";
+
+type InsertNode = BiquadFilterNode | DynamicsCompressorNode;
+type BeatOffsetTime = number | ((beats: number) => number);
+
+function hold(param: AudioParam, time: number): void {
+  // Holding the current ramp preserves its audio up to a pause, seek, or loop
+  // boundary. cancelScheduledValues alone can erase that whole ramp segment.
+  if (typeof param.cancelAndHoldAtTime === "function") param.cancelAndHoldAtTime(time);
+  else param.cancelScheduledValues(time);
+}
+
+function target(param: AudioParam, value: number, time: number): void {
+  hold(param, time);
+  param.setTargetAtTime(value, time, 0.008);
+}
+
+function setInsert(node: InsertNode, insert: MixerBusInsert, time?: number): void {
+  const apply = (param: AudioParam, value: number) => {
+    if (time === undefined) param.value = value;
+    else target(param, value, time);
+  };
+  if (insert.kind === "compressor") {
+    const compressor = node as DynamicsCompressorNode;
+    apply(compressor.threshold, insert.threshold);
+    apply(compressor.ratio, insert.ratio);
+  } else {
+    const filter = node as BiquadFilterNode;
+    apply(filter.frequency, Math.min(insert.frequency, filter.context.sampleRate * 0.4999));
+  }
+}
+
+function unchangedLane(a: MixerBusAutomationLane | undefined, b: MixerBusAutomationLane | undefined): boolean {
+  if (a === b) return true;
+  return a !== undefined && b !== undefined && a.interpolation === b.interpolation &&
+    a.breakpoints.length === b.breakpoints.length && a.breakpoints.every((point, index) =>
+      point.beat === b.breakpoints[index].beat && point.value === b.breakpoints[index].value,
+    );
+}
+
+function laneValue(lane: MixerBusAutomationLane, beat: number, nextIndex: number): number {
+  const points = lane.breakpoints;
+  const previous = points[Math.max(0, nextIndex - 1)];
+  if (lane.interpolation === "step" || nextIndex === 0 || nextIndex === points.length) return previous.value;
+  const next = points[nextIndex];
+  return previous.value + (next.value - previous.value) * ((beat - previous.beat) / (next.beat - previous.beat));
+}
+
+function pointAfter(points: MixerBusAutomationLane["breakpoints"], beat: number): number {
+  let left = 0;
+  let right = points.length;
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2);
+    if (points[middle].beat <= beat) left = middle + 1;
+    else right = middle;
+  }
+  return left;
+}
+
+function scheduleLane(
+  param: AudioParam,
+  lane: MixerBusAutomationLane,
+  scale: number,
+  startBeat: number,
+  endBeat: number,
+  time: number,
+  seconds: BeatOffsetTime,
+  replace: boolean,
+): void {
+  const points = lane.breakpoints;
+  let index = pointAfter(points, startBeat);
+  if (replace) hold(param, time);
+  param.setValueAtTime(laneValue(lane, startBeat, index) * scale, time);
+  const absoluteTime = (beat: number) => time + (typeof seconds === "number"
+    ? (beat - startBeat) * seconds
+    : seconds(beat - startBeat));
+  const linear = lane.interpolation === "linear";
+  for (; index < points.length && points[index].beat <= endBeat; index++) {
+    const point = points[index];
+    const at = absoluteTime(point.beat);
+    if (!Number.isFinite(at)) break;
+    if (linear) param.linearRampToValueAtTime(point.value * scale, at);
+    else param.setValueAtTime(point.value * scale, at);
+  }
+  if (linear && index > 0 && index < points.length && points[index - 1].beat < endBeat) {
+    const at = absoluteTime(endBeat);
+    if (Number.isFinite(at)) param.linearRampToValueAtTime(laneValue(lane, endBeat, index) * scale, at);
+  }
+}
+
+/** The same native insert order, fader, pan and breakpoint math serve both mixers. */
+export function createMixerBusProcessing(context: BaseAudioContext, initial: MixerBus) {
+  const input = context.createGain();
+  const fader = context.createGain();
+  const output = context.createStereoPanner();
+  fader.connect(output);
+  let inserts = new Map<string, { settings: MixerBusInsert; node: InsertNode }>();
+  let volumeLane: MixerBusAutomationLane | undefined;
+  let panLane: MixerBusAutomationLane | undefined;
+  let bus = initial;
+
+  function updateInserts(next: MixerBus, immediate: boolean): void {
+    const enabled = next.inserts?.filter((insert) => insert.enabled) ?? [];
+    const currentIds = [...inserts.keys()];
+    const orderChanged = immediate || enabled.length !== currentIds.length || enabled.some((insert, index) =>
+      insert.id !== currentIds[index] || insert.kind !== inserts.get(insert.id)?.settings.kind,
+    );
+    if (orderChanged) {
+      input.disconnect();
+      for (const { node } of inserts.values()) node.disconnect();
+    }
+    const nextInserts = new Map<string, { settings: MixerBusInsert; node: InsertNode }>();
+    let previous: AudioNode = input;
+    for (const insert of enabled) {
+      const existing = inserts.get(insert.id);
+      let node: InsertNode;
+      if (existing?.settings.kind === insert.kind) {
+        node = existing.node;
+        const settings = existing.settings;
+        const changed = insert.kind === "compressor" && settings.kind === "compressor"
+          ? insert.threshold !== settings.threshold || insert.ratio !== settings.ratio
+          : "frequency" in insert && "frequency" in settings && insert.frequency !== settings.frequency;
+        if (changed) setInsert(node, insert, context.currentTime);
+      } else if (insert.kind === "compressor") {
+        const compressor = context.createDynamicsCompressor();
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.15;
+        compressor.knee.value = 10;
+        node = compressor;
+        setInsert(node, insert);
+      } else {
+        const filter = context.createBiquadFilter();
+        filter.type = insert.kind;
+        // Web Audio takes high-pass and low-pass Q in dB. Use Butterworth damping.
+        filter.Q.value = -10 * Math.log10(2);
+        node = filter;
+        setInsert(node, insert);
+      }
+      nextInserts.set(insert.id, { settings: insert, node });
+      if (orderChanged) previous.connect(node);
+      previous = node;
+    }
+    if (orderChanged) previous.connect(fader);
+    inserts = nextInserts;
+  }
+
+  function setSettings(next: MixerBus, immediate = false): boolean {
+    const nextVolume = next.automationLanes?.find((lane) => lane.param === "volume" && lane.breakpoints.length > 0);
+    const nextPan = next.automationLanes?.find((lane) => lane.param === "pan" && lane.breakpoints.length > 0);
+    const volumeChanged = !unchangedLane(volumeLane, nextVolume);
+    const panChanged = !unchangedLane(panLane, nextPan);
+    if (immediate) {
+      fader.gain.value = next.muted ? 0 : next.volume;
+      output.pan.value = next.pan;
+    } else {
+      if (!nextVolume && (volumeChanged || bus.muted !== next.muted || bus.volume !== next.volume)) {
+        target(fader.gain, next.muted ? 0 : next.volume, context.currentTime);
+      }
+      if (!nextPan && (panChanged || bus.pan !== next.pan)) target(output.pan, next.pan, context.currentTime);
+    }
+    updateInserts(next, immediate);
+    const needsSchedule = volumeChanged || panChanged || (nextVolume !== undefined && bus.muted !== next.muted);
+    volumeLane = nextVolume;
+    panLane = nextPan;
+    bus = next;
+    return needsSchedule;
+  }
+
+  function schedule(startBeat: number, endBeat: number, startTime: number, secondsPerBeat: BeatOffsetTime, replace = true): void {
+    if (volumeLane) scheduleLane(fader.gain, volumeLane, bus.muted ? 0 : 1, startBeat, endBeat, startTime, secondsPerBeat, replace);
+    if (panLane) scheduleLane(output.pan, panLane, 1, startBeat, endBeat, startTime, secondsPerBeat, replace);
+  }
+
+  setSettings(initial, true);
+  return {
+    input,
+    output,
+    setSettings,
+    schedule,
+    get automated() { return volumeLane !== undefined || panLane !== undefined; },
+    reset: (beat: number, time: number) => schedule(beat, beat, time, 0),
+    dispose() {
+      input.disconnect();
+      for (const { node } of inserts.values()) node.disconnect();
+      inserts.clear();
+      fader.disconnect();
+      output.disconnect();
+    },
+  };
+}

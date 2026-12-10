@@ -43,6 +43,12 @@ function number(value: unknown, path: string, minimum = -Infinity, positive = fa
   return value;
 }
 
+function boundedNumber(value: unknown, path: string, minimum: number, maximum: number): number {
+  const parsed = number(value, path, minimum);
+  if (parsed > maximum) invalid(path, `must be at most ${maximum}`);
+  return parsed;
+}
+
 function optionalFields(value: JsonObject, path: string, strings: string[], numbers: string[], booleans: string[] = []): void {
   for (const key of strings) {
     if (value[key] !== undefined && typeof value[key] !== "string") invalid(`${path}.${key}`, "must be a string");
@@ -109,21 +115,64 @@ function validateMixerBuses(value: unknown): Map<string, MixerBus> {
     const name = string(bus.name, `${path}.name`);
     const { kind } = bus;
     if (kind !== "group" && kind !== "aux") invalid(`${path}.kind`, "must be group or aux");
-    const volume = number(bus.volume, `${path}.volume`, 0);
-    if (volume > 1) invalid(`${path}.volume`, "must be at most 1");
-    const pan = number(bus.pan, `${path}.pan`, -1);
-    if (pan > 1) invalid(`${path}.pan`, "must be at most 1");
+    const volume = boundedNumber(bus.volume, `${path}.volume`, 0, 1);
+    const pan = boundedNumber(bus.pan, `${path}.pan`, -1, 1);
     if (typeof bus.muted !== "boolean") invalid(`${path}.muted`, "must be a boolean");
+    if (bus.solo !== undefined && typeof bus.solo !== "boolean") invalid(`${path}.solo`, "must be a boolean");
     const outputBusId = bus.outputBusId === undefined ? undefined : string(bus.outputBusId, `${path}.outputBusId`);
-    return { id, name, kind, volume, pan, muted: bus.muted, outputBusId };
+    const inserts = new Set<string>();
+    for (const [insertIndex, item] of array(bus.inserts, `${path}.inserts`).entries()) {
+      const insertPath = `${path}.inserts[${insertIndex}]`;
+      const insert = object(item, insertPath);
+      unique(insert.id, `${insertPath}.id`, inserts);
+      if (typeof insert.enabled !== "boolean") invalid(`${insertPath}.enabled`, "must be a boolean");
+      if (insert.kind === "highpass" || insert.kind === "lowpass") {
+        boundedNumber(insert.frequency, `${insertPath}.frequency`, 20, 20_000);
+      } else if (insert.kind === "compressor") {
+        boundedNumber(insert.threshold, `${insertPath}.threshold`, -100, 0);
+        boundedNumber(insert.ratio, `${insertPath}.ratio`, 1, 20);
+      } else invalid(`${insertPath}.kind`, "is unsupported");
+    }
+    const params = new Set<string>();
+    for (const [laneIndex, item] of array(bus.automationLanes, `${path}.automationLanes`).entries()) {
+      const lanePath = `${path}.automationLanes[${laneIndex}]`;
+      const lane = object(item, lanePath);
+      if (lane.param !== "volume" && lane.param !== "pan") invalid(`${lanePath}.param`, "must be volume or pan");
+      unique(lane.param, `${lanePath}.param`, params);
+      if (lane.interpolation !== "linear" && lane.interpolation !== "step") invalid(`${lanePath}.interpolation`, "must be linear or step");
+      const beats = new Set<number>();
+      for (const [pointIndex, item] of array(lane.breakpoints, `${lanePath}.breakpoints`, false).entries()) {
+        const pointPath = `${lanePath}.breakpoints[${pointIndex}]`;
+        const point = object(item, pointPath);
+        const beat = number(point.beat, `${pointPath}.beat`, 0);
+        if (beats.has(beat)) invalid(`${pointPath}.beat`, "must be unique within the lane");
+        beats.add(beat);
+        boundedNumber(point.value, `${pointPath}.value`, lane.param === "volume" ? 0 : -1, 1);
+      }
+    }
+    const auxSends = bus.auxSends === undefined ? undefined : Object.fromEntries(Object.entries(
+      object(bus.auxSends, `${path}.auxSends`),
+    ).map(([id, amount]) => [id, boundedNumber(amount, `${path}.auxSends.${id}`, 0, 1)]));
+    return { id, name, kind, volume, pan, muted: bus.muted, outputBusId, auxSends };
   });
+  const byId = new Map(buses.map((bus) => [bus.id, bus]));
+  for (const [index, bus] of buses.entries()) {
+    for (const id of Object.keys(bus.auxSends ?? {})) {
+      if (byId.get(id)?.kind !== "aux") invalid(`project.mixerBuses[${index}].auxSends.${id}`, "must target an auxiliary bus");
+    }
+  }
   const valid = normalizeMixerRouting(buses, []).buses;
   for (const [index, bus] of buses.entries()) {
     if (bus.outputBusId !== valid[index].outputBusId) {
       invalid(`project.mixerBuses[${index}].outputBusId`, "must target a group without creating a feedback loop");
     }
+    for (const [id, amount] of Object.entries(bus.auxSends ?? {})) {
+      if (amount > 0 && !Object.hasOwn(valid[index].auxSends ?? {}, id)) {
+        invalid(`project.mixerBuses[${index}].auxSends.${id}`, "must not create a feedback loop");
+      }
+    }
   }
-  return new Map(buses.map((bus) => [bus.id, bus]));
+  return byId;
 }
 
 /** Validate only external JSON. IndexedDB/draft migration and its defaults are

@@ -119,6 +119,84 @@ test("the mixer routes tracks, nested groups, and auxiliary returns with guarded
   expect(await routing(page)).toEqual(restoredReturn);
 });
 
+test("bus settings edit inserts and automation, solo a bus, and guard sends against feedback", async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 940 });
+  await openStudio(page);
+  const strip = page.locator("[data-mixer-bus-id]");
+  await page.getByRole("button", { name: "Add group bus" }).click();
+  await rename(strip.nth(0), "Band group");
+  await page.getByRole("button", { name: "Add auxiliary bus" }).click();
+  await rename(strip.nth(1), "Return to band");
+  await page.getByRole("button", { name: "Add auxiliary bus" }).click();
+  await rename(strip.nth(2), "Parallel return");
+  const band = page.getByRole("region", { name: "Group Band group" });
+  const toBand = page.getByRole("region", { name: "Aux Return to band" });
+  const parallel = page.getByRole("region", { name: "Aux Parallel return" });
+  const parallelId = await busId(parallel);
+  await toBand.getByRole("combobox", { name: "Output for Return to band" }).selectOption({ label: "Band group" });
+  await band.getByRole("button", { name: "Solo Band group" }).click();
+  await expect(band.getByRole("button", { name: "Solo Band group" })).toHaveAttribute("aria-pressed", "true");
+  await band.getByRole("button", { name: "Settings for Band group" }).click();
+  await band.getByText("Inserts", { exact: true }).click();
+  await band.getByRole("button", { name: "Add insert" }).click();
+  const cutoff = band.getByRole("spinbutton", { name: "High-pass insert 1 cutoff" });
+  await cutoff.fill("260");
+  await cutoff.press("Enter");
+  await band.getByRole("combobox", { name: "Insert type for Band group" }).selectOption("compressor");
+  await band.getByRole("button", { name: "Add insert" }).click();
+  await band.getByRole("button", { name: "Move Compressor insert 2 up" }).click();
+  await band.getByRole("button", { name: "Bypass High-pass insert 2" }).click();
+  await expect(band.getByRole("button", { name: "Bypass High-pass insert 2" })).toHaveAttribute("aria-pressed", "true");
+  await band.getByText("Inserts (2)", { exact: true }).click();
+
+  await band.getByText("Automation", { exact: true }).click();
+  await band.getByRole("combobox", { name: "Automation parameter for Band group" }).selectOption("pan");
+  await band.getByRole("button", { name: "Add point" }).click();
+  await band.getByRole("button", { name: "Add point" }).click();
+  const beat = band.getByRole("spinbutton", { name: "Pan automation point 2 beat" });
+  await beat.fill("3.5");
+  await beat.press("Enter");
+  const beforeOccupiedMove = await routing(page);
+  await beat.fill("1");
+  await beat.press("Enter");
+  await expect(band.getByRole("status")).toHaveText("This beat already has an automation point.");
+  await expect(beat).toHaveValue("3.5");
+  expect(await routing(page)).toEqual(beforeOccupiedMove);
+  const value = band.getByRole("spinbutton", { name: "Pan automation point 2 value" });
+  await value.fill("-50");
+  await value.press("Enter");
+  await band.getByRole("combobox", { name: "Pan automation curve for Band group" }).selectOption("step");
+  await expect(band.getByRole("slider", { name: "Band group base pan" })).toBeVisible();
+  await band.getByText("Automation", { exact: true }).click();
+
+  await band.getByText("Aux sends", { exact: true }).click();
+  await expect(band.getByRole("slider", { name: "Band group send to Return to band" })).toHaveCount(0);
+  await band.getByRole("slider", { name: "Band group send to Parallel return" }).press("End");
+  await toBand.getByRole("button", { name: "Settings for Return to band" }).click();
+  await toBand.getByText("Aux sends", { exact: true }).click();
+  await toBand.getByRole("slider", { name: "Return to band send to Parallel return" }).press("End");
+  await parallel.getByRole("button", { name: "Settings for Parallel return" }).click();
+  await parallel.getByText("Aux sends", { exact: true }).click();
+  await expect(parallel.getByText("No eligible auxiliary returns.", { exact: true })).toBeVisible();
+  const { buses } = await routing(page);
+  expect(buses).toEqual([
+    expect.objectContaining({ name: "Band group", solo: true, auxSends: { [parallelId]: 1 }, inserts: [
+      expect.objectContaining({ kind: "compressor", enabled: true }),
+      expect.objectContaining({ kind: "highpass", frequency: 260, enabled: false }),
+    ], automationLanes: [{ param: "pan", interpolation: "step", breakpoints: [{ beat: 0, value: 0 }, { beat: 2.5, value: -0.5 }] }] }),
+    expect.objectContaining({ name: "Return to band", auxSends: { [parallelId]: 1 } }),
+    expect.objectContaining({ name: "Parallel return" }),
+  ]);
+
+  await parallel.getByRole("button", { name: "Remove Parallel return" }).click();
+  await parallel.getByRole("group", { name: "Remove Parallel return" }).getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(parallel).toHaveCount(0);
+  expect((await routing(page)).buses.every((bus) => !bus.auxSends?.[parallelId])).toBe(true);
+  await page.keyboard.press("Control+z");
+  await expect(parallel).toHaveCount(1);
+  expect((await routing(page)).buses).toEqual(buses);
+});
+
 test.describe("phone mixer", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -139,5 +217,25 @@ test.describe("phone mixer", () => {
     expect(state.buses).toEqual([expect.objectContaining({ kind: "aux", name: "Parallel return", muted: true })]);
     expect(state.buses[0].volume).toBeGreaterThan(0.2);
     expect(state.buses[0].volume).toBeLessThan(0.8);
+  });
+
+  test("opens and edits bus settings with touch", async ({ page }) => {
+    await openStudio(page);
+    await page.getByRole("button", { name: "Mixer", exact: true }).tap();
+    const drawer = page.getByRole("dialog", { name: "Mixer", exact: true });
+    await drawer.getByRole("button", { name: "Add auxiliary bus" }).tap();
+    const bus = drawer.locator("[data-mixer-bus-id]");
+    await rename(bus, "Touch return");
+    await bus.getByRole("button", { name: "Solo Touch return" }).tap();
+    await bus.getByRole("button", { name: "Settings for Touch return" }).tap();
+    await bus.getByText("Inserts", { exact: true }).tap();
+    await bus.getByRole("button", { name: "Add insert" }).tap();
+    await bus.getByText("Inserts (1)", { exact: true }).tap();
+    await bus.getByText("Automation", { exact: true }).tap();
+    await bus.getByRole("button", { name: "Add point" }).tap();
+    expect((await routing(page)).buses).toEqual([expect.objectContaining({
+      name: "Touch return", solo: true, inserts: [expect.objectContaining({ kind: "highpass", frequency: 80 })],
+      automationLanes: [{ param: "volume", interpolation: "linear", breakpoints: [{ beat: 0, value: 1 }] }],
+    })]);
   });
 });

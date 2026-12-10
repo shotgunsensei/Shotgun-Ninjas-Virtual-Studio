@@ -12,7 +12,8 @@ import type {
 import { SEND_BUS_IDS } from "../../types";
 import { type DrumPiece } from "./engine";
 import { DEFAULT_MASTER_BUS } from "./master-defaults";
-import { normalizeMixerRouting, type MixerRouting } from "./mixerRouting";
+import { normalizeMixerRouting, scopeMixerRouting, soloMixerRouting, type MixerRouting } from "./mixerRouting";
+import { createMixerBusProcessing } from "./mixerBusProcessing";
 import { findKit } from "./sounds/kits";
 import { getGroove, GROOVE_TEMPLATES } from "./sounds/groove";
 import { findPreset } from "./sounds/presets";
@@ -118,6 +119,11 @@ export interface RenderOptions {
   signal?: AbortSignal;
 }
 
+interface BusStemTarget {
+  id: string;
+  inMix?: boolean;
+}
+
 export async function renderProject(
   project: Project,
   format: ExportFormat,
@@ -132,7 +138,7 @@ async function renderRoutingTarget(
   format: ExportFormat,
   onProgress: ((progress: RenderProgress) => void) | undefined,
   options: RenderOptions,
-  busStemId?: string,
+  busStem?: BusStemTarget,
 ): Promise<ExportResult> {
   if (_exportInProgress) {
     throw new Error(
@@ -146,7 +152,7 @@ async function renderRoutingTarget(
   });
   _exportInProgress = true;
   try {
-    return await _renderProjectInner(project, format, onProgress, options, busStemId);
+    return await _renderProjectInner(project, format, onProgress, options, busStem);
   } finally {
     _exportInProgress = false;
     endTiming();
@@ -163,7 +169,7 @@ interface ExportRange {
 interface ExportPlan extends ExportRange {
   audibleTracks: Track[];
   mixerRouting: MixerRouting;
-  busStem?: MixerBusStemScope;
+  connectsBuiltInSends: boolean;
   noteEvents: number;
   drumEvents: number;
   melodicEvents: number;
@@ -180,11 +186,11 @@ async function _renderProjectInner(
   format: ExportFormat,
   onProgress?: (p: RenderProgress) => void,
   options: RenderOptions = {},
-  busStemId?: string,
+  busStem?: BusStemTarget,
 ): Promise<ExportResult> {
   const { signal } = options;
   signal?.throwIfAborted();
-  const plan = createExportPlan(project, format, options, busStemId);
+  const plan = createExportPlan(project, format, options, busStem);
   recordExportTrace("preflight", {
     format,
     route: plan.route,
@@ -263,56 +269,28 @@ function tracksForMixdown(project: Project): Track[] {
   return tracks.filter((track) => !track.muted && (!anySolo || track.solo));
 }
 
-interface MixerBusStemScope {
-  feederBusIds: Set<string>;
-  connectedBusIds: Set<string>;
-}
-
-function mixerBusStemScope(buses: readonly MixerBus[], target: string): MixerBusStemScope {
-  const byId = new Map(buses.map((bus) => [bus.id, bus]));
-  const stem = byId.get(target);
-  if (!stem) throw new Error("Choose an available mixer bus to render a stem.");
-  const children = new Map<string, string[]>();
-  for (const bus of buses) {
-    if (bus.outputBusId) {
-      const siblings = children.get(bus.outputBusId) ?? [];
-      siblings.push(bus.id);
-      children.set(bus.outputBusId, siblings);
-    }
-  }
-  const feederBusIds = new Set([target]);
-  for (const id of feederBusIds) {
-    for (const child of children.get(id) ?? []) feederBusIds.add(child);
-  }
-  const connectedBusIds = new Set(feederBusIds);
-  for (let bus: MixerBus | undefined = stem; bus; bus = byId.get(bus.outputBusId ?? "")) {
-    connectedBusIds.add(bus.id);
-  }
-  return { feederBusIds, connectedBusIds };
-}
-
-function trackFeedsBusStem(
-  routing: MixerRouting,
-  track: Track,
-  scope: MixerBusStemScope,
-): boolean {
+function trackHasRoute(routing: MixerRouting, track: Track): boolean {
   const route = routing.tracks.get(track.id);
-  if (!route) return false;
-  return (route.outputBusId !== undefined && scope.feederBusIds.has(route.outputBusId))
-    || Object.entries(route.auxSends).some(([busId, amount]) => scope.feederBusIds.has(busId) && amount > 0);
+  return route !== undefined && (route.dryEnabled || Object.keys(route.auxSends).length > 0);
 }
 
 function createExportPlan(
   project: Project,
   format: ExportFormat,
   options: RenderOptions,
-  busStemId?: string,
+  busStem?: BusStemTarget,
 ): ExportPlan {
   const range = resolveExportRange(project, options);
-  const mixerRouting = normalizeMixerRouting(project.mixerBuses, project.tracks);
-  const busStem = busStemId === undefined ? undefined : mixerBusStemScope(mixerRouting.buses, busStemId);
-  const mixTracks = tracksForMixdown(project);
-  const audibleTracks = busStem ? mixTracks.filter((track) => trackFeedsBusStem(mixerRouting, track, busStem)) : mixTracks;
+  const baseRouting = normalizeMixerRouting(project.mixerBuses, project.tracks);
+  if (busStem && !baseRouting.buses.some((bus) => bus.id === busStem.id)) {
+    throw new Error("Choose an available mixer bus to render a stem.");
+  }
+  const mixRouting = !busStem || busStem.inMix ? soloMixerRouting(baseRouting) : baseRouting;
+  const mixerRouting = busStem
+    ? scopeMixerRouting(mixRouting, new Set([busStem.id]), false)
+    : mixRouting;
+  const connectsBuiltInSends = !busStem && !baseRouting.buses.some((bus) => bus.solo);
+  const audibleTracks = tracksForMixdown(project).filter((track) => trackHasRoute(mixerRouting, track));
   let noteEvents = 0;
   let drumEvents = 0;
   let melodicEvents = 0;
@@ -388,7 +366,7 @@ function createExportPlan(
   }
   if (hasAutomationApproximation || (project.modulationRoutings?.length ?? 0) > 0) {
     warnings.push(
-      "Live automation and modulation are not replayed by the offline renderer; persisted static channel settings were rendered.",
+      "Track automation and modulation are not replayed by the offline renderer; persisted static track settings were rendered.",
     );
   }
   if (hasDeterministicPerformance) {
@@ -428,7 +406,7 @@ function createExportPlan(
     ...range,
     audibleTracks,
     mixerRouting,
-    busStem,
+    connectsBuiltInSends,
     noteEvents,
     drumEvents,
     melodicEvents,
@@ -733,7 +711,7 @@ interface NativeSendBusGraph {
 
 interface NativeMixerBusGraph {
   inputs: Map<string, GainNode>;
-  nodes: AudioNode[];
+  dispose(): void;
 }
 
 type NativeDrumChokeState = Map<string, AudioScheduledSourceNode[]>;
@@ -813,34 +791,27 @@ async function renderNativeWav(
 ): Promise<AudioBuffer> {
   signal?.throwIfAborted();
   const untrackOfflineRender = trackAudioResource("native-offline-render");
-  const frames = Math.max(1, Math.ceil(plan.renderSec * SAMPLE_RATE));
-  const ctx = new OfflineAudioContext(CHANNELS, frames, SAMPLE_RATE);
-  const master = createNativeMasterGraph(
-    ctx,
-    project.masterVolume,
-    project.masterBus,
-  );
-  const sendBuses = createNativeSendBuses(ctx, plan.busStem ? undefined : master.input, project.bpm);
-  const mixerBuses = createNativeMixerBusGraph(
-    ctx,
-    master.input,
-    plan.mixerRouting.buses.filter((bus) => !plan.busStem || plan.busStem.connectedBusIds.has(bus.id)),
-  );
-  const noiseBuffer = makeNativeNoiseBuffer(ctx);
-  const cleanupNodes: AudioNode[] = [...master.nodes, ...sendBuses.nodes, ...mixerBuses.nodes];
-  let scheduled = 0;
+  const cleanupNodes: AudioNode[] = [];
+  let mixerBuses: NativeMixerBusGraph | undefined;
 
   try {
+    const frames = Math.max(1, Math.ceil(plan.renderSec * SAMPLE_RATE));
+    const ctx = new OfflineAudioContext(CHANNELS, frames, SAMPLE_RATE);
+    const master = createNativeMasterGraph(ctx, project.masterVolume, project.masterBus);
+    cleanupNodes.push(...master.nodes);
+    const sendBuses = createNativeSendBuses(ctx, plan.connectsBuiltInSends ? master.input : undefined, project.bpm);
+    cleanupNodes.push(...sendBuses.nodes);
+    mixerBuses = createNativeMixerBusGraph(ctx, master.input, plan, project.bpm);
+    const noiseBuffer = makeNativeNoiseBuffer(ctx);
+    let scheduled = 0;
+
     for (const track of plan.audibleTracks) {
       const route = plan.mixerRouting.tracks.get(track.id);
-      const outputBusId = route?.outputBusId;
-      const connectsDry = !plan.busStem || (outputBusId !== undefined && plan.busStem.feederBusIds.has(outputBusId));
-      const destination = connectsDry
-        ? (outputBusId ? mixerBuses.inputs.get(outputBusId) : undefined) ?? master.input
+      const destination = route?.dryEnabled
+        ? route.outputBusId === undefined ? master.input : mixerBuses.inputs.get(route.outputBusId)
         : undefined;
       const auxSends: Array<{ destination: AudioNode; level: number }> = [];
       for (const [busId, level] of Object.entries(route?.auxSends ?? {})) {
-        if (level <= 0 || (plan.busStem && !plan.busStem.feederBusIds.has(busId))) continue;
         const input = mixerBuses.inputs.get(busId);
         if (input) auxSends.push({ destination: input, level });
       }
@@ -976,6 +947,7 @@ async function renderNativeWav(
     // The browser exposes completion but no render progress or abort method.
     return await ctx.startRendering();
   } finally {
+    mixerBuses?.dispose();
     for (const node of cleanupNodes) {
       try {
         node.disconnect();
@@ -1295,21 +1267,63 @@ function createNativeSendBuses(
 function createNativeMixerBusGraph(
   ctx: OfflineAudioContext,
   destination: AudioNode,
-  buses: readonly MixerBus[],
+  plan: ExportPlan,
+  bpm: number,
 ): NativeMixerBusGraph {
-  const inputs = new Map(buses.map((bus) => [bus.id, ctx.createGain()]));
-  const nodes: AudioNode[] = [...inputs.values()];
-  for (const bus of buses) {
-    const input = inputs.get(bus.id)!;
-    const pan = ctx.createStereoPanner();
-    input.gain.value = bus.muted ? 0 : bus.volume;
-    pan.pan.value = bus.pan;
-    const parent = bus.outputBusId ? inputs.get(bus.outputBusId) : undefined;
-    input.connect(pan);
-    pan.connect(parent ?? destination);
-    nodes.push(pan);
+  const { buses, tracks, busDryEnabled } = plan.mixerRouting;
+  const byId = new Map(buses.map((bus) => [bus.id, bus]));
+  // Only materialize processors reachable from tracks in this render. A stem
+  // should not allocate insert chains for the rest of a large mixer.
+  const reachable = new Set<string>();
+  for (const track of plan.audibleTracks) {
+    const route = tracks.get(track.id);
+    if (!route) continue;
+    if (route.dryEnabled && route.outputBusId !== undefined) reachable.add(route.outputBusId);
+    for (const id of Object.keys(route.auxSends)) reachable.add(id);
   }
-  return { inputs, nodes };
+  for (const id of reachable) {
+    const bus = byId.get(id);
+    if (!bus) continue;
+    if (busDryEnabled.has(id) && bus.outputBusId !== undefined) reachable.add(bus.outputBusId);
+    for (const target of Object.keys(bus.auxSends ?? {})) reachable.add(target);
+  }
+  const active = buses.filter((bus) => reachable.has(bus.id));
+  const processors = new Map<string, ReturnType<typeof createMixerBusProcessing>>();
+  const inputs = new Map<string, GainNode>();
+  const sends: GainNode[] = [];
+  const dispose = () => {
+    for (const send of sends) send.disconnect();
+    for (const processor of processors.values()) processor.dispose();
+  };
+  try {
+    for (const bus of active) {
+      const processor = createMixerBusProcessing(ctx, bus);
+      processors.set(bus.id, processor);
+      inputs.set(bus.id, processor.input);
+      // Keep the value reached at the export boundary through the effects tail.
+      processor.schedule(plan.startBeat, plan.endBeat, 0, 60 / bpm);
+    }
+    for (const bus of active) {
+      const output = processors.get(bus.id)!.output;
+      if (busDryEnabled.has(bus.id)) {
+        const target = bus.outputBusId === undefined ? destination : inputs.get(bus.outputBusId);
+        if (target) output.connect(target);
+      }
+      for (const [auxId, level] of Object.entries(bus.auxSends ?? {})) {
+        const target = inputs.get(auxId);
+        if (!target) continue;
+        const send = ctx.createGain();
+        sends.push(send);
+        send.gain.value = level;
+        output.connect(send);
+        send.connect(target);
+      }
+    }
+    return { inputs, dispose };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }
 
 function createNativeTrackGraph(
@@ -2201,7 +2215,7 @@ export async function renderStemForBus(
   busId: string,
   options: RenderOptions = {},
 ): Promise<Blob> {
-  return (await renderRoutingTarget(project, "wav", undefined, options, busId)).blob;
+  return (await renderRoutingTarget(project, "wav", undefined, options, { id: busId })).blob;
 }
 
 /**
@@ -2212,14 +2226,18 @@ export async function renderStems(
   options: RenderOptions = {},
   onProgress?: StemsProgressCallback,
 ): Promise<Array<{ name: string; wav: Blob }>> {
-  const eligible = tracksForMixdown(project).filter(
-    (track) => track.kind !== "vocals" || track.audioClips.length > 0,
+  const routing = soloMixerRouting(normalizeMixerRouting(project.mixerBuses, project.tracks));
+  const eligible = tracksForMixdown(project).filter((track) =>
+    trackHasRoute(routing, track) && (track.kind !== "vocals" || track.audioClips.length > 0),
   );
-  const routing = normalizeMixerRouting(project.mixerBuses, project.tracks);
   const targets = eligible.map(({ id, name }) => ({ id, name, bus: false }));
+  const busesById = new Map(routing.buses.map((bus) => [bus.id, bus]));
   for (const bus of routing.buses) {
-    const scope = mixerBusStemScope(routing.buses, bus.id);
-    if (eligible.some((track) => trackFeedsBusStem(routing, track, scope))) {
+    // Bus stems keep the selected bus's dry parent chain. Under solo that
+    // chain may be disconnected even when the mix reaches another aux by send.
+    if (!busHasDryExit(bus, busesById, routing.busDryEnabled)) continue;
+    const scope = scopeMixerRouting(routing, new Set([bus.id]), false);
+    if (eligible.some((track) => trackHasRoute(scope, track))) {
       targets.push({ id: bus.id, name: `${bus.name} (${bus.kind === "group" ? "Group" : "Aux"})`, bus: true });
     }
   }
@@ -2232,11 +2250,19 @@ export async function renderStems(
       phase: "rendering",
     });
     const wav = target.bus
-      ? await renderStemForBus(project, target.id, options)
+      ? (await renderRoutingTarget(project, "wav", undefined, options, { id: target.id, inMix: true })).blob
       : await renderStemForTrack(project, target.id, options);
     out.push({ name: target.name, wav });
   }
   return out;
+}
+
+function busHasDryExit(bus: MixerBus, buses: ReadonlyMap<string, MixerBus>, dryEnabled: ReadonlySet<string>): boolean {
+  for (let output: MixerBus | undefined = bus; output; output = buses.get(output.outputBusId ?? "")) {
+    if (!dryEnabled.has(output.id)) return false;
+    if (output.outputBusId === undefined) return true;
+  }
+  return false;
 }
 
 /**

@@ -1,40 +1,131 @@
-import type { MixerBus, Track } from "../../types";
+import type { MixerBus, MixerBusAutomationLane, MixerBusInsert, Track } from "../../types";
 
 type TrackRouting = Pick<Track, "id" | "outputBusId" | "auxSends">;
+type Route = { outputBusId?: string; auxSends: Record<string, number>; dryEnabled: boolean };
 
 export interface MixerRouting {
   buses: MixerBus[];
-  tracks: Map<string, { outputBusId?: string; auxSends: Record<string, number> }>;
+  tracks: Map<string, Route>;
+  busDryEnabled: ReadonlySet<string>;
 }
 
-/** Available destinations avoid self-links, missing groups and closed paths. */
-export function isValidGroupOutput(
-  buses: readonly MixerBus[],
-  sourceId: string,
-  outputBusId: string | undefined,
-): boolean {
-  if (outputBusId === undefined) return true;
+function busEdges(bus: MixerBus, dryEnabled = true, includeSends = true): string[] {
+  const destinations = dryEnabled && bus.outputBusId !== undefined ? [bus.outputBusId] : [];
+  if (includeSends) {
+    for (const [id, value] of Object.entries(bus.auxSends ?? {})) {
+      if (value > 0) destinations.push(id);
+    }
+  }
+  return destinations;
+}
+
+function canConnect(buses: readonly MixerBus[], sourceId: string, targetId: string, kind: MixerBus["kind"]): boolean {
   const byId = new Map(buses.map((bus) => [bus.id, bus]));
-  const visited = new Set([sourceId]);
-  let id: string | undefined = outputBusId;
-  while (id !== undefined) {
+  if (!byId.has(sourceId) || byId.get(targetId)?.kind !== kind) return false;
+  const destinations = new Set([targetId]);
+  for (const id of destinations) {
+    if (id === sourceId) return false;
     const bus = byId.get(id);
-    if (bus?.kind !== "group" || visited.has(id)) return false;
-    visited.add(id);
-    id = bus.outputBusId;
+    if (bus) for (const next of busEdges(bus)) destinations.add(next);
   }
   return true;
+}
+
+export function isValidGroupOutput(buses: readonly MixerBus[], sourceId: string, outputBusId?: string): boolean {
+  return outputBusId === undefined || canConnect(buses, sourceId, outputBusId, "group");
+}
+
+export function isValidAuxSend(buses: readonly MixerBus[], sourceId: string, auxId: string): boolean {
+  return canConnect(buses, sourceId, auxId, "aux");
 }
 
 function bounded(value: number, min: number, max: number, fallback: number): number {
   return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
 }
 
-/** Produce a safe acyclic graph for both mixers, including older local data. */
-export function normalizeMixerRouting(
-  buses: readonly MixerBus[] | undefined,
-  tracks: readonly TrackRouting[],
-): MixerRouting {
+export function normalizeMixerBusProcessing(
+  bus: Pick<MixerBus, "inserts" | "automationLanes">,
+): Pick<MixerBus, "inserts" | "automationLanes"> {
+  const inserts = new Map<string, MixerBusInsert>();
+  for (const insert of Array.isArray(bus.inserts) ? bus.inserts : []) {
+    if (!insert || typeof insert.id !== "string" || !insert.id.trim() || inserts.has(insert.id)) continue;
+    const { id, kind } = insert;
+    const enabled = insert.enabled === true;
+    if (kind === "highpass" || kind === "lowpass") {
+      inserts.set(id, { id, kind, enabled, frequency: bounded(insert.frequency, 20, 20_000, kind === "highpass" ? 120 : 6000) });
+    } else if (kind === "compressor") {
+      inserts.set(id, { id, kind, enabled, threshold: bounded(insert.threshold, -100, 0, -24), ratio: bounded(insert.ratio, 1, 20, 4) });
+    }
+  }
+  const automation = new Map<MixerBusAutomationLane["param"], MixerBusAutomationLane>();
+  for (const lane of Array.isArray(bus.automationLanes) ? bus.automationLanes : []) {
+    if (!lane || (lane.param !== "volume" && lane.param !== "pan") || !Array.isArray(lane.breakpoints)) continue;
+    const values = new Map<number, number>();
+    for (const point of lane.breakpoints) {
+      if (!point || !Number.isFinite(point.beat) || point.beat < 0 || !Number.isFinite(point.value)) continue;
+      values.set(point.beat, bounded(point.value, lane.param === "volume" ? 0 : -1, 1, 0));
+    }
+    if (!values.size) continue;
+    automation.set(lane.param, {
+      param: lane.param,
+      interpolation: lane.interpolation === "step" ? "step" : "linear",
+      breakpoints: Array.from(values, ([beat, value]) => ({ beat, value })).sort((a, b) => a.beat - b.beat),
+    });
+  }
+  return {
+    ...(inserts.size > 0 ? { inserts: [...inserts.values()] } : {}),
+    ...(automation.size > 0 ? { automationLanes: [...automation.values()] } : {}),
+  };
+}
+
+function filterSends(sends: Record<string, number> | undefined, keep: (id: string) => boolean) {
+  return Object.fromEntries(Object.entries(sends ?? {}).flatMap(([id, value]) =>
+    Number.isFinite(value) && value > 0 && keep(id) ? [[id, Math.min(1, value)]] : [],
+  ));
+}
+
+function reverseEdges(buses: readonly MixerBus[], edges: ReadonlyMap<string, string[]>): Map<string, string[]> {
+  const incoming = new Map(buses.map(({ id }) => [id, [] as string[]]));
+  for (const [source, destinations] of edges) {
+    for (const target of destinations) incoming.get(target)?.push(source);
+  }
+  return incoming;
+}
+
+/** Find mutually reachable nodes iteratively so an imported graph cannot exhaust the stack. */
+function mixerComponents(buses: readonly MixerBus[]): Map<string, string> {
+  const edges = new Map(buses.map((bus) => [bus.id, busEdges(bus)]));
+  const incoming = reverseEdges(buses, edges);
+  const visited = new Set<string>();
+  const finished: string[] = [];
+  for (const bus of buses) {
+    const pending: Array<[string, boolean]> = [[bus.id, false]];
+    while (pending.length) {
+      const [id, done] = pending.pop()!;
+      if (done) {
+        finished.push(id);
+      } else if (!visited.has(id)) {
+        visited.add(id);
+        pending.push([id, true]);
+        for (const next of edges.get(id) ?? []) if (!visited.has(next)) pending.push([next, false]);
+      }
+    }
+  }
+  const components = new Map<string, string>();
+  for (let i = finished.length - 1; i >= 0; i--) {
+    const root = finished[i];
+    if (components.has(root)) continue;
+    const reachable = new Set([root]);
+    for (const id of reachable) {
+      components.set(id, root);
+      for (const parent of incoming.get(id) ?? []) if (!components.has(parent)) reachable.add(parent);
+    }
+  }
+  return components;
+}
+
+/** Recover older local data and protect both mixers from invalid routes. */
+export function normalizeMixerRouting(buses: readonly MixerBus[] | undefined, tracks: readonly TrackRouting[]): MixerRouting {
   const byId = new Map<string, MixerBus>();
   if (Array.isArray(buses)) {
     for (const bus of buses) {
@@ -48,49 +139,76 @@ export function normalizeMixerRouting(
         pan: bounded(bus.pan, -1, 1, 0),
         muted: bus.muted === true,
         outputBusId: typeof bus.outputBusId === "string" ? bus.outputBusId : undefined,
+        ...(bus.solo === true ? { solo: true } : {}),
+        ...(bus.auxSends ? { auxSends: bus.auxSends } : {}),
+        ...normalizeMixerBusProcessing(bus),
       });
     }
   }
 
+  const isAux = (id: string) => byId.get(id)?.kind === "aux";
   for (const bus of byId.values()) {
     if (bus.outputBusId !== undefined && byId.get(bus.outputBusId)?.kind !== "group") bus.outputBusId = undefined;
+    const sends = filterSends(bus.auxSends, isAux);
+    if (Object.keys(sends).length) bus.auxSends = sends;
+    else delete bus.auxSends;
   }
-  // Bus outputs form a single-successor graph. Break every edge in a cycle
-  // without discarding incoming tracks or making the result order-dependent.
-  const checked = new Set<string>();
-  for (const first of byId.values()) {
-    const path = new Set<string>();
-    let bus: MixerBus | undefined = first;
-    while (bus && !checked.has(bus.id)) {
-      if (path.has(bus.id)) {
-        let cycle = bus;
-        do {
-          const next = byId.get(cycle.outputBusId!)!;
-          cycle.outputBusId = undefined;
-          cycle = next;
-        } while (cycle !== bus);
-        break;
-      }
-      path.add(bus.id);
-      bus = bus.outputBusId === undefined ? undefined : byId.get(bus.outputBusId);
+  const normalizedBuses = [...byId.values()];
+  const components = mixerComponents(normalizedBuses);
+  for (const bus of normalizedBuses) {
+    const component = components.get(bus.id);
+    if (bus.outputBusId !== undefined && components.get(bus.outputBusId) === component) bus.outputBusId = undefined;
+    if (bus.auxSends) {
+      const sends = filterSends(bus.auxSends, (id) => components.get(id) !== component);
+      if (Object.keys(sends).length) bus.auxSends = sends;
+      else delete bus.auxSends;
     }
-    for (const id of path) checked.add(id);
   }
 
   return {
-    buses: Array.from(byId.values()),
-    tracks: new Map(tracks.map((track) => [
-      track.id,
-      {
-        outputBusId: track.outputBusId !== undefined && byId.get(track.outputBusId)?.kind === "group"
-          ? track.outputBusId
-          : undefined,
-        auxSends: Object.fromEntries(Object.entries(track.auxSends ?? {}).flatMap(([id, amount]) => {
-          return byId.get(id)?.kind === "aux" && typeof amount === "number" && Number.isFinite(amount) && amount > 0
-            ? [[id, Math.min(1, amount)]]
-            : [];
-        })),
-      },
-    ])),
+    buses: normalizedBuses,
+    busDryEnabled: new Set(byId.keys()),
+    tracks: new Map(tracks.map((track) => [track.id, {
+      outputBusId: track.outputBusId !== undefined && byId.get(track.outputBusId)?.kind === "group" ? track.outputBusId : undefined,
+      auxSends: filterSends(track.auxSends, isAux),
+      dryEnabled: true,
+    }])),
   };
+}
+
+/** Keep paths through a selected bus and suppress unrelated arrivals at its downstream buses. */
+export function scopeMixerRouting(
+  routing: MixerRouting,
+  targetIds: ReadonlySet<string>,
+  includeDownstreamSends = true,
+): MixerRouting {
+  const byId = new Map(routing.buses.map((bus) => [bus.id, bus]));
+  const edges = new Map(routing.buses.map((bus) => [bus.id, busEdges(bus, routing.busDryEnabled.has(bus.id))]));
+  const incoming = reverseEdges(routing.buses, edges);
+  const upstream = new Set(targetIds);
+  for (const id of upstream) for (const previous of incoming.get(id) ?? []) upstream.add(previous);
+  const downstream = new Set(targetIds);
+  for (const id of downstream) {
+    const bus = byId.get(id);
+    if (bus) for (const next of busEdges(bus, routing.busDryEnabled.has(id), includeDownstreamSends)) downstream.add(next);
+  }
+  const busDryEnabled = new Set<string>();
+  const buses = routing.buses.map((bus) => {
+    if (routing.busDryEnabled.has(bus.id) && (downstream.has(bus.id) ||
+        (bus.outputBusId !== undefined && upstream.has(bus.outputBusId)))) busDryEnabled.add(bus.id);
+    if (!bus.auxSends) return bus;
+    const auxSends = filterSends(bus.auxSends, (target) => upstream.has(target) || (includeDownstreamSends && downstream.has(bus.id)));
+    return { ...bus, auxSends };
+  });
+  const tracks = new Map(Array.from(routing.tracks, ([id, route]) => [id, {
+    outputBusId: route.outputBusId,
+    auxSends: filterSends(route.auxSends, (target) => upstream.has(target)),
+    dryEnabled: route.dryEnabled && route.outputBusId !== undefined && upstream.has(route.outputBusId),
+  }]));
+  return { buses, tracks, busDryEnabled };
+}
+
+export function soloMixerRouting(routing: MixerRouting): MixerRouting {
+  const soloed = new Set(routing.buses.filter((bus) => bus.solo).map(({ id }) => id));
+  return soloed.size ? scopeMixerRouting(routing, soloed) : routing;
 }

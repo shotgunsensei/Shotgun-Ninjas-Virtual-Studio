@@ -18,7 +18,7 @@ Audit baseline `5487706` on 2026-12-08. The public product is Shotgun Ninjas Vir
 
 ## Mixer routing and compatibility
 
-The project owns custom group and auxiliary buses, source outputs, and aux send levels. The live graph and export renderer resolve the same acyclic mix topology. Mixer routes save through the existing IndexedDB and portable project flows. The writer uses project format v9 for projects with custom buses. [Audio engine](AUDIO_ENGINE.md#custom-mixer-routing) · [Rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout)
+The project owns custom group and auxiliary buses, source outputs, insert chains, solo, automation and sends. The live graph and export renderer share topology validation, solo path selection, and native bus processing. Mixer state saves through the existing IndexedDB and portable project flows. The writer uses project format v9 for basic custom routing and v10 when advanced bus settings are configured. [Audio engine](AUDIO_ENGINE.md#custom-mixer-routing) · [Rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout)
 
 ## Workflow and device boundaries
 
