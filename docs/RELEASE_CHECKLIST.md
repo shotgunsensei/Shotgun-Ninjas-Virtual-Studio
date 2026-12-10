@@ -50,6 +50,12 @@ The Windows release gate passed on Node 24.23.0, a frozen pnpm 10.34.5 install a
 
 The worker retains already-cached fingerprinted scripts and styles from one preceding build. A panel that the preceding worker never cached still needs the host to serve that old chunk. The historical app's update button relies on its original save workflow. Finish recording and use Studio's Save command before accepting the update in those versions.
 
+## Firefox audio startup production release
+
+PR #10 passed hosted release verification at `d8b11b6`. GitHub merge `5a70d04ff9edda9e0c549c9a08439c92e25eedde` passed the post-merge gate. The merge and both Replit publications used tree `d6a566cbf1c4fd90209d640720a582a97608d4db`. Replit build `6b45b49f-a02b-4f65-806b-b6d863c612d5` restored Firefox startup. Build `70724c0e-1126-4405-bd29-75e4d8db6729` republished the tested tree on the same deployment to exercise the update. The final Replit publication commit `df92f81daa4b648c02afed97b13200b016a453fc` contains the GitHub merge. [PR #10](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/10) · [Hosted PR gate](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/48649790909) · [Hosted main gate](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/48651477867)
+
+Stock Firefox 150.0.2 recovered a tab opened on the previous release with an ordinary reload. Fresh `/` and `/studio` loads returned HTTP 200. Live playback reached −19.57 dBFS at the master. Two working Firefox tabs then updated from `vmxi2l0l8` to `vmxi2nyug` after individual confirmation. Tab B retained its original document until its own click and reopened its last-minute project edit. Both releases served the tested entry bytes, and the opt-in local Firefox playback soak ran for ten minutes and passed. [Live Firefox upgrade](C:/Dev/_codex-verification/studio-firefox-audioparam/production/firefox-production-result.json) · [Live artifact comparison](C:/Dev/_codex-verification/studio-firefox-audioparam/production/live-artifact-comparison.json) · [Local Firefox playback soak](C:/Dev/_codex-verification/studio-firefox-audioparam/production/firefox-soak.log)
+
 ## Firefox audio startup candidate
 
 Firefox 150.0.2 lacks the native listener AudioParams and cancel/hold support Tone needs. Studio selects Tone's compatibility context and keeps the wrapped master active for native sources. The Firefox production workflow opened Studio, unlocked audio, measured master signal, exported nonzero WAV PCM, and reopened a project backup.
