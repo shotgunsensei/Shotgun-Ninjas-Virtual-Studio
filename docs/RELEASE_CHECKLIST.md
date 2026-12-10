@@ -20,6 +20,14 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Multitrack workflow candidate verification
+
+Candidate `3cf2b7f` passed the focused track and reference/stem workflow, zoomed audio split with live and WAV source checks, MediaRecorder capture-stream metering, desktop and phone MIDI editing, 128-step pattern export, and Roman-numeral chord insertion. The new workflow remains account-free and uses the existing IndexedDB schema. [Feature coverage](FEATURE_MATRIX.md#professional-multitrack-workflow-milestone)
+
+`pnpm verify:release` exited 0 with Node 24.23.0, frozen pnpm 10.34.5, sandboxed Chrome 158 and `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 180 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 133 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 602,459 ms. The separate AudioWorklet metronome check also passed.
+
+Workspace and production dependency audits both exited 0 with zero advisories. Physical microphone, controller and mobile device acceptance, hosted verification and the unimplemented workflows in the feature matrix remain open.
+
 ## Renderer memory and mobile-emulation candidate verification
 
 Candidate `efbce94` measured the Windows working set of the renderer process attributable to the benchmark page. Dense mobile-emulation export fell from 18.806 s to 4.724 s. Median sampled working-set peak was 217.11 MiB on desktop and 220.73 MiB in mobile emulation, within roughly 1 MiB of the respective baselines. Benchmarked WAV bytes matched across revisions and profiles. Focused Chromium tests verified ordering and cancellation with browser tasks and with forced timer fallback. [Measurements](PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
