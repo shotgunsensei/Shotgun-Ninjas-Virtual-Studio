@@ -20,6 +20,14 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Mixer group and auxiliary candidate verification
+
+Candidate `51f24b5` passed desktop and phone mixer workflows, routed project save and recovery, and playback and WAV signal tests for nested groups, independent auxiliary sends, mute and solo, and isolated track and bus stems. The browser fixtures cover recorded audio and native drums. The live probe measures the master input and the WAV includes master processing. [Measured signal ratios](PERFORMANCE_BENCHMARKS.md#custom-mixer-signal-checks)
+
+`pnpm verify:release` exited 0 with Node 24.23.0, frozen pnpm 10.34.5, sandboxed Chrome 158 and `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 189 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. Shared CSS measured 159.72 kB against the 160 kB budget. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 137 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 602,434 ms. The separately enabled AudioWorklet metronome check passed.
+
+Workspace and production audits both exited 0 with zero advisories. Physical device acceptance, hosted verification, click-free destination changes during playback, bus inserts, bus solo, bus automation and sends from buses remain open. [Routing behavior](AUDIO_ENGINE.md#custom-mixer-routing) · [Project rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout)
+
 ## Multitrack workflow candidate verification
 
 Candidate `3cf2b7f` passed the focused track and reference/stem workflow, zoomed audio split with live and WAV source checks, MediaRecorder capture-stream metering, desktop and phone MIDI editing, 128-step pattern export, and Roman-numeral chord insertion. The new workflow remains account-free and uses the existing IndexedDB schema. [Feature coverage](FEATURE_MATRIX.md#professional-multitrack-workflow-milestone)
