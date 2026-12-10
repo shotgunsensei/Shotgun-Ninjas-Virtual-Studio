@@ -2,6 +2,43 @@ import { expect, test } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
 
+test("a bus keeps its prior ramp through an early wrap with native or fallback cancellation", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const rendered = await page.evaluate(async () => {
+    const { createMixerBusProcessing } = await import("/src/lib/audio/mixerBusProcessing.ts");
+    return Promise.all([false, true].map(async (fallback) => {
+      const context = new OfflineAudioContext(2, 24_000, 24_000);
+      const processingContext = {
+        get currentTime() { return context.currentTime; },
+        createGain() {
+          const node = context.createGain();
+          if (fallback) Object.defineProperty(node.gain, "cancelAndHoldAtTime", { value: undefined });
+          return node;
+        },
+        createStereoPanner: () => context.createStereoPanner(),
+      } as BaseAudioContext;
+      const bus = createMixerBusProcessing(processingContext, {
+        id: "wrap", name: "Wrap", kind: "group", volume: 1, muted: false, pan: -1,
+        automationLanes: [{ param: "volume", interpolation: "linear", breakpoints: [{ beat: 0, value: 0.2 }, { beat: 1, value: 0.8 }] }],
+      });
+      const signal = context.createConstantSource();
+      signal.connect(bus.input);
+      bus.output.connect(context.destination);
+      signal.start();
+      bus.schedule(0, 1, 0, 0.501);
+      bus.schedule(0, 1, 0.5, 0.5);
+      const left = (await context.startRendering()).getChannelData(0);
+      return [0.4, 0.499, 0.501, 0.59].map((seconds) => left[Math.round(seconds * context.sampleRate)]);
+    }));
+  });
+  for (const [before, justBefore, justAfter, after] of rendered) {
+    expect(before).toBeCloseTo(0.2 + 0.6 * 0.4 / 0.501, 3);
+    expect(justBefore).toBeCloseTo(0.2 + 0.6 * 0.499 / 0.501, 3);
+    expect(justAfter).toBeCloseTo(0.2012, 3);
+    expect(after).toBeCloseTo(0.308, 3);
+  }
+});
+
 test("bus AudioParams follow wraps, Pause, Resume, seeks and lane removal", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     localStorage.setItem("studio.onboardingShown", "1");
@@ -18,6 +55,14 @@ test("bus AudioParams follow wraps, Pause, Resume, seeks and lane removal", asyn
     ]);
     const context = resolveNativeAudioContext();
     const transport = Tone.getTransport();
+    const durationOfTicks = transport.bpm.getDurationOfTicks;
+    // Give the old iteration's calculated ramp endpoint a reproducibly late
+    // time. Tone's tick clock still emits the true wrap at the unshifted time.
+    // This exercises the same ordering problem as a floating-point mismatch.
+    transport.bpm.getDurationOfTicks = function (ticks: number, time: number) {
+      const duration = durationOfTicks.call(this, ticks, time);
+      return Math.abs(ticks - transport.PPQ) < 1e-6 ? duration + 0.001 : duration;
+    };
     const url = URL.createObjectURL(new Blob([`
       class BusEnvelopeProbe extends AudioWorkletProcessor {
         process(inputs) {
@@ -119,6 +164,7 @@ test("bus AudioParams follow wraps, Pause, Resume, seeks and lane removal", asyn
       return { beforeWrap, afterWrap, held, heldLater, pausedSeek, afterResume, afterPlayingSeek, afterStop, afterRemoval };
     } finally {
       audio.stop();
+      transport.bpm.getDurationOfTicks = durationOfTicks;
       oscillator.stop();
       oscillator.disconnect();
       detach();

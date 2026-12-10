@@ -2,12 +2,33 @@ import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../typ
 
 type InsertNode = BiquadFilterNode | DynamicsCompressorNode;
 type BeatOffsetTime = number | ((beats: number) => number);
+type ScheduledPoint = { time: number; value: number; ramp: boolean };
+
+// Only used on engines without native cancel-and-hold. Remember scheduled
+// points so a fallback can truncate an in-flight ramp at the exact boundary.
+const fallbackAutomation = new WeakMap<AudioParam, ScheduledPoint[]>();
 
 function hold(param: AudioParam, time: number): void {
   // Holding the current ramp preserves its audio up to a pause, seek, or loop
   // boundary. cancelScheduledValues alone can erase that whole ramp segment.
-  if (typeof param.cancelAndHoldAtTime === "function") param.cancelAndHoldAtTime(time);
-  else param.cancelScheduledValues(time);
+  if (typeof param.cancelAndHoldAtTime === "function") {
+    param.cancelAndHoldAtTime(time);
+    return;
+  }
+  param.cancelScheduledValues(time);
+  const scheduled = fallbackAutomation.get(param);
+  if (!scheduled) return;
+  const nextIndex = scheduled.findIndex((point) => point.time >= time);
+  if (nextIndex < 0) return;
+  const next = scheduled[nextIndex];
+  scheduled.length = nextIndex;
+  const previous = scheduled.at(-1);
+  if (next.ramp && previous) {
+    const portion = (time - previous.time) / (next.time - previous.time);
+    const value = previous.value + portion * (next.value - previous.value);
+    param.linearRampToValueAtTime(value, time);
+    scheduled.push({ time, value, ramp: true });
+  }
 }
 
 function target(param: AudioParam, value: number, time: number): void {
@@ -65,12 +86,27 @@ function scheduleLane(
   endBeat: number,
   time: number,
   seconds: BeatOffsetTime,
-  replace: boolean,
+  now: number,
 ): void {
   const points = lane.breakpoints;
   let index = pointAfter(points, startBeat);
-  if (replace) hold(param, time);
-  param.setValueAtTime(laneValue(lane, startBeat, index) * scale, time);
+  hold(param, time);
+  let scheduled = fallbackAutomation.get(param);
+  if (typeof param.cancelAndHoldAtTime !== "function") {
+    if (!scheduled) {
+      scheduled = [];
+      fallbackAutomation.set(param, scheduled);
+    }
+    const firstFuture = scheduled.findIndex((point) => point.time > now);
+    scheduled.splice(0, Math.max(0, (firstFuture < 0 ? scheduled.length : firstFuture) - 1));
+  }
+  function write(value: number, at: number, ramp: boolean): void {
+    const scaled = value * scale;
+    if (ramp) param.linearRampToValueAtTime(scaled, at);
+    else param.setValueAtTime(scaled, at);
+    scheduled?.push({ time: at, value: scaled, ramp });
+  }
+  write(laneValue(lane, startBeat, index), time, false);
   const absoluteTime = (beat: number) => time + (typeof seconds === "number"
     ? (beat - startBeat) * seconds
     : seconds(beat - startBeat));
@@ -79,12 +115,11 @@ function scheduleLane(
     const point = points[index];
     const at = absoluteTime(point.beat);
     if (!Number.isFinite(at)) break;
-    if (linear) param.linearRampToValueAtTime(point.value * scale, at);
-    else param.setValueAtTime(point.value * scale, at);
+    write(point.value, at, linear);
   }
   if (linear && index > 0 && index < points.length && points[index - 1].beat < endBeat) {
     const at = absoluteTime(endBeat);
-    if (Number.isFinite(at)) param.linearRampToValueAtTime(laneValue(lane, endBeat, index) * scale, at);
+    if (Number.isFinite(at)) write(laneValue(lane, endBeat, index), at, true);
   }
 }
 
@@ -166,9 +201,10 @@ export function createMixerBusProcessing(context: BaseAudioContext, initial: Mix
     return needsSchedule;
   }
 
-  function schedule(startBeat: number, endBeat: number, startTime: number, secondsPerBeat: BeatOffsetTime, replace = true): void {
-    if (volumeLane) scheduleLane(fader.gain, volumeLane, bus.muted ? 0 : 1, startBeat, endBeat, startTime, secondsPerBeat, replace);
-    if (panLane) scheduleLane(output.pan, panLane, 1, startBeat, endBeat, startTime, secondsPerBeat, replace);
+  function schedule(startBeat: number, endBeat: number, startTime: number, secondsPerBeat: BeatOffsetTime): void {
+    const now = context.currentTime;
+    if (volumeLane) scheduleLane(fader.gain, volumeLane, bus.muted ? 0 : 1, startBeat, endBeat, startTime, secondsPerBeat, now);
+    if (panLane) scheduleLane(output.pan, panLane, 1, startBeat, endBeat, startTime, secondsPerBeat, now);
   }
 
   setSettings(initial, true);

@@ -48,8 +48,8 @@ export class LiveMixerRouting {
 
   get hasAutomation(): boolean { return this.automation.size > 0; }
 
-  scheduleAutomation(beat: number, endBeat: number, time: number, secondsPerBeat: number | ((beats: number) => number), replace = true): void {
-    for (const bus of this.automation) bus.schedule(beat, endBeat, time, secondsPerBeat, replace);
+  scheduleAutomation(beat: number, endBeat: number, time: number, secondsPerBeat: number | ((beats: number) => number)): void {
+    for (const bus of this.automation) bus.schedule(beat, endBeat, time, secondsPerBeat);
   }
 
   resetAutomation(beat: number, time: number): void {

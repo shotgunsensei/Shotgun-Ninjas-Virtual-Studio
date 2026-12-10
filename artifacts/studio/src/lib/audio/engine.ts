@@ -258,6 +258,7 @@ class AudioEngine {
   private liveMixer = new LiveMixerRouting(() => resolveToneContextInput(this.masterChain.input));
   private projectMixerBuses: readonly MixerBus[] = [];
   private detachBusAutomation: (() => void) | undefined;
+  private flushBusAutomationEvents: (() => void) | undefined;
   private mixerLoopEndBeat = 0;
   private metronomeSynth: Tone.MembraneSynth;
   private metronomeAccent: Tone.MembraneSynth;
@@ -1159,15 +1160,31 @@ class AudioEngine {
     }
     if (!this.detachBusAutomation) {
       const transport = Tone.getTransport();
-      const start = (time: number) => this.scheduleBusAutomation(time);
-      // The earlier schedule ends at the loop boundary. Append the next
-      // iteration so its first value does not erase the final prior ramp.
-      const wrap = (time: number) => this.scheduleBusAutomation(time, false);
-      const pause = (time: number) => this.liveMixer.resetAutomation(this.busAutomationBeat(time), time);
-      const stop = (time: number) => this.liveMixer.resetAutomation(0, time);
-      transport.on("start", start).on("loopStart", wrap).on("pause", pause).on("stop", stop);
+      type State = "start" | "pause" | "stop";
+      const pending = new Map<number, State>();
+      const flush = () => {
+        const events = [...pending].sort(([a], [b]) => a - b);
+        pending.clear();
+        for (const [time, state] of events) {
+          if (state === "start") this.scheduleBusAutomation(time);
+          else this.liveMixer.resetAutomation(state === "pause" ? this.busAutomationBeat(time) : 0, time);
+        }
+      };
+      const enqueue = (time: number, state: State) => {
+        // Tone emits state callbacks before the tick callbacks in one lookahead
+        // pass. Apply them by audio time, keeping the restart on a same-time seek.
+        if (pending.size === 0) queueMicrotask(flush);
+        pending.set(time, state);
+      };
+      const start = (time: number) => enqueue(time, "start");
+      const pause = (time: number) => enqueue(time, "pause");
+      const stop = (time: number) => enqueue(time, "stop");
+      transport.on("start", start).on("loopStart", start).on("pause", pause).on("stop", stop);
+      this.flushBusAutomationEvents = flush;
       this.detachBusAutomation = () => {
-        transport.off("start", start).off("loopStart", wrap).off("pause", pause).off("stop", stop);
+        transport.off("start", start).off("loopStart", start).off("pause", pause).off("stop", stop);
+        pending.clear();
+        this.flushBusAutomationEvents = undefined;
         this.detachBusAutomation = undefined;
       };
     }
@@ -1179,7 +1196,7 @@ class AudioEngine {
     return ticksToQuarterNotes(transport.getTicksAtTime(time), transport.PPQ);
   }
 
-  private scheduleBusAutomation(time: number, replace = true): void {
+  private scheduleBusAutomation(time: number): void {
     const transport = Tone.getTransport();
     const beat = this.busAutomationBeat(time);
     this.liveMixer.scheduleAutomation(
@@ -1190,12 +1207,12 @@ class AudioEngine {
         const ticks = quarterNotesToTicks(offset, transport.PPQ);
         return ticks <= Number.MAX_SAFE_INTEGER ? Math.max(0, transport.bpm.getDurationOfTicks(ticks, time)) : Infinity;
       },
-      replace,
     );
   }
 
   private refreshBusAutomation(): void {
-    if (!this.detachBusAutomation) return;
+    if (!this.flushBusAutomationEvents) return;
+    this.flushBusAutomationEvents();
     const transport = Tone.getTransport();
     const time = transport.now();
     if (transport.state === "started") this.scheduleBusAutomation(time);
