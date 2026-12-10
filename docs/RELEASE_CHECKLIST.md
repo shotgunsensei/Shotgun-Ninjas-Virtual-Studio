@@ -20,13 +20,21 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## Renderer memory and mobile-emulation candidate verification
+
+Candidate `efbce94` measured the Windows working set of the renderer process attributable to the benchmark page. Dense mobile-emulation export fell from 18.806 s to 4.724 s. Median sampled working-set peak was 217.11 MiB on desktop and 220.73 MiB in mobile emulation, within roughly 1 MiB of the respective baselines. Benchmarked WAV bytes matched across revisions and profiles. Focused Chromium tests verified ordering and cancellation with browser tasks and with forced timer fallback. [Measurements](PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
+`pnpm verify:release` exited 0 with Node 24.23.0, frozen pnpm 10.34.5, sandboxed Chrome 158 and `STUDIO_LEARNING_SOAK=1`. The production builds, type checks, 166 Studio unit cases, eight API and post-merge cases, Select values and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 125 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 602,396 ms. The separately enabled AudioWorklet metronome check passed.
+
+Both dependency audits returned zero advisories. Native mobile devices, whole-editor working-set peaks, hosted verification and physical listening remain open.
+
 ## Dense-history range-export candidate verification
 
 Candidate `2e0ac3a` used Node 24.23.0, a frozen pnpm 10.34.5 install, and sandboxed Chrome 158 on Windows. The dense fixture's median longest sort call fell from 703.6 ms to 0.7 ms and observed peak JS heap fell from 143.35 MiB to 42.54 MiB. Both benchmark workloads produced byte-identical WAVs across revisions. The dense browser regression checked event order and interrupted history replay before offline rendering. [Benchmark and protocol](PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
 
 `pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 166 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 124 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 603,145 ms. The separately enabled AudioWorklet metronome check also passed.
 
-`pnpm audit --json` and `pnpm audit --prod --json` both exited 0 with zero advisories. Whole-renderer memory and dense export performance on mobile hardware remain unmeasured. Hosted verification and physical-device listening remain open.
+`pnpm audit --json` and `pnpm audit --prod --json` both exited 0 with zero advisories. The later renderer benchmark adds native process measurements and mobile emulation. Physical mobile hardware, hosted verification and physical-device listening remain open.
 
 ## Range-export round-robin candidate verification
 
