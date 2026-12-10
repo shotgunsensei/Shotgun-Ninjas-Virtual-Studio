@@ -77,5 +77,20 @@ test("solo retains feeder and return paths while excluding bypasses and unrelate
   const stem = scopeMixerRouting(solo, new Set(["color"]), false);
   assert.deepEqual([...stem.busDryEnabled], ["color", "band"]);
   assert.deepEqual(stem.buses[0].auxSends, { color: 0.4 });
-  assert.deepEqual(stem.buses[1].auxSends, {});
+  assert.equal(stem.buses[1].auxSends, undefined);
+});
+
+test("automation alone keeps a zero-base send routable and subject to feedback checks", () => {
+  const send = { param: "send", targetId: "aux", interpolation: "linear", breakpoints: [{ beat: 1, value: 0.5 }] } as const;
+  const lanes: NonNullable<MixerBus["automationLanes"]> = [{ ...send, breakpoints: [...send.breakpoints] }];
+  const group = { ...bus("group"), automationLanes: lanes };
+  const aux = bus("aux", "aux");
+  const routing = normalizeMixerRouting([group, aux], [{ id: "track", outputBusId: "group" }]);
+  assert.deepEqual(routing.buses[0].auxSends, { aux: 0 });
+  assert.deepEqual(scopeMixerRouting(routing, new Set(["aux"])).buses[0].automationLanes, lanes);
+  assert.equal(isValidGroupOutput([group, aux], "aux", "group"), false);
+  const recovered = normalizeMixerRouting([group, { ...aux, outputBusId: "group" }], []);
+  assert.equal(recovered.buses[0].auxSends, undefined);
+  assert.equal(recovered.buses[0].automationLanes, undefined);
+  assert.equal(recovered.buses[1].outputBusId, undefined);
 });

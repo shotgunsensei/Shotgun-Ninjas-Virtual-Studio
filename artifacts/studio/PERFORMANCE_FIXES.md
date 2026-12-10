@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Mixer reliability
+
+Native gain ramps retire superseded edges and processing branches. Fixed compressor delay aligns parallel paths at each summing point. Range bounces encode a view of the requested frames after warming the inserts and trimming common delay. [Measurements](../../docs/PERFORMANCE_BENCHMARKS.md#mixer-transitions-delay-and-range-state)
+
 ## Bus processing
 
 Configured buses reuse their input, fader and pan across settings edits. Insert ownership follows the enabled chain and a send owns one native gain node. The transport hook lives only while the current graph has automation. Projects without custom buses retain the direct route. The mixer loads with its panel and the advanced settings load when first opened. [Audio engine](../../docs/AUDIO_ENGINE.md#custom-mixer-routing)

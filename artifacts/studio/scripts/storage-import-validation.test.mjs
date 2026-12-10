@@ -145,6 +145,18 @@ const malformed = [
     p.mixerBuses = [{ id: "g", kind: "group", name: "G", volume: 1, pan: 0, muted: false,
       automationLanes: [{ param: "pan", interpolation: "step", breakpoints: [{ beat: 1, value: 2 }] }] }];
   }],
+  ["an insert automation target with the wrong processor type", (p) => {
+    p.mixerBuses = [{ id: "g", kind: "group", name: "G", volume: 1, pan: 0, muted: false,
+      inserts: [{ id: "filter", kind: "highpass", enabled: true, frequency: 200 }],
+      automationLanes: [{ param: "ratio", targetId: "filter", interpolation: "linear", breakpoints: [{ beat: 1, value: 2 }] }] }];
+  }],
+  ["a zero-base automated send that creates feedback", (p) => {
+    p.mixerBuses = [
+      { id: "g", kind: "group", name: "G", volume: 1, pan: 0, muted: false,
+        automationLanes: [{ param: "send", targetId: "a", interpolation: "linear", breakpoints: [{ beat: 1, value: 0.5 }] }] },
+      { id: "a", kind: "aux", name: "A", volume: 1, pan: 0, muted: false, outputBusId: "g" },
+    ];
+  }],
   ["duplicate clip id", (p) => { p.tracks[0].audioClips[0].id = "notes"; }],
   ["null library array", (p) => { p.samples = null; }],
   ["null library entry", (p) => { p.samples = [null]; }],

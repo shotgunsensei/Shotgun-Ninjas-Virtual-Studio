@@ -7,6 +7,7 @@ class MockParam {
   value = 0;
   cancelScheduledValues() {}
   setTargetAtTime(value: number) { this.value = value; }
+  setValueAtTime(value: number) { this.value = value; }
 }
 
 class MockNode {
@@ -29,12 +30,19 @@ class MockNode {
   }
 
   asAudioNode(): AudioNode { return this as unknown as AudioNode; }
+
+  onlyOutput(): MockNode {
+    assert.equal(this.outputs.size, 1);
+    return this.outputs.values().next().value!;
+  }
 }
 
 class MockGain extends MockNode { readonly gain = new MockParam(); }
 class MockPanner extends MockNode { readonly pan = new MockParam(); }
 class MockContext {
   currentTime = 1;
+  sampleRate = 48_000;
+  state = "suspended";
   readonly gains: MockGain[] = [];
   readonly panners: MockPanner[] = [];
 
@@ -62,21 +70,24 @@ test("live mixer owns only its dry and aux edges across rerouting and disposal",
   const router = new LiveMixerRouting(() => master.asAudioNode());
   const track = { id: "source", outputBusId: "child", auxSends: { toString: 0.3 } } as Track;
   const detach = router.attach(track, source.asAudioNode());
-  assert.deepEqual(source.outputs, new Set([meter, fixedSend, master]));
-  assert.equal(context.gains.length, 4, "legacy direct output needs no extra processing nodes");
+  const originalGate = context.gains[4];
+  assert.deepEqual(source.outputs, new Set([meter, fixedSend, originalGate]));
+  assert.equal(originalGate.onlyOutput(), master);
+  assert.equal(context.gains.length, 5, "direct output uses one gate available for the first live route edit");
 
   const parent: MixerBus = { id: "parent", name: "Parent", kind: "group", volume: 0.5, pan: 0, muted: false };
   const child: MixerBus = { ...parent, id: "child", outputBusId: "parent" };
   const aux: MixerBus = { ...parent, id: "toString", kind: "aux", outputBusId: "parent" };
   router.configure([parent, child, aux], [track]);
-  const [parentInput, parentFader, childInput, childFader, auxInput, auxFader, customSend] = context.gains.slice(4);
+  const [parentInput, parentFader, , childInput, childFader, , auxInput, auxFader] = context.gains.slice(5);
   const [parentPan, childPan, auxPan] = context.panners;
-  assert.deepEqual(source.outputs, new Set([meter, fixedSend, childInput, customSend]));
-  assert.deepEqual(customSend.outputs, new Set([auxInput]));
-  assert.equal(customSend.gain.value, 0.3);
-  assert.deepEqual(childPan.outputs, new Set([parentInput]));
-  assert.deepEqual(auxPan.outputs, new Set([parentInput]));
-  assert.deepEqual(parentPan.outputs, new Set([master]));
+  const [trackDry, customSend] = [...source.outputs].filter((output) => output !== meter && output !== fixedSend);
+  assert.equal(trackDry.onlyOutput(), childInput);
+  assert.equal(customSend.onlyOutput().onlyOutput(), auxInput);
+  assert.equal((customSend as MockGain).gain.value, 0.3);
+  assert.equal(childPan.onlyOutput().onlyOutput(), parentInput);
+  assert.equal(auxPan.onlyOutput().onlyOutput(), parentInput);
+  assert.equal(parentPan.onlyOutput().onlyOutput(), master);
 
   // Reversing the group edge would make a transient cycle if new output
   // wiring were installed before the previous child-to-parent edge broke.
@@ -87,13 +98,15 @@ test("live mixer owns only its dry and aux edges across rerouting and disposal",
   ], [{ ...track, auxSends: undefined }]);
   assert.equal(parentFader.gain.value, 0);
   assert.equal(parentPan.pan.value, 0.6);
-  assert.deepEqual(parentPan.outputs, new Set([childInput]));
-  assert.deepEqual(childPan.outputs, new Set([master]));
-  assert.deepEqual(source.outputs, new Set([meter, fixedSend, childInput]));
+  assert.equal(parentPan.onlyOutput().onlyOutput(), childInput);
+  assert.equal(childPan.onlyOutput().onlyOutput(), master);
+  assert.deepEqual(source.outputs, new Set([meter, fixedSend, trackDry]));
   assert.equal(customSend.outputs.size, 0);
 
   router.configure([], [track]);
-  assert.deepEqual(source.outputs, new Set([meter, fixedSend, master]));
+  const restoredGate = [...source.outputs].find((output) => output !== meter && output !== fixedSend)!;
+  assert.deepEqual(source.outputs, new Set([meter, fixedSend, restoredGate]));
+  assert.equal(restoredGate.onlyOutput(), master);
   for (const node of [parentInput, childInput, auxInput, parentFader, childFader, auxFader, parentPan, childPan, auxPan]) {
     assert.equal(node.outputs.size, 0);
   }
@@ -116,20 +129,20 @@ test("live bus sends use post-pan audio and are disconnected before reversing a 
   router.configure([{ ...group, auxSends: { aux: 0.25 } }, { ...aux, solo: true }], [groupedTrack, unrelatedTrack]);
   router.attach(groupedTrack, source.asAudioNode());
   router.attach(unrelatedTrack, unrelated.asAudioNode());
-  const [groupInput, , auxInput, , send] = context.gains.slice(3);
+  const [groupInput, , , auxInput] = context.gains.slice(3);
   const [groupPan, auxPan] = context.panners;
-  assert.deepEqual(source.outputs, new Set([groupInput]));
-  assert.deepEqual(groupPan.outputs, new Set([send]), "solo suppresses the dry bypass");
-  assert.deepEqual(send.outputs, new Set([auxInput]));
+  assert.equal(source.onlyOutput().onlyOutput(), groupInput);
+  const send = groupPan.onlyOutput() as MockGain;
+  assert.equal(send.onlyOutput().onlyOutput(), auxInput, "solo suppresses the dry bypass");
   assert.equal(send.gain.value, 0.25);
-  assert.deepEqual(auxPan.outputs, new Set([master]));
+  assert.equal(auxPan.onlyOutput().onlyOutput(), master);
   assert.equal(unrelated.outputs.size, 0);
 
   router.configure([group, { ...aux, outputBusId: group.id }], [groupedTrack, unrelatedTrack]);
-  assert.deepEqual(groupPan.outputs, new Set([master]));
-  assert.deepEqual(auxPan.outputs, new Set([groupInput]));
+  assert.equal(groupPan.onlyOutput().onlyOutput(), master);
+  assert.equal(auxPan.onlyOutput().onlyOutput(), groupInput);
   assert.equal(send.outputs.size, 0);
-  assert.deepEqual(unrelated.outputs, new Set([master]));
+  assert.equal(unrelated.onlyOutput().onlyOutput(), master);
   router.dispose();
   assert.equal(groupPan.outputs.size, 0);
   assert.equal(auxPan.outputs.size, 0);

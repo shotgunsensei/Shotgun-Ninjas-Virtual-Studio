@@ -167,6 +167,19 @@ test("bus settings edit inserts and automation, solo a bus, and guard sends agai
   await value.press("Enter");
   await band.getByRole("combobox", { name: "Pan automation curve for Band group" }).selectOption("step");
   await expect(band.getByRole("slider", { name: "Band group base pan" })).toBeVisible();
+  const automationTarget = band.getByRole("combobox", { name: "Automation parameter for Band group" });
+  await expect(automationTarget.getByRole("option", { name: "Send to Return to band" })).toHaveCount(0);
+  await automationTarget.selectOption({ label: "Insert 2 High-pass cutoff" });
+  await band.getByRole("button", { name: "Add point" }).click();
+  const automatedCutoff = band.getByRole("spinbutton", { name: "Insert 2 High-pass cutoff automation point 1 value" });
+  await expect(automatedCutoff).toHaveValue("260");
+  await automatedCutoff.fill("900");
+  await automatedCutoff.press("Enter");
+  await automationTarget.selectOption({ label: "Send to Parallel return" });
+  await band.getByRole("button", { name: "Add point" }).click();
+  const sendLevel = band.getByRole("spinbutton", { name: "Send to Parallel return automation point 1 value" });
+  await sendLevel.fill("37.5");
+  await sendLevel.press("Enter");
   await band.getByText("Automation", { exact: true }).click();
 
   await band.getByText("Aux sends", { exact: true }).click();
@@ -183,7 +196,11 @@ test("bus settings edit inserts and automation, solo a bus, and guard sends agai
     expect.objectContaining({ name: "Band group", solo: true, auxSends: { [parallelId]: 1 }, inserts: [
       expect.objectContaining({ kind: "compressor", enabled: true }),
       expect.objectContaining({ kind: "highpass", frequency: 260, enabled: false }),
-    ], automationLanes: [{ param: "pan", interpolation: "step", breakpoints: [{ beat: 0, value: 0 }, { beat: 2.5, value: -0.5 }] }] }),
+    ], automationLanes: [
+      { param: "pan", interpolation: "step", breakpoints: [{ beat: 0, value: 0 }, { beat: 2.5, value: -0.5 }] },
+      expect.objectContaining({ param: "frequency", interpolation: "linear", breakpoints: [{ beat: 0, value: 900 }] }),
+      { param: "send", targetId: parallelId, interpolation: "linear", breakpoints: [{ beat: 0, value: 0.375 }] },
+    ] }),
     expect.objectContaining({ name: "Return to band", auxSends: { [parallelId]: 1 } }),
     expect.objectContaining({ name: "Parallel return" }),
   ]);
@@ -191,7 +208,9 @@ test("bus settings edit inserts and automation, solo a bus, and guard sends agai
   await parallel.getByRole("button", { name: "Remove Parallel return" }).click();
   await parallel.getByRole("group", { name: "Remove Parallel return" }).getByRole("button", { name: "Remove", exact: true }).click();
   await expect(parallel).toHaveCount(0);
-  expect((await routing(page)).buses.every((bus) => !bus.auxSends?.[parallelId])).toBe(true);
+  const afterRemove = (await routing(page)).buses;
+  expect(afterRemove.every((bus) => !bus.auxSends?.[parallelId])).toBe(true);
+  expect(afterRemove[0].automationLanes).toHaveLength(2);
   await page.keyboard.press("Control+z");
   await expect(parallel).toHaveCount(1);
   expect((await routing(page)).buses).toEqual(buses);

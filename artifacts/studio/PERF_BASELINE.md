@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Mixer reliability
+
+At `c992874`, live mixer rewires could cut a sustained signal immediately, custom compressor branches reached summing points at different times, and ranged exports started with empty bus insert state. The new regressions measure adjacent-sample discontinuities, impulse alignment and the difference between a ranged bounce and the same region of a full bounce.
+
 ## Bus processing
 
 At `691ad1a`, a custom bus had static gain and pan and a single dry output. Auxiliary sends started at source tracks. The browser fixtures compare the signal after bus processing under the same live and offline routing. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md#custom-mixer-signal-checks)

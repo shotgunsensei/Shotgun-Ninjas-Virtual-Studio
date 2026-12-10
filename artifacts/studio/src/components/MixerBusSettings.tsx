@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { BUS_AUTOMATION_RANGES, mixerBusAutomationKey } from "../lib/audio/mixerBusAutomation";
 import { isValidAuxSend } from "../lib/audio/mixerRouting";
 import { getStore, makeId } from "../store";
-import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../types";
+import type { MixerBus, MixerBusAutomationLane, MixerBusAutomationTarget, MixerBusInsert } from "../types";
 import {
   ACTIVE_BUTTON_CLASS, BUTTON_CLASS, CONTROL_CLASS, LABEL_CLASS, MixerRange, NO_AUX_SENDS, SUMMARY_CLASS, formatLevel,
 } from "./MixerBusControls";
@@ -120,18 +121,45 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
   );
 }
 
-function BusAutomation({ bus, onChange }: { bus: MixerBus; onChange: (lanes: MixerBusAutomationLane[]) => void }) {
-  const [param, setParam] = useState<MixerBusAutomationLane["param"]>("volume");
+type AutomationOption = { target: MixerBusAutomationTarget; label: string; base: number };
+
+function BusAutomation({ bus, returns, onChange }: {
+  bus: MixerBus; returns: readonly MixerBus[]; onChange: (lanes: MixerBusAutomationLane[]) => void;
+}) {
+  const [targetKey, setTargetKey] = useState("volume");
   const [occupiedBeat, setOccupiedBeat] = useState(false);
+  const options: AutomationOption[] = [
+    { target: { param: "volume" }, label: "Volume", base: bus.volume },
+    { target: { param: "pan" }, label: "Pan", base: bus.pan },
+  ];
+  for (const [index, insert] of (bus.inserts ?? []).entries()) {
+    const label = `Insert ${index + 1} ${INSERT_NAMES[insert.kind]}`;
+    if (insert.kind === "compressor") {
+      options.push(
+        { target: { param: "threshold", targetId: insert.id }, label: `${label} threshold`, base: insert.threshold },
+        { target: { param: "ratio", targetId: insert.id }, label: `${label} ratio`, base: insert.ratio },
+      );
+    } else options.push({ target: { param: "frequency", targetId: insert.id }, label: `${label} cutoff`, base: insert.frequency });
+  }
+  for (const destination of returns) {
+    options.push({ target: { param: "send", targetId: destination.id }, label: `Send to ${destination.name}`,
+      base: Object.hasOwn(bus.auxSends ?? {}, destination.id) ? bus.auxSends![destination.id] : 0 });
+  }
+  const active = options.find(({ target }) => mixerBusAutomationKey(target) === targetKey) ?? options[0];
+  const key = mixerBusAutomationKey(active.target);
   const lanes = bus.automationLanes ?? [];
-  const lane = lanes.find((candidate) => candidate.param === param);
+  const lane = lanes.find((candidate) => mixerBusAutomationKey(candidate) === key);
   const points = lane?.breakpoints ?? [];
   const interpolation = lane?.interpolation ?? "linear";
-  const paramLabel = param === "volume" ? "Volume" : "Pan";
+  const { param } = active.target;
+  const unit = param === "frequency" ? "Hz" : param === "threshold" ? "dB" : param === "ratio" ? ":1" : "%";
+  const displayScale = unit === "%" ? 100 : 1;
+  const [min, max] = BUS_AUTOMATION_RANGES[param];
+  const paramLabel = active.label;
   const setLane = (curve: MixerBusAutomationLane["interpolation"], breakpoints: MixerBusAutomationLane["breakpoints"]) => {
     setOccupiedBeat(false);
-    const remaining = lanes.filter((candidate) => candidate.param !== param);
-    onChange(breakpoints.length ? [...remaining, { param, interpolation: curve, breakpoints }] : remaining);
+    const remaining = lanes.filter((candidate) => mixerBusAutomationKey(candidate) !== key);
+    onChange(breakpoints.length ? [...remaining, { ...active.target, interpolation: curve, breakpoints }] : remaining);
   };
   const editPoint = (index: number, next: MixerBusAutomationLane["breakpoints"][number]) => {
     // Compare the displayed beats to also catch coordinates that round to the
@@ -146,13 +174,15 @@ function BusAutomation({ bus, onChange }: { bus: MixerBus; onChange: (lanes: Mix
   return (
     <div className="space-y-1">
       <div className="grid grid-cols-2 gap-1">
-        <select aria-label={`Automation parameter for ${bus.name}`} value={param} className={`${CONTROL_CLASS} w-full`}
+        <select aria-label={`Automation parameter for ${bus.name}`} value={key} className={`${CONTROL_CLASS} w-full`}
           onChange={(event) => {
-            setParam(event.currentTarget.value as MixerBusAutomationLane["param"]);
+            setTargetKey(event.currentTarget.value);
             setOccupiedBeat(false);
           }}>
-          <option value="volume">Volume</option>
-          <option value="pan">Pan</option>
+          {options.map(({ target, label }) => {
+            const value = mixerBusAutomationKey(target);
+            return <option key={value} value={value}>{label}</option>;
+          })}
         </select>
         <select aria-label={`${paramLabel} automation curve for ${bus.name}`} value={interpolation} disabled={!points.length}
           className={`${CONTROL_CLASS} w-full disabled:opacity-50`}
@@ -162,18 +192,18 @@ function BusAutomation({ bus, onChange }: { bus: MixerBus; onChange: (lanes: Mix
         </select>
       </div>
       <p className={LABEL_CLASS}>Quarter-note beats. 1 starts the project.</p>
-      {points.length > 0 && <p className={LABEL_CLASS}>Points override the base fader.</p>}
+      {points.length > 0 && <p className={LABEL_CLASS}>Points override the base value.</p>}
       {occupiedBeat && <p role="status" className={`${LABEL_CLASS} text-red-300`}>This beat already has an automation point.</p>}
       <ol className="space-y-1">
         {points.map((point, index) => {
           const label = `${paramLabel} automation point ${index + 1}`;
           return (
-            <li key={`${param}:${point.beat}`} className="flex items-end gap-1">
+            <li key={`${key}:${point.beat}`} className="flex items-end gap-1">
               <BusNumberField label="Beat" accessibleName={`${label} beat`} value={point.beat + 1} min={1}
                 onCommit={(beat) => editPoint(index, { ...point, beat: beat - 1 })} />
-              <BusNumberField label="Value (%)" accessibleName={`${label} value`} value={Math.round(point.value * 100_000) / 1_000}
-                min={param === "volume" ? 0 : -100} max={100}
-                onCommit={(value) => editPoint(index, { ...point, value: value / 100 })} />
+              <BusNumberField label={`Value (${unit})`} accessibleName={`${label} value`} value={Math.round(point.value * displayScale * 1_000) / 1_000}
+                min={min * displayScale} max={max * displayScale}
+                onCommit={(value) => editPoint(index, { ...point, value: value / displayScale })} />
               <button type="button" aria-label={`Remove ${label}`} className={BUTTON_CLASS}
                 onClick={() => setLane(interpolation, points.filter((_, i) => index !== i))}>
                 <Trash2 aria-hidden className="h-3 w-3" />
@@ -184,7 +214,7 @@ function BusAutomation({ bus, onChange }: { bus: MixerBus; onChange: (lanes: Mix
       </ol>
       <button type="button" className={BUTTON_CLASS} onClick={() => setLane(interpolation, [...points, {
         beat: points.length ? points[points.length - 1].beat + 1 : 0,
-        value: points.length ? points[points.length - 1].value : bus[param],
+        value: points.length ? points[points.length - 1].value : active.base,
       }])}>Add point</button>
     </div>
   );
@@ -201,7 +231,7 @@ export default function MixerBusSettings({ bus, buses }: { bus: MixerBus; buses:
       </details>
       <details className="rounded border border-border/60 px-1.5">
         <summary className={SUMMARY_CLASS}>Automation</summary>
-        <BusAutomation bus={bus} onChange={(automationLanes) => getStore().updateMixerBus(bus.id, { automationLanes })} />
+        <BusAutomation bus={bus} returns={returns} onChange={(automationLanes) => getStore().updateMixerBus(bus.id, { automationLanes })} />
       </details>
       <details className="rounded border border-border/60 px-1.5">
         <summary className={SUMMARY_CLASS}>Aux sends</summary>

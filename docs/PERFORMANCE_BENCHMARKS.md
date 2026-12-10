@@ -37,6 +37,18 @@ An original PCM fixture passes 120 Hz and 1,440 Hz tones through a high-pass fil
 
 A second live fixture measured right-channel gain at 0.671 before the loop wrapped and left-channel gain at 0.305 after it wrapped. Paused left gain held at 0.461 and 0.457 across two windows. The tests also cover resumed ramps, seeking during playback, offline range position and isolated aux stems. They qualify signal routing and automation timing in Chromium on the test host. [Bus processing](AUDIO_ENGINE.md#custom-mixer-routing)
 
+### Mixer transitions, delay and range state
+
+In the Windows Chromium sustained-input fixture, the largest adjacent-sample jump across all edits was 0.001039 of full scale during 30 rapid edits. Route reversal peaked at 0.000446 and insert bypass at 0.000991. After cleanup the mixer held one dry route and zero retiring buses. The run covers route changes, track and bus sends, solo, insert order and bypass, and bus removal. It measures sample discontinuities with that fixture.
+
+| Native compressor sample rate | 44.1 kHz | 48 kHz | 96 kHz | 192 kHz |
+| --- | ---: | ---: | ---: | ---: |
+| Measured delay in frames | 264 | 288 | 576 | 1023 |
+
+Sandboxed Chromium and a separate Firefox 154 native offline probe agreed at all four rates. The Chromium live routing fixture aligned both channel onsets at frame 576 at 48 kHz, including the fixed wet return. WAV output reproduced the bypassed onset within one sample and preserved the frame count. [Web Audio compressor processing](https://www.w3.org/TR/webaudio/#dynamicscompressornode-processing)
+
+The first four-second WAV and bus stem each contained 176,400 frames and matched the full WAV crop sample for sample. The pre-range insert tail peaked at 0.25046 of full scale. A held note crossing a ten-second crop also matched the full WAV sample for sample with 9.00154 seconds of source history. A fixture requiring more than 30 seconds of history emitted the bounded-history warning. The MP3 decoder reported 4.049 seconds for the four-second request, including codec padding.
+
 ## Renderer memory and mobile emulation
 
 The dense-range benchmark ran in sandboxed Chrome 158.0.8127.108 on Windows 11 and the same Intel Core i7-8700 system used for the prior benchmark. The mobile profile emulated a Pixel 7 at 412 × 839 CSS pixels with touch, DPR 2.625, and 4× CPU throttling through Chrome DevTools. The device check found no attached Android device or configured Android virtual device.

@@ -53,6 +53,8 @@ Mixer routing uses optional project fields. Projects with custom buses use proje
 
 Project format v10 protects configured bus inserts, active bus solo, automation and bus sends from older readers. Before rolling back to a v9 reader, retain the original v10 backup and render the routed mix and stems. To keep editable source tracks in v9, save a separate copy with the four advanced bus settings cleared. The copy retains its basic groups, track sends and original media, and plays without the advanced processing. No IndexedDB migration or media rewrite is required.
 
+Project format v11 protects automation that targets specific bus inserts or aux sends. For an editable copy in a v10 reader, keep the original backup, then clear the points from those lanes in a separate copy. The copy preserves base insert and send levels, volume and pan automation, routing, and media. The IndexedDB database version stays the same.
+
 1. Start from the recorded branch point with a clean status. Keep working changes and milestone commits on the dedicated development branch. Use the hosted PR gate before a production integration.
 2. Keep the initial milestone free of database, IndexedDB schema-version and production configuration changes. Test existing IndexedDB and portable JSON fixtures through the actual user workflows.
 3. For a later persistence change, document each previous schema or format accepted. Test an interrupted migration, preserve original media until integrity checks pass, and test an export/restore before retiring a reader. Treat IndexedDB version increases as forward-only for that browser profile. A compatible reader or tested portable recovery is required before a production migration.

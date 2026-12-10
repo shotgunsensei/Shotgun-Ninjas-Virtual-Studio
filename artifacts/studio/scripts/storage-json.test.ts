@@ -268,3 +268,31 @@ test("advanced bus projects use v10 and can write an editable v9 compatibility c
   assert.equal(compatibility.tracks[0].outputBusId, "group");
   assert.equal(await compatibility.tracks[0].audioClips[0].blob?.text(), await project.tracks[0].audioClips[0].blob?.text());
 });
+
+test("targeted automation writes v11, round-trips with media and supports an editable v10 copy", async () => {
+  const project = projectFixture();
+  project.mixerBuses = [
+    {
+      id: "group", name: "Music", kind: "group", volume: 0.8, pan: 0, muted: false,
+      inserts: [{ id: "filter", kind: "lowpass", enabled: true, frequency: 800 }],
+      automationLanes: [
+        { param: "frequency", targetId: "filter", interpolation: "linear", breakpoints: [{ beat: 0, value: 220 }, { beat: 3, value: 2_000 }] },
+        { param: "send", targetId: "return", interpolation: "step", breakpoints: [{ beat: 0, value: 0 }, { beat: 4, value: 0.7 }] },
+      ],
+    },
+    { id: "return", name: "Parallel", kind: "aux", volume: 1, pan: 0.5, muted: false },
+  ];
+  project.tracks[0].outputBusId = "group";
+  const json = await projectToJson(project);
+  assert.equal(JSON.parse(json).brand.schemaVersion, 11);
+  const restored = parseProjectJson(json);
+  assert.deepEqual(restored.mixerBuses?.[0].automationLanes, project.mixerBuses[0].automationLanes);
+  assert.deepEqual(restored.mixerBuses?.[0].auxSends, { return: 0 });
+  restored.mixerBuses![0].automationLanes = undefined;
+  const compatible = await projectToJson(restored);
+  assert.equal(JSON.parse(compatible).project.schemaVersion, 10);
+  const prior = parseProjectJson(compatible);
+  assert.equal(prior.tracks[0].outputBusId, "group");
+  assert.deepEqual(prior.mixerBuses?.[0].inserts, project.mixerBuses[0].inserts);
+  assert.equal(await prior.tracks[0].audioClips[0].blob?.text(), await project.tracks[0].audioClips[0].blob?.text());
+});

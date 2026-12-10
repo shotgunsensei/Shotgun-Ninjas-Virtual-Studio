@@ -6,6 +6,7 @@ import { trackInterval } from "../../utils/performanceDiagnostics";
 import { DEFAULT_MASTER_BUS } from "./master-defaults";
 import { connectToneCompatible, resolveToneContextInput } from "./toneConnection";
 import { createSendEffect, type NativeSendEffect } from "./spatialEffects";
+import { MIXER_EDIT_FADE_SECONDS, scheduleMixerCleanup } from "./mixerTransitions";
 
 export { DEFAULT_MASTER_BUS } from "./master-defaults";
 
@@ -37,6 +38,12 @@ export interface SendBusNode {
   fx: NativeSendEffect;
 }
 
+interface FixedReturnPath {
+  seconds: number;
+  gain: GainNode;
+  delay?: DelayNode;
+}
+
 export class MasterChain {
   readonly input: Tone.Channel;
   private glueComp: Tone.Compressor;
@@ -50,6 +57,10 @@ export class MasterChain {
   private buses: Map<SendBusId, SendBusNode>;
   private readonly fixedReturn: GainNode;
   private fixedReturnsMuted = false;
+  private fixedReturnPath: FixedReturnPath;
+  private nextFixedReturnPath?: FixedReturnPath;
+  private fixedReturnDelay = 0;
+  private cancelFixedReturnFade?: () => void;
   private settings: MasterBusSettings = { ...DEFAULT_MASTER_BUS };
   private clipped = false;
   private clipCheckId: number | null = null;
@@ -105,7 +116,7 @@ export class MasterChain {
 
     this.buses = new Map();
     this.fixedReturn = resolveToneContextInput(this.input).context.createGain();
-    connectToneCompatible(this.fixedReturn, this.input);
+    this.fixedReturnPath = this.createFixedReturnPath(0, 1);
     for (const id of SEND_BUS_IDS) {
       const input = new Tone.Gain(1);
       const fx = createSendEffect(resolveToneContextInput(input).context, id, Tone.getTransport().bpm.value);
@@ -124,6 +135,56 @@ export class MasterChain {
     const time = this.fixedReturn.context.currentTime;
     this.fixedReturn.gain.cancelScheduledValues(time);
     this.fixedReturn.gain.setTargetAtTime(muted ? 0 : 1, time, 0.008);
+  }
+
+  /** Keep the built-in wet FX in sync with the custom mixer at Master. */
+  setFixedReturnDelay(seconds: number): void {
+    if (this.disposed) return;
+    this.fixedReturnDelay = seconds;
+    if (this.nextFixedReturnPath || this.fixedReturnPath.seconds === seconds) return;
+
+    const context = this.fixedReturn.context;
+    const previous = this.fixedReturnPath;
+    if (context.state !== "running") {
+      this.fixedReturnPath = this.createFixedReturnPath(seconds, 1);
+      this.disposeFixedReturnPath(previous);
+      return;
+    }
+    const next = this.createFixedReturnPath(seconds, 0);
+    this.nextFixedReturnPath = next;
+    // Warm the new delay line before raising its gain. Coalesce later edits
+    // so the wet return owns at most two paths during a transition.
+    const start = context.currentTime + seconds;
+    const end = start + MIXER_EDIT_FADE_SECONDS;
+    previous.gain.gain.setValueAtTime(1, start).linearRampToValueAtTime(0, end);
+    next.gain.gain.setValueAtTime(0, start).linearRampToValueAtTime(1, end);
+    this.cancelFixedReturnFade = scheduleMixerCleanup(context, end, () => {
+      this.cancelFixedReturnFade = undefined;
+      this.disposeFixedReturnPath(previous);
+      this.fixedReturnPath = next;
+      this.nextFixedReturnPath = undefined;
+      this.setFixedReturnDelay(this.fixedReturnDelay);
+    });
+  }
+
+  private createFixedReturnPath(seconds: number, level: number): FixedReturnPath {
+    const context = this.fixedReturn.context;
+    const gain = context.createGain();
+    gain.gain.value = level;
+    const delay = seconds > 0 ? context.createDelay(seconds + 1 / context.sampleRate) : undefined;
+    if (delay) {
+      delay.delayTime.value = seconds;
+      delay.connect(gain);
+    }
+    this.fixedReturn.connect(delay ?? gain);
+    connectToneCompatible(gain, this.input);
+    return { seconds, gain, delay };
+  }
+
+  private disposeFixedReturnPath(path: FixedReturnPath): void {
+    this.fixedReturn.disconnect(path.delay ?? path.gain);
+    path.delay?.disconnect();
+    path.gain.disconnect();
   }
 
   // ── Phase 6: AudioWorklet integration ───────────────────────────────────
@@ -479,7 +540,9 @@ export class MasterChain {
       }
     }
     this.buses.clear();
-    this.fixedReturn.disconnect();
+    this.cancelFixedReturnFade?.();
+    this.disposeFixedReturnPath(this.fixedReturnPath);
+    if (this.nextFixedReturnPath) this.disposeFixedReturnPath(this.nextFixedReturnPath);
     for (const node of [
       this.input,
       this.glueComp,

@@ -1,4 +1,5 @@
 import type { MixerBus, MixerBusAutomationLane, MixerBusInsert, Track } from "../../types";
+import { BUS_AUTOMATION_RANGES, busAutomationTarget, mixerBusAutomationKey, supportsBusAutomationTarget } from "./mixerBusAutomation";
 
 type TrackRouting = Pick<Track, "id" | "outputBusId" | "auxSends">;
 type Route = { outputBusId?: string; auxSends: Record<string, number>; dryEnabled: boolean };
@@ -11,12 +12,17 @@ export interface MixerRouting {
 
 function busEdges(bus: MixerBus, dryEnabled = true, includeSends = true): string[] {
   const destinations = dryEnabled && bus.outputBusId !== undefined ? [bus.outputBusId] : [];
-  if (includeSends) {
-    for (const [id, value] of Object.entries(bus.auxSends ?? {})) {
-      if (value > 0) destinations.push(id);
-    }
-  }
+  if (includeSends) destinations.push(...busSendDestinations(bus));
   return destinations;
+}
+
+export function busSendDestinations(bus: Pick<MixerBus, "auxSends" | "automationLanes">): Set<string> {
+  const ids = new Set<string>();
+  for (const [id, value] of Object.entries(bus.auxSends ?? {})) if (value > 0) ids.add(id);
+  for (const lane of bus.automationLanes ?? []) {
+    if (lane.param === "send" && "targetId" in lane && lane.breakpoints.length > 0) ids.add(lane.targetId);
+  }
+  return ids;
 }
 
 function canConnect(buses: readonly MixerBus[], sourceId: string, targetId: string, kind: MixerBus["kind"]): boolean {
@@ -57,17 +63,20 @@ export function normalizeMixerBusProcessing(
       inserts.set(id, { id, kind, enabled, threshold: bounded(insert.threshold, -100, 0, -24), ratio: bounded(insert.ratio, 1, 20, 4) });
     }
   }
-  const automation = new Map<MixerBusAutomationLane["param"], MixerBusAutomationLane>();
+  const automation = new Map<string, MixerBusAutomationLane>();
   for (const lane of Array.isArray(bus.automationLanes) ? bus.automationLanes : []) {
-    if (!lane || (lane.param !== "volume" && lane.param !== "pan") || !Array.isArray(lane.breakpoints)) continue;
+    if (!lane || !Array.isArray(lane.breakpoints)) continue;
+    const target = busAutomationTarget(lane.param, "targetId" in lane ? lane.targetId : undefined);
+    if (!target || !supportsBusAutomationTarget(target, inserts)) continue;
+    const [min, max] = BUS_AUTOMATION_RANGES[target.param];
     const values = new Map<number, number>();
     for (const point of lane.breakpoints) {
       if (!point || !Number.isFinite(point.beat) || point.beat < 0 || !Number.isFinite(point.value)) continue;
-      values.set(point.beat, bounded(point.value, lane.param === "volume" ? 0 : -1, 1, 0));
+      values.set(point.beat, bounded(point.value, min, max, min));
     }
     if (!values.size) continue;
-    automation.set(lane.param, {
-      param: lane.param,
+    automation.set(mixerBusAutomationKey(target), {
+      ...target,
       interpolation: lane.interpolation === "step" ? "step" : "linear",
       breakpoints: Array.from(values, ([beat, value]) => ({ beat, value })).sort((a, b) => a.beat - b.beat),
     });
@@ -76,6 +85,22 @@ export function normalizeMixerBusProcessing(
     ...(inserts.size > 0 ? { inserts: [...inserts.values()] } : {}),
     ...(automation.size > 0 ? { automationLanes: [...automation.values()] } : {}),
   };
+}
+
+function restrictBusSends(bus: MixerBus, keep: (id: string) => boolean): MixerBus {
+  const ids = [...busSendDestinations(bus)].filter(keep);
+  const allowed = new Set(ids);
+  const sends = Object.fromEntries(ids.map((id) => [id, bounded(
+    Object.hasOwn(bus.auxSends ?? {}, id) ? bus.auxSends![id] : 0, 0, 1, 0,
+  )]));
+  const lanes = bus.automationLanes?.filter((lane) => lane.param !== "send" ||
+    ("targetId" in lane && allowed.has(lane.targetId)));
+  const result = { ...bus };
+  if (ids.length) result.auxSends = sends;
+  else delete result.auxSends;
+  if (lanes?.length) result.automationLanes = lanes;
+  else delete result.automationLanes;
+  return result;
 }
 
 function filterSends(sends: Record<string, number> | undefined, keep: (id: string) => boolean) {
@@ -149,19 +174,15 @@ export function normalizeMixerRouting(buses: readonly MixerBus[] | undefined, tr
   const isAux = (id: string) => byId.get(id)?.kind === "aux";
   for (const bus of byId.values()) {
     if (bus.outputBusId !== undefined && byId.get(bus.outputBusId)?.kind !== "group") bus.outputBusId = undefined;
-    const sends = filterSends(bus.auxSends, isAux);
-    if (Object.keys(sends).length) bus.auxSends = sends;
-    else delete bus.auxSends;
+    if (bus.auxSends || bus.automationLanes?.some((lane) => lane.param === "send")) byId.set(bus.id, restrictBusSends(bus, isAux));
   }
   const normalizedBuses = [...byId.values()];
   const components = mixerComponents(normalizedBuses);
-  for (const bus of normalizedBuses) {
+  for (const [index, bus] of normalizedBuses.entries()) {
     const component = components.get(bus.id);
     if (bus.outputBusId !== undefined && components.get(bus.outputBusId) === component) bus.outputBusId = undefined;
     if (bus.auxSends) {
-      const sends = filterSends(bus.auxSends, (id) => components.get(id) !== component);
-      if (Object.keys(sends).length) bus.auxSends = sends;
-      else delete bus.auxSends;
+      normalizedBuses[index] = restrictBusSends(bus, (id) => components.get(id) !== component);
     }
   }
 
@@ -197,8 +218,7 @@ export function scopeMixerRouting(
     if (routing.busDryEnabled.has(bus.id) && (downstream.has(bus.id) ||
         (bus.outputBusId !== undefined && upstream.has(bus.outputBusId)))) busDryEnabled.add(bus.id);
     if (!bus.auxSends) return bus;
-    const auxSends = filterSends(bus.auxSends, (target) => upstream.has(target) || (includeDownstreamSends && downstream.has(bus.id)));
-    return { ...bus, auxSends };
+    return restrictBusSends(bus, (target) => upstream.has(target) || (includeDownstreamSends && downstream.has(bus.id)));
   });
   const tracks = new Map(Array.from(routing.tracks, ([id, route]) => [id, {
     outputBusId: route.outputBusId,
