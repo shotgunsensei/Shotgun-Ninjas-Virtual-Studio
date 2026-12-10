@@ -55,7 +55,9 @@ Assets are decoded when a track is realized or included in an export. Shared in-
 
 Custom and loop exports replay the state changes from earlier eligible attacks, keyswitches, and sequenced releases in the same order as a full export. This uses the same deterministic probability, groove, velocity and region matching, including subhits from earlier retriggers that land inside the range. These historical events update state without allocating sample sources or triggering chokes. The mix uses the existing range selection for audible notes and tails. Live playback can vary probability and humanization choices.
 
-The offline planner sorts bounded batches of parent notes and merges their next events on the project timeline. Each parent produces its attacks and releases as the merge reaches them. It retains the sampler's paired release state only while that release is pending. Collection and replay check cancellation and yield to input on a time budget. [Dense history measurements](PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+The offline planner sorts bounded batches of parent notes and merges their next events on the project timeline. Each parent produces its attacks and releases as the merge reaches them. It retains the sampler's paired release state only while that release is pending. Silent history updates eligible sequences without building voice or layer lists. Export also skips deterministic random draws whose probabilities or modulation depths make the outcome fixed.
+
+Collection and replay check cancellation on a time budget. Supported browsers resume planning through a background-priority task so user input can run between slices. Other browsers use a timer task. The browser regression exercises ordering and cancellation on both paths. [Renderer and mobile measurements](PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation) · [Browser task priorities](https://developer.mozilla.org/en-US/docs/Web/API/Prioritized_Task_Scheduling_API)
 
 ### SFZ subset
 

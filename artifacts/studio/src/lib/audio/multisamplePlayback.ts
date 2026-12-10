@@ -18,7 +18,7 @@ interface LayerVoice {
 interface PlayedNote {
   midi: number;
   velocity: number;
-  voices: LayerVoice[];
+  voices?: LayerVoice[];
   released: boolean;
   switchNote?: number;
   stateOnly: boolean;
@@ -77,8 +77,13 @@ export class MultisamplePlayback {
       this.switchNote = midi;
       return;
     }
-    const note = { midi, velocity: Math.min(1, velocity), voices: [] as LayerVoice[], released: false,
-      switchNote: this.switchNote, stateOnly,
+    const note: PlayedNote = {
+      midi,
+      velocity: Math.min(1, velocity),
+      voices: stateOnly ? undefined : [],
+      released: false,
+      switchNote: this.switchNote,
+      stateOnly,
     };
     this.playRegions(note, time, false);
     return note;
@@ -87,9 +92,11 @@ export class MultisamplePlayback {
   noteOff(note: PlayedNote, time: number): void {
     if (note.released) return;
     note.released = true;
-    for (const voice of note.voices) {
-      if (voice.zone.trigger !== "one-shot") {
-        this.fade(voice, time, voice.zone.envelope?.release ?? this.release);
+    if (note.voices) {
+      for (const voice of note.voices) {
+        if (voice.zone.trigger !== "one-shot") {
+          this.fade(voice, time, voice.zone.envelope?.release ?? this.release);
+        }
       }
     }
     this.playRegions(note, time, true);
@@ -97,6 +104,7 @@ export class MultisamplePlayback {
 
   cancelNote(note: PlayedNote): void {
     note.released = true;
+    if (!note.voices) return;
     for (const voice of note.voices) {
       if (!this.voices.has(voice)) continue;
       if (voice.started > this.context.currentTime) this.remove(voice, true);
@@ -189,9 +197,10 @@ export class MultisamplePlayback {
 
   private playRegions(note: PlayedNote, time: number, releasing: boolean): void {
     const velocity = midiVelocity(note.velocity);
-    const selected: InstrumentZone[] = [];
+    let selected: InstrumentZone[] | undefined;
     for (const zone of this.keyZones[note.midi]) {
-      if ((zone.trigger === "release") !== releasing ||
+      if ((note.stateOnly && !zone.sequence) ||
+          (zone.trigger === "release") !== releasing ||
           velocity < zone.lowVelocity || velocity > zone.highVelocity ||
           (zone.switchNote !== undefined && zone.switchNote !== note.switchNote)) continue;
       if (zone.sequence) {
@@ -199,9 +208,9 @@ export class MultisamplePlayback {
         this.sequence.set(zone, position % zone.sequence.length);
         if (position !== zone.sequence.position) continue;
       }
-      if (!note.stateOnly) selected.push(zone);
+      if (!note.stateOnly) (selected ??= []).push(zone);
     }
-    if (!selected.length) return;
+    if (!selected?.length) return;
     const groups = new Set(selected.map((zone) => zone.group));
     for (const voice of this.voices) {
       if (this.planning && voice.end <= time) this.voices.delete(voice);
@@ -211,7 +220,7 @@ export class MultisamplePlayback {
     }
     for (const zone of selected) {
       const voice = this.start(zone, note, time);
-      if (voice && !releasing) note.voices.push(voice);
+      if (voice && !releasing) note.voices?.push(voice);
     }
   }
 

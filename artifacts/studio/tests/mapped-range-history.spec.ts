@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { NoteEvent } from "../src/types";
 
 test.use({ serviceWorkers: "block" });
@@ -160,6 +160,17 @@ test("custom and loop WAV ranges preserve full-render round-robin selection with
 });
 
 test("dense unsorted history preserves event order and can be cancelled during replay", async ({ page }) => {
+  await verifyDenseRangeReplay(page);
+});
+
+test("dense range replay preserves event order and cancellation with the timer fallback", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "scheduler", { configurable: true, value: undefined });
+  });
+  await verifyDenseRangeReplay(page);
+});
+
+async function verifyDenseRangeReplay(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("studio.onboardingShown", "1");
     localStorage.setItem("studio.settings.v1", JSON.stringify({ restoreLastProjectOnLaunch: false }));
@@ -331,4 +342,4 @@ test("dense unsorted history preserves event order and can be cancelled during r
   expect(result.mismatch).toBeNull();
   expect(result.renderCount).toBe(1);
   expect(result.sourceCount).toBe(4);
-});
+}

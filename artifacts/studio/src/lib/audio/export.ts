@@ -1427,38 +1427,40 @@ function applyNativeGroove(
   const grooveProbability = settings.stepProbability?.[stepIndex]
     ?? template.probability[stepIndex]
     ?? 1;
+  const noteChance = clamp01(noteProbability ?? 1);
+  const grooveChance = clamp01(grooveProbability);
   if (
-    deterministicUnit(`${eventKey}:note-probability`) > clamp01(noteProbability ?? 1) ||
-    deterministicUnit(`${eventKey}:groove-probability`) > clamp01(grooveProbability)
+    (noteChance < 1 && deterministicUnit(`${eventKey}:note-probability`) > noteChance) ||
+    (grooveChance < 1 && deterministicUnit(`${eventKey}:groove-probability`) > grooveChance)
   ) {
     return { timeOffsetSec: 0, velocity: baseVelocity, skip: true, flam: false, ghost: false };
   }
 
-  const timingNoise =
-    (deterministicUnit(`${eventKey}:timing`) * 2 - 1) *
-    template.humanTimingScaleMs *
-    clamp01(settings.humanizeTiming);
+  const timingDepth = clamp01(settings.humanizeTiming);
+  const velocityDepth = clamp01(settings.humanizeVelocity);
+  const timingNoise = timingDepth === 0
+    ? 0
+    : (deterministicUnit(`${eventKey}:timing`) * 2 - 1) * template.humanTimingScaleMs * timingDepth;
   let totalMs = (template.microMs[stepIndex] ?? 0) + timingNoise;
   const swing = clamp(template.swing + settings.swing, 0, 1);
   if (stepIndex % 2 === 1 && swing > 0) {
     totalMs += ((60_000 / Math.max(40, bpm)) / 4) * swing * 0.5;
   }
-  const velocityNoise =
-    (deterministicUnit(`${eventKey}:velocity`) * 2 - 1) *
-    0.25 *
-    clamp01(settings.humanizeVelocity);
+  const velocityNoise = velocityDepth === 0
+    ? 0
+    : (deterministicUnit(`${eventKey}:velocity`) * 2 - 1) * 0.25 * velocityDepth;
   const velocity = clamp(
     baseVelocity * (template.velocityCurve[stepIndex] ?? 1) + velocityNoise,
     0.05,
     1,
   );
   const templateFlamProbability =
-    template.flamProbability * (0.4 + clamp01(settings.humanizeTiming) * 0.6);
+    template.flamProbability * (0.4 + timingDepth * 0.6);
   const flam = Boolean(settings.stepFlam?.[stepIndex]) ||
-    deterministicUnit(`${eventKey}:flam`) < templateFlamProbability;
+    (templateFlamProbability > 0 && deterministicUnit(`${eventKey}:flam`) < templateFlamProbability);
   const ghostProbability =
-    template.ghostProbability * (0.6 + clamp01(settings.humanizeVelocity) * 0.4);
-  const ghost = deterministicUnit(`${eventKey}:ghost`) < ghostProbability;
+    template.ghostProbability * (0.6 + velocityDepth * 0.4);
+  const ghost = ghostProbability > 0 && deterministicUnit(`${eventKey}:ghost`) < ghostProbability;
   return { timeOffsetSec: totalMs / 1_000, velocity, skip: false, flam, ghost };
 }
 
@@ -1885,6 +1887,12 @@ function noteToMidi(note: string): number {
 }
 
 function yieldToMain(): Promise<void> {
+  const scheduler = (globalThis as typeof globalThis & {
+    scheduler?: { postTask?: (callback: () => void, options: { priority: "background" }) => Promise<void> };
+  }).scheduler;
+  if (typeof scheduler?.postTask === "function") {
+    return scheduler.postTask(() => undefined, { priority: "background" });
+  }
   return new Promise((resolve) => window.setTimeout(resolve, 0));
 }
 

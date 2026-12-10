@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Renderer memory and mobile emulation
+
+At `7a28130`, the dense fixture's median renderer working-set peak was 218.02 MiB on desktop and 219.86 MiB under Pixel 7 emulation with 4× CPU throttling. Median elapsed was 1.231 s and 18.806 s respectively. These are Chrome process measurements on the Windows benchmark host. [Protocol and comparison](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
 ## Dense-history range exports
 
 At `021367c`, a short WAV range after 65,536 shuffled parents with eight hits each and sequenced releases had a 703.6 ms median sort call over 1,048,600 event records. Median observed peak JS heap grew 130.56 MiB above the pre-export heap, and export took 12.999 s. [Protocol and comparison](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)

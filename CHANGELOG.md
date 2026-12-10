@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reduced dense export wait time on browsers with prioritized task scheduling and trimmed allocations during silent sampler history replay.
 - Reduced sort stalls and JavaScript heap growth when exporting short ranges after dense multisample arrangements.
 - Fixed custom and loop WAV exports to carry keyswitch and round-robin state forward from earlier notes without including pre-range audio.
 - Fixed mapped instrument retriggers so intervening keyswitches and chokes take effect in order in Studio playback and WAV export. Seeking clears queued hits from the previous playhead position.

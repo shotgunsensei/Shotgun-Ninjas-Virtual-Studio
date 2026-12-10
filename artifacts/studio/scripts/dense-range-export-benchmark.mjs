@@ -2,11 +2,16 @@ import { chromium } from "@playwright/test";
 import { cpus, platform, release, totalmem } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { applyBenchmarkMobileProfile, benchmarkCpuThrottlingRate, benchmarkMobileContextOptions } from "./dense-range-mobile-profile.mjs";
+import { measureBenchmarkRenderer, resolveBenchmarkRendererPid } from "./dense-range-renderer-memory.mjs";
 
 const repetitions = Number(process.env.STUDIO_RANGE_BENCH_REPETITIONS ?? 3);
 if (!Number.isInteger(repetitions) || repetitions < 1) {
   throw new Error("STUDIO_RANGE_BENCH_REPETITIONS must be a positive integer.");
 }
+const profile = process.env.STUDIO_RANGE_BENCH_PROFILE ?? "desktop";
+const cpuThrottlingRate = benchmarkCpuThrottlingRate(profile);
+const measureRendererMemory = process.env.STUDIO_RANGE_BENCH_RENDERER_MEMORY === "1";
 
 const studio = fileURLToPath(new URL("../", import.meta.url));
 const probe = "globalThis.__studioMappedExportBenchmark";
@@ -23,7 +28,7 @@ const instrumentExport = {
   configureServer(server) {
     server.middlewares.use("/__dense-range-export-benchmark", (_request, response) => {
       response.setHeader("Content-Type", "text/html; charset=utf-8");
-      response.end("<!doctype html><title>Dense range export benchmark</title>");
+      response.end('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dense range export benchmark</title>');
     });
   },
   transform(source, id) {
@@ -50,7 +55,8 @@ const server = await createServer({
   configFile: fileURLToPath(new URL("../vite.config.ts", import.meta.url)),
   root: studio,
   plugins: [instrumentExport],
-  server: { host: "127.0.0.1", port: 0, watch: null, hmr: false },
+  logLevel: "warn",
+  server: { host: "127.0.0.1", strictPort: false, watch: null, hmr: false },
 });
 let browser;
 
@@ -63,20 +69,32 @@ try {
     chromiumSandbox: true,
     args: ["--enable-precise-memory-info", "--disable-dev-shm-usage"],
   });
-  const context = await browser.newContext({ serviceWorkers: "block" });
+  const context = await browser.newContext({ ...benchmarkMobileContextOptions(profile), serviceWorkers: "block" });
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${address.port}/__dense-range-export-benchmark`);
   const cdp = await context.newCDPSession(page);
+  const mobile = await applyBenchmarkMobileProfile(cdp, profile);
+  const supportsSchedulerPostTask = await page.evaluate(() => typeof globalThis.scheduler?.postTask === "function");
   const runs = [];
   await page.evaluate(installFixture, { ...cases[0], notes: 1024 });
   await page.evaluate(measureRange, "custom");
+  await page.evaluate(inspectWav);
+  const rendererPid = measureRendererMemory ? await resolveBenchmarkRendererPid(browser, page) : undefined;
 
   for (const fixture of cases) {
     await page.evaluate(installFixture, fixture);
     const samples = [];
     for (let run = 0; run < repetitions; run++) {
       await cdp.send("HeapProfiler.collectGarbage");
-      samples.push(await page.evaluate(measureRange, run % 2 === 0 ? "custom" : "loop"));
+      const mode = run % 2 === 0 ? "custom" : "loop";
+      const measured = rendererPid
+        ? await measureBenchmarkRenderer(rendererPid, () => page.evaluate(measureRange, mode))
+        : { value: await page.evaluate(measureRange, mode) };
+      samples.push({
+        ...measured.value,
+        ...(measured.rendererMemory && { rendererMemory: measured.rendererMemory }),
+        ...await page.evaluate(inspectWav),
+      });
     }
     const expectedSources = fixture.sequencedReleases ? 8 : 4;
     if (samples.some((sample) => sample.wavSha256 !== samples[0].wavSha256 ||
@@ -88,6 +106,10 @@ try {
   console.log(JSON.stringify({
     host: { platform: platform(), release: release(), cpu: cpus()[0]?.model, logicalCpus: cpus().length, ramBytes: totalmem() },
     browser: browser.version(),
+    profile,
+    cpuThrottlingRate,
+    supportsSchedulerPostTask,
+    ...(mobile && { mobile }),
     runs,
   }, null, 2));
 } finally {
@@ -181,8 +203,9 @@ async function measureRange(mode) {
   let planningStart;
   let sliceStart;
   let sortStart;
+  let yieldStarted;
   const metrics = { planningMs: 0, maxPlanningSliceMs: 0, sortCalls: 0, totalSortMs: 0, maxSortMs: 0,
-    largestSortItems: 0, planningYields: 0 };
+    largestSortItems: 0, planningYields: 0, planningYieldWaitMs: 0 };
   function endSlice() {
     metrics.maxPlanningSliceMs = Math.max(metrics.maxPlanningSliceMs, performance.now() - sliceStart);
     sampleHeap();
@@ -202,8 +225,15 @@ async function measureRange(mode) {
       metrics.maxSortMs = Math.max(metrics.maxSortMs, elapsed);
       sampleHeap();
     },
-    beforeYield() { metrics.planningYields++; endSlice(); },
-    afterYield() { sliceStart = performance.now(); },
+    beforeYield() {
+      metrics.planningYields++;
+      endSlice();
+      yieldStarted = performance.now();
+    },
+    afterYield() {
+      sliceStart = performance.now();
+      metrics.planningYieldWaitMs += sliceStart - yieldStarted;
+    },
   };
 
   const proto = OfflineAudioContext.prototype;
@@ -229,7 +259,15 @@ async function measureRange(mode) {
   if (metrics.sortCalls === 0 || metrics.planningMs === 0 || result.route !== "native-wav") {
     throw new Error("The mapped native WAV scheduler was not measured.");
   }
-  const wav = await result.blob.arrayBuffer();
+  globalThis.__studioRangeBenchmarkWav = result.blob;
+  return { mode, sources, elapsedMs, baselineHeapBytes, peakHeapBytes, peakHeapDeltaBytes: peakHeapBytes - baselineHeapBytes,
+    ...metrics };
+}
+
+async function inspectWav() {
+  const blob = globalThis.__studioRangeBenchmarkWav;
+  delete globalThis.__studioRangeBenchmarkWav;
+  const wav = await blob.arrayBuffer();
   const hash = await crypto.subtle.digest("SHA-256", wav);
   const wavSha256 = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const pcm = new DataView(wav, 44);
@@ -240,9 +278,5 @@ async function measureRange(mode) {
     peak = Math.max(peak, magnitude);
     if (offset < 0.1 * 44_100 * 2 * 2) preNotePeak = Math.max(preNotePeak, magnitude);
   }
-  return {
-    mode, sources, preNotePeak, peak, wavSha256, elapsedMs,
-    baselineHeapBytes, peakHeapBytes, peakHeapDeltaBytes: peakHeapBytes - baselineHeapBytes,
-    ...metrics,
-  };
+  return { preNotePeak, peak, wavSha256 };
 }

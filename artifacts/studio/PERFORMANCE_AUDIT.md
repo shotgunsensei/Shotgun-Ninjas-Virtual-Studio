@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Renderer memory and mobile emulation
+
+The dense fixture spent 10.798 s of its 18.806 s median mobile-emulation export waiting on timer yields. Silent sampler history also allocated empty voice and region arrays and evaluated deterministic random draws whose result could not change the note. Whole-renderer working-set peaks clustered near 220 MiB across the desktop and mobile-emulation variants. [Measured comparison](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
 ## Dense-history range exports
 
 The export planner retained every historical attack and release until it could sort one expanded list. One dense fixture created over a million records and spent about 704 ms in the synchronous sort. Fixed-count timer yields added thousands of timer waits while replaying history. [Measured baseline](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)

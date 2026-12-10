@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Renderer memory and mobile emulation
+
+Browser background tasks replaced nested timer yields where prioritized scheduling is supported. The timer fallback retains cancellation. Silent history updates sequence state without voice or region-list allocations, and fixed groove outcomes skip random draws. Dense median export fell from 18.806 s to 4.724 s under 4× CPU emulation. Whole-renderer peak stayed near 220 MiB and WAVs matched byte for byte. [Benchmark and scope](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
 ## Dense-history range exports
 
 Bounded parent-note sort batches and incremental hit and release scheduling lowered the median longest sort call from 703.6 ms to 0.7 ms. Time-budgeted yields lowered the median longest planning task from 706.4 ms to 9.2 ms. Median observed additional JS heap fell from 130.56 MiB to 29.63 MiB, with identical WAV bytes and the same sample-source count. [Benchmark and scope](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
