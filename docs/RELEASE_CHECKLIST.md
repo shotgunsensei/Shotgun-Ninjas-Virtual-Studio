@@ -11,6 +11,7 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 - Verify supported prior JSON and IndexedDB projects open with their media, playback, routing and editing intact. Save and re-open a disposable copy, then export project JSON and WAV and examine the files. Verify drafts after a reload. Use synthetic projects and fresh test profiles for destructive lifecycle checks.
 - Verify `/`, `/studio`, `/changelog`, `/credits`, and `/press` directly and after reload. Missing assets and `/api/*` must return 404 from the static host. Test service-worker upgrade from the previous build and mixed-version tabs. Verify no console errors and no missing assets.
 - The built gate runs `pwa-upgrade.spec.ts` with two worker generations on one disposable origin. Set `STUDIO_PREVIOUS_PUBLIC_DIR` to the archived public directory to test an actual preceding build. For archives whose parallel precache stalls in Chromium, `STUDIO_ALLOW_LEGACY_PRECACHE_BURST=1` lets the test browser install the unmodified archive. Leave that option off for the normal gate.
+- Install the pinned Firefox test browser with `pnpm --filter @workspace/studio exec playwright install firefox` and set `STUDIO_TEST_FIREFOX=1` when running `pnpm verify:release` to include the built Firefox production workflow and two-tab upgrade. The production workflow verifies real-time master signal, WAV export, and project recovery.
 - Verify the free workflow end to end with a fresh profile. Review new bundled assets for redistribution permission, provenance, hashes, and credits. Check [Sample licenses](SAMPLE_LICENSES.md).
 - Run the supported browser/device matrix with an actual output and microphone path. Record OS, browser version, sample rate, output/input devices, and pass/fail evidence.
 
@@ -48,6 +49,16 @@ Chrome 158 reproduced PR #8's second-tab failure with zero navigation requests a
 The Windows release gate passed on Node 24.23.0, a frozen pnpm 10.34.5 install and sandboxed Chrome 158. It passed 213 Studio unit tests, 147 source-browser tests and seven built-browser tests, with eight source skips and the opt-in playback soak skipped. API and post-merge tests, reporter checks, and bundle budgets also passed. Both dependency audits found zero advisories. The tested entry `/assets/index-efwLKgw7.js` has SHA-256 `2b499fe2e9070e34fe42ed230aa9948307aec57adb953c60a6c4203ba2916b09`. [Release gate log](C:/Dev/_codex-verification/studio-sw-upgrade/release-gate.log)
 
 The worker retains already-cached fingerprinted scripts and styles from one preceding build. A panel that the preceding worker never cached still needs the host to serve that old chunk. The historical app's update button relies on its original save workflow. Finish recording and use Studio's Save command before accepting the update in those versions.
+
+## Firefox audio startup candidate
+
+Firefox 150.0.2 lacks the native listener AudioParams and cancel/hold support Tone needs. Studio selects Tone's compatibility context and keeps the wrapped master active for native sources. The Firefox production workflow opened Studio, unlocked audio, measured master signal, exported nonzero WAV PCM, and reopened a project backup.
+
+An isolated source-browser probe confirmed Firefox native drum routing through a group and an aux, silence with the group muted, and a real metronome AudioWorklet signal with the opt-in profile enabled. [Routing and AudioWorklet measurements](C:/Dev/_codex-verification/studio-firefox-audioparam/real-audio/isolated-routing-worklet.json)
+
+Two Firefox tabs updated after individual confirmation on a disposable local origin. The built gate verifies this across two worker generations. A separate run switched between two distinct local app builds and also exercised a stale landing tab. The live PR #9 build crashed before showing the update prompt, so the distinct-build test used an unpublished predecessor that could open Studio. [Firefox production workflow](C:/Dev/_codex-verification/studio-firefox-audio/firefox-final-release.json) · [Distinct-build upgrade](C:/Dev/_codex-verification/studio-firefox-audio/firefox-exact-release.json) · [Live drum signal](C:/Dev/_codex-verification/studio-firefox-audio/firefox-live-drum.json)
+
+The Windows release gate passed on Node 24.23.0, a frozen pnpm 10.34.5 install and `STUDIO_TEST_FIREFOX=1`. It passed 213 Studio unit tests, 147 source-browser tests, and nine built Chromium and Firefox tests. Two optional built playback soaks were skipped. Studio startup JavaScript was 372.94 kB compressed, and both dependency audits found zero advisories. The candidate remains local ahead of production validation. [Full release gate](C:/Dev/_codex-verification/studio-firefox-audioparam/release-gate.log)
 
 ## Mixer reliability candidate verification
 

@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Firefox audio startup
+
+Studio checks native listener and ramp capabilities before initializing Tone. The compatibility path owns one zero-valued source at the master input, with teardown alongside the other master nodes. The built playback regression checks that a playing project reaches the master.
+
 ## Service worker upgrades
 
 The Effects Rack now loads with the instrument inspector. The built Studio startup budget check measured 372.76 kB compressed against its 380.00 kB limit. Previous-build script retention is bounded to one cached generation.

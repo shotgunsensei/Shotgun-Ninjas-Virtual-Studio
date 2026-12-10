@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Firefox audio startup
+
+Firefox 150.0.2 loaded the PR #9 Studio assets but threw `param must be an AudioParam` during Tone's output initialization, before the editor opened. The browser exposed the legacy listener position and orientation methods without the nine native AudioParams expected by Tone.
+
 ## Service worker upgrades
 
 The PR #8 release stalled during loopback shell installation in Chromium when it queued all fetches before consuming their response bodies. Its second open Studio tab could also wait indefinitely for a controller change that had already happened. PR #8 Studio startup JavaScript was 379.51 kB compressed.

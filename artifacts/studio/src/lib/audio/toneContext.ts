@@ -8,9 +8,14 @@ type StudioAudioWindow = Window & {
   __SN_NATIVE_TONE_CONTEXT__?: AudioContext;
 };
 
+const listenerParams = [
+  "positionX", "positionY", "positionZ",
+  "forwardX", "forwardY", "forwardZ",
+  "upX", "upY", "upZ",
+] as const;
+
 /**
- * Install Tone on one browser-owned AudioContext before any studio graph is
- * constructed.
+ * Prefer a browser-owned AudioContext before constructing the studio graph.
  *
  * Tone's default context factory uses standardized-audio-context. That proxy
  * performs a recursive downstream cycle scan for every connection, which can
@@ -18,9 +23,8 @@ type StudioAudioWindow = Window & {
  * created during playback. Supplying the native context keeps Tone's timing
  * and node abstractions while making its underlying graph browser-native.
  *
- * The context is intentionally created suspended; `audio.unlock()` resumes it
- * from the user's Enable Audio gesture. The window marker makes Vite HMR reuse
- * the same context instead of leaking another hardware audio destination.
+ * The user's Enable Audio gesture resumes the context. The window marker
+ * keeps Vite HMR on the same context.
  */
 export function installNativeToneContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -32,6 +36,17 @@ export function installNativeToneContext(): AudioContext | null {
   const AudioContextConstructor =
     window.AudioContext ?? studioWindow.webkitAudioContext;
   if (!AudioContextConstructor) return null;
+
+  // Tone initializes the listener even in a stereo mix and uses cancel/hold
+  // for ramps. Use its standardized context when a browser needs either shim.
+  const listenerPrototype = window.AudioListener?.prototype;
+  if (
+    !listenerPrototype ||
+    !listenerParams.every((param) => param in listenerPrototype) ||
+    typeof window.AudioParam?.prototype.cancelAndHoldAtTime !== "function"
+  ) {
+    return null;
+  }
 
   let context: AudioContext;
   try {

@@ -72,6 +72,12 @@ test("production Basic makes, saves, downloads, and reloads a song", async ({ pa
   await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).click();
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const playback = window.__SN_AUDIO_ENGINE_STATUS__?.playback();
+    return playback?.contextState === "running"
+      ? Math.max(...playback.masterLevels.peakDb)
+      : -Infinity;
+  }), { message: "Live playback reaches the master output" }).toBeGreaterThan(-65);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await page.getByTestId("basic-export").click();
   const wavDownloadPromise = page.waitForEvent("download", { timeout: 90_000 });

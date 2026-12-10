@@ -114,27 +114,48 @@ function updateButton(page: Page) {
   return page.getByRole("button", { name: /^(reload to update|save and reload)$/i });
 }
 
-async function acceptUpdate(page: Page, release: Awaited<ReturnType<typeof readRelease>>) {
+async function expectControllerGeneration(page: Page, version: string) {
+  await expect.poll(() => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const controller = navigator.serviceWorker.controller;
+    return {
+      controlled: controller?.state === "activated" && controller === registration?.active,
+      shells: (await caches.keys()).filter((key) => key.startsWith("sn-studio-shell-")),
+    };
+  })).toEqual({ controlled: true, shells: [`sn-studio-shell-${version}`] });
+}
+
+async function acceptUpdate(page: Page, release: Awaited<ReturnType<typeof readRelease>>, isChromium: boolean) {
   const [response] = await Promise.all([
     page.waitForResponse(
       (received) => received.request().isNavigationRequest() && new URL(received.url()).pathname === "/studio",
       { timeout: 20_000 },
     ),
+    page.waitForEvent("framenavigated", {
+      predicate: (frame) => frame === page.mainFrame() && new URL(frame.url()).pathname === "/studio",
+      timeout: 20_000,
+    }),
     updateButton(page).click(),
   ]);
   expect(response.status()).toBe(200);
-  expect(response.fromServiceWorker()).toBe(true);
+  // Playwright reports worker-backed responses through Chromium's transport.
+  if (isChromium) expect(response.fromServiceWorker()).toBe(true);
   await expect(page.getByTestId("basic-studio")).toBeVisible();
+  await expectControllerGeneration(page, release.version);
   await expect(page.locator(previousReleaseMeta)).toHaveCount(0);
   await expectEntry(page, release);
   await expect(updateButton(page)).toHaveCount(0);
 }
 
-test("two Studio tabs update after individual consent and keep the local project", async ({ context }, testInfo) => {
+test("two Studio tabs update after individual consent and keep the local project", async ({ context, browserName }, testInfo) => {
   test.setTimeout(120_000);
   const host = await startVersionedHost();
   const title = `Service worker release ${randomUUID()}`;
   const errors: string[] = [];
+  const isChromium = browserName === "chromium";
+  // Exercise Firefox startup with the normal audio configuration.
+  const studioUrl = `${host.origin}/studio?${isChromium ? "disableAudio=1&" : ""}swTab=A#arrangement`;
+  const landingUrl = `${host.origin}/${isChromium ? "?disableAudio=1" : ""}`;
   try {
     await context.addInitScript(() => {
       if (!localStorage.getItem("studio.settings.v1")) {
@@ -156,25 +177,25 @@ test("two Studio tabs update after individual consent and keep the local project
         }
       });
     }
-    await a.goto(`${host.origin}/studio?disableAudio=1&swTab=A#arrangement`);
+    await a.goto(studioUrl);
     await expect(a.getByTestId("onboarding-version-beginner")).toBeVisible();
     await a.getByTestId("starting-mode-blank-project").click();
     await a.getByRole("button", { name: /let.?s go/i }).click();
     await expect(a.getByTestId("basic-studio")).toBeVisible();
-    await expect.poll(() => a.evaluate(() => navigator.serviceWorker.controller?.state)).toBe("activated");
+    await expectControllerGeneration(a, host.predecessor.version);
     await expectEntry(a, host.predecessor);
     if (!predecessorDir) await expect(a.locator(previousReleaseMeta)).toHaveCount(1);
 
     // The previous app mounted update UI only in Studio. Entering from the
     // landing page also covers the worker's document-creation URL behavior.
-    await b.goto(`${host.origin}/?disableAudio=1`);
+    await b.goto(landingUrl);
     await b.getByRole("button", { name: /launch studio/i }).first().click();
     await expect(b.getByTestId("basic-studio")).toBeVisible();
     await expectEntry(b, host.predecessor);
     if (!predecessorDir) await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
     const documentB = await b.evaluate(() => performance.timeOrigin);
     if (landing) {
-      await landing.goto(`${host.origin}/?disableAudio=1`);
+      await landing.goto(landingUrl);
       await expect(landing.getByRole("button", { name: /launch studio/i }).first()).toBeVisible();
       await expectEntry(landing, host.predecessor);
     }
@@ -187,14 +208,11 @@ test("two Studio tabs update after individual consent and keep the local project
     await a.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
     await expect(updateButton(a)).toBeVisible();
     await expect(updateButton(b)).toBeVisible();
-    await acceptUpdate(a, host.candidate);
-    await expect(a).toHaveURL(`${host.origin}/studio?disableAudio=1&swTab=A#arrangement`);
+    await acceptUpdate(a, host.candidate, isChromium);
+    await expect(a).toHaveURL(studioUrl);
     await expect(a.getByTestId("project-name-input")).toHaveValue(title);
     const updatedDocumentA = await a.evaluate(() => performance.timeOrigin);
-    await expect.poll(() => b.evaluate(async () => {
-      const registration = await navigator.serviceWorker.getRegistration();
-      return { active: registration?.active?.state, waiting: registration?.waiting?.state ?? null };
-    })).toEqual({ active: "activated", waiting: null });
+    await expectControllerGeneration(b, host.candidate.version);
     expect(await b.evaluate(() => performance.timeOrigin)).toBe(documentB);
     if (!predecessorDir) await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
     await expect(b.getByTestId("project-name-input")).toBeEditable();
@@ -205,7 +223,7 @@ test("two Studio tabs update after individual consent and keep the local project
       // edit before it reloads the document under the newly active worker.
       await b.getByTestId("project-name-input").fill(titleAfterUpdate);
     }
-    await acceptUpdate(b, host.candidate);
+    await acceptUpdate(b, host.candidate, isChromium);
     await expect(b.getByTestId("project-name-input")).toHaveValue(titleAfterUpdate);
     expect(await a.evaluate(() => performance.timeOrigin)).toBe(updatedDocumentA);
     if (landing) {
@@ -218,10 +236,10 @@ test("two Studio tabs update after individual consent and keep the local project
         landing.getByRole("button", { name: /launch studio/i }).first().click(),
       ]);
       expect(studioChunk.status()).toBe(200);
-      expect(studioChunk.fromServiceWorker()).toBe(true);
+      if (isChromium) expect(studioChunk.fromServiceWorker()).toBe(true);
       await expect(landing.getByTestId("basic-studio")).toBeVisible();
       expect(await landing.evaluate(() => performance.timeOrigin)).toBe(document);
-      await acceptUpdate(landing, host.candidate);
+      await acceptUpdate(landing, host.candidate, isChromium);
       await expect(landing.getByTestId("project-name-input")).toHaveValue(title);
     }
     expect(errors).toEqual([]);

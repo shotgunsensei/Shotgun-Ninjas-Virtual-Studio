@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Firefox audio startup
+
+Tone initializes the spatial listener as soon as Studio requests the output graph and uses cancel/hold for parameter ramps. Firefox uses Tone's compatibility context for both. Native transient sources bypass its graph bookkeeping, so a zero-valued Tone source keeps the wrapped master connected without adding to the output signal.
+
 ## Service worker upgrades
 
 Shell installation drains each required response into Cache Storage before starting the next fetch. Activation retains only requested, fingerprinted JavaScript and CSS from the preceding runtime cache. Studio checks for worker updates when it becomes visible and limits these explicit checks to once per minute per tab.
