@@ -37,8 +37,8 @@ function MixerRange({
   }
 
   return (
-    <label className="flex min-h-6 items-center gap-1.5">
-      <span className="min-w-0 max-w-[38%] shrink-0 truncate text-[9px] font-mono text-muted-foreground" title={label}>
+    <label className="flex h-6 items-center gap-1.5">
+      <span className="min-w-0 max-w-[60px] shrink-0 truncate text-[9px] font-mono text-muted-foreground" title={label}>
         {label}
       </span>
       <input
@@ -159,6 +159,7 @@ export function MixerBusStrip({ bus, buses }: { bus: MixerBus; buses: readonly M
   const group = bus.kind === "group";
   const kindLabel = group ? "Group" : "Aux";
   const Icon = group ? GitBranch : Radio;
+  const accentColor = group ? "#7dd3fc" : "hsl(var(--neon))";
   const allowedOutputs = buses.filter((destination) => destination.kind === "group" &&
     isValidGroupOutput(buses, bus.id, destination.id));
   const update = (patch: Parameters<ReturnType<typeof getStore>["updateMixerBus"]>[1]) =>
@@ -169,10 +170,11 @@ export function MixerBusStrip({ bus, buses }: { bus: MixerBus; buses: readonly M
       data-mixer-bus-id={bus.id}
       data-testid={`mixer-bus-${bus.id}`}
       aria-label={`${kindLabel} ${bus.name}`}
-      className={`flex w-48 flex-none flex-col gap-1.5 border-r border-t-2 border-border bg-graphite/60 p-2 ${group ? "border-t-sky-300/70" : "border-t-neon/60"}`}
+      className="flex w-48 flex-none flex-col gap-1.5 border-r border-border bg-graphite/60 p-2"
+      style={{ borderTop: group ? `2px solid ${accentColor}b3` : "2px solid hsl(var(--neon) / 0.6)" }}
     >
       <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
-        <Icon aria-hidden className={`h-3 w-3 ${group ? "text-sky-300" : "text-neon"}`} />
+        <Icon aria-hidden className="h-3 w-3" style={{ color: accentColor }} />
         {kindLabel}
       </div>
       <input
