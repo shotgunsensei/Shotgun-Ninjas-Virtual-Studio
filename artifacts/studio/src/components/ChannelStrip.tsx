@@ -302,6 +302,8 @@ const ChannelStrip = memo(function ChannelStrip({
           S
         </button>
         <button
+          disabled={track.reference}
+          title={track.reference ? "Reference tracks are for playback" : undefined}
           onClick={(e) => {
             e.stopPropagation();
             armOther(!track.armed);

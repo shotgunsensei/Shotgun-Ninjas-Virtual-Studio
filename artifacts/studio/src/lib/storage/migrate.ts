@@ -178,7 +178,8 @@ function migrateTrack(t: unknown): Track {
     pan: typeof raw.pan === "number" ? raw.pan : 0,
     muted: !!raw.muted,
     solo: !!raw.solo,
-    armed: !!raw.armed,
+    armed: !(raw.kind === "vocals" && raw.reference === true) && !!raw.armed,
+    reference: raw.kind === "vocals" && raw.reference === true ? true : undefined,
     noteClips: Array.isArray(raw.noteClips) ? (raw.noteClips as Track["noteClips"]) : [],
     audioClips: Array.isArray(raw.audioClips) ? (raw.audioClips as Track["audioClips"]) : [],
     fx: {

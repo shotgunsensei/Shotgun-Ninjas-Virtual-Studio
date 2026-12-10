@@ -32,6 +32,10 @@ The next-generation audio milestone adds fractional arrangement clocks, imported
 
 Factory promotion requires rights-checked recordings for each advertised family and articulation, measured memory and download tiers, playback and listening acceptance, and authorized versioned storage. Reversible freeze needs a rendered audio path with clear ownership of the original notes, routing, and effects. It remains separate from existing WAV and stem bounce. Expanded synthesizer topology, wavetable and granular synthesis, arpeggiation and general modulation routing require independent audio tests.
 
+The multitrack workflow milestone adds track commands, source-preserving arrangement edits, expanded note editing, banked patterns with MIDI output, and browser input metering on the existing engine. The next editing and recording milestones need clip gain and envelope parity, project-clock tempo and meter integration, worklet capture, and a take ownership model. Routing and scene launching need explicit graph and transport behavior before exposure. The [multitrack feature matrix](FEATURE_MATRIX.md#professional-multitrack-workflow-milestone) records acceptance by area.
+
+Reference exclusion depends on the new renderer. When rolling a project back to a build without reference-track support, mute any reference lanes before rendering. IndexedDB format and schema version are unchanged. The new optional fields keep previous project data readable.
+
 ### Roadmap targets
 
 | Target | Release accounting rule |

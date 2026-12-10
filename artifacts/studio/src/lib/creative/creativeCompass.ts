@@ -308,6 +308,67 @@ function melodicBaseOctave(trackKind: Track["kind"]): number {
   return 4;
 }
 
+const ROMAN_DEGREES = ["I", "II", "III", "IV", "V", "VI", "VII"];
+const NOTE_LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+const TONIC_NAMES = {
+  major: ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"],
+  minor: ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"],
+  dorian: ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"],
+};
+
+export interface DiatonicTriad {
+  roman: string;
+  name: string;
+  spelledPitches: string[];
+  notes: string[];
+}
+
+export function buildDiatonicTriads(
+  rootSemitone: number,
+  scale: CreativeScale,
+  trackKind: Track["kind"],
+): DiatonicTriad[] {
+  if (!Number.isFinite(rootSemitone) ||
+      (scale !== "major" && scale !== "minor" && scale !== "dorian")) return [];
+  const root = ((Math.round(rootSemitone) % 12) + 12) % 12;
+  const tonicLetter = NOTE_LETTERS.indexOf(TONIC_NAMES[scale][root][0]);
+  const pitches = SCALE_INTERVALS[scale].map((offset, degree) => {
+    const letter = (tonicLetter + degree) % 7;
+    const accidental = ((root + offset - SCALE_INTERVALS.major[letter] + 18) % 12) - 6;
+    return NOTE_LETTERS[letter] +
+      (accidental < 0 ? "♭".repeat(-accidental) : "♯".repeat(accidental));
+  });
+  const octave = melodicBaseOctave(trackKind);
+
+  return ROMAN_DEGREES.map((roman, degree) => {
+    const degrees = [degree, degree + 2, degree + 4];
+    const midi = degrees.map((index) => scaleMidi(root, octave, scale, index));
+    const quality = midi[2] - midi[0] === 6 ? "diminished" : midi[1] - midi[0] === 4 ? "major" : "minor";
+    return {
+      roman: quality === "major" ? roman : roman.toLowerCase() + (quality === "diminished" ? "°" : ""),
+      name: `${pitches[degree]} ${quality}`,
+      spelledPitches: degrees.map((index) => pitches[index % 7]),
+      notes: midi.map(midiToName),
+    };
+  });
+}
+
+export function placeDiatonicTriad(
+  clip: NoteClip,
+  triad: DiatonicTriad,
+  start: number,
+): NoteClip | null {
+  if (!Number.isFinite(start) || start < 0 || start >= clip.length) return null;
+  const duration = Math.min(1, clip.length - start);
+  const existingPitches = new Set(clip.notes
+    .filter((note) => Math.abs(note.time - start) < 1e-9)
+    .map((note) => noteNameToMidi(note.note)));
+  const additions = triad.notes
+    .filter((note) => !existingPitches.has(noteNameToMidi(note)))
+    .map((note) => ({ time: start, note, duration, velocity: 0.8 }));
+  return additions.length ? { ...clip, notes: [...clip.notes, ...additions] } : null;
+}
+
 function motifNotes(
   trackKind: Track["kind"],
   rootSemitone: number,

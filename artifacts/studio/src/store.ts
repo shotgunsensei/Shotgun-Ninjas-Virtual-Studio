@@ -38,12 +38,14 @@ import type {
   TrackEq,
 } from "./types";
 import { jamCapture } from "./lib/performance/jamCapture";
+import { replayTrackEdit, sameTrackOrder, type TrackEdit } from "./lib/project/trackEditHistory";
 import { AUTOMATION_PARAM_DEFAULTS, SEND_BUS_LABELS } from "./types";
 
 import type { ChopSliceSetting } from "./lib/audio/chopEngine";
 export type { ChopSliceSetting };
 
 const MIDI_PRESETS_KEY = "sn.midiMappingPresets";
+const TRACK_EDIT_LIMIT = 48;
 
 function loadMidiPresetsFromStorage(): MidiMappingPreset[] {
   try {
@@ -161,6 +163,8 @@ export interface PackSketchUndoState {
 
 class Store {
   private listeners = new Set<Listener>();
+  private undoTrackEdits: TrackEdit[] = [];
+  private redoTrackEdits: TrackEdit[] = [];
   state: {
     project: Project;
     projectRevision: number;
@@ -170,6 +174,8 @@ class Store {
     panicRevision: number;
     selectedTrackId: string;
     selectedClipId: string | null;
+    undoTrackLabel: string | null;
+    redoTrackLabel: string | null;
     audioUnlocked: boolean;
     isRecording: boolean;
     isPlaying: boolean;
@@ -240,6 +246,8 @@ class Store {
       panicRevision: 0,
       selectedTrackId: project.tracks[0]?.id ?? "",
       selectedClipId: null,
+      undoTrackLabel: null,
+      redoTrackLabel: null,
       audioUnlocked: false,
       isRecording: false,
       isPlaying: false,
@@ -295,9 +303,14 @@ class Store {
       patch.project !== this.state.project;
     const scheduleChanged =
       projectChanged && projectSchedulingChanged(this.state.project, patch.project!);
+    const clearTrackEdits =
+      (patch.projectLoadRevision !== undefined && patch.projectLoadRevision !== this.state.projectLoadRevision) ||
+      (patch.project !== undefined && patch.project.id !== this.state.project.id);
+    if (clearTrackEdits) this.clearTrackHistory();
     this.state = {
       ...this.state,
       ...patch,
+      ...(clearTrackEdits ? { undoTrackLabel: null, redoTrackLabel: null } : {}),
       projectRevision: projectChanged
         ? this.state.projectRevision + 1
         : patch.projectRevision ?? this.state.projectRevision,
@@ -317,9 +330,12 @@ class Store {
       jamCapture.setActiveProject(project.id, project.bpm);
     }
     const scheduleChanged = projectSchedulingChanged(this.state.project, project);
+    const clearTrackEdits = project.id !== this.state.project.id;
+    if (clearTrackEdits) this.clearTrackHistory();
     this.state = {
       ...this.state,
       project,
+      ...(clearTrackEdits ? { undoTrackLabel: null, redoTrackLabel: null } : {}),
       projectRevision: this.state.projectRevision + 1,
       transportScheduleRevision:
         this.state.transportScheduleRevision + (scheduleChanged ? 1 : 0),
@@ -336,6 +352,149 @@ class Store {
       t.id === trackId ? { ...t, ...patch } : t,
     );
     this.patchProject({ tracks });
+  }
+
+  private clearTrackHistory() {
+    this.undoTrackEdits = [];
+    this.redoTrackEdits = [];
+  }
+
+  private publishTrackEdit(tracks: Track[], focusTrackId?: string) {
+    const keep = new Set(tracks.map(({ id }) => id));
+    for (const track of this.state.project.tracks) {
+      if (!keep.has(track.id)) audio.removeTrack(track.id);
+    }
+    const selectedClipId = this.state.selectedClipId;
+    const selectedClipTrack = !focusTrackId && selectedClipId
+      ? tracks.find((track) => track.noteClips.some(({ id }) => id === selectedClipId) ||
+        track.audioClips.some(({ id }) => id === selectedClipId))
+      : undefined;
+    const focus = selectedClipTrack ??
+      tracks.find((track) => track.id === (focusTrackId ?? this.state.selectedTrackId)) ?? tracks[0];
+    const clipExists = focus?.noteClips.some((clip) => clip.id === selectedClipId) ||
+      focus?.audioClips.some((clip) => clip.id === selectedClipId);
+    this.patchProject({ tracks });
+    this.set({
+      selectedTrackId: focus?.id ?? "",
+      selectedClipId: clipExists ? selectedClipId : null,
+      undoTrackLabel: this.undoTrackEdits.at(-1)?.label ?? null,
+      redoTrackLabel: this.redoTrackEdits.at(-1)?.label ?? null,
+    });
+  }
+
+  commitTrackEdit(tracks: Track[], label: string, focusTrackId?: string): boolean {
+    const before = this.state.project.tracks;
+    if (sameTrackOrder(before, tracks) && before.every((track, index) => track === tracks[index])) return false;
+    if (!sameTrackOrder(before, tracks) && (this.state.isRecording || this.state.countingIn)) return false;
+    this.undoTrackEdits.push({ before, after: tracks, label });
+    if (this.undoTrackEdits.length > TRACK_EDIT_LIMIT) this.undoTrackEdits.shift();
+    this.redoTrackEdits = [];
+    this.publishTrackEdit(tracks, focusTrackId);
+    return true;
+  }
+
+  editTrack(trackId: string, patch: Partial<Track>, label: string): boolean {
+    const track = this.state.project.tracks.find(({ id }) => id === trackId);
+    if (!track || (Object.keys(patch) as (keyof Track)[]).every((key) => Object.is(track[key], patch[key]))) return false;
+    return this.commitTrackEdit(
+      this.state.project.tracks.map((candidate) => candidate === track ? { ...track, ...patch } : candidate),
+      label,
+      trackId,
+    );
+  }
+
+  replayTrackHistory(direction: "undo" | "redo"): boolean {
+    if (this.state.isRecording || this.state.countingIn) return false;
+    const from = direction === "undo" ? this.undoTrackEdits : this.redoTrackEdits;
+    const to = direction === "undo" ? this.redoTrackEdits : this.undoTrackEdits;
+    const edit = from.at(-1);
+    if (!edit) return false;
+    const [expected, target] = direction === "undo" ? [edit.after, edit.before] : [edit.before, edit.after];
+    const tracks = replayTrackEdit(this.state.project.tracks, expected, target);
+    if (!tracks) {
+      this.clearTrackHistory();
+      this.set({ undoTrackLabel: null, redoTrackLabel: null });
+      this.setStatus("Edit history cleared after overlapping changes.", "warn");
+      return false;
+    }
+    const restoredIds = new Set(tracks.map(({ id }) => id));
+    const removed = this.state.project.tracks.filter(({ id }) => !restoredIds.has(id));
+    const project = this.state.project;
+    if (removed.some(({ id }) =>
+      project.midiMappings.some(({ target }) => "trackId" in target && target.trackId === id) ||
+      project.modulationRoutings?.some(({ trackId }) => trackId === id) ||
+      project.modulationSources?.some(({ envelopeFollower, sidechainEnv }) =>
+        envelopeFollower?.sourceTrackId === id || sidechainEnv?.sourceTrackId === id
+      ))) {
+      this.setStatus("Remove the track's MIDI and modulation assignments before undoing its creation.", "warn");
+      return false;
+    }
+    from.pop();
+    to.push(edit);
+    this.publishTrackEdit(tracks);
+    return true;
+  }
+
+  addArrangementTrack(kind: InstrumentKind, reference = false): string | undefined {
+    if (reference && kind !== "vocals") return;
+    const defaults: Record<InstrumentKind, [name: string, preset: AnyPreset]> = {
+      vocals: ["Audio", "clean"],
+      piano: ["Keys", "electric"],
+      guitar: ["Guitar", "clean"],
+      bass: ["Bass", "finger"],
+      drums: ["Drums", "acoustic"],
+    };
+    const [name, preset] = reference ? ["Reference", "clean" as const] : defaults[kind];
+    const tracks = this.state.project.tracks;
+    let uniqueName = name;
+    let copy = 2;
+    while (tracks.some((track) => track.name === uniqueName)) uniqueName = `${name} ${copy++}`;
+    const track = makeTrack(kind, uniqueName, preset);
+    if (reference) {
+      track.reference = true;
+      track.meta = { ...track.meta, sourceLabel: "Reference" };
+    }
+    return this.commitTrackEdit([...tracks, track], "Add track", track.id) ? track.id : undefined;
+  }
+
+  duplicateArrangementTrack(trackId: string): boolean {
+    const tracks = this.state.project.tracks;
+    const index = tracks.findIndex(({ id }) => id === trackId);
+    if (index < 0) return false;
+    const source = tracks[index];
+    const track: Track = {
+      ...source,
+      id: newId(),
+      name: `${source.name.slice(0, 75)} copy`,
+      armed: false,
+      solo: false,
+      noteClips: source.noteClips.map((clip) => ({ ...clip, id: newId() })),
+      audioClips: source.audioClips.map((clip) => ({ ...clip, id: newId() })),
+      automationLanes: source.automationLanes?.map((lane) => ({ ...lane, id: newId() })),
+    };
+    const next = tracks.slice();
+    next.splice(index + 1, 0, track);
+    return this.commitTrackEdit(next, "Duplicate track", track.id);
+  }
+
+  moveArrangementTrack(trackId: string, direction: -1 | 1): boolean {
+    const next = this.state.project.tracks.slice();
+    const index = next.findIndex(({ id }) => id === trackId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= next.length) return false;
+    [next[index], next[target]] = [next[target], next[index]];
+    return this.commitTrackEdit(next, "Move track", trackId);
+  }
+
+  renameArrangementTrack(trackId: string, name: string): boolean {
+    const normalized = name.trim().slice(0, 80);
+    return normalized.length > 0 && this.editTrack(trackId, { name: normalized }, "Rename track");
+  }
+
+  colorArrangementTrack(trackId: string, color: string): boolean {
+    const track = this.state.project.tracks.find(({ id }) => id === trackId);
+    if (!track || track.meta?.color === color) return false;
+    return this.editTrack(trackId, { meta: { ...track.meta, color } }, "Change track color");
   }
 
   /** Apply and persist a complete melodic preset in one authoritative path. */
@@ -604,32 +763,32 @@ class Store {
   }
 
   // ---- track ops ----
-  addNoteClip(trackId: string, clip: NoteClip) {
+  addNoteClip(trackId: string, clip: NoteClip, label?: string) {
     // Append the take alongside any existing clips so songwriters can
     // layer multiple passes on the same track.
     const tracks = this.state.project.tracks.map((t) => {
       if (t.id !== trackId) return t;
       return { ...t, noteClips: [...t.noteClips, clip] };
     });
-    this.patchProject({ tracks });
+    if (label) this.commitTrackEdit(tracks, label, trackId);
+    else this.patchProject({ tracks });
   }
 
-  updateNoteClip(trackId: string, clip: NoteClip) {
+  updateNoteClip(trackId: string, clip: NoteClip, label?: string) {
     // In-place replacement of an existing clip identified by id (used for
     // editing a clip's notes such as the drum step sequencer). Falls back
     // to append if no clip with that id exists.
-    const tracks = this.state.project.tracks.map((t) => {
-      if (t.id !== trackId) return t;
-      const idx = t.noteClips.findIndex((c) => c.id === clip.id);
-      if (idx === -1) return { ...t, noteClips: [...t.noteClips, clip] };
-      const next = t.noteClips.slice();
-      next[idx] = clip;
-      return { ...t, noteClips: next };
-    });
-    this.patchProject({ tracks });
+    const track = this.state.project.tracks.find(({ id }) => id === trackId);
+    if (!track) return;
+    const noteClips = track.noteClips.slice();
+    const index = noteClips.findIndex(({ id }) => id === clip.id);
+    if (index < 0) noteClips.push(clip);
+    else noteClips[index] = clip;
+    if (label) this.editTrack(trackId, { noteClips }, label);
+    else this.patchTrack(trackId, { noteClips });
   }
 
-  addAudioClip(trackId: string, clip: { id: string; start: number; durationSec: number; blob: Blob; blobKey?: string }) {
+  addAudioClip(trackId: string, clip: Pick<import("./types").AudioClip, "id" | "start" | "durationSec" | "blobKey" | "recording"> & { blob: Blob }, label?: string) {
     // Capture the original recording length so resize can later clamp
     // right-edge growth to the actual available audio.
     const stored = {
@@ -641,21 +800,17 @@ class Store {
       if (t.id !== trackId) return t;
       return { ...t, audioClips: [...t.audioClips, stored] };
     });
-    this.patchProject({ tracks });
+    if (label) this.commitTrackEdit(tracks, label, trackId);
+    else this.patchProject({ tracks });
   }
 
   removeClip(trackId: string, clipId: string) {
-    const tracks = this.state.project.tracks.map((t) => {
-      if (t.id !== trackId) return t;
-      return {
-        ...t,
-        noteClips: t.noteClips.filter((c) => c.id !== clipId),
-        audioClips: t.audioClips.filter((c) => c.id !== clipId),
-      };
-    });
-    this.patchProject({ tracks });
-    if (this.state.selectedClipId === clipId) {
-      this.set({ selectedClipId: null });
+    const track = this.state.project.tracks.find(({ id }) => id === trackId);
+    if (!track) return;
+    if (track.noteClips.some(({ id }) => id === clipId)) {
+      this.editTrack(trackId, { noteClips: track.noteClips.filter(({ id }) => id !== clipId) }, "Delete clip");
+    } else if (track.audioClips.some(({ id }) => id === clipId)) {
+      this.editTrack(trackId, { audioClips: track.audioClips.filter(({ id }) => id !== clipId) }, "Delete clip");
     }
   }
 
@@ -675,12 +830,14 @@ class Store {
     edge: "left" | "right",
     deltaBeats: number,
   ) {
+    if (!Number.isFinite(deltaBeats) || deltaBeats === 0) return;
     const SNAP = 0.25;
     const MIN_LEN = SNAP;
     const bpm = this.state.project.bpm;
     const beatsPerSecond = bpm / 60;
     const tracks = this.state.project.tracks.map((t) => {
-      if (t.id !== trackId) return t;
+      if (t.id !== trackId || !t.noteClips.some(({ id }) => id === clipId) &&
+          !t.audioClips.some(({ id }) => id === clipId)) return t;
       const noteClips = t.noteClips.map((c) => {
         if (c.id !== clipId) return c;
         if (edge === "right") {
@@ -742,9 +899,13 @@ class Store {
           offsetSec: offset + shiftSec,
         };
       });
-      return { ...t, noteClips, audioClips };
+      return {
+        ...t,
+        noteClips: noteClips.some((clip, index) => clip !== t.noteClips[index]) ? noteClips : t.noteClips,
+        audioClips: audioClips.some((clip, index) => clip !== t.audioClips[index]) ? audioClips : t.audioClips,
+      };
     });
-    this.patchProject({ tracks });
+    this.commitTrackEdit(tracks, "Resize clip", trackId);
   }
 
   moveClip(
@@ -753,36 +914,28 @@ class Store {
     newStart: number,
     destTrackId?: string,
   ) {
+    if (!Number.isFinite(newStart)) return;
     const start = Math.max(0, newStart);
     const src = this.state.project.tracks.find((t) => t.id === trackId);
     if (!src) return;
+    const noteClip = src.noteClips.find((c) => c.id === clipId);
+    const audioClip = src.audioClips.find((c) => c.id === clipId);
     const dest =
       destTrackId && destTrackId !== trackId
         ? this.state.project.tracks.find((t) => t.id === destTrackId)
         : null;
 
     if (!dest) {
-      // same-track move (existing behavior)
-      const tracks = this.state.project.tracks.map((t) => {
-        if (t.id !== trackId) return t;
-        return {
-          ...t,
-          noteClips: t.noteClips.map((c) =>
-            c.id === clipId ? { ...c, start } : c,
-          ),
-          audioClips: t.audioClips.map((c) =>
-            c.id === clipId ? { ...c, start } : c,
-          ),
-        };
-      });
-      this.patchProject({ tracks });
+      if (noteClip && noteClip.start !== start) {
+        this.editTrack(trackId, { noteClips: src.noteClips.map((clip) => clip === noteClip ? { ...clip, start } : clip) }, "Move clip");
+      } else if (audioClip && audioClip.start !== start) {
+        this.editTrack(trackId, { audioClips: src.audioClips.map((clip) => clip === audioClip ? { ...clip, start } : clip) }, "Move clip");
+      }
       return;
     }
 
     // Cross-track move. Honor the same compatibility rules surfaced by
     // canDropClipOnTrack so callers don't have to repeat the check.
-    const noteClip = src.noteClips.find((c) => c.id === clipId);
-    const audioClip = src.audioClips.find((c) => c.id === clipId);
     if (noteClip) {
       if (dest.kind === "vocals") return;
       const tracks = this.state.project.tracks.map((t) => {
@@ -800,8 +953,7 @@ class Store {
         }
         return t;
       });
-      this.patchProject({ tracks });
-      this.set({ selectedTrackId: destTrackId! });
+      this.commitTrackEdit(tracks, "Move clip", dest.id);
     } else if (audioClip) {
       if (dest.kind !== "vocals") return;
       const tracks = this.state.project.tracks.map((t) => {
@@ -819,8 +971,7 @@ class Store {
         }
         return t;
       });
-      this.patchProject({ tracks });
-      this.set({ selectedTrackId: destTrackId! });
+      this.commitTrackEdit(tracks, "Move clip", dest.id);
     }
   }
 
@@ -829,8 +980,9 @@ class Store {
   }
 
   clearTrackClips(trackId: string) {
-    this.patchTrack(trackId, { noteClips: [], audioClips: [] });
-    this.set({ selectedClipId: null });
+    const track = this.state.project.tracks.find(({ id }) => id === trackId);
+    if (!track || track.noteClips.length + track.audioClips.length === 0) return;
+    this.editTrack(trackId, { noteClips: [], audioClips: [] }, "Clear track clips");
   }
 
   /** Rename a clip block on the arrangement timeline. */
@@ -848,7 +1000,7 @@ class Store {
         ),
       };
     });
-    this.patchProject({ tracks });
+    this.commitTrackEdit(tracks, "Rename clip", trackId);
   }
 
   /** Set a color-code on a clip block (CSS color). Pass null to clear. */
@@ -866,7 +1018,42 @@ class Store {
         ),
       };
     });
-    this.patchProject({ tracks });
+    this.commitTrackEdit(tracks, "Change clip color", trackId);
+  }
+
+  /** Split an audio clip's playback window while both parts retain its source. */
+  splitAudioClip(trackId: string, clipId: string, atBeat: number): boolean {
+    if (this.state.isPlaying || this.state.isRecording || this.state.countingIn) return false;
+    const { project } = this.state;
+    const track = project.tracks.find((candidate) => candidate.id === trackId);
+    const index = track?.audioClips.findIndex((candidate) => candidate.id === clipId) ?? -1;
+    if (!track || index < 0 || !Number.isFinite(atBeat)) return false;
+    const clip = track.audioClips[index];
+    const beatsPerSecond = project.bpm / 60;
+    if (atBeat <= clip.start || atBeat >= clip.start + clip.durationSec * beatsPerSecond) return false;
+    const leftDuration = (atBeat - clip.start) / beatsPerSecond;
+    const offset = clip.offsetSec ?? 0;
+    const sourceDurationSec = clip.sourceDurationSec ?? offset + clip.durationSec;
+    const blobKey = clip.blobKey ?? (clip.blob ? `${project.id}:${trackId}:${clip.id}` : undefined);
+    const left = { ...clip, blobKey, sourceDurationSec, durationSec: leftDuration };
+    const right = {
+      ...clip,
+      id: newId(),
+      blobKey,
+      sourceDurationSec,
+      start: atBeat,
+      offsetSec: offset + leftDuration,
+      durationSec: clip.durationSec - leftDuration,
+    };
+    const audioClips = [
+      ...track.audioClips.slice(0, index),
+      left,
+      right,
+      ...track.audioClips.slice(index + 1),
+    ];
+    if (!this.editTrack(trackId, { audioClips }, "Split audio clip")) return false;
+    this.selectClip(right.id);
+    return true;
   }
 
   /** Duplicate a specific clip on its track, placing the copy right after it. */
@@ -881,7 +1068,7 @@ class Store {
         start: note.start + note.length,
         notes: note.notes.map((n) => ({ ...n })),
       };
-      this.patchTrack(trackId, { noteClips: [...t.noteClips, dup] });
+      this.editTrack(trackId, { noteClips: [...t.noteClips, dup] }, "Duplicate clip");
       this.set({ selectedClipId: dup.id });
       return;
     }
@@ -894,7 +1081,7 @@ class Store {
         id: newId(),
         start: audioClip.start + lengthBeats,
       };
-      this.patchTrack(trackId, { audioClips: [...t.audioClips, dup] });
+      this.editTrack(trackId, { audioClips: [...t.audioClips, dup] }, "Duplicate clip");
       this.set({ selectedClipId: dup.id });
     }
   }

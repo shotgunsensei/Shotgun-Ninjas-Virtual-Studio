@@ -69,6 +69,7 @@ import type { LevelMeter } from "./meterTypes";
 import { DrumPadSampleManager } from "./drumPadSamples";
 import { SampleInstrumentVoice, type MappedArrangementNote } from "./sampleInstrumentVoice";
 import { instrumentSampleKeys } from "./multisampleDefinition";
+import { reverseAudioClipSource } from "./audioClipSource";
 import {
   startPerfTimer,
   trackAudioResource,
@@ -209,9 +210,15 @@ interface PendingMappedArrangementEvent extends MappedArrangementOrder {
 }
 
 interface AudioClipResource {
-  url: string;
   trackId: string;
   eventId: number;
+  releaseMedia: () => void;
+}
+
+interface AudioClipMedia {
+  owners: number;
+  forward: Promise<AudioBuffer>;
+  reversed?: Promise<AudioBuffer>;
 }
 
 interface SamplerPromotionRequest {
@@ -324,6 +331,7 @@ class AudioEngine {
    */
   private activeAudioPlayers = new Set<Tone.Player>();
   private audioClipResources = new Map<Tone.Player, AudioClipResource>();
+  private audioClipMedia = new WeakMap<Blob, AudioClipMedia>();
   private scheduledTransportIds = new Map<number, ScheduledTransportResource>();
   private readonly mappedArrangementContext: ReturnType<typeof Tone.getContext>;
   private readonly mappedArrangementEvents = new Map<number, Set<PendingMappedArrangementEvent>>();
@@ -3439,37 +3447,17 @@ class AudioEngine {
       clipId: clip.id,
       durationSec: clip.durationSec,
     });
-    const url = URL.createObjectURL(clip.blob);
-    let settleReady!: () => void;
-    let rejectReady!: (error: Error) => void;
-    const ready = new Promise<void>((resolve, reject) => {
-      settleReady = resolve;
-      rejectReady = reject;
-    });
     const player = new Tone.Player({
-      url,
       autostart: false,
-      onload: () => settleReady(),
-      onerror: (error) => rejectReady(error),
     }).connect(v.channel);
-    if (player.loaded) settleReady();
     trackToneCreate("scheduledPlayer", track.id);
-    // Phase 11: honour the reversed flag
-    if (clip.reversed) player.reverse = true;
     this.activeAudioPlayers.add(player);
     const origDispose = player.dispose.bind(player);
     let playerTraceActive = true;
     player.dispose = () => {
       this.activeAudioPlayers.delete(player);
       const resource = this.audioClipResources.get(player);
-      if (resource) {
-        this.audioClipResources.delete(player);
-        try {
-          URL.revokeObjectURL(resource.url);
-        } catch {
-          // ignore
-        }
-      }
+      if (resource && this.audioClipResources.delete(player)) resource.releaseMedia();
       if (playerTraceActive) {
         playerTraceActive = false;
         trackToneDispose("scheduledPlayer", track.id);
@@ -3494,8 +3482,43 @@ class AudioEngine {
       }
     }, tonePositionAtTick(tick, ppq));
     this.registerScheduledTransportEvent(evId, "audio-clip", track.id);
-    this.audioClipResources.set(player, { url, trackId: track.id, eventId: evId });
+    const media = this.acquireAudioClipMedia(clip.blob, !!clip.reversed);
+    this.audioClipResources.set(player, { trackId: track.id, eventId: evId, releaseMedia: media.release });
+    const ready = media.buffer.then((buffer) => {
+      if (this.audioClipResources.has(player)) player.buffer.set(buffer);
+    });
     return { id: evId, player, ready };
+  }
+
+  private acquireAudioClipMedia(blob: Blob, reversed: boolean) {
+    let entry = this.audioClipMedia.get(blob);
+    const context = Tone.getContext();
+    if (!entry) {
+      const source: AudioClipMedia = {
+        owners: 0,
+        forward: blob.arrayBuffer().then((bytes) => {
+          if (source.owners === 0) throw new DOMException("Clip preparation canceled.", "AbortError");
+          return context.decodeAudioData(bytes);
+        }),
+      };
+      this.audioClipMedia.set(blob, source);
+      entry = source;
+    }
+    const media = entry;
+    media.owners++;
+    const buffer = reversed
+      ? (media.reversed ??= media.forward.then((source) => {
+        if (media.owners === 0) throw new DOMException("Clip preparation canceled.", "AbortError");
+        return reverseAudioClipSource(context, source, true);
+      }))
+      : media.forward;
+    return {
+      buffer,
+      release: () => {
+        media.owners--;
+        if (media.owners === 0) this.audioClipMedia.delete(blob);
+      },
+    };
   }
 
   private registerScheduledTransportEvent(id: number, label: string, trackId?: string) {
@@ -3562,14 +3585,7 @@ class AudioEngine {
       player.dispose();
     } catch {
       this.activeAudioPlayers.delete(player);
-      if (resource) {
-        this.audioClipResources.delete(player);
-        try {
-          URL.revokeObjectURL(resource.url);
-        } catch {
-          // ignore
-        }
-      }
+      if (resource && this.audioClipResources.delete(player)) resource.releaseMedia();
     }
   }
 

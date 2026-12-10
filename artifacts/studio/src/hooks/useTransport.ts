@@ -426,7 +426,8 @@ function useTransportController(): TransportActions {
             start: result.startBeat,
             durationSec: result.durationSec,
             blob: result.blob,
-          });
+            recording: result.recording,
+          }, "Record audio take");
           store.set({
             pendingSample: {
               blob: result.blob,
@@ -451,7 +452,7 @@ function useTransportController(): TransportActions {
           start: notes.startBeat,
           length: Math.max(notes.lengthBeats, 1),
           notes: notes.events,
-        });
+        }, "Record notes");
       }
       store.set({
         isPlaying: false,
@@ -499,7 +500,7 @@ function useTransportController(): TransportActions {
     )
       return;
     const proj = getStore().state.project;
-    const armed = proj.tracks.find((t) => t.armed);
+    const armed = proj.tracks.find((t) => t.armed && !t.reference);
     if (!armed) {
       getStore().setStatus(
         "Arm a track (record dot on the channel) to record.",
@@ -537,14 +538,14 @@ function useTransportController(): TransportActions {
       if (armed.kind === "vocals") {
         try {
           const dev = getStore().state.vocalDeviceId ?? undefined;
-          const { inputLatencyCompensationMs } = getSettings();
+          const { inputLatencyCompensationMs, recordingInputChannels } = getSettings();
           await vocalRecorder.start(armed.id, dev, (audioTime) => {
             const transport = Tone.getTransport();
             const startBeat = ticksToQuarterNotes(transport.getTicksAtTime(audioTime), transport.PPQ);
             const beats = (inputLatencyCompensationMs * transport.bpm.getValueAtTime(audioTime)) / 60_000;
             // Keep the entire source when compensation reaches project zero.
             return Math.max(0, startBeat - beats);
-          });
+          }, recordingInputChannels);
           if (audio.getSilenceGeneration() !== silenceGeneration) return;
           if (!intentIsCurrent()) {
             vocalRecorder.cancel();
@@ -554,7 +555,7 @@ function useTransportController(): TransportActions {
           if (!intentIsCurrent() || audio.getSilenceGeneration() !== silenceGeneration) return;
           if (err instanceof DOMException && err.name === "AbortError") return;
           getStore().setStatus(
-            `Mic permission required: ${(err as Error).message}`,
+            `Audio recording could not start: ${(err as Error).message}`,
             "error",
           );
           return;

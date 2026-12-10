@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Multitrack arrangement and input
+
+Split clips reuse the original media key and share one decode per live source orientation. The waveform cache derives multiple resolutions from that source and the drum editor limits visible steps to one bank. The microphone meter uses a muted renderer graph, with independent explicit monitoring. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
 ## Renderer memory and mobile emulation
 
 Browser background tasks replaced nested timer yields where prioritized scheduling is supported. The timer fallback retains cancellation. Silent history updates sequence state without voice or region-list allocations, and fixed groove outcomes skip random draws. Dense median export fell from 18.806 s to 4.724 s under 4× CPU emulation. Whole-renderer peak stayed near 220 MiB and WAVs matched byte for byte. [Benchmark and scope](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)

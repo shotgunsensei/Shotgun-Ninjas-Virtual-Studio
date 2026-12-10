@@ -594,6 +594,7 @@ export function SamplePreviewDialog({
                     ? {
                         ...clip,
                         blob: edited,
+                        blobKey,
                         durationSec: sampleDuration,
                         sourceDurationSec: sampleDuration,
                         offsetSec: 0,

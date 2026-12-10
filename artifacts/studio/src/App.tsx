@@ -528,6 +528,7 @@ function Studio() {
   // contenteditable surfaces keeps working naturally.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
       const editable =
         t instanceof HTMLInputElement ||
@@ -542,6 +543,16 @@ function Studio() {
 
       const meta = e.metaKey || e.ctrlKey;
       const key = e.key;
+
+      if (meta && !e.altKey && (key.toLowerCase() === "z" || key.toLowerCase() === "y")) {
+        const redo = e.shiftKey || key.toLowerCase() === "y";
+        const store = getStore();
+        if (redo ? store.state.redoTrackLabel : store.state.undoTrackLabel) {
+          e.preventDefault();
+          store.replayTrackHistory(redo ? "redo" : "undo");
+        }
+        return;
+      }
 
       if (e.code === "Space") {
         e.preventDefault();

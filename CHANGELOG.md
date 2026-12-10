@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added track creation, renaming, color, duplication and reordering with shared undo and redo. Reference audio stays available for comparison in Studio and is excluded from mixdowns and stems.
+- Added nondestructive audio splits, playhead scrubbing, zoom, time ruler and multi-resolution waveforms. Split takes share their source, and reversed audio follows the same order in Studio and export.
+- Expanded the MIDI editor to the full note range and the selected arrangement clip. Added touch editing, chord and selected-note tools, and a phone MIDI editor.
+- Made the drum grid edit the selected pattern, page through long patterns and export the selected pattern as MIDI. Added a local Roman-numeral chord palette for melodic clips.
+- Added mono/stereo capture preferences, muted input metering, clipping feedback and browser-reported capture metadata.
 - Reduced dense export wait time on browsers with prioritized task scheduling and trimmed allocations during silent sampler history replay.
 - Reduced sort stalls and JavaScript heap growth when exporting short ranges after dense multisample arrangements.
 - Fixed custom and loop WAV exports to carry keyswitch and round-robin state forward from earlier notes without including pre-range audio.

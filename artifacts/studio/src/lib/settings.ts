@@ -11,6 +11,7 @@ import { visualTicker } from "./visualTicker";
 export type LatencyMode = "balanced" | "low" | "playback";
 export type WorkspaceView = "compose" | "mix" | "perform";
 export type UIMode = "beginner" | "expert";
+export type RecordingInputChannels = "device" | "mono" | "stereo";
 
 export const MAX_INPUT_LATENCY_COMPENSATION_MS = 500;
 
@@ -37,6 +38,7 @@ export interface StudioSettings {
   metronomeVolume: number; // 0..1
   latencyMode: LatencyMode;
   inputLatencyCompensationMs: number;
+  recordingInputChannels: RecordingInputChannels;
 
   // UI
   themeId: ThemeId;
@@ -98,6 +100,7 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   metronomeVolume: 0.7,
   latencyMode: "balanced",
   inputLatencyCompensationMs: 0,
+  recordingInputChannels: "device",
 
   themeId: "dojo-dark",
   compactMode: false,
@@ -197,6 +200,9 @@ export function normalizeStoredSettings(input: unknown): StudioSettings {
       typeof stored.inputLatencyCompensationMs === "number" && Number.isFinite(stored.inputLatencyCompensationMs)
         ? Math.max(0, Math.min(MAX_INPUT_LATENCY_COMPENSATION_MS, Math.round(stored.inputLatencyCompensationMs)))
         : DEFAULT_SETTINGS.inputLatencyCompensationMs,
+    recordingInputChannels: stored.recordingInputChannels === "mono" || stored.recordingInputChannels === "stereo"
+      ? stored.recordingInputChannels
+      : DEFAULT_SETTINGS.recordingInputChannels,
     uiMode: stored.uiMode === "expert" ? "expert" : "beginner",
     // Existing expert users keep a quiet workspace until they opt in.
     tutorEnabled: typeof stored.tutorEnabled === "boolean"

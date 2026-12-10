@@ -5,11 +5,13 @@ import {
   CREATIVE_SCALE_LABELS,
   analyzeCreativeProject,
   barsRequiredForClip,
+  buildDiatonicTriads,
   creativeScaleFromScaleId,
   createCreativeSeed,
   createCreativeVariation,
   isMidiInCreativeScale,
   nextCreativeClipStart,
+  placeDiatonicTriad,
   type CreativeRecipe,
   type CreativeScale,
 } from "../src/lib/creative/creativeCompass";
@@ -71,6 +73,35 @@ function noteToMidi(note: string): number {
   const pitch = pitchNameMap[match[1] as keyof typeof pitchNameMap];
   return (Number(match[3]) + 1) * 12 + pitch + (match[2] === "#" ? 1 : 0);
 }
+
+test("chord degrees stack real diatonic thirds with conventional names", () => {
+  const major = buildDiatonicTriads(0, "major", "piano");
+  assert.deepEqual(major.map((chord) => chord.roman), ["I", "ii", "iii", "IV", "V", "vi", "vii°"]);
+  assert.deepEqual(major[4].notes, ["G4", "B4", "D5"]);
+  assert.deepEqual(buildDiatonicTriads(9, "minor", "piano").map((chord) => chord.roman),
+    ["i", "ii°", "III", "iv", "v", "VI", "VII"]);
+  assert.equal(buildDiatonicTriads(0, "dorian", "piano")[3].name, "F major");
+  assert.deepEqual(buildDiatonicTriads(1, "major", "piano")[0].spelledPitches, ["D♭", "F", "A♭"]);
+  assert.deepEqual(buildDiatonicTriads(0, "pentatonic_major", "piano"), []);
+});
+
+test("placing a triad clips its duration and retains existing enharmonic notes", () => {
+  const clip: NoteClip = {
+    id: "harmony", name: "Harmony", start: 8, length: 2,
+    notes: [{ time: 1.75, note: "Db4", duration: 0.125, velocity: 0.62 }],
+  };
+  const triad = buildDiatonicTriads(1, "major", "piano")[0];
+  const updated = placeDiatonicTriad(clip, triad, 1.75);
+  assert.deepEqual(updated?.notes, [
+    clip.notes[0],
+    { time: 1.75, note: "F4", duration: 0.25, velocity: 0.8 },
+    { time: 1.75, note: "G#4", duration: 0.25, velocity: 0.8 },
+  ]);
+  assert.equal(updated?.start, 8);
+  assert.equal(clip.notes.length, 1);
+  assert.equal(placeDiatonicTriad(updated!, triad, 1.75), null);
+  assert.equal(placeDiatonicTriad(clip, triad, 2), null);
+});
 
 test("analysis recommends the missing musical foundation without judging the song", () => {
   const drums = makeTrack("drums", "drums");

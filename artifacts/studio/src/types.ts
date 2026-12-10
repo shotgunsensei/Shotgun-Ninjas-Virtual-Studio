@@ -358,7 +358,7 @@ export interface AudioClip {
   durationSec: number;
   /** Phase 11: If true, play this clip reversed. */
   reversed?: boolean;
-  // seconds — playback offset into the underlying blob; advances when the
+  // seconds — offset in playback order (after reverse); advances when the
   // user trims the left edge so the audio that remains visible keeps
   // playing from the correct sample.
   offsetSec?: number;
@@ -373,6 +373,12 @@ export interface AudioClip {
   name?: string;
   /** Optional color (CSS hex/hsl) for color-coding clip blocks. */
   color?: string;
+  /** Hardware input settings reported at capture. The encoder can use a different rate. */
+  recording?: {
+    inputSampleRate?: number;
+    inputChannels?: number;
+    mimeType?: string;
+  };
 }
 
 /** Named section flag dropped on the arrangement timeline. */
@@ -403,6 +409,8 @@ export interface Track {
   muted: boolean;
   solo: boolean;
   armed: boolean;
+  /** Monitoring-only audio track for auditioning a reference in the live mix. */
+  reference?: boolean;
   noteClips: NoteClip[];
   audioClips: AudioClip[];
   fx: {

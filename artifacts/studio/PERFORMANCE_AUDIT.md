@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Multitrack arrangement and input
+
+The arrangement window, live player and offline renderer now interpret the same source order for reversed clips. Shared live sources keep a reference count, and disposed players reject a late decode. Waveform canvases choose a level from a bounded peak cache. Recording metering samples the capture stream on the existing visual ticker.
+
 ## Renderer memory and mobile emulation
 
 The dense fixture spent 10.798 s of its 18.806 s median mobile-emulation export waiting on timer yields. Silent sampler history also allocated empty voice and region arrays and evaluated deterministic random draws whose result could not change the note. Whole-renderer working-set peaks clustered near 220 MiB across the desktop and mobile-emulation variants. [Measured comparison](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)

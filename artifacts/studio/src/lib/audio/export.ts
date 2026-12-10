@@ -19,6 +19,7 @@ import { createSendEffect } from "./spatialEffects";
 import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope";
 import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
 import { MultisamplePlayback } from "./multisamplePlayback";
+import { reverseAudioClipSource } from "./audioClipSource";
 import {
   compareMappedArrangementEvents,
   compareMappedArrangementTimes,
@@ -241,14 +242,19 @@ async function _renderProjectInner(
   };
 }
 
+function tracksForMixdown(project: Project): Track[] {
+  const tracks = project.tracks.filter((track) => !track.reference);
+  const anySolo = tracks.some((track) => track.solo);
+  return tracks.filter((track) => !track.muted && (!anySolo || track.solo));
+}
+
 function createExportPlan(
   project: Project,
   format: ExportFormat,
   options: RenderOptions,
 ): ExportPlan {
   const range = resolveExportRange(project, options);
-  const anySolo = project.tracks.some((t) => t.solo);
-  const audibleTracks = project.tracks.filter((t) => !t.muted && (!anySolo || t.solo));
+  const audibleTracks = tracksForMixdown(project);
   let noteEvents = 0;
   let drumEvents = 0;
   let melodicEvents = 0;
@@ -314,7 +320,6 @@ function createExportPlan(
       if (clipEndBeat <= range.startBeat) continue;
       audioClips += 1;
       if (!clip.blob) missingTimelineAudio.add(clip.name ?? clip.id);
-      if (clip.reversed) warnings.push(`Reversed audio clip "${clip.name ?? clip.id}" renders forward in the stabilized ${format.toUpperCase()} path.`);
     }
   }
 
@@ -424,8 +429,9 @@ async function decodeAudioClips(
   // project libraries otherwise make a one-bar bounce decode unrelated PCM.
   const pending = new Map<
     string,
-    { blob: Blob; assignedSampleName?: string; timelineClipName?: string; instrumentSampleName?: string }
+    { blob: Blob; assignedSampleName?: string; timelineClipName?: string; reversed?: boolean; instrumentSampleName?: string }
   >();
+  const forwardTimelineSources = new Set<Blob>();
   for (const t of plan.audibleTracks) {
     if (hasInstrumentNotesInRange(t, plan)) {
       const samples = instrumentSampleKeys(t.sampleInstrument!).map((key) => sampleByBlobKey.get(key));
@@ -459,7 +465,8 @@ async function decodeAudioClips(
       if (!c.blob || c.start >= plan.endBeat) continue;
       const clipEndBeat = c.start + c.durationSec * (project.bpm / 60);
       if (clipEndBeat <= plan.startBeat) continue;
-      pending.set(c.id, { blob: c.blob, timelineClipName: c.name ?? c.id });
+      pending.set(c.id, { blob: c.blob, timelineClipName: c.name ?? c.id, reversed: c.reversed });
+      if (!c.reversed) forwardTimelineSources.add(c.blob);
     }
   }
   const assignedBlobKeys = new Set(
@@ -479,16 +486,26 @@ async function decodeAudioClips(
 
   const entries = Array.from(
     pending,
-    ([bufferKey, { blob, assignedSampleName, timelineClipName, instrumentSampleName }]) => ({
-      bufferKey,
-      blob,
-      assignedSampleName,
-      timelineClipName,
-      instrumentSampleName,
-    }),
+    ([bufferKey, media]) => ({ bufferKey, ...media }),
   );
 
   const ac = new AudioContext();
+  const timelineSources = new Map<Blob, { forward: Promise<AudioBuffer>; reversed?: Promise<AudioBuffer> }>();
+  const decode = async (blob: Blob) => ac.decodeAudioData((await blob.arrayBuffer()).slice(0));
+  const decodeTimelineSource = (blob: Blob, reversed: boolean): Promise<AudioBuffer> => {
+    let source = timelineSources.get(blob);
+    if (!source) {
+      source = { forward: decode(blob) };
+      timelineSources.set(blob, source);
+    }
+    if (!reversed) return source.forward;
+    return source.reversed ??= source.forward.then((forward) => {
+      signal?.throwIfAborted();
+      // Clip offsets run from the playback-order start of the source.
+      // Reuse the decode in place when no export clip needs it forward.
+      return reverseAudioClipSource(ac, forward, forwardTimelineSources.has(blob));
+    });
+  };
   try {
     // Limit concurrent decodeAudioData calls to prevent memory and CPU spikes
     // on projects with many large audio clips.
@@ -497,12 +514,14 @@ async function decodeAudioClips(
       signal?.throwIfAborted();
       const batch = entries.slice(i, i + BATCH);
       await Promise.all(
-        batch.map(async ({ bufferKey, blob, assignedSampleName, timelineClipName, instrumentSampleName }) => {
+        batch.map(async ({ bufferKey, blob, assignedSampleName, timelineClipName, reversed, instrumentSampleName }) => {
           try {
-            const ab = await blob.arrayBuffer();
-            const decoded = await ac.decodeAudioData(ab.slice(0));
+            const decoded = timelineClipName === undefined
+              ? await decode(blob)
+              : await decodeTimelineSource(blob, !!reversed);
             out.set(bufferKey, decoded);
           } catch {
+            signal?.throwIfAborted();
             // Assigned pads deterministically fall back to their modeled kit
             // recipe. Timeline omissions are reported explicitly below.
             if (assignedSampleName) failedAssignedSamples.add(assignedSampleName);
@@ -1835,6 +1854,8 @@ function scheduleNativeAudioClip(
 ): void {
   if (!buffer) return;
   const beatStart = clip.start - plan.startBeat;
+  // decodeAudioClips already oriented reversed sources. The clip window and
+  // any range lead-in advance from that same playback-order start as live.
   const offset = Math.max(0, clip.offsetSec ?? 0);
   const duration = Math.max(0, clip.durationSec);
   let when = Math.max(0, (beatStart * 60) / bpm);
@@ -2047,6 +2068,8 @@ export async function renderStemForTrack(
   trackId: string,
   options: RenderOptions = {},
 ): Promise<Blob> {
+  const track = project.tracks.find(({ id }) => id === trackId);
+  if (!track || track.reference) throw new Error("Choose a production track to render a stem.");
   const soloProject: Project = {
     ...project,
     tracks: project.tracks.map((t) => ({
@@ -2060,7 +2083,7 @@ export async function renderStemForTrack(
 }
 
 /**
- * Render each un-muted, non-vocals track as its own WAV file.
+ * Render each eligible production track as its own WAV file.
  * Returns an array of { name, wav } ready to zip.
  */
 export async function renderStems(
@@ -2068,9 +2091,8 @@ export async function renderStems(
   options: RenderOptions = {},
   onProgress?: StemsProgressCallback,
 ): Promise<Array<{ name: string; wav: Blob }>> {
-  const anySolo = project.tracks.some((t) => t.solo);
-  const eligible = project.tracks.filter(
-    (t) => !t.muted && (!anySolo || t.solo) && t.kind !== "vocals",
+  const eligible = tracksForMixdown(project).filter(
+    (track) => track.kind !== "vocals" || track.audioClips.length > 0,
   );
   const out: Array<{ name: string; wav: Blob }> = [];
   for (let i = 0; i < eligible.length; i++) {
@@ -2098,6 +2120,7 @@ export async function exportStemsZip(
   const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   const stems = await renderStems(project, options, onProgress);
+  const names = new Set<string>();
   for (const s of stems) {
     onProgress?.({
       trackIndex: stems.indexOf(s),
@@ -2105,8 +2128,7 @@ export async function exportStemsZip(
       trackName: s.name,
       phase: "packaging",
     });
-    const safe = safeFilename(s.name);
-    zip.file(`${safe}.wav`, s.wav);
+    zip.file(nextPackFilename(s.name, "wav", names), s.wav);
   }
   return zip.generateAsync({ type: "blob" });
 }
@@ -2136,23 +2158,23 @@ export async function exportDawPack(
     onProgress?.(p);
   });
   const stemsFolder = zip.folder("stems")!;
+  const stemNames = new Set<string>();
   for (const s of stems) {
-    stemsFolder.file(`${safeFilename(s.name)}.wav`, s.wav);
+    stemsFolder.file(nextPackFilename(s.name, "wav", stemNames), s.wav);
   }
 
   // MIDI files
   const midiFolder = zip.folder("midi")!;
+  const midiNames = new Set<string>();
   for (const m of midiFiles) {
-    midiFolder.file(`${safeFilename(m.name)}.mid`, m.bytes);
+    midiFolder.file(nextPackFilename(m.name, "mid", midiNames), m.bytes);
   }
 
   // Project file
   zip.file("project.snproj.json", projectJson);
 
   // README
-  const anySolo = project.tracks.some((t) => t.solo);
-  const trackLines = project.tracks
-    .filter((t) => !t.muted && (!anySolo || t.solo))
+  const trackLines = tracksForMixdown(project)
     .map((t) => `  - ${t.name} (${t.kind})`)
     .join("\n");
   const now = new Date();
@@ -2181,6 +2203,15 @@ export async function exportDawPack(
 
   onProgress?.({ trackIndex: 0, trackCount: 1, trackName: "Packaging…", phase: "packaging" });
   return zip.generateAsync({ type: "blob" });
+}
+
+function nextPackFilename(name: string, extension: string, used: Set<string>): string {
+  const base = safeFilename(name);
+  let filename = `${base}.${extension}`;
+  let duplicate = 2;
+  while (used.has(filename.toLowerCase())) filename = `${base}_${duplicate++}.${extension}`;
+  used.add(filename.toLowerCase());
+  return filename;
 }
 
 /**

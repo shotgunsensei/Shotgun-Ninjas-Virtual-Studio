@@ -123,6 +123,8 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
     unique(track.id, `${path}.id`, trackIds);
     optionalFields(track, path, ["name", "preset", "presetId", "kitId"], ["volume", "pan"], ["muted", "solo", "armed"]);
     if (track.kind !== undefined && !["piano", "guitar", "drums", "bass", "vocals"].includes(track.kind as string)) invalid(`${path}.kind`, "is unsupported");
+    if (track.reference !== undefined && typeof track.reference !== "boolean") invalid(`${path}.reference`, "must be a boolean");
+    if (track.reference === true && track.kind !== "vocals") invalid(`${path}.reference`, "requires an audio track");
     for (const [clipIndex, item] of array(track.noteClips, `${path}.noteClips`).entries()) {
       const clipPath = `${path}.noteClips[${clipIndex}]`;
       const clip = object(item, clipPath);
@@ -147,6 +149,15 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
       number(clip.start, `${clipPath}.start`, 0);
       number(clip.durationSec, `${clipPath}.durationSec`, 0);
       optionalFields(clip, clipPath, ["name", "color"], ["offsetSec", "sourceDurationSec"], ["reversed"]);
+      if (clip.recording !== undefined) {
+        const recording = object(clip.recording, `${clipPath}.recording`);
+        optionalFields(recording, `${clipPath}.recording`, ["mimeType"], []);
+        if (recording.inputSampleRate !== undefined) number(recording.inputSampleRate, `${clipPath}.recording.inputSampleRate`, 0, true);
+        if (recording.inputChannels !== undefined &&
+            !Number.isInteger(number(recording.inputChannels, `${clipPath}.recording.inputChannels`, 1))) {
+          invalid(`${clipPath}.recording.inputChannels`, "must be a whole number");
+        }
+      }
       media(clip, clipPath);
     }
     for (const key of ["fx", "eq", "sends", "sound", "groove", "meta", "fxRack", "pieceSettings", "padSamples"]) {

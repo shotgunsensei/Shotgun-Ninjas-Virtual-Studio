@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { DiatonicChordPalette } from "./DiatonicChordPalette";
 import { getStore, makeId, useStore } from "../store";
 import type { NoteClip, Track } from "../types";
 import {
@@ -213,6 +214,8 @@ export function CreativeCompassPanel({
 
   const targetTrack = creativeTracks.find((track) => track.id === targetTrackId);
   const sourceClip = clipSource(targetTrack, selectedClipId);
+  const selectedMelodicTrack = creativeTracks.find((track) => track.id === selectedTrackId && track.kind !== "drums");
+  const selectedMelodicClip = selectedMelodicTrack?.noteClips.find((clip) => clip.id === selectedClipId);
   const canVarySource = Boolean(sourceClip?.notes.length);
   const recipeForTrack =
     targetTrack?.kind === "drums"
@@ -648,6 +651,14 @@ export function CreativeCompassPanel({
                 </p>
               </div>
             </section>
+
+            <DiatonicChordPalette
+              key={`${selectedMelodicClip?.id ?? "no-melodic-clip"}:${rootSemitone}:${scale}`}
+              root={rootSemitone}
+              scale={scale}
+              track={selectedMelodicTrack}
+              clip={selectedMelodicClip}
+            />
 
             <section aria-labelledby="compass-variation-heading">
               <div className="mb-2 flex items-center justify-between gap-2">

@@ -34,6 +34,8 @@ The shared audio context also owns the count-in completion callback. The visual 
 
 `export.ts` plans the audible range and decodes required media, then uses a bounded native offline render path. Both mix encoders use stereo 44.1 kHz rendering. WAV writes PCM and MP3 uses the encoder after rendering. Stem and DAW package handlers reuse the export pipeline. An in-flight guard prevents concurrent mix render requests, and size/duration preflight rejects unsafe workloads with a user-facing message. Export can report known renderer approximations, enabled settings without offline equivalents, and unavailable media. Render fidelity and memory on large projects remain separate acceptance gates.
 
+Reference lanes are excluded from the native export plan before resolving solo. Audio stems include production audio tracks with clips. The arrangement's audio split writes two windows of one original media source. Live preparation and a native render each share decode work for those windows. Reversed clips use playback-order offsets across playback, waveform display and WAV rendering.
+
 ## Verification boundaries
 
 - `tests/audio-continuity.spec.ts` covers transport invalidation, Panic, drum/preset changes, and live output continuity in browser fixtures.

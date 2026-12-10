@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { lazy, Suspense, useState, useMemo } from "react";
 import { SampleInstrumentPanel } from "./SampleInstrumentPanel";
 import {
   Play,
@@ -44,6 +44,10 @@ import {
 import { cancelAllRecorders, clearCountInTimers } from "../lib/audio/recorder";
 import { usePwaInstallAction } from "./PwaInstallControls";
 
+const PianoRoll = lazy(() =>
+  import("./instruments/PianoRoll").then((module) => ({ default: module.PianoRoll })),
+);
+
 /**
  * Performance/sketch shell for phones (<600px). Prioritizes pads,
  * transport, simple sequencer, project load/save, export, and demo
@@ -58,6 +62,9 @@ import { usePwaInstallAction } from "./PwaInstallControls";
 export function MobileStudio() {
   const project = useStore((s) => s.project);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
+  const loadRevision = useStore((s) => s.projectLoadRevision);
+  const undoLabel = useStore((s) => s.undoTrackLabel);
+  const redoLabel = useStore((s) => s.redoTrackLabel);
   const selectedTrack = useMemo(
     () =>
       project.tracks.find((t) => t.id === selectedTrackId) ?? project.tracks[0],
@@ -73,6 +80,11 @@ export function MobileStudio() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [tracksOpen, setTracksOpen] = useState(false);
+  const [pianoEditor, setPianoEditor] = useState<{ trackId: string; loadRevision: number } | null>(null);
+  const keyboardTrack = selectedTrack?.kind === "piano" || selectedTrack?.kind === "bass" || selectedTrack?.kind === "guitar";
+  const pianoTrack = pianoEditor?.loadRevision === loadRevision
+    ? project.tracks.find((track) => track.id === pianoEditor.trackId)
+    : undefined;
 
   return (
     <div className="h-full flex flex-col text-foreground overflow-hidden bg-background">
@@ -233,6 +245,15 @@ export function MobileStudio() {
 
       {/* Main instrument area */}
       <main className="flex-1 overflow-y-auto touch-scroll p-3">
+        {selectedTrack && keyboardTrack && (
+          <button
+            type="button"
+            className="mb-2 min-h-10 rounded-md border border-border px-3 font-mono text-[10px] uppercase tracking-wider hover:border-primary/60"
+            onClick={() => setPianoEditor({ trackId: selectedTrack.id, loadRevision })}
+          >
+            Edit MIDI notes
+          </button>
+        )}
         {selectedTrack && (
           <MobileInstrumentPanel trackId={selectedTrack.id} kind={selectedTrack.kind} />
         )}
@@ -429,6 +450,34 @@ export function MobileStudio() {
           </DrawerHeader>
           <div className="h-[60vh] overflow-hidden flex flex-col">
             <LeftBrowser />
+          </div>
+        </DrawerContent>
+      </Drawer>
+      <Drawer open={Boolean(pianoTrack)} onOpenChange={(open) => { if (!open) setPianoEditor(null); }}>
+        <DrawerContent className="max-h-[85vh] bg-graphite">
+          <DrawerHeader className="text-left">
+            <DrawerTitle className="font-mono uppercase tracking-widest text-sm">
+              {pianoTrack?.name ?? "MIDI notes"}
+            </DrawerTitle>
+          </DrawerHeader>
+          <div className="px-3 pb-4 overflow-y-auto" data-vaul-no-drag>
+            <div className="mb-2 flex gap-2 font-mono text-[10px]">
+              <button type="button" className="min-h-10 rounded-md border border-border px-3 disabled:opacity-50"
+                disabled={!undoLabel} title={undoLabel ?? undefined}
+                onClick={() => getStore().replayTrackHistory("undo")}>
+                Undo
+              </button>
+              <button type="button" className="min-h-10 rounded-md border border-border px-3 disabled:opacity-50"
+                disabled={!redoLabel} title={redoLabel ?? undefined}
+                onClick={() => getStore().replayTrackHistory("redo")}>
+                Redo
+              </button>
+            </div>
+            {pianoTrack && (
+              <Suspense fallback={<div className="p-3 font-mono text-xs" role="status">Loading MIDI editor…</div>}>
+                <PianoRoll track={pianoTrack} />
+              </Suspense>
+            )}
           </div>
         </DrawerContent>
       </Drawer>

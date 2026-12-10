@@ -418,3 +418,58 @@ test("a microphone stream granted after leaving Studio is released without start
     isPlaying: false, isRecording: false, clips: before.clips, status: before.status,
   });
 });
+test("the capture meter reads a real stream and releases its graph at Stop", async ({ page }) => {
+  const enable = page.getByRole("button", { name: "Tap to Enable Audio" }).first();
+  if (await enable.isVisible()) await enable.click();
+  const result = await page.evaluate(async () => {
+    const [{ audio }, { vocalRecorder }, { resolveNativeAudioContext }] = await Promise.all([
+      import("/src/lib/audio/engine.ts"), import("/src/lib/audio/recorder.ts"),
+      import("/src/lib/audio/toneConnection.ts"),
+    ]);
+    await audio.unlock();
+    const context = resolveNativeAudioContext();
+    const input = context.createMediaStreamDestination();
+    const oscillator = context.createOscillator();
+    oscillator.connect(input);
+    oscillator.start();
+    const devices = navigator.mediaDevices;
+    const previous = Object.getOwnPropertyDescriptor(devices, "getUserMedia");
+    let constraints: MediaStreamConstraints | undefined;
+    Object.defineProperty(devices, "getUserMedia", {
+      configurable: true,
+      value: async (requested: MediaStreamConstraints) => {
+        constraints = requested;
+        return input.stream;
+      },
+    });
+    try {
+      await vocalRecorder.start("meter-test", undefined, () => 0, "stereo");
+      const meter = vocalRecorder.getInputMeter("meter-test");
+      const data = new Float32Array(meter?.fftSize ?? 1024);
+      let peak = 0;
+      for (let attempt = 0; attempt < 20 && peak < 0.1; attempt++) {
+        await new Promise((resolve) => window.setTimeout(resolve, 25));
+        meter?.getFloatTimeDomainData(data);
+        for (const value of data) peak = Math.max(peak, Math.abs(value));
+      }
+      const take = await vocalRecorder.stop();
+      return {
+        constraints, peak, detached: !vocalRecorder.getInputMeter("meter-test"),
+        mimeType: take?.recording.mimeType,
+        source: take?.recording.inputChannels,
+        blobSize: take?.blob.size ?? 0,
+      };
+    } finally {
+      vocalRecorder.cancel();
+      oscillator.stop();
+      oscillator.disconnect();
+      if (previous) Object.defineProperty(devices, "getUserMedia", previous);
+      else Reflect.deleteProperty(devices, "getUserMedia");
+    }
+  });
+  expect(result.constraints).toEqual({ audio: { channelCount: { ideal: 2 } } });
+  expect(result.peak).toBeGreaterThan(0.1);
+  expect(result.detached).toBe(true);
+  expect(result.mimeType).toMatch(/^audio\//);
+  expect(result.blobSize).toBeGreaterThan(0);
+});

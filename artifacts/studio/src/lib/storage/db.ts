@@ -332,14 +332,21 @@ async function hydrateSerialized(
   // Migrate first so the rest of the hydration sees a v{current}-shaped
   // project; then re-attach blobs by key.
   const migrated = migrateProject(raw).project;
+  const reads = new Map<string, Promise<Blob | undefined>>();
+  const readBlob = (key: string): Promise<Blob | undefined> => {
+    let pending = reads.get(key);
+    if (!pending) {
+      pending = db.get(BLOBS_STORE, key);
+      reads.set(key, pending);
+    }
+    return pending;
+  };
   const tracks = await Promise.all(
     migrated.tracks.map(async (t) => ({
       ...t,
       audioClips: await Promise.all(
         (t.audioClips ?? []).map(async (c) => {
-          const blob = c.blobKey
-            ? ((await db.get(BLOBS_STORE, c.blobKey)) as Blob | undefined)
-            : undefined;
+          const blob = c.blobKey ? await readBlob(c.blobKey) : undefined;
           return { ...c, blob };
         }),
       ),
@@ -347,19 +354,14 @@ async function hydrateSerialized(
   );
   const samples = await Promise.all(
     (migrated.samples ?? []).map(async (s) => {
-      const blob = s.blobKey
-        ? ((await db.get(BLOBS_STORE, s.blobKey)) as Blob | undefined)
-        : undefined;
+      const blob = s.blobKey ? await readBlob(s.blobKey) : undefined;
       return { ...s, blob } as SampleLibraryItem;
     }),
   );
   // Re-attach the chopLab sample blob if a key is stored.
   let chopLab = migrated.chopLab;
   if (chopLab?.sampleBlobKey) {
-    const sampleBlob = (await db.get(
-      BLOBS_STORE,
-      chopLab.sampleBlobKey,
-    )) as Blob | undefined;
+    const sampleBlob = await readBlob(chopLab.sampleBlobKey);
     chopLab = { ...chopLab, sampleBlob };
   }
   return { ...migrated, tracks, samples, chopLab };

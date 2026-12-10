@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Multitrack arrangement and input
+
+The previous editor used one waveform resolution and separate live decodes for clips that shared a source. The old capture meter was available only when software monitoring was enabled. These paths are covered by separate arrangement and recording browser fixtures.
+
 ## Renderer memory and mobile emulation
 
 At `7a28130`, the dense fixture's median renderer working-set peak was 218.02 MiB on desktop and 219.86 MiB under Pixel 7 emulation with 4× CPU throttling. Median elapsed was 1.231 s and 18.806 s respectively. These are Chrome process measurements on the Windows benchmark host. [Protocol and comparison](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
