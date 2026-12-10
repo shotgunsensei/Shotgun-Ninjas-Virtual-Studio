@@ -207,7 +207,7 @@ async function serializeAndCollectBlobs(project: Project): Promise<{
 
   const serialized: SerializedProject = {
     ...project,
-    schemaVersion: projectWriteSchemaVersion(project.tracks),
+    schemaVersion: projectWriteSchemaVersion(project),
     updatedAt: Date.now(),
     samples: serializedSamples,
     chopLab: serializedChopLab,
@@ -636,7 +636,7 @@ async function duplicateProjectUnqueued(
     samples,
     chopLab: dupChopLab,
     updatedAt: Date.now(),
-    schemaVersion: projectWriteSchemaVersion(tracks),
+    schemaVersion: projectWriteSchemaVersion({ tracks, mixerBuses: source.mixerBuses }),
   };
   await saveProjectUnqueued(dup);
   return dup;
@@ -816,7 +816,7 @@ export async function projectToJson(
       appName: APP_NAME,
       appUrl: APP_URL,
       appVersion: APP_VERSION,
-      schemaVersion: projectWriteSchemaVersion(project.tracks),
+      schemaVersion: projectWriteSchemaVersion(project),
       exportedAt: now,
       exportMode: mode,
     };

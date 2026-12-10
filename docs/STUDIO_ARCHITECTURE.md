@@ -16,6 +16,10 @@ Audit baseline `5487706` on 2026-12-08. The public product is Shotgun Ninjas Vir
 | Separate applications | `artifacts/shotgun-ninjas-video`, `artifacts/mockup-sandbox` | Promotional video and preview workspaces built by the monorepo. The Replit Studio deploy selects only the Studio artifact. |
 | Server scaffolding | `artifacts/api-server`, `lib/api-spec`, `lib/api-zod`, `lib/api-client-react`, `lib/db` | Express exposes `GET /api/healthz`. OpenAPI, Zod and a generated React client describe that endpoint. The Drizzle/PostgreSQL package has an empty schema. The static Studio has no authenticated runtime service or dependency on this database. |
 
+## Mixer routing and compatibility
+
+The project owns custom group and auxiliary buses, source outputs, and aux send levels. The live graph and export renderer resolve the same acyclic mix topology. Mixer routes save through the existing IndexedDB and portable project flows. The writer uses project format v9 for projects with custom buses. [Audio engine](AUDIO_ENGINE.md#custom-mixer-routing) · [Rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout)
+
 ## Workflow and device boundaries
 
 - The studio selects a phone layout below 600 px, tablet drawers from 600 to 1023 px and the desktop workspace from 1024 px. The local device still determines microphone, touch, keyboard, MIDI and audio-policy behavior. Chromium viewport tests provide UI coverage. Physical phone, tablet, assistive technology, MIDI and microphone acceptance requires device runs.

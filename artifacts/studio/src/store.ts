@@ -23,6 +23,7 @@ import type {
   MidiMapping,
   MidiMappingPreset,
   MidiTarget,
+  MixerBus,
   MixPresetId,
   ModulationRouting,
   ModulationSource,
@@ -39,6 +40,7 @@ import type {
 } from "./types";
 import { jamCapture } from "./lib/performance/jamCapture";
 import { replayTrackEdit, sameTrackOrder, type TrackEdit } from "./lib/project/trackEditHistory";
+import { isValidGroupOutput } from "./lib/audio/mixerRouting";
 import { AUTOMATION_PARAM_DEFAULTS, SEND_BUS_LABELS } from "./types";
 
 import type { ChopSliceSetting } from "./lib/audio/chopEngine";
@@ -46,6 +48,7 @@ export type { ChopSliceSetting };
 
 const MIDI_PRESETS_KEY = "sn.midiMappingPresets";
 const TRACK_EDIT_LIMIT = 48;
+const NO_MIXER_BUSES: MixerBus[] = [];
 
 function loadMidiPresetsFromStorage(): MidiMappingPreset[] {
   try {
@@ -307,6 +310,7 @@ class Store {
       (patch.projectLoadRevision !== undefined && patch.projectLoadRevision !== this.state.projectLoadRevision) ||
       (patch.project !== undefined && patch.project.id !== this.state.project.id);
     if (clearTrackEdits) this.clearTrackHistory();
+    const previousProject = this.state.project;
     this.state = {
       ...this.state,
       ...patch,
@@ -318,6 +322,10 @@ class Store {
         ? this.state.transportScheduleRevision + 1
         : patch.transportScheduleRevision ?? this.state.transportScheduleRevision,
     };
+    if (this.state.project.mixerBuses !== previousProject.mixerBuses ||
+        (this.state.project.mixerBuses?.length && this.state.project.tracks !== previousProject.tracks)) {
+      audio.setProjectTrackSnapshots(this.state.project.tracks, this.state.project.mixerBuses ?? NO_MIXER_BUSES);
+    }
     this.listeners.forEach((l) => l());
   }
 
@@ -331,6 +339,7 @@ class Store {
     }
     const scheduleChanged = projectSchedulingChanged(this.state.project, project);
     const clearTrackEdits = project.id !== this.state.project.id;
+    const mixerBusesChanged = project.mixerBuses !== this.state.project.mixerBuses;
     if (clearTrackEdits) this.clearTrackHistory();
     this.state = {
       ...this.state,
@@ -343,7 +352,7 @@ class Store {
     if (Object.prototype.hasOwnProperty.call(patch, "samples")) {
       audio.setProjectSampleLibrary(project.samples ?? []);
     }
-    if (patch.tracks) audio.setProjectTrackSnapshots(project.tracks);
+    if (patch.tracks || mixerBusesChanged) audio.setProjectTrackSnapshots(project.tracks, project.mixerBuses ?? NO_MIXER_BUSES);
     this.listeners.forEach((l) => l());
   }
 
@@ -354,12 +363,95 @@ class Store {
     this.patchProject({ tracks });
   }
 
+  addMixerBus(kind: MixerBus["kind"], name?: string): string | undefined {
+    if (kind !== "group" && kind !== "aux") return;
+    const { tracks, mixerBuses = NO_MIXER_BUSES } = this.state.project;
+    const base = name?.trim().slice(0, 80) || (kind === "group" ? "Group" : "Aux");
+    let label = base;
+    const names = new Set(mixerBuses.map((bus) => bus.name));
+    for (let suffix = 2; names.has(label); suffix++) label = `${base.slice(0, 72)} ${suffix}`;
+    const id = newId();
+    const bus: MixerBus = { id, kind, name: label, volume: 1, pan: 0, muted: false };
+    this.commitTrackEdit(tracks, kind === "group" ? "Add group" : "Add auxiliary bus", undefined, {
+      mixerBuses: [...mixerBuses, bus],
+    });
+    return id;
+  }
+
+  updateMixerBus(id: string, patch: Partial<Pick<MixerBus, "name" | "volume" | "pan" | "muted" | "outputBusId">>): boolean {
+    const { tracks, mixerBuses = NO_MIXER_BUSES } = this.state.project;
+    const bus = mixerBuses.find((candidate) => candidate.id === id);
+    if (!bus) return false;
+    const outputBusId = Object.hasOwn(patch, "outputBusId") ? patch.outputBusId : bus.outputBusId;
+    if (outputBusId !== bus.outputBusId && !isValidGroupOutput(mixerBuses, id, outputBusId)) {
+      this.setStatus("That group output would create an invalid route.", "warn");
+      return false;
+    }
+    const next: MixerBus = {
+      ...bus,
+      name: patch.name?.trim().slice(0, 80) || bus.name,
+      volume: patch.volume !== undefined && Number.isFinite(patch.volume) ? Math.max(0, Math.min(1, patch.volume)) : bus.volume,
+      pan: patch.pan !== undefined && Number.isFinite(patch.pan) ? Math.max(-1, Math.min(1, patch.pan)) : bus.pan,
+      muted: patch.muted ?? bus.muted,
+      outputBusId,
+    };
+    if (next.name === bus.name && next.volume === bus.volume && next.pan === bus.pan &&
+        next.muted === bus.muted && next.outputBusId === bus.outputBusId) return false;
+    return this.commitTrackEdit(tracks, "Edit mixer bus", undefined, {
+      mixerBuses: mixerBuses.map((candidate) => candidate === bus ? next : candidate),
+    });
+  }
+
+  removeMixerBus(id: string): boolean {
+    const { tracks, mixerBuses = NO_MIXER_BUSES } = this.state.project;
+    if (!mixerBuses.some((bus) => bus.id === id)) return false;
+    const remaining = mixerBuses.filter((bus) => bus.id !== id).map((bus) =>
+      bus.outputBusId === id ? { ...bus, outputBusId: undefined } : bus,
+    );
+    const next = tracks.map((track) => {
+      const hasOutput = track.outputBusId === id;
+      const hasSend = Object.hasOwn(track.auxSends ?? {}, id);
+      if (!hasOutput && !hasSend) return track;
+      const auxSends = hasSend ? { ...track.auxSends } : track.auxSends;
+      if (hasSend && auxSends) delete auxSends[id];
+      return {
+        ...track,
+        outputBusId: hasOutput ? undefined : track.outputBusId,
+        auxSends: auxSends && Object.keys(auxSends).length ? auxSends : undefined,
+      };
+    });
+    return this.commitTrackEdit(next, "Remove mixer bus", undefined, {
+      mixerBuses: remaining.length ? remaining : undefined,
+    });
+  }
+
+  setTrackOutputBus(trackId: string, outputBusId?: string): boolean {
+    if (outputBusId !== undefined && !this.state.project.mixerBuses?.some((bus) =>
+      bus.kind === "group" && bus.id === outputBusId,
+    )) return false;
+    return this.editTrack(trackId, { outputBusId }, "Route track output");
+  }
+
+  setTrackAuxSend(trackId: string, busId: string, amount: number): boolean {
+    if (!Number.isFinite(amount) || !this.state.project.mixerBuses?.some((bus) =>
+      bus.kind === "aux" && bus.id === busId,
+    )) return false;
+    const track = this.state.project.tracks.find(({ id }) => id === trackId);
+    if (!track) return false;
+    const send = Math.max(0, Math.min(1, amount));
+    const existing = Object.hasOwn(track.auxSends ?? {}, busId) ? track.auxSends?.[busId] ?? 0 : 0;
+    if (send === existing) return false;
+    const auxSends = { ...track.auxSends, [busId]: send };
+    if (send === 0) delete auxSends[busId];
+    return this.editTrack(trackId, { auxSends: Object.keys(auxSends).length ? auxSends : undefined }, "Edit auxiliary send");
+  }
+
   private clearTrackHistory() {
     this.undoTrackEdits = [];
     this.redoTrackEdits = [];
   }
 
-  private publishTrackEdit(tracks: Track[], focusTrackId?: string) {
+  private publishTrackEdit(tracks: Track[], focusTrackId?: string, routing?: Pick<Project, "mixerBuses">) {
     const keep = new Set(tracks.map(({ id }) => id));
     for (const track of this.state.project.tracks) {
       if (!keep.has(track.id)) audio.removeTrack(track.id);
@@ -373,7 +465,7 @@ class Store {
       tracks.find((track) => track.id === (focusTrackId ?? this.state.selectedTrackId)) ?? tracks[0];
     const clipExists = focus?.noteClips.some((clip) => clip.id === selectedClipId) ||
       focus?.audioClips.some((clip) => clip.id === selectedClipId);
-    this.patchProject({ tracks });
+    this.patchProject({ tracks, ...routing });
     this.set({
       selectedTrackId: focus?.id ?? "",
       selectedClipId: clipExists ? selectedClipId : null,
@@ -382,14 +474,21 @@ class Store {
     });
   }
 
-  commitTrackEdit(tracks: Track[], label: string, focusTrackId?: string): boolean {
+  commitTrackEdit(
+    tracks: Track[],
+    label: string,
+    focusTrackId?: string,
+    routing?: Pick<Project, "mixerBuses">,
+  ): boolean {
     const before = this.state.project.tracks;
-    if (sameTrackOrder(before, tracks) && before.every((track, index) => track === tracks[index])) return false;
-    if (!sameTrackOrder(before, tracks) && (this.state.isRecording || this.state.countingIn)) return false;
-    this.undoTrackEdits.push({ before, after: tracks, label });
+    const sameOrder = sameTrackOrder(before, tracks);
+    if (!routing && sameOrder && before.every((track, index) => track === tracks[index])) return false;
+    if (!sameOrder && (this.state.isRecording || this.state.countingIn)) return false;
+    const mixerBuses = routing && { before: this.state.project.mixerBuses, after: routing.mixerBuses };
+    this.undoTrackEdits.push({ before, after: tracks, label, mixerBuses });
     if (this.undoTrackEdits.length > TRACK_EDIT_LIMIT) this.undoTrackEdits.shift();
     this.redoTrackEdits = [];
-    this.publishTrackEdit(tracks, focusTrackId);
+    this.publishTrackEdit(tracks, focusTrackId, routing);
     return true;
   }
 
@@ -410,7 +509,13 @@ class Store {
     const edit = from.at(-1);
     if (!edit) return false;
     const [expected, target] = direction === "undo" ? [edit.after, edit.before] : [edit.before, edit.after];
-    const tracks = replayTrackEdit(this.state.project.tracks, expected, target);
+    const busEdit = edit.mixerBuses;
+    const expectedBuses = direction === "undo" ? busEdit?.after : busEdit?.before;
+    const targetBuses = direction === "undo" ? busEdit?.before : busEdit?.after;
+    const current = this.state.project;
+    const tracks = busEdit && current.mixerBuses !== expectedBuses ? undefined
+      : expected === target ? current.tracks
+      : replayTrackEdit(current.tracks, expected, target);
     if (!tracks) {
       this.clearTrackHistory();
       this.set({ undoTrackLabel: null, redoTrackLabel: null });
@@ -431,7 +536,7 @@ class Store {
     }
     from.pop();
     to.push(edit);
-    this.publishTrackEdit(tracks);
+    this.publishTrackEdit(tracks, undefined, busEdit ? { mixerBuses: targetBuses } : undefined);
     return true;
   }
 

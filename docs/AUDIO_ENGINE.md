@@ -36,6 +36,16 @@ The shared audio context also owns the count-in completion callback. The visual 
 
 Reference lanes are excluded from the native export plan before resolving solo. Audio stems include production audio tracks with clips. The arrangement's audio split writes two windows of one original media source. Live preparation and a native render each share decode work for those windows. Reversed clips use playback-order offsets across playback, waveform display and WAV rendering.
 
+## Custom mixer routing
+
+Track dry output goes to master or a group. Track auxiliary sends tap the same post-fader, post-pan signal and use independent gain per return. Groups and auxiliaries can feed master or a parent group. Both mixers use the same acyclic topology and apply linear fader gain, mute, and stereo pan on each bus. Track mute and solo affect its sends. Muting a group affects signal through that group, so an independent aux return can still carry the source. The pre-existing reverb and delay sends and library audition paths retain their direct master routes.
+
+Mixdown uses the full production graph. A track stem isolates one source and keeps its downstream routing. A bus stem retains feeders into that bus and the downstream group path while dropping independent returns. Track and bus stems can contain the same performance and are alternative renders. Existing master processing still runs in each export.
+
+Custom routing persists with the project and participates in undo and redo. Removing a group sends its direct children to master. Removing an aux deletes its track sends. Each removal is one edit. Import rejects feedback loops and invalid endpoints before decoding media, and the live and offline graph builders protect against invalid local route data.
+
+The live master ramps compressor thresholds linearly in dB, including the 0 dB bypass endpoint. Bus faders, pan, mute and active send levels smooth in place. Changing a destination or adding/removing a send updates the graph at once. Click-free hot rerouting on sustained input remains unverified.
+
 ## Verification boundaries
 
 - `tests/audio-continuity.spec.ts` covers transport invalidation, Panic, drum/preset changes, and live output continuity in browser fixtures.

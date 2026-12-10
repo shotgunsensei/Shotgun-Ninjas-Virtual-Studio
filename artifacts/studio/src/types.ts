@@ -399,6 +399,17 @@ export interface Section {
   color?: string;
 }
 
+export interface MixerBus {
+  id: string;
+  name: string;
+  kind: "group" | "aux";
+  volume: number; // 0..1, linear
+  pan: number; // -1..1
+  muted: boolean;
+  /** A group ID, or master when omitted. */
+  outputBusId?: string;
+}
+
 export interface Track {
   id: string;
   name: string;
@@ -438,6 +449,10 @@ export interface Track {
   eq?: TrackEq;
   /** Sends to the named global buses; missing means all zero. */
   sends?: Partial<TrackSends>;
+  /** A custom group receives the dry output; omission routes to master. */
+  outputBusId?: string;
+  /** Post-fader, post-pan sends to custom auxiliary buses. */
+  auxSends?: Record<string, number>;
   /** Per-track effect rack (modules + params). */
   fxRack?: FxRack;
   /** Channel-strip metadata (color, icon, source label). */
@@ -611,6 +626,7 @@ export interface Project {
   countInBars?: 1 | 2;
   masterVolume: number;
   tracks: Track[];
+  mixerBuses?: MixerBus[];
   midiMappings: MidiMapping[];
   /** Reusable sample library (imported files, recordings). */
   samples?: SampleLibraryItem[];

@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Custom mixer routing
+
+Live and offline reuse the same normalized topology. The live router retires changed edges before connecting replacements, so individually valid graphs cannot create a temporary cycle during an edit. Voice replacement disconnects its own edges. Project replacement releases the custom graph.
+
 ## Multitrack arrangement and input
 
 The arrangement window, live player and offline renderer now interpret the same source order for reversed clips. Shared live sources keep a reference count, and disposed players reject a late decode. Waveform canvases choose a level from a bounded peak cache. Recording metering samples the capture stream on the existing visual ticker.

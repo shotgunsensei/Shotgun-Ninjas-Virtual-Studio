@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { StereoMeter } from "./Meter";
 import { MasterStrip } from "./MasterStrip";
+import { MixerBusActions, MixerBusStrip, TrackBusRouting } from "./MixerBuses";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,7 +23,7 @@ import { useSettings } from "../lib/settings";
 import { audio } from "../lib/audio/engine";
 import { findPreset } from "../lib/audio/sounds/presets";
 import { useMidiEvents } from "../lib/midi/midi";
-import type { AnyPreset, AutomationParamId, InstrumentKind, MidiTarget, SendBusId, Track, TrackEq } from "../types";
+import type { AnyPreset, AutomationParamId, InstrumentKind, MidiTarget, MixerBus, SendBusId, Track, TrackEq } from "../types";
 import { SEND_BUS_IDS, SEND_BUS_LABELS } from "../types";
 import { MidiLearnButton } from "./MidiLearnButton";
 
@@ -87,6 +88,7 @@ const PRESETS: Record<InstrumentKind, { value: AnyPreset; label: string }[]> = {
 };
 
 const DEFAULT_EQ: TrackEq = { low: 0, mid: 0, high: 0, hpfOn: false, hpfHz: 80 };
+const EMPTY_MIXER_BUSES: readonly MixerBus[] = [];
 
 const TRACK_ICONS: Readonly<Record<string, ComponentType<{ className?: string }>>> = {
   Piano,
@@ -113,9 +115,12 @@ function fxRackEnabledCount(track: Track): number {
 
 export function ChannelStripsBar() {
   const tracks = useStore((s) => s.project.tracks);
+  const buses = useStore((s) => s.project.mixerBuses ?? EMPTY_MIXER_BUSES);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
   const [midiFlashId, setMidiFlashId] = useState<string | null>(null);
+  const [newBusId, setNewBusId] = useState<string | null>(null);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stripsRef = useRef<HTMLDivElement>(null);
 
   useMidiEvents((e) => {
     if (e.type !== "noteon" || !selectedTrackId) return;
@@ -128,17 +133,35 @@ export function ChannelStripsBar() {
     if (flashTimerRef.current !== null) clearTimeout(flashTimerRef.current);
   }, []);
 
+  useEffect(() => {
+    const strips = stripsRef.current;
+    if (!newBusId || !strips) return;
+    const added = Array.from(strips.children).find((child) =>
+      child instanceof HTMLElement && child.dataset.mixerBusId === newBusId,
+    );
+    if (added) {
+      const viewport = strips.getBoundingClientRect();
+      const bounds = added.getBoundingClientRect();
+      if (bounds.right > viewport.right) strips.scrollLeft += bounds.right - viewport.right;
+      else if (bounds.left < viewport.left) strips.scrollLeft -= viewport.left - bounds.left;
+    }
+    setNewBusId(null);
+  }, [buses, newBusId]);
+
   return (
     <div className="border-t border-border bg-graphite">
-      <div className="flex overflow-x-auto">
+      <MixerBusActions onAdd={(kind) => setNewBusId(getStore().addMixerBus(kind) ?? null)} />
+      <div ref={stripsRef} className="flex overflow-x-auto">
         {tracks.map((t) => (
           <ChannelStrip
             key={t.id}
             track={t}
+            buses={buses}
             selected={selectedTrackId === t.id}
             midiFlash={midiFlashId === t.id}
           />
         ))}
+        {buses.map((bus) => <MixerBusStrip key={bus.id} bus={bus} buses={buses} />)}
         <MasterStrip />
       </div>
     </div>
@@ -151,10 +174,12 @@ export function ChannelStripsBar() {
 // change, saving a lot of DOM work in projects with many tracks.
 const ChannelStrip = memo(function ChannelStrip({
   track,
+  buses,
   selected,
   midiFlash,
 }: {
   track: Track;
+  buses: readonly MixerBus[];
   selected: boolean;
   midiFlash?: boolean;
 }) {
@@ -317,6 +342,8 @@ const ChannelStrip = memo(function ChannelStrip({
           {track.kind === "vocals" ? <Mic className="w-3 h-3" /> : "R"}
         </button>
       </div>
+
+      <TrackBusRouting track={track} buses={buses} />
 
       {/* Advanced controls — collapsible in Beginner mode */}
       {isBeginnerMode ? (

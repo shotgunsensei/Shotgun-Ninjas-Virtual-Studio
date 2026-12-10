@@ -49,6 +49,8 @@ Reference exclusion depends on the new renderer. When rolling a project back to 
 
 ## Reversible rollout
 
+Mixer routing uses optional project fields. Projects with custom buses use project format v9 to protect routing from older readers that would otherwise discard it. Projects with no custom routing retain their existing v7 or v8 writer format. The IndexedDB database version and media keys stay the same. Before rolling back, retain a v9 project backup. For an older build, use the current Studio to save a separate copy with custom buses removed, or transfer a routed mix and WAV stems. The compatibility copy plays its tracks directly through the master and preserves their source media.
+
 1. Start from the recorded branch point with a clean status. Keep working changes and milestone commits on the dedicated development branch. Use the hosted PR gate before a production integration.
 2. Keep the initial milestone free of database, IndexedDB schema-version and production configuration changes. Test existing IndexedDB and portable JSON fixtures through the actual user workflows.
 3. For a later persistence change, document each previous schema or format accepted. Test an interrupted migration, preserve original media until integrity checks pass, and test an export/restore before retiring a reader. Treat IndexedDB version increases as forward-only for that browser profile. A compatible reader or tested portable recovery is required before a production migration.

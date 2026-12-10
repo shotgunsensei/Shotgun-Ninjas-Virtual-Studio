@@ -13,6 +13,7 @@ import type {
   GrooveSettings,
   InstrumentKind,
   MasterBusSettings,
+  MixerBus,
   ModulationRouting,
   ModulationSource,
   NoteClip,
@@ -63,7 +64,8 @@ import {
   stopChopEngine,
 } from "./chopEngine";
 import { createLeanDrumVoice, type LeanDrumVoice } from "./leanDrumVoice";
-import { connectToneCompatible, resolveToneContextInput } from "./toneConnection";
+import { connectToneCompatible, resolveToneContextInput, resolveToneContextOutput } from "./toneConnection";
+import { LiveMixerRouting } from "./liveMixerRouting";
 import { LeanDrumTrackSettingsCache } from "./leanDrumTrackSettings";
 import type { LevelMeter } from "./meterTypes";
 import { DrumPadSampleManager } from "./drumPadSamples";
@@ -253,6 +255,8 @@ class AudioEngine {
     new URLSearchParams(location.search).has("disableAudio");
 
   private masterChain = new MasterChain();
+  private liveMixer = new LiveMixerRouting(() => resolveToneContextInput(this.masterChain.input));
+  private projectMixerBuses: readonly MixerBus[] = [];
   private metronomeSynth: Tone.MembraneSynth;
   private metronomeAccent: Tone.MembraneSynth;
   /** Phase 6: shared gain for all metronome sources so setMetronomeVolume()
@@ -581,6 +585,7 @@ class AudioEngine {
     } catch {
       // ignore
     }
+    this.liveMixer.dispose();
     this.drumPadSampleManager.dispose();
     this.projectSamples = [];
     this.cancelPresetPreview();
@@ -1320,9 +1325,16 @@ class AudioEngine {
   // ---- tracks ----
   /** Keep lightweight project snapshots so live pads/keys can realize only the
    * requested voice before transport preparation has run. */
-  setProjectTrackSnapshots(tracks: readonly Track[]) {
+  setProjectTrackSnapshots(tracks: readonly Track[], buses: readonly MixerBus[] = this.projectMixerBuses) {
     const previousSnapshots = this.projectTrackSnapshots;
+    const routingChanged = buses !== this.projectMixerBuses ||
+      (buses.length > 0 && (tracks.length !== previousSnapshots.size || tracks.some((track) => {
+        const previous = previousSnapshots.get(track.id);
+        return !previous || previous.outputBusId !== track.outputBusId || previous.auxSends !== track.auxSends;
+      })));
+    this.projectMixerBuses = buses;
     this.projectTrackSnapshots = new Map(tracks.map((track) => [track.id, track]));
+    if (routingChanged && !this.noAudio && !this.disposed) this.liveMixer.configure(buses, tracks);
     this.setMappedArrangementCadence(tracks.some((track) => Boolean(track.sampleInstrument?.definition)));
     this.soloSet = new Set(
       tracks.filter((track) => track.solo).map((track) => track.id),
@@ -1581,7 +1593,7 @@ class AudioEngine {
     if (!lean || shell) {
       let replacement: LeanDrumVoice;
       try {
-        replacement = createLeanDrumVoice(track, this.masterChain.input, {
+        replacement = createLeanDrumVoice(track, (output) => this.liveMixer.attach(track, output), {
           roomReverb: this.masterChain.getBus("roomReverb")?.input,
           neonHall: this.masterChain.getBus("neonHall")?.input,
           tapeDelay: this.masterChain.getBus("tapeDelay")?.input,
@@ -1805,6 +1817,8 @@ class AudioEngine {
     this.cancelAllProjectSchedules();
     this.stopAutomationScheduler();
     this.disposeAllTracks();
+    this.liveMixer.dispose();
+    this.projectMixerBuses = [];
     this.drumPadSampleManager.dispose();
     stopChopEngine();
     disposeChopEngine();
@@ -1819,7 +1833,7 @@ class AudioEngine {
     this.paramOverrides.clear();
     this.soloSet.clear();
     this.setProjectSampleLibrary(project.samples ?? []);
-    this.setProjectTrackSnapshots(project.tracks);
+    this.setProjectTrackSnapshots(project.tracks, project.mixerBuses ?? []);
     this.setGlobalGroove(project.globalGroove);
     this.masterChain.releasePanicHold();
   }
@@ -3714,7 +3728,6 @@ class AudioEngine {
     // needs them; eager creation was the largest runtime click/load stall.
     filter.connect(delay);
     delay.connect(channel);
-    channel.connect(this.masterChain.input);
     // post-fader meter tap
     channel.connect(meter);
     // v2 sends — one gain per named bus, tapped post-fader off the channel.
@@ -3727,6 +3740,7 @@ class AudioEngine {
       if (bus) g.connect(bus.input);
       sends.set(busId, g);
     }
+    let releaseOutput: (() => void) | undefined;
     const voice: TrackVoice = {
       trackId: track.id,
       channel,
@@ -3736,6 +3750,8 @@ class AudioEngine {
       sends,
       instrumentGeneration: 0,
       dispose: () => {
+        releaseOutput?.();
+        releaseOutput = undefined;
         voice.instrumentGeneration += 1;
         voice.presetId = undefined;
         voice.sampleInstrument = undefined;
@@ -3802,6 +3818,7 @@ class AudioEngine {
       },
     };
     try {
+      releaseOutput = this.liveMixer.attach(track, resolveToneContextOutput(channel));
       if (options.attachInstrument !== false) this.attachInstrument(voice, track);
     } catch (error) {
       // Constructors and cross-context connections can fail independently.

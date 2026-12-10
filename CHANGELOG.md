@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added nested mixer groups and parallel auxiliary returns. Track outputs and post-fader sends follow the same routing in Studio, mixdown, and stem export.
+- Fixed live master compressor threshold transitions to and from 0 dB, including opening a project with glue compression disabled.
 - Added track creation, renaming, color, duplication and reordering with shared undo and redo. Reference audio stays available for comparison in Studio and is excluded from mixdowns and stems.
 - Added nondestructive audio splits, playhead scrubbing, zoom, time ruler and multi-resolution waveforms. Split takes share their source, and reversed audio follows the same order in Studio and export.
 - Expanded the MIDI editor to the full note range and the selected arrangement clip. Added touch editing, chord and selected-note tools, and a phone MIDI editor.

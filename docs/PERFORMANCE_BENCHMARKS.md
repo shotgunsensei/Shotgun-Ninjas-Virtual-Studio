@@ -15,6 +15,17 @@ Record source revision, build mode, OS and browser version, hardware, viewport, 
 | Visual load | Active animation loops, frame budget and main-thread long tasks before/after hiding panels or enabling Performance Mode | Panels stop repainting when hidden and Performance Mode measurably lowers visual work |
 | Scaling | Tracks and active voices by fixture, audible dropouts, long tasks, memory, and export completion | Publish results by tested workload. A 128-track target requires calibrated projects with recorded device-specific active workloads |
 
+## Custom mixer signal checks
+
+The Chrome fixture plays original 240 Hz, 480 Hz, and 720 Hz sources through nested groups, an independent auxiliary return, and a direct master path. The same project renders to WAV with the matching topology. Compare stereo and cross-tone amplitude ratios because the live probe measures the input to the master and the WAV includes master processing.
+
+| Measurement | Live | WAV |
+| --- | ---: | ---: |
+| 240 Hz left/right, independent aux vs nested groups | 0.5000 | 0.5000 |
+| Right-channel 480 Hz / 240 Hz, parent vs child attenuation | 2.0000 | 1.9932 |
+
+Muting the inner group left the independent 240 Hz aux signal at 0.019913 on the left, while its right-channel component fell below 0.000003 in the WAV. The fixture verifies individual source, subgroup, parent-group and auxiliary stems and excludes the reference source from mixdown. This verifies signal routing on the test host. [Audio engine](AUDIO_ENGINE.md#custom-mixer-routing)
+
 ## Renderer memory and mobile emulation
 
 The dense-range benchmark ran in sandboxed Chrome 158.0.8127.108 on Windows 11 and the same Intel Core i7-8700 system used for the prior benchmark. The mobile profile emulated a Pixel 7 at 412 × 839 CSS pixels with touch, DPR 2.625, and 4× CPU throttling through Chrome DevTools. The device check found no attached Android device or configured Android virtual device.

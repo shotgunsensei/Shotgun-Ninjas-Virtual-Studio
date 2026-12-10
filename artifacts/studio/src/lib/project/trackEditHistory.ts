@@ -1,9 +1,10 @@
-import type { Track } from "../../types";
+import type { MixerBus, Track } from "../../types";
 
 export interface TrackEdit {
   label: string;
   before: readonly Track[];
   after: readonly Track[];
+  mixerBuses?: { before: MixerBus[] | undefined; after: MixerBus[] | undefined };
 }
 
 export function sameTrackOrder(left: readonly Track[], right: readonly Track[]): boolean {

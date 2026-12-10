@@ -113,6 +113,17 @@ const malformed = [
   ["non-number audio duration", (p) => { p.tracks[0].audioClips[0].durationSec = "1"; }],
   ["unsupported track kind", (p) => { p.tracks[0].kind = "unknown"; }],
   ["duplicate track id", (p) => { p.tracks.push(structuredClone(p.tracks[0])); }],
+  ["feedback between mixer groups", (p) => {
+    p.mixerBuses = [
+      { id: "a", kind: "group", name: "A", volume: 1, pan: 0, muted: false, outputBusId: "b" },
+      { id: "b", kind: "group", name: "B", volume: 1, pan: 0, muted: false, outputBusId: "a" },
+    ];
+  }],
+  ["a dry output targeting an aux return", (p) => {
+    p.mixerBuses = [{ id: "aux", kind: "aux", name: "Aux", volume: 1, pan: 0, muted: false }];
+    p.tracks[0].outputBusId = "aux";
+  }],
+  ["a send targeting a missing aux return", (p) => { p.tracks[0].auxSends = { missing: 0.5 }; }],
   ["duplicate clip id", (p) => { p.tracks[0].audioClips[0].id = "notes"; }],
   ["null library array", (p) => { p.samples = null; }],
   ["null library entry", (p) => { p.samples = [null]; }],

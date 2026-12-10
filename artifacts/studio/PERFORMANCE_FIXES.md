@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Custom mixer routing
+
+The live mixer only allocates dedicated gain and pan nodes for custom buses and a gain node for each active custom send. Legacy projects use the direct path. Offline stems render only the tracks and connected buses that feed the selected stem. [Audio engine](../../docs/AUDIO_ENGINE.md#custom-mixer-routing)
+
 ## Multitrack arrangement and input
 
 Split clips reuse the original media key and share one decode per live source orientation. The waveform cache derives multiple resolutions from that source and the drum editor limits visible steps to one bank. The microphone meter uses a muted renderer graph, with independent explicit monitoring. [Audio engine](../../docs/AUDIO_ENGINE.md)

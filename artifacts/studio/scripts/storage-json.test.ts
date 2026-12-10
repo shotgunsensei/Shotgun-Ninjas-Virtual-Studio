@@ -220,3 +220,22 @@ test("multisample JSON uses v8 and reowns all media while legacy exports stay at
   const missing = summarizeProjectJson(JSON.stringify(envelope));
   assert.ok(missing.missingSampleNames.includes("high.wav"));
 });
+
+test("custom routes use v9 and portable exports retain track media and both bus types", async () => {
+  const project = projectFixture();
+  project.mixerBuses = [
+    { id: "group", name: "Music", kind: "group", volume: 0.7, pan: 0, muted: false },
+    { id: "aux", name: "Parallel", kind: "aux", volume: 0.5, pan: -0.25, muted: true, outputBusId: "group" },
+  ];
+  Object.assign(project.tracks[0], { outputBusId: "group", auxSends: { aux: 0.4 } });
+  const text = await projectToJson(project, "project-with-samples");
+  const envelope = JSON.parse(text);
+  assert.equal(envelope.project.schemaVersion, 9);
+  assert.equal(envelope.brand.schemaVersion, 9);
+  const restored = parseProjectJson(text);
+  assert.equal(restored.tracks[0].outputBusId, "group");
+  assert.deepEqual(restored.tracks[0].auxSends, { aux: 0.4 });
+  assert.equal(restored.mixerBuses?.[1].outputBusId, "group");
+  assert.equal(restored.mixerBuses?.[1].muted, true);
+  assert.equal(await restored.tracks[0].audioClips[0].blob?.text(), await project.tracks[0].audioClips[0].blob?.text());
+});

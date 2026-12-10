@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Custom mixer routing
+
+At `ca910d5`, track output fed master and the fixed wet buses. No project-specific group or auxiliary nodes existed. The routing tests check that legacy playback stays on the original direct path.
+
 ## Multitrack arrangement and input
 
 The previous editor used one waveform resolution and separate live decodes for clips that shared a source. The old capture meter was available only when software monitoring was enabled. These paths are covered by separate arrangement and recording browser fixtures.

@@ -8,6 +8,7 @@ import type {
 } from "../../types";
 import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
 import { instrumentSampleKeys, normalizeInstrumentDefinition } from "../audio/multisampleDefinition";
+import { normalizeMixerRouting } from "../audio/mixerRouting";
 
 /**
  * Current project schema version. Bumped whenever we add or rename a
@@ -28,12 +29,14 @@ import { instrumentSampleKeys, normalizeInstrumentDefinition } from "../audio/mu
  *   v6 — Preserve project sample-library assignments to individual drum pads.
  *   v7 — Preserve sample-based melodic instruments and their original MIDI root.
  *   v8 — Preserve imported multisample mappings and all of their media references.
+ *   v9 — Preserve track outputs and custom group and auxiliary buses.
  */
-export const CURRENT_SCHEMA_VERSION = 8;
+export const CURRENT_SCHEMA_VERSION = 9;
 
-/** Keep existing projects rollback-readable until they contain a v8 feature. */
-export function projectWriteSchemaVersion(tracks: readonly Pick<Track, "sampleInstrument">[]): number {
-  return tracks.some((track) => track.sampleInstrument?.definition) ? CURRENT_SCHEMA_VERSION : 7;
+/** Emit the lowest writer version that preserves the project's behavior. */
+export function projectWriteSchemaVersion({ tracks, mixerBuses }: Pick<Project, "tracks" | "mixerBuses">): number {
+  if (mixerBuses?.length) return 9;
+  return tracks.some((track) => track.sampleInstrument?.definition) ? 8 : 7;
 }
 
 /** Known FX module ids — anything else is dropped (with a warning) by
@@ -203,6 +206,8 @@ function migrateTrack(t: unknown): Track {
     groove: raw.groove,
     eq: raw.eq ?? { ...FLAT_EQ },
     sends: { ...ZERO_SENDS, ...(raw.sends ?? {}) },
+    outputBusId: raw.outputBusId,
+    auxSends: raw.auxSends,
     fxRack: raw.fxRack ?? {},
     meta: raw.meta ?? {},
     // v4: automation lanes default to empty array for older projects
@@ -240,6 +245,16 @@ export function migrateProject(input: unknown): MigrationResult {
   // defaults exist so the rest of the app can stop guarding for missing
   // optional fields on every render.
   const tracks = (raw.tracks ?? []).map(migrateTrack);
+  let mixerBuses: Project["mixerBuses"];
+  if (raw.mixerBuses !== undefined || tracks.some((track) => track.outputBusId || track.auxSends)) {
+    const routing = normalizeMixerRouting(raw.mixerBuses, tracks);
+    mixerBuses = routing.buses.length ? routing.buses : undefined;
+    for (const track of tracks) {
+      const route = routing.tracks.get(track.id);
+      track.outputBusId = route?.outputBusId;
+      track.auxSends = route && Object.keys(route.auxSends).length ? route.auxSends : undefined;
+    }
+  }
   const samples = Array.isArray(raw.samples) ? raw.samples : [];
   const project: Project = {
     id: String(raw.id ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`),
@@ -254,6 +269,7 @@ export function migrateProject(input: unknown): MigrationResult {
     countInBars: raw.countInBars === 2 ? 2 : 1,
     masterVolume: typeof raw.masterVolume === "number" ? raw.masterVolume : 0.8,
     tracks,
+    mixerBuses,
     midiMappings: Array.isArray(raw.midiMappings) ? raw.midiMappings : [],
     samples: [...samples, ...missingInstrumentSamplePlaceholders(tracks, samples)],
     sections: Array.isArray(raw.sections) ? raw.sections : [],

@@ -2,6 +2,7 @@ import type {
   FxModuleSettings,
   DrumPieceSettings,
   MasterBusSettings,
+  MixerBus,
   NoteEvent,
   Project,
   SendBusId,
@@ -11,6 +12,7 @@ import type {
 import { SEND_BUS_IDS } from "../../types";
 import { type DrumPiece } from "./engine";
 import { DEFAULT_MASTER_BUS } from "./master-defaults";
+import { normalizeMixerRouting, type MixerRouting } from "./mixerRouting";
 import { findKit } from "./sounds/kits";
 import { getGroove, GROOVE_TEMPLATES } from "./sounds/groove";
 import { findPreset } from "./sounds/presets";
@@ -122,6 +124,16 @@ export async function renderProject(
   onProgress?: (p: RenderProgress) => void,
   options: RenderOptions = {},
 ): Promise<ExportResult> {
+  return renderRoutingTarget(project, format, onProgress, options);
+}
+
+async function renderRoutingTarget(
+  project: Project,
+  format: ExportFormat,
+  onProgress: ((progress: RenderProgress) => void) | undefined,
+  options: RenderOptions,
+  busStemId?: string,
+): Promise<ExportResult> {
   if (_exportInProgress) {
     throw new Error(
       "An export is already in progress. Please wait for it to complete before starting another.",
@@ -134,7 +146,7 @@ export async function renderProject(
   });
   _exportInProgress = true;
   try {
-    return await _renderProjectInner(project, format, onProgress, options);
+    return await _renderProjectInner(project, format, onProgress, options, busStemId);
   } finally {
     _exportInProgress = false;
     endTiming();
@@ -150,6 +162,8 @@ interface ExportRange {
 
 interface ExportPlan extends ExportRange {
   audibleTracks: Track[];
+  mixerRouting: MixerRouting;
+  busStem?: MixerBusStemScope;
   noteEvents: number;
   drumEvents: number;
   melodicEvents: number;
@@ -166,10 +180,11 @@ async function _renderProjectInner(
   format: ExportFormat,
   onProgress?: (p: RenderProgress) => void,
   options: RenderOptions = {},
+  busStemId?: string,
 ): Promise<ExportResult> {
   const { signal } = options;
   signal?.throwIfAborted();
-  const plan = createExportPlan(project, format, options);
+  const plan = createExportPlan(project, format, options, busStemId);
   recordExportTrace("preflight", {
     format,
     route: plan.route,
@@ -248,13 +263,56 @@ function tracksForMixdown(project: Project): Track[] {
   return tracks.filter((track) => !track.muted && (!anySolo || track.solo));
 }
 
+interface MixerBusStemScope {
+  feederBusIds: Set<string>;
+  connectedBusIds: Set<string>;
+}
+
+function mixerBusStemScope(buses: readonly MixerBus[], target: string): MixerBusStemScope {
+  const byId = new Map(buses.map((bus) => [bus.id, bus]));
+  const stem = byId.get(target);
+  if (!stem) throw new Error("Choose an available mixer bus to render a stem.");
+  const children = new Map<string, string[]>();
+  for (const bus of buses) {
+    if (bus.outputBusId) {
+      const siblings = children.get(bus.outputBusId) ?? [];
+      siblings.push(bus.id);
+      children.set(bus.outputBusId, siblings);
+    }
+  }
+  const feederBusIds = new Set([target]);
+  for (const id of feederBusIds) {
+    for (const child of children.get(id) ?? []) feederBusIds.add(child);
+  }
+  const connectedBusIds = new Set(feederBusIds);
+  for (let bus: MixerBus | undefined = stem; bus; bus = byId.get(bus.outputBusId ?? "")) {
+    connectedBusIds.add(bus.id);
+  }
+  return { feederBusIds, connectedBusIds };
+}
+
+function trackFeedsBusStem(
+  routing: MixerRouting,
+  track: Track,
+  scope: MixerBusStemScope,
+): boolean {
+  const route = routing.tracks.get(track.id);
+  if (!route) return false;
+  return (route.outputBusId !== undefined && scope.feederBusIds.has(route.outputBusId))
+    || Object.entries(route.auxSends).some(([busId, amount]) => scope.feederBusIds.has(busId) && amount > 0);
+}
+
 function createExportPlan(
   project: Project,
   format: ExportFormat,
   options: RenderOptions,
+  busStemId?: string,
 ): ExportPlan {
   const range = resolveExportRange(project, options);
-  const audibleTracks = tracksForMixdown(project);
+  const mixerRouting = normalizeMixerRouting(project.mixerBuses, project.tracks);
+  const busStem = busStemId === undefined ? undefined : mixerBusStemScope(mixerRouting.buses, busStemId);
+  const mixTracks = tracksForMixdown(project);
+  const audibleTracks = busStem ? mixTracks.filter((track) => trackFeedsBusStem(mixerRouting, track, busStem)) : mixTracks;
   let noteEvents = 0;
   let drumEvents = 0;
   let melodicEvents = 0;
@@ -369,6 +427,8 @@ function createExportPlan(
   return {
     ...range,
     audibleTracks,
+    mixerRouting,
+    busStem,
     noteEvents,
     drumEvents,
     melodicEvents,
@@ -671,6 +731,11 @@ interface NativeSendBusGraph {
   nodes: AudioNode[];
 }
 
+interface NativeMixerBusGraph {
+  inputs: Map<string, GainNode>;
+  nodes: AudioNode[];
+}
+
 type NativeDrumChokeState = Map<string, AudioScheduledSourceNode[]>;
 
 export interface NativeTrackRenderControls {
@@ -755,18 +820,36 @@ async function renderNativeWav(
     project.masterVolume,
     project.masterBus,
   );
-  const sendBuses = createNativeSendBuses(ctx, master.input, project.bpm);
+  const sendBuses = createNativeSendBuses(ctx, plan.busStem ? undefined : master.input, project.bpm);
+  const mixerBuses = createNativeMixerBusGraph(
+    ctx,
+    master.input,
+    plan.mixerRouting.buses.filter((bus) => !plan.busStem || plan.busStem.connectedBusIds.has(bus.id)),
+  );
   const noiseBuffer = makeNativeNoiseBuffer(ctx);
-  const cleanupNodes: AudioNode[] = [...master.nodes, ...sendBuses.nodes];
+  const cleanupNodes: AudioNode[] = [...master.nodes, ...sendBuses.nodes, ...mixerBuses.nodes];
   let scheduled = 0;
 
   try {
     for (const track of plan.audibleTracks) {
+      const route = plan.mixerRouting.tracks.get(track.id);
+      const outputBusId = route?.outputBusId;
+      const connectsDry = !plan.busStem || (outputBusId !== undefined && plan.busStem.feederBusIds.has(outputBusId));
+      const destination = connectsDry
+        ? (outputBusId ? mixerBuses.inputs.get(outputBusId) : undefined) ?? master.input
+        : undefined;
+      const auxSends: Array<{ destination: AudioNode; level: number }> = [];
+      for (const [busId, level] of Object.entries(route?.auxSends ?? {})) {
+        if (level <= 0 || (plan.busStem && !plan.busStem.feederBusIds.has(busId))) continue;
+        const input = mixerBuses.inputs.get(busId);
+        if (input) auxSends.push({ destination: input, level });
+      }
       const graph = createNativeTrackGraph(
         ctx,
         track,
-        master.input,
+        destination,
         sendBuses.inputs,
+        auxSends,
       );
       cleanupNodes.push(...graph.nodes);
       recordExportTrace("native-track", { trackId: track.id, kind: track.kind });
@@ -1190,7 +1273,7 @@ function createNativeMasterGraph(
 
 function createNativeSendBuses(
   ctx: OfflineAudioContext,
-  destination: AudioNode,
+  destination: AudioNode | undefined,
   bpm: number,
 ): NativeSendBusGraph {
   const inputs = Object.fromEntries(
@@ -1198,11 +1281,33 @@ function createNativeSendBuses(
   ) as Record<SendBusId, GainNode>;
   const nodes: AudioNode[] = [...Object.values(inputs)];
 
-  for (const id of SEND_BUS_IDS) {
-    const effect = createSendEffect(ctx, id, bpm);
-    inputs[id].connect(effect.input);
-    effect.output.connect(destination);
-    nodes.push(...effect.nodes);
+  if (destination) {
+    for (const id of SEND_BUS_IDS) {
+      const effect = createSendEffect(ctx, id, bpm);
+      inputs[id].connect(effect.input);
+      effect.output.connect(destination);
+      nodes.push(...effect.nodes);
+    }
+  }
+  return { inputs, nodes };
+}
+
+function createNativeMixerBusGraph(
+  ctx: OfflineAudioContext,
+  destination: AudioNode,
+  buses: readonly MixerBus[],
+): NativeMixerBusGraph {
+  const inputs = new Map(buses.map((bus) => [bus.id, ctx.createGain()]));
+  const nodes: AudioNode[] = [...inputs.values()];
+  for (const bus of buses) {
+    const input = inputs.get(bus.id)!;
+    const pan = ctx.createStereoPanner();
+    input.gain.value = bus.muted ? 0 : bus.volume;
+    pan.pan.value = bus.pan;
+    const parent = bus.outputBusId ? inputs.get(bus.outputBusId) : undefined;
+    input.connect(pan);
+    pan.connect(parent ?? destination);
+    nodes.push(pan);
   }
   return { inputs, nodes };
 }
@@ -1210,8 +1315,9 @@ function createNativeSendBuses(
 function createNativeTrackGraph(
   ctx: OfflineAudioContext,
   track: Track,
-  destination: AudioNode,
+  destination: AudioNode | undefined,
   sendDestinations: Record<SendBusId, GainNode>,
+  auxSends: Array<{ destination: AudioNode; level: number }>,
 ): NativeTrackGraph {
   const input = ctx.createGain();
   const hpf = ctx.createBiquadFilter();
@@ -1317,7 +1423,14 @@ function createNativeTrackGraph(
   leftToRight.connect(merger, 0, 1);
   merger.connect(pan);
   pan.connect(fader);
-  fader.connect(destination);
+  if (destination) fader.connect(destination);
+  for (const { destination: auxDestination, level } of auxSends) {
+    const send = ctx.createGain();
+    send.gain.value = level;
+    fader.connect(send);
+    send.connect(auxDestination);
+    nodes.push(send);
+  }
 
   const sendLevels = nativeTrackSendLevels(track);
   for (const busId of SEND_BUS_IDS) {
@@ -2082,9 +2195,17 @@ export async function renderStemForTrack(
   return result.blob;
 }
 
+/** Render the bus contribution through its downstream faders without adding other feeds. */
+export async function renderStemForBus(
+  project: Project,
+  busId: string,
+  options: RenderOptions = {},
+): Promise<Blob> {
+  return (await renderRoutingTarget(project, "wav", undefined, options, busId)).blob;
+}
+
 /**
- * Render each eligible production track as its own WAV file.
- * Returns an array of { name, wav } ready to zip.
+ * Render each eligible production track and its affected mixer buses.
  */
 export async function renderStems(
   project: Project,
@@ -2094,17 +2215,26 @@ export async function renderStems(
   const eligible = tracksForMixdown(project).filter(
     (track) => track.kind !== "vocals" || track.audioClips.length > 0,
   );
+  const routing = normalizeMixerRouting(project.mixerBuses, project.tracks);
+  const targets = eligible.map(({ id, name }) => ({ id, name, bus: false }));
+  for (const bus of routing.buses) {
+    const scope = mixerBusStemScope(routing.buses, bus.id);
+    if (eligible.some((track) => trackFeedsBusStem(routing, track, scope))) {
+      targets.push({ id: bus.id, name: `${bus.name} (${bus.kind === "group" ? "Group" : "Aux"})`, bus: true });
+    }
+  }
   const out: Array<{ name: string; wav: Blob }> = [];
-  for (let i = 0; i < eligible.length; i++) {
-    const t = eligible[i];
+  for (const [i, target] of targets.entries()) {
     onProgress?.({
       trackIndex: i,
-      trackCount: eligible.length,
-      trackName: t.name,
+      trackCount: targets.length,
+      trackName: target.name,
       phase: "rendering",
     });
-    const wav = await renderStemForTrack(project, t.id, options);
-    out.push({ name: t.name, wav });
+    const wav = target.bus
+      ? await renderStemForBus(project, target.id, options)
+      : await renderStemForTrack(project, target.id, options);
+    out.push({ name: target.name, wav });
   }
   return out;
 }
@@ -2192,10 +2322,11 @@ export async function exportDawPack(
     `Tracks\n------\n${trackLines}\n\n` +
     `Contents\n--------\n` +
     `  mix.wav            — Full stereo mixdown\n` +
-    `  stems/<name>.wav   — Individual track renders\n` +
+    `  stems/<name>.wav   — Individual track and labeled mixer-bus renders\n` +
     `  midi/<name>.mid    — MIDI data for melodic tracks\n` +
     `  project.snproj.json — Re-importable project file\n\n` +
     `Open mix.wav or any stems/*.wav in Ableton, Logic, FL Studio, Reaper, etc.\n` +
+    `Bus stems contain routed source material. Use them as alternatives to the corresponding track stems.\n` +
     `Import midi/*.mid into any DAW or notation app (MuseScore, Sibelius, Finale).\n` +
     `Import project.snproj.json back into Shotgun Ninjas Virtual Studio.\n\n` +
     `Made with Shotgun Ninjas Virtual Studio — https://shotgunninjas.com/studio\n`;
