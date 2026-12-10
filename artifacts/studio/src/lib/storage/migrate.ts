@@ -31,11 +31,13 @@ import { normalizeMixerRouting } from "../audio/mixerRouting";
  *   v8 — Preserve imported multisample mappings and all of their media references.
  *   v9 — Preserve track outputs and custom group and auxiliary buses.
  *   v10 — Preserve bus inserts, solo, automation and bus auxiliary sends.
+ *   v11 — Preserve automation targets for individual bus inserts and sends.
  */
-export const CURRENT_SCHEMA_VERSION = 10;
+export const CURRENT_SCHEMA_VERSION = 11;
 
 /** Emit the lowest writer version that preserves the project's behavior. */
 export function projectWriteSchemaVersion({ tracks, mixerBuses }: Pick<Project, "tracks" | "mixerBuses">): number {
+  if (mixerBuses?.some((bus) => bus.automationLanes?.some((lane) => "targetId" in lane && lane.breakpoints.length > 0))) return 11;
   if (mixerBuses?.some((bus) => bus.solo || bus.inserts?.length || bus.automationLanes?.length ||
       Object.values(bus.auxSends ?? {}).some((value) => value > 0))) return 10;
   if (mixerBuses?.length) return 9;

@@ -255,7 +255,11 @@ class AudioEngine {
     new URLSearchParams(location.search).has("disableAudio");
 
   private masterChain = new MasterChain();
-  private liveMixer = new LiveMixerRouting(() => resolveToneContextInput(this.masterChain.input));
+  private liveMixer = new LiveMixerRouting(
+    () => resolveToneContextInput(this.masterChain.input),
+    (seconds) => this.masterChain.setFixedReturnDelay(seconds),
+    () => this.syncBusAutomation(),
+  );
   private projectMixerBuses: readonly MixerBus[] = [];
   private detachBusAutomation: (() => void) | undefined;
   private flushBusAutomationEvents: (() => void) | undefined;

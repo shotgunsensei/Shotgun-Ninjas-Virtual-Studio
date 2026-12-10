@@ -1,5 +1,6 @@
-import type { MixerBus } from "../../types";
-import { normalizeMixerRouting } from "../audio/mixerRouting";
+import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../types";
+import { BUS_AUTOMATION_RANGES, busAutomationTarget, mixerBusAutomationKey, supportsBusAutomationTarget } from "../audio/mixerBusAutomation";
+import { busSendDestinations, normalizeMixerRouting } from "../audio/mixerRouting";
 
 /** Import-only checks run before migration, media decoding, or persistence.
  * Missing legacy optional fields keep the migrator's defaults. Explicitly
@@ -120,45 +121,59 @@ function validateMixerBuses(value: unknown): Map<string, MixerBus> {
     if (typeof bus.muted !== "boolean") invalid(`${path}.muted`, "must be a boolean");
     if (bus.solo !== undefined && typeof bus.solo !== "boolean") invalid(`${path}.solo`, "must be a boolean");
     const outputBusId = bus.outputBusId === undefined ? undefined : string(bus.outputBusId, `${path}.outputBusId`);
-    const inserts = new Set<string>();
+    const insertIds = new Set<string>();
+    const inserts = new Map<string, MixerBusInsert>();
     for (const [insertIndex, item] of array(bus.inserts, `${path}.inserts`).entries()) {
       const insertPath = `${path}.inserts[${insertIndex}]`;
       const insert = object(item, insertPath);
-      unique(insert.id, `${insertPath}.id`, inserts);
+      const id = unique(insert.id, `${insertPath}.id`, insertIds);
       if (typeof insert.enabled !== "boolean") invalid(`${insertPath}.enabled`, "must be a boolean");
       if (insert.kind === "highpass" || insert.kind === "lowpass") {
-        boundedNumber(insert.frequency, `${insertPath}.frequency`, 20, 20_000);
+        const frequency = boundedNumber(insert.frequency, `${insertPath}.frequency`, ...BUS_AUTOMATION_RANGES.frequency);
+        inserts.set(id, { id, kind: insert.kind, enabled: insert.enabled, frequency });
       } else if (insert.kind === "compressor") {
-        boundedNumber(insert.threshold, `${insertPath}.threshold`, -100, 0);
-        boundedNumber(insert.ratio, `${insertPath}.ratio`, 1, 20);
+        const threshold = boundedNumber(insert.threshold, `${insertPath}.threshold`, ...BUS_AUTOMATION_RANGES.threshold);
+        const ratio = boundedNumber(insert.ratio, `${insertPath}.ratio`, ...BUS_AUTOMATION_RANGES.ratio);
+        inserts.set(id, { id, kind: insert.kind, enabled: insert.enabled, threshold, ratio });
       } else invalid(`${insertPath}.kind`, "is unsupported");
     }
     const params = new Set<string>();
+    const automationLanes: MixerBusAutomationLane[] = [];
     for (const [laneIndex, item] of array(bus.automationLanes, `${path}.automationLanes`).entries()) {
       const lanePath = `${path}.automationLanes[${laneIndex}]`;
       const lane = object(item, lanePath);
-      if (lane.param !== "volume" && lane.param !== "pan") invalid(`${lanePath}.param`, "must be volume or pan");
-      unique(lane.param, `${lanePath}.param`, params);
+      const target = busAutomationTarget(lane.param, lane.targetId);
+      if (!target || (!("targetId" in target) && lane.targetId !== undefined)) invalid(`${lanePath}.param`, "must specify a supported automation target");
+      if (!supportsBusAutomationTarget(target, inserts)) invalid(`${lanePath}.targetId`, "must reference a compatible insert");
+      unique(mixerBusAutomationKey(target), `${lanePath}.param`, params);
       if (lane.interpolation !== "linear" && lane.interpolation !== "step") invalid(`${lanePath}.interpolation`, "must be linear or step");
       const beats = new Set<number>();
+      const breakpoints: MixerBusAutomationLane["breakpoints"] = [];
+      const [min, max] = BUS_AUTOMATION_RANGES[target.param];
       for (const [pointIndex, item] of array(lane.breakpoints, `${lanePath}.breakpoints`, false).entries()) {
         const pointPath = `${lanePath}.breakpoints[${pointIndex}]`;
         const point = object(item, pointPath);
         const beat = number(point.beat, `${pointPath}.beat`, 0);
         if (beats.has(beat)) invalid(`${pointPath}.beat`, "must be unique within the lane");
         beats.add(beat);
-        boundedNumber(point.value, `${pointPath}.value`, lane.param === "volume" ? 0 : -1, 1);
+        breakpoints.push({ beat, value: boundedNumber(point.value, `${pointPath}.value`, min, max) });
       }
+      automationLanes.push({ ...target, interpolation: lane.interpolation, breakpoints });
     }
     const auxSends = bus.auxSends === undefined ? undefined : Object.fromEntries(Object.entries(
       object(bus.auxSends, `${path}.auxSends`),
     ).map(([id, amount]) => [id, boundedNumber(amount, `${path}.auxSends.${id}`, 0, 1)]));
-    return { id, name, kind, volume, pan, muted: bus.muted, outputBusId, auxSends };
+    return { id, name, kind, volume, pan, muted: bus.muted, outputBusId, auxSends, inserts: [...inserts.values()], automationLanes };
   });
   const byId = new Map(buses.map((bus) => [bus.id, bus]));
   for (const [index, bus] of buses.entries()) {
     for (const id of Object.keys(bus.auxSends ?? {})) {
       if (byId.get(id)?.kind !== "aux") invalid(`project.mixerBuses[${index}].auxSends.${id}`, "must target an auxiliary bus");
+    }
+    for (const [laneIndex, lane] of (bus.automationLanes ?? []).entries()) {
+      if (lane.param === "send" && "targetId" in lane && byId.get(lane.targetId)?.kind !== "aux") {
+        invalid(`project.mixerBuses[${index}].automationLanes[${laneIndex}].targetId`, "must target an auxiliary bus");
+      }
     }
   }
   const valid = normalizeMixerRouting(buses, []).buses;
@@ -166,8 +181,8 @@ function validateMixerBuses(value: unknown): Map<string, MixerBus> {
     if (bus.outputBusId !== valid[index].outputBusId) {
       invalid(`project.mixerBuses[${index}].outputBusId`, "must target a group without creating a feedback loop");
     }
-    for (const [id, amount] of Object.entries(bus.auxSends ?? {})) {
-      if (amount > 0 && !Object.hasOwn(valid[index].auxSends ?? {}, id)) {
+    for (const id of busSendDestinations(bus)) {
+      if (!Object.hasOwn(valid[index].auxSends ?? {}, id)) {
         invalid(`project.mixerBuses[${index}].auxSends.${id}`, "must not create a feedback loop");
       }
     }

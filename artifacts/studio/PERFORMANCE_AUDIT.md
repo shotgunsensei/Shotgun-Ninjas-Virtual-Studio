@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Mixer reliability
+
+The live router coalesces edits within the same audio frame and fades affected edges. It retires graph cycles before adding conflicting edges. The delay planner visits the projected routing graph in dependency order. Range warm-up retains a bounded PCM window and keeps the previous export path for projects without reachable bus inserts.
+
 ## Bus processing
 
 Bus inserts, fader and pan run on native Web Audio nodes. Breakpoint schedules use the existing transport clock. The editor commits values through the project store and does not drive an audio-rate update loop. The routing graph rejects feedback across dry and send edges and retires changed edges before attaching their replacements.

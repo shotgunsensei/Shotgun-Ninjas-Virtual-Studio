@@ -2,49 +2,65 @@ import type { MixerBus, Track } from "../../types";
 import { trackAudioResource } from "../../utils/performanceDiagnostics";
 import { normalizeMixerRouting, soloMixerRouting, type MixerRouting } from "./mixerRouting";
 import { createMixerBusProcessing } from "./mixerBusProcessing";
+import { planMixerDelayCompensation } from "./mixerDelayCompensation";
+import { createMixerFade, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
 
-type TrackRouting = NonNullable<ReturnType<MixerRouting["tracks"]["get"]>>;
-
+interface LiveOutput { output: AudioNode; edges: Set<LiveEdge>; }
 interface LiveBus extends LiveOutput {
   processing: ReturnType<typeof createMixerBusProcessing>;
   untrack: () => void;
 }
+interface LiveTrack extends LiveOutput { id: string; }
 
-interface LiveSend {
-  gain: GainNode;
-  destination: AudioNode;
+interface EdgeSpec {
+  sendId?: string;
+  target: AudioNode;
+  targetBus?: LiveBus;
+  latency: number;
   level: number;
+  automated?: boolean;
+}
+
+interface LiveEdge extends EdgeSpec {
+  gate: GainNode;
+  sendLevel?: GainNode;
+  delay?: DelayNode;
+  fade: MixerFade;
+  connectAtFullLevel: boolean;
+  desired: boolean;
+  connected: boolean;
   untrack: () => void;
 }
 
-interface LiveOutput {
-  output: AudioNode;
-  destination?: AudioNode;
-  sends: Map<string, LiveSend>;
-}
-
-interface LiveTrack extends LiveOutput { id: string; }
-
+type TrackRouting = NonNullable<ReturnType<MixerRouting["tracks"]["get"]>>;
 type OutputRoute = Partial<Pick<TrackRouting, "outputBusId" | "auxSends">> & { dryEnabled: boolean };
 
 function disconnect(source: AudioNode, destination: AudioNode): void {
   try { source.disconnect(destination); } catch { /* already retired by the owning graph */ }
 }
 
-function smooth(param: AudioParam, value: number, context: BaseAudioContext): void {
-  param.cancelScheduledValues(context.currentTime);
-  param.setTargetAtTime(value, context.currentTime, 0.008);
+function edgeInput(edge: LiveEdge): AudioNode {
+  return edge.delay ?? edge.sendLevel ?? edge.gate;
 }
 
-/** Own only custom mixer edges. Track meters and built-in wet paths stay track-owned. */
+/** Own custom mixer edges. Track meters and the four fixed wet paths stay track-owned. */
 export class LiveMixerRouting {
   private readonly buses = new Map<string, LiveBus>();
+  private readonly retiringBuses = new Set<LiveBus>();
   private readonly tracks = new Set<LiveTrack>();
   private baseRouting = normalizeMixerRouting([], []);
   private routing = this.baseRouting;
   private readonly automation = new Set<ReturnType<typeof createMixerBusProcessing>>();
+  private cleanupTime?: number;
+  private cancelCleanup?: () => void;
+  private lastConfigurationTime?: number;
+  private pendingConfiguration?: { buses: readonly MixerBus[]; tracks: readonly Track[]; master: AudioNode };
 
-  constructor(private readonly masterInput: () => AudioNode) {}
+  constructor(
+    private readonly masterInput: () => AudioNode,
+    private readonly setMasterLatency?: (seconds: number) => void,
+    private readonly onDeferredAutomationChange?: () => void,
+  ) {}
 
   get hasAutomation(): boolean { return this.automation.size > 0; }
 
@@ -57,52 +73,91 @@ export class LiveMixerRouting {
   }
 
   configure(buses: readonly MixerBus[], tracks: readonly Track[]): boolean {
-    if (buses.length === 0 && this.buses.size === 0) return false;
+    if (!this.pendingConfiguration && buses.length === 0 && this.buses.size === 0 && this.retiringBuses.size === 0) return false;
+    const master = this.masterInput();
+    if (master.context.state === "running" &&
+        (this.pendingConfiguration || this.lastConfigurationTime === master.context.currentTime)) {
+      // A burst of undo/reorder operations can publish multiple views before
+      // the next render quantum. Preserve only the final deferred graph.
+      if (this.pendingConfiguration) Object.assign(this.pendingConfiguration, { buses, tracks, master });
+      else {
+        const pending = { buses, tracks, master };
+        this.pendingConfiguration = pending;
+        queueMicrotask(() => {
+          if (this.pendingConfiguration !== pending) return;
+          this.pendingConfiguration = undefined;
+          if (this.configureNow(pending.buses, pending.tracks, pending.master)) this.onDeferredAutomationChange?.();
+        });
+      }
+      return false;
+    }
+    this.pendingConfiguration = undefined;
+    return this.configureNow(buses, tracks, master);
+  }
+
+  private configureNow(buses: readonly MixerBus[], tracks: readonly Track[], master: AudioNode): boolean {
     this.baseRouting = normalizeMixerRouting(buses, tracks);
     this.routing = soloMixerRouting(this.baseRouting);
-    const master = this.masterInput();
     const context = master.context;
+    this.lastConfigurationTime = context.currentTime;
+    const plan = planMixerDelayCompensation(this.routing, context.sampleRate);
+    this.setMasterLatency?.(plan.masterLatencySamples ? plan.masterLatencySamples / context.sampleRate : 0);
     const keep = new Set(this.routing.buses.map(({ id }) => id));
     let automationChanged = false;
     for (const [id, node] of this.buses) {
       if (keep.has(id)) continue;
       if (this.automation.delete(node.processing)) automationChanged = true;
-      this.disposeBus(node);
       this.buses.delete(id);
+      this.retiringBuses.add(node);
+      this.setRoutes(node, [], false);
     }
+
+    const created = new Set<LiveBus>();
     for (const bus of this.routing.buses) {
-      let node = this.buses.get(bus.id);
+      const node = this.buses.get(bus.id);
       if (node) {
         automationChanged = node.processing.setSettings(bus) || automationChanged;
       } else {
-        const processing = createMixerBusProcessing(context, bus);
-        node = { processing, output: processing.output, sends: new Map(), untrack: trackAudioResource("live-mixer-bus") };
-        this.buses.set(bus.id, node);
+        const processing = createMixerBusProcessing(context, bus, true);
+        const next = { processing, output: processing.output, edges: new Set<LiveEdge>(), untrack: trackAudioResource("live-mixer-bus") };
+        this.buses.set(bus.id, next);
+        created.add(next);
         automationChanged = processing.automated || automationChanged;
       }
+    }
+    for (const bus of this.routing.buses) {
+      const node = this.buses.get(bus.id)!;
+      const route = { outputBusId: bus.outputBusId, auxSends: bus.auxSends, dryEnabled: this.routing.busDryEnabled.has(bus.id) };
+      const sendAutomation = new Set(bus.automationLanes?.flatMap((lane) => lane.param === "send" ? [lane.targetId] : []));
+      this.setRoutes(node, this.edgeSpecs(route, master, (id) => plan.busDelay(bus.id, id), sendAutomation), created.has(node));
+      const sendTargets = new Map<string, AudioParam>();
+      for (const edge of node.edges) {
+        if (edge.desired && edge.sendId !== undefined && edge.sendLevel) sendTargets.set(edge.sendId, edge.sendLevel.gain);
+      }
+      automationChanged = node.processing.setTiming(plan.busInputLatency(bus.id), plan.busOutputLatency(bus.id)) || automationChanged;
+      automationChanged = node.processing.setSendTargets(sendTargets) || automationChanged;
       if (node.processing.automated) this.automation.add(node.processing);
       else this.automation.delete(node.processing);
     }
-
-    // Old and new routes can each be acyclic while their union is not. Break
-    // every changed dry and send edge before connecting any new bus edge.
-    const plans = this.routing.buses.map((bus) => ({
-      source: this.buses.get(bus.id)!,
-      route: { outputBusId: bus.outputBusId, auxSends: bus.auxSends, dryEnabled: this.routing.busDryEnabled.has(bus.id) },
-    }));
-    for (const { source, route } of plans) this.disconnectObsoleteRoutes(source, route, master);
-    for (const { source, route } of plans) this.connectRoutes(source, route, master);
-    for (const source of this.tracks) this.updateTrack(source, master);
+    for (const source of this.tracks) {
+      // A voice can briefly outlive its snapshot. Suppress a new direct path when a custom bus is soloed.
+      const route = this.routing.tracks.get(source.id) ?? (this.routing === this.baseRouting ? undefined : { dryEnabled: false });
+      this.setRoutes(source, this.edgeSpecs(route, master, plan.trackDelay), false);
+    }
+    this.reconcile(context);
     return automationChanged;
   }
 
   attach(track: Track, output: AudioNode): () => void {
-    const source: LiveTrack = { id: track.id, output, sends: new Map() };
+    const source: LiveTrack = { id: track.id, output, edges: new Set() };
+    const master = this.masterInput();
+    const route = this.routing.tracks.get(track.id) ?? (this.buses.size > 0
+      ? soloMixerRouting(normalizeMixerRouting(this.baseRouting.buses, [track])).tracks.get(track.id)
+      : undefined);
+    const plan = planMixerDelayCompensation(this.routing, master.context.sampleRate);
     try {
-      const route = this.routing.tracks.get(track.id) ?? (this.buses.size > 0
-        ? soloMixerRouting(normalizeMixerRouting(this.baseRouting.buses, [track])).tracks.get(track.id)
-        : undefined);
-      this.connectRoutes(source, route, this.masterInput());
+      this.setRoutes(source, this.edgeSpecs(route, master, plan.trackDelay), true);
+      for (const edge of source.edges) this.connectEdge(source, edge);
     } catch (error) {
       this.disposeOutput(source);
       throw error;
@@ -114,78 +169,166 @@ export class LiveMixerRouting {
   }
 
   dispose(): void {
+    this.pendingConfiguration = undefined;
+    this.lastConfigurationTime = undefined;
+    this.cancelCleanup?.();
+    this.cancelCleanup = undefined;
+    this.cleanupTime = undefined;
     for (const source of this.tracks) this.disposeOutput(source);
     this.tracks.clear();
     for (const node of this.buses.values()) this.disposeBus(node);
+    for (const node of this.retiringBuses) this.disposeBus(node);
     this.buses.clear();
+    this.retiringBuses.clear();
     this.baseRouting = normalizeMixerRouting([], []);
     this.routing = this.baseRouting;
     this.automation.clear();
+    this.setMasterLatency?.(0);
   }
 
-  private destination(busId: string | undefined, master: AudioNode): AudioNode {
-    return (busId && this.buses.get(busId)?.processing.input) || master;
-  }
-
-  private updateTrack(source: LiveTrack, master: AudioNode): void {
-    // A removed voice can briefly outlive its project snapshot. It must not
-    // acquire a new direct Master edge while a custom bus is soloed.
-    const route = this.routing.tracks.get(source.id) ?? (this.routing === this.baseRouting ? undefined : { dryEnabled: false });
-    this.disconnectObsoleteRoutes(source, route, master);
-    this.connectRoutes(source, route, master);
-  }
-
-  private disconnectObsoleteRoutes(source: LiveOutput, route: OutputRoute | undefined, master: AudioNode): void {
-    const destination = route?.dryEnabled === false ? undefined : this.destination(route?.outputBusId, master);
-    if (source.destination && source.destination !== destination) {
-      disconnect(source.output, source.destination);
-      source.destination = undefined;
+  private edgeSpecs(
+    route: OutputRoute | undefined, master: AudioNode, delay: (id?: string) => number, automated?: ReadonlySet<string>,
+  ): EdgeSpec[] {
+    const specs: EdgeSpec[] = [];
+    if (route?.dryEnabled !== false) {
+      const id = route?.outputBusId;
+      const targetBus = id === undefined ? undefined : this.buses.get(id);
+      specs.push({ target: targetBus?.processing.input ?? master, targetBus, latency: delay(id), level: 1 });
     }
-    for (const [busId, send] of source.sends) {
-      if (route?.auxSends && Object.hasOwn(route.auxSends, busId) && this.buses.get(busId)?.processing.input === send.destination) continue;
-      this.disposeSend(source.output, send);
-      source.sends.delete(busId);
+    for (const [id, level] of Object.entries(route?.auxSends ?? {})) {
+      const targetBus = this.buses.get(id);
+      if (targetBus) specs.push({ target: targetBus.processing.input, targetBus, sendId: id, latency: delay(id), level, automated: automated?.has(id) });
     }
+    return specs;
   }
 
-  private connectRoutes(source: LiveOutput, route: OutputRoute | undefined, master: AudioNode): void {
-    if (!source.destination && route?.dryEnabled !== false) {
-      const destination = this.destination(route?.outputBusId, master);
-      source.output.connect(destination);
-      source.destination = destination;
+  private setRoutes(source: LiveOutput, specs: readonly EdgeSpec[], initial: boolean): void {
+    const context = source.output.context;
+    const now = context.currentTime;
+    const hot = context.state === "running";
+    const byRole = new Map<string | undefined, LiveEdge[]>();
+    for (const edge of source.edges) {
+      edge.desired = false;
+      const sameRole = byRole.get(edge.sendId) ?? [];
+      sameRole.push(edge);
+      byRole.set(edge.sendId, sameRole);
     }
-    for (const [busId, level] of Object.entries(route?.auxSends ?? {})) {
-      const target = this.buses.get(busId)?.processing.input;
-      if (!target) continue;
-      const existing = source.sends.get(busId);
+    for (const spec of specs) {
+      const existing = byRole.get(spec.sendId)?.find((edge) => edge.target === spec.target && edge.latency === spec.latency);
       if (existing) {
-        if (existing.level !== level) smooth(existing.gain.gain, level, source.output.context);
-        existing.level = level;
-      } else if (level > 0) {
-        const gain = source.output.context.createGain();
-        gain.gain.value = level;
-        gain.connect(target);
-        try {
-          source.output.connect(gain);
-        } catch (error) {
-          gain.disconnect();
-          throw error;
+        existing.desired = true;
+        if (existing.connected && existing.fade.to !== 1) setMixerFade(existing.gate.gain, existing.fade, 1, now, hot ? undefined : 0);
+        if (existing.sendLevel && !spec.automated && !existing.automated && existing.level !== spec.level) {
+          const gain = existing.sendLevel.gain;
+          if (typeof gain.cancelAndHoldAtTime === "function") gain.cancelAndHoldAtTime(now);
+          else gain.cancelScheduledValues(now);
+          gain.setTargetAtTime(spec.level, now, 0.008);
         }
-        source.sends.set(busId, { gain, destination: target, level, untrack: trackAudioResource("live-mixer-send") });
+        existing.level = spec.level;
+        existing.automated = spec.automated;
+        continue;
+      }
+
+      const gate = context.createGain();
+      const connectAtFullLevel = initial || !hot;
+      gate.gain.value = connectAtFullLevel ? 1 : 0;
+      const sendLevel = spec.sendId !== undefined ? context.createGain() : undefined;
+      if (sendLevel) {
+        sendLevel.gain.value = spec.level;
+        sendLevel.connect(gate);
+      }
+      const delay = spec.latency > 0 ? context.createDelay(spec.latency + 1 / context.sampleRate) : undefined;
+      if (delay) {
+        delay.delayTime.value = spec.latency;
+        delay.connect(sendLevel ?? gate);
+      }
+      source.edges.add({ ...spec, gate, sendLevel, delay, connectAtFullLevel, fade: createMixerFade(gate.gain.value),
+        desired: true, connected: false, untrack: trackAudioResource(sendLevel ? "live-mixer-send" : "live-mixer-output") });
+    }
+    for (const edge of source.edges) {
+      if (edge.desired) continue;
+      if (!hot || !edge.connected || mixerFadeValue(edge.fade, now) === 0) this.disposeEdge(source, edge);
+      else if (edge.fade.to !== 0) setMixerFade(edge.gate.gain, edge.fade, 0, now);
+    }
+  }
+
+  private connectEdge(source: LiveOutput, edge: LiveEdge): void {
+    const context = source.output.context;
+    source.output.connect(edgeInput(edge));
+    try {
+      edge.gate.connect(edge.target);
+    } catch (error) {
+      disconnect(source.output, edgeInput(edge));
+      throw error;
+    }
+    edge.connected = true;
+    if (!edge.connectAtFullLevel) {
+      setMixerFade(edge.gate.gain, edge.fade, 1, context.currentTime + edge.latency, context.state === "running" ? undefined : 0);
+    }
+  }
+
+  private reconcile(context: BaseAudioContext): void {
+    const sources = [...this.buses.values(), ...this.retiringBuses, ...this.tracks];
+    const incoming = new Set<LiveBus>();
+    let nextCleanup = Infinity;
+    for (const source of sources) {
+      for (const edge of source.edges) {
+        if (!edge.desired) {
+          if (context.state !== "running" || edge.fade.end <= context.currentTime) {
+            this.disposeEdge(source, edge);
+            continue;
+          }
+          nextCleanup = Math.min(nextCleanup, edge.fade.end);
+        }
+        if (edge.targetBus) incoming.add(edge.targetBus);
       }
     }
+    for (const bus of this.retiringBuses) {
+      if (incoming.has(bus) || bus.edges.size > 0) continue;
+      this.disposeBus(bus);
+      this.retiringBuses.delete(bus);
+    }
+    for (const source of sources) {
+      for (const edge of source.edges) {
+        // Gain zero still forms a feedback cycle. Wait for a conflicting old edge to disconnect at silence.
+        if (edge.desired && !edge.connected && !this.closesCycle(source, edge.targetBus)) this.connectEdge(source, edge);
+      }
+    }
+    if (this.cleanupTime === nextCleanup) return;
+    this.cancelCleanup?.();
+    this.cancelCleanup = undefined;
+    this.cleanupTime = undefined;
+    if (Number.isFinite(nextCleanup)) {
+      this.cleanupTime = nextCleanup;
+      this.cancelCleanup = scheduleMixerCleanup(context, nextCleanup, () => {
+        this.cancelCleanup = undefined;
+        this.cleanupTime = undefined;
+        this.reconcile(context);
+      });
+    }
   }
 
-  private disposeSend(output: AudioNode, send: LiveSend): void {
-    disconnect(output, send.gain);
-    send.gain.disconnect();
-    send.untrack();
+  private closesCycle(source: LiveOutput, target: LiveBus | undefined): boolean {
+    if (!target || !("processing" in source)) return false;
+    const reachable = new Set([target]);
+    for (const bus of reachable) {
+      if (bus === source) return true;
+      for (const edge of bus.edges) if (edge.connected && edge.targetBus) reachable.add(edge.targetBus);
+    }
+    return false;
+  }
+
+  private disposeEdge(source: LiveOutput, edge: LiveEdge): void {
+    if (edge.connected) disconnect(source.output, edgeInput(edge));
+    edge.delay?.disconnect();
+    edge.sendLevel?.disconnect();
+    edge.gate.disconnect();
+    edge.untrack();
+    source.edges.delete(edge);
   }
 
   private disposeOutput(source: LiveOutput): void {
-    if (source.destination) disconnect(source.output, source.destination);
-    for (const send of source.sends.values()) this.disposeSend(source.output, send);
-    source.sends.clear();
+    for (const edge of source.edges) this.disposeEdge(source, edge);
   }
 
   private disposeBus(bus: LiveBus): void {

@@ -40,7 +40,7 @@ import type {
 } from "./types";
 import { jamCapture } from "./lib/performance/jamCapture";
 import { replayTrackEdit, sameTrackOrder, type TrackEdit } from "./lib/project/trackEditHistory";
-import { isValidAuxSend, isValidGroupOutput, normalizeMixerBusProcessing } from "./lib/audio/mixerRouting";
+import { busSendDestinations, isValidAuxSend, isValidGroupOutput, normalizeMixerBusProcessing } from "./lib/audio/mixerRouting";
 import { AUTOMATION_PARAM_DEFAULTS, SEND_BUS_LABELS } from "./types";
 
 import type { ChopSliceSetting } from "./lib/audio/chopEngine";
@@ -387,7 +387,12 @@ class Store {
       this.setStatus("That group output would create an invalid route.", "warn");
       return false;
     }
-    const processing = normalizeMixerBusProcessing(patch);
+    const insertsChanged = Object.hasOwn(patch, "inserts");
+    const lanesChanged = Object.hasOwn(patch, "automationLanes");
+    const processing = insertsChanged || lanesChanged ? normalizeMixerBusProcessing({
+      inserts: insertsChanged ? patch.inserts : bus.inserts,
+      automationLanes: lanesChanged ? patch.automationLanes : bus.automationLanes,
+    }) : bus;
     const next: MixerBus = {
       ...bus,
       name: patch.name?.trim().slice(0, 80) || bus.name,
@@ -396,9 +401,17 @@ class Store {
       muted: patch.muted ?? bus.muted,
       solo: (patch.solo ?? bus.solo) || undefined,
       outputBusId,
-      inserts: Object.hasOwn(patch, "inserts") ? processing.inserts : bus.inserts,
-      automationLanes: Object.hasOwn(patch, "automationLanes") ? processing.automationLanes : bus.automationLanes,
+      inserts: insertsChanged ? processing.inserts : bus.inserts,
+      automationLanes: lanesChanged || processing.automationLanes?.length !== bus.automationLanes?.length
+        ? processing.automationLanes : bus.automationLanes,
     };
+    if (lanesChanged) {
+      const before = busSendDestinations(bus);
+      if ([...busSendDestinations(next)].some((target) => !before.has(target) && !isValidAuxSend(mixerBuses, id, target))) {
+        this.setStatus("That send automation would create an invalid route.", "warn");
+        return false;
+      }
+    }
     if (next.name === bus.name && next.volume === bus.volume && next.pan === bus.pan &&
         next.muted === bus.muted && next.outputBusId === bus.outputBusId && next.solo === bus.solo &&
         next.inserts === bus.inserts && next.automationLanes === bus.automationLanes) return false;
@@ -435,13 +448,16 @@ class Store {
     const remaining = mixerBuses.filter((bus) => bus.id !== id).map((bus) => {
       const hasOutput = bus.outputBusId === id;
       const hasSend = Object.hasOwn(bus.auxSends ?? {}, id);
-      if (!hasOutput && !hasSend) return bus;
+      const lanes = bus.automationLanes?.filter((lane) => lane.param !== "send" || !("targetId" in lane) || lane.targetId !== id);
+      const hasSendAutomation = lanes?.length !== bus.automationLanes?.length;
+      if (!hasOutput && !hasSend && !hasSendAutomation) return bus;
       const auxSends = { ...bus.auxSends };
       if (hasSend) delete auxSends[id];
       return {
         ...bus,
         outputBusId: hasOutput ? undefined : bus.outputBusId,
         auxSends: Object.keys(auxSends).length ? auxSends : undefined,
+        automationLanes: lanes?.length ? lanes : undefined,
       };
     });
     const next = tracks.map((track) => {

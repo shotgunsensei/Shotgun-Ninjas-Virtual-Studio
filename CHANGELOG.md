@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added automation for bus filter cutoff, compressor threshold and ratio, and sends to aux. Live mixer edits fade the affected paths, and parallel paths align around the custom bus compressors.
+- Ranged bounces warm the reachable bus inserts before encoding the requested audio window.
 - Added ordered high-pass, low-pass and compressor inserts, bus solo, volume and pan automation, and sends from groups and auxiliary buses. Both playback and export use the same bus processing.
 - Added nested mixer groups and parallel auxiliary returns. Track outputs and post-fader sends follow the same routing in Studio, mixdown, and stem export.
 - Fixed live master compressor threshold transitions to and from 0 dB, including opening a project with glue compression disabled.

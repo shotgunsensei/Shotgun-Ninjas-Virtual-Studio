@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { MixerBusAutomationLane } from "../src/types";
 
 test.use({ serviceWorkers: "block" });
 test.setTimeout(90_000);
@@ -178,7 +179,26 @@ test("bus inserts, solo, automation and chained sends match live and ranged WAV"
     const baseline = await measureExport((await renderProject(uncompressed, "wav", undefined, full)).blob, windows);
     const mp3 = await measureExport((await renderProject(current, "mp3", undefined, full)).blob, [0.3, 1.72]);
     const targets = await renderStems(current, range);
-    return { live, seek, mix, ranged, soloStem, baseline, mp3, stems: targets.map(({ name }) => name) };
+    const step = (param: "frequency" | "threshold" | "ratio" | "send", targetId: string, beat: number,
+      before: number, after: number): MixerBusAutomationLane => ({
+      param, targetId, interpolation: "step", breakpoints: [{ beat: 0, value: before }, { beat, value: after }],
+    });
+    const automated = {
+      ...current, mixerBuses: current.mixerBuses?.map((bus) => bus.id === "source" ? {
+        ...bus, auxSends: undefined, automationLanes: [
+          step("threshold", "compressor", 1, -30, -18),
+          step("ratio", "compressor", 2, 8, 1),
+          step("frequency", "hpf", 3, 720, 25),
+          step("send", "first-aux", 3, 0.2, 0.65),
+        ],
+      } : { ...bus, automationLanes: undefined }),
+    };
+    resetStore(automated);
+    const authored = getStore().state.project;
+    const parameterWindows = [0.36, 0.85, 1.32, 1.72];
+    const parameterWav = await measureExport((await renderProject(authored, "wav", undefined, full)).blob, parameterWindows);
+    const parameterLive = measure(await capture(0, 1.9), context.sampleRate, parameterWindows);
+    return { live, seek, mix, ranged, soloStem, baseline, mp3, parameterLive, parameterWav, stems: targets.map(({ name }) => name) };
   });
 
   await testInfo.attach("bus-insert-solo-automation-wav-values", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
@@ -208,5 +228,21 @@ test("bus inserts, solo, automation and chained sends match live and ranged WAV"
   expect(mp3Early[0]).toBeGreaterThan(0.004);
   expect(mp3Late[1] / mp3Early[0]).toBeCloseTo(0.7 / 0.3, 0);
   expect(Math.max(mp3Early[1], mp3Late[0], ...mp3DryEarly, ...mp3DryLate)).toBeLessThan(0.002);
+  for (const signal of [result.parameterLive, result.parameterWav]) {
+    const [early, threshold, ratio, sent] = signal;
+    expect(early[1][0]).toBeGreaterThan(0.001);
+    expect(threshold[1][0] / early[1][0]).toBeGreaterThan(1.3);
+    // Changing to 1:1 also removes the native compressor's makeup gain.
+    expect(ratio[1][0] / threshold[1][0]).toBeLessThan(0.75);
+    expect(sent[1][0] / ratio[1][0]).toBeGreaterThan(2.5);
+    expect(sent[0][0] / sent[1][0]).toBeGreaterThan(0.7);
+  }
+  for (let i = 1; i < result.parameterLive.length; i++) {
+    // Compare the automation's within-signal gain changes across a live
+    // pre-master tap and a post-master WAV.
+    const liveChange = result.parameterLive[i][1][0] / result.parameterLive[i - 1][1][0];
+    const wavChange = result.parameterWav[i][1][0] / result.parameterWav[i - 1][1][0];
+    expect(Math.abs(20 * Math.log10(liveChange / wavChange))).toBeLessThan(2.5);
+  }
   expect(result.stems).toEqual(["Tone 120", "Tone 1440", "Solo return (Aux)"]);
 });

@@ -403,11 +403,14 @@ export type MixerBusInsert =
   | { id: string; kind: "highpass" | "lowpass"; enabled: boolean; frequency: number }
   | { id: string; kind: "compressor"; enabled: boolean; threshold: number; ratio: number };
 
-export interface MixerBusAutomationLane {
-  param: "volume" | "pan";
+export type MixerBusAutomationTarget =
+  | { param: "volume" | "pan" }
+  | { param: "send" | "frequency" | "threshold" | "ratio"; targetId: string };
+
+export type MixerBusAutomationLane = MixerBusAutomationTarget & {
   interpolation: "linear" | "step";
   breakpoints: { beat: number; value: number }[];
-}
+};
 
 export interface MixerBus {
   id: string;
