@@ -20,6 +20,16 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
 4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
 
+## PR #8 production release
+
+PR #8 merged on December 10, 2026 as `30da7bc9cb571a4ce0bd1ab99756f61073e51442`. Its tree `8f895893d6facfedfbe49fd9c798e62edeebfd7c` matches the reviewed candidate `8c2811d4291d3be78965935febc11d7dfce97b3c`. The `main` release gate passed 147 source-browser cases and six built cases. The separate Windows run on the reviewed tree includes the ten-minute soak. [PR #8](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/8) · [Post-merge release gate](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/48611588917)
+
+The first Replit activation served the old workspace tree at `/` and returned a 404 at `/studio`. The workspace was synchronized with GitHub while preserving its local publication checkpoint. Replit republished the existing static deployment `378ee724-66da-4424-96ca-981f2cf52b47` as build `a5341863-ca45-47d3-87c1-75db5aab3c05`. Its publication commit `c97af342ebeb3056a074c06af7e0d9737e210dbe` contains `30da7bc` and has the same tested tree. The primary domain is `shotgunninjas.studio`. [Production Studio](https://shotgunninjas.studio/studio)
+
+Independent HTTPS and Chrome 158 smoke checks passed on `/` and `/studio`, including direct navigation, reload, Launch Studio, editable Basic workspace, and 390 px viewport layout. The entry, Studio, landing, mixer and CSS bytes matched the tested artifact. The HTML comparison normalized line endings and the single analytics tag injected by Replit. Missing assets, unknown paths and `/api/healthz` returned HTTP 404. A separate fresh-profile test enabled service workers on both production routes, verified control by the active root-scope worker and the exact cached entry hash, and reloaded both paths through that worker. The worker file comparison normalized its generated cache version. The browser checks intercepted provider telemetry. [Public route report](C:/Dev/_codex-verification/studio-public-pr8/public-release-result.json) · [Service-worker report](C:/Dev/_codex-verification/studio-public-pr8/public-service-worker.json)
+
+A disposable two-tab upgrade simulation remains unverified. The prior worker stayed in the installing state on the loopback fixture, which prevented the version switch. [Two-tab fixture](C:/Dev/_codex-verification/studio-public-pr8/two-tab-upgrade.json)
+
 ## Mixer reliability candidate verification
 
 Candidate `8c2811d` passed filter cutoff, compressor threshold and ratio, and zero-base aux send automation in live playback and WAV. The browser fixtures measured continuity during route and insert edits, compensation at nested summing points and the master, and sample-for-sample ranged WAV and stem agreement with full renders, including a held note. The v11 portable format preserved the targeted lanes and original media. The compatibility test wrote a v10 copy after clearing the new lanes. [Signal measurements](PERFORMANCE_BENCHMARKS.md#mixer-transitions-delay-and-range-state) · [Project rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout)
@@ -30,7 +40,7 @@ GitHub Actions verified the same commit on draft PR #8. The hosted workflow pass
 
 A process-isolated WASAPI capture measured the Studio 440 Hz fixture at 0.02303 full-scale magnitude, with tone correlation above 0.99999. A Chrome session was active on the Realtek speakers/headphones endpoint. The probe kept aggregate measurements and captured no microphone input. Acoustic listening, microphone and MIDI hardware acceptance, and physical mobile verification remain open. [Microsoft process loopback sample](https://github.com/microsoft/Windows-classic-samples/tree/main/Samples/ApplicationLoopback)
 
-Warm-up remains bounded by the export budget and a 30-second limit for earlier voice onsets. Compensation covers custom bus compressors. The public domain returned Replit's inactive-app response with HTTP 404 at `/` and `/studio`. The draft PR leaves production integration and publication pending. [Studio domain](https://shotgunninjas.studio/)
+Warm-up remains bounded by the export budget and a 30-second limit for earlier voice onsets. Compensation covers custom bus compressors. During candidate verification, the public domain still returned Replit's inactive-app response with HTTP 404 at `/` and `/studio`. The production release above records the later recovery. [Studio domain](https://shotgunninjas.studio/)
 
 ## Advanced mixer candidate verification
 
