@@ -28,7 +28,7 @@ import { useStore, getStore } from "../store";
 import { audio } from "../lib/audio/engine";
 import { useTransport } from "../hooks/useTransport";
 import { Logo } from "./Logo";
-import { ChannelStripsBar } from "./ChannelStrip";
+import { MixerPanel } from "./MixerPanel";
 import { LeftBrowser } from "./LeftBrowser";
 import { Keyboard } from "./instruments/Keyboard";
 import { GuitarPanel } from "./instruments/GuitarPanel";
@@ -435,7 +435,7 @@ export function MobileStudio() {
             </DrawerTitle>
           </DrawerHeader>
           <div className="overflow-x-auto overflow-y-auto touch-scroll pb-4">
-            <ChannelStripsBar />
+            <MixerPanel />
           </div>
         </DrawerContent>
       </Drawer>

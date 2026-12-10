@@ -2,7 +2,7 @@
 
 ## Bus processing
 
-Configured buses reuse their input, fader and pan across settings edits. Insert ownership follows the enabled chain and a send owns one native gain node. The transport hook lives only while the current graph has automation. Projects without custom buses retain the direct route. [Audio engine](../../docs/AUDIO_ENGINE.md#custom-mixer-routing)
+Configured buses reuse their input, fader and pan across settings edits. Insert ownership follows the enabled chain and a send owns one native gain node. The transport hook lives only while the current graph has automation. Projects without custom buses retain the direct route. The mixer loads with its panel and the advanced settings load when first opened. [Audio engine](../../docs/AUDIO_ENGINE.md#custom-mixer-routing)
 
 ## Custom mixer routing
 

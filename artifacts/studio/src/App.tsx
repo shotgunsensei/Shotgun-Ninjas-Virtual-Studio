@@ -6,7 +6,7 @@ import { Header, StudioModeControls } from "./components/Header";
 import { StudioFooter } from "./components/Footer";
 import { TransportBar } from "./components/TransportBar";
 import { Timeline } from "./components/Timeline";
-import { ChannelStripsBar } from "./components/ChannelStrip";
+import { MixerPanel } from "./components/MixerPanel";
 import type { MissingSampleEntry } from "./components/MissingSamplesDialog";
 // MidiPanel is heavier than the rest of the inspector (pulls in the
 // MIDI runtime + device listing) and lives in a collapsible aside, so
@@ -1427,7 +1427,7 @@ function Studio() {
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <ChannelStripsBar />
+              <MixerPanel />
             </div>
           ) : (
             <button
@@ -1519,7 +1519,7 @@ function Studio() {
                 </DrawerTitle>
               </DrawerHeader>
               <div className="overflow-x-auto overflow-y-auto touch-scroll pb-4">
-                <ChannelStripsBar />
+                <MixerPanel />
               </div>
             </DrawerContent>
           </Drawer>
