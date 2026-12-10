@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Service worker upgrades
+
+The Effects Rack now loads with the instrument inspector. The built Studio startup budget check measured 372.76 kB compressed against its 380.00 kB limit. Previous-build script retention is bounded to one cached generation.
+
 ## Mixer reliability
 
 Native gain ramps retire superseded edges and processing branches. Fixed compressor delay aligns parallel paths at each summing point. Range bounces encode a view of the requested frames after warming the inserts and trimming common delay. [Measurements](../../docs/PERFORMANCE_BENCHMARKS.md#mixer-transitions-delay-and-range-state)

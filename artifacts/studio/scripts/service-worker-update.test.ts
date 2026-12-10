@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+
+const origin = "https://studio.test";
+const scope = `${origin}/app/`;
+const workerScript = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+
+function createClient(id: string, url: string) {
+  const navigations: string[] = [];
+  return {
+    id,
+    type: "window",
+    url,
+    navigations,
+    postMessage() {},
+    async navigate(next: string) {
+      navigations.push(next);
+    },
+  };
+}
+
+function createCaches(beforePut?: (request: Request) => Promise<void>) {
+  const buckets = new Map<string, Map<string, Response>>();
+  async function open(name: string) {
+    const bucket = buckets.get(name) ?? new Map<string, Response>();
+    buckets.set(name, bucket);
+    return {
+      keys: async () => [...bucket.keys()].map((url) => new Request(url)),
+      match: async (request: Request) => bucket.get(request.url)?.clone(),
+      put: async (request: Request, response: Response) => {
+        await beforePut?.(request);
+        bucket.set(request.url, response.clone());
+      },
+    };
+  }
+  return {
+    open,
+    buckets,
+    keys: async () => [...buckets.keys()],
+    delete: async (name: string) => buckets.delete(name),
+    match: async (request: Request, options: { cacheName: string }) =>
+      buckets.get(options.cacheName)?.get(request.url)?.clone(),
+  };
+}
+
+function createWorker(
+  version = "next",
+  caches = createCaches(),
+  fetchResponse: () => Promise<Response> = async () =>
+    new Response("removed from host", { status: 404 }),
+) {
+  const handlers = new Map<string, (event: unknown) => void>();
+  const clients: ReturnType<typeof createClient>[] = [];
+  const networkRequests: string[] = [];
+  let activationsRequested = 0;
+  const source = workerScript
+    .replace("__SN_PRECACHE_URLS__", "[]")
+    .replace("__SN_SW_VERSION__", version);
+  runInNewContext(source, {
+    URL,
+    Request: class extends Request {
+      constructor(input: string | URL, init?: RequestInit) {
+        super(new URL(input, origin), init);
+      }
+    },
+    Response,
+    self: {
+      registration: { scope },
+      location: { origin },
+      addEventListener: (type: string, handler: (event: unknown) => void) =>
+        handlers.set(type, handler),
+      skipWaiting: async () => { activationsRequested++; },
+      clients: {
+        claim: async () => undefined,
+        matchAll: async (options: { type: string; includeUncontrolled?: boolean }) => {
+          assert.equal(options.type, "window");
+          assert.ok(!options.includeUncontrolled);
+          return clients;
+        },
+      },
+    },
+    fetch: async (request: Request) => {
+      networkRequests.push(request.url);
+      return fetchResponse();
+    },
+    caches,
+  });
+  async function dispatch(type: string, fields = {}) {
+    let work: Promise<void> | undefined;
+    handlers.get(type)!({
+      waitUntil: (operation: Promise<void>) => { work = operation; },
+      ...fields,
+    });
+    await work;
+  }
+  return {
+    clients,
+    networkRequests,
+    get activationsRequested() { return activationsRequested; },
+    install: () => dispatch("install"),
+    activate: () => dispatch("activate"),
+    message: (client: Pick<ReturnType<typeof createClient>, "id" | "type" | "url">,
+      data = { type: "SKIP_WAITING" } as { type: string; reloadOnAlreadyActive?: boolean },
+      messageOrigin = origin) => dispatch("message", { source: client, data, origin: messageOrigin }),
+    async fetch(url: string) {
+      let response: Promise<Response> | undefined;
+      handlers.get("fetch")!({
+        request: new Request(url),
+        respondWith: (value: Promise<Response>) => { response = value; },
+      });
+      assert.ok(response);
+      return response;
+    },
+  };
+}
+
+test("precache consumes each response before opening the next fetch", async () => {
+  const entered = Promise.withResolvers<void>();
+  const finishWrite = Promise.withResolvers<void>();
+  const caches = createCaches(async (request) => {
+    if (request.url === scope) {
+      entered.resolve();
+      await finishWrite.promise;
+    }
+  });
+  const worker = createWorker("next", caches, async () => new Response("shell"));
+  const installed = worker.install();
+  await entered.promise;
+  assert.deepEqual(worker.networkRequests, [scope]);
+  finishWrite.resolve();
+  await installed;
+  assert.equal(worker.networkRequests.length, 6);
+  assert.equal(caches.buckets.get("sn-studio-shell-next")!.size, 6);
+});
+
+test("waiting worker activates without navigating the old Studio shell", async () => {
+  const worker = createWorker();
+  const tab = createClient("a", `${scope}studio`);
+  await worker.message(tab);
+  assert.equal(worker.activationsRequested, 1);
+  assert.deepEqual(tab.navigations, []);
+});
+
+test("active worker reloads only the legacy Studio tab that requests an update", async () => {
+  const worker = createWorker();
+  const tab = createClient("a", `${scope}studio?mode=basic#transport`);
+  const otherTab = createClient("b", `${scope}studio`);
+  worker.clients.push(tab, otherTab);
+  await worker.message(tab);
+  assert.deepEqual(tab.navigations, [tab.url]);
+  assert.deepEqual(otherTab.navigations, []);
+  assert.equal(worker.activationsRequested, 0);
+});
+
+test("legacy update stays in Studio when the browser reports the landing creation URL", async () => {
+  const worker = createWorker();
+  const tab = createClient("a", scope);
+  worker.clients.push(tab);
+  await worker.message(tab);
+  assert.deepEqual(tab.navigations, [`${scope}studio`]);
+});
+
+test("current clients own their reload and invalid legacy senders cannot navigate", async () => {
+  const worker = createWorker();
+  const tab = createClient("a", `${scope}studio`);
+  worker.clients.push(tab);
+  await worker.message(tab, { type: "SKIP_WAITING", reloadOnAlreadyActive: false });
+  await worker.message(tab, { type: "SKIP_WAITING" }, "https://elsewhere.test");
+  await worker.message({ ...tab, url: `${origin}/other/studio` });
+  await worker.message({ ...tab, type: "worker" });
+  assert.deepEqual(tab.navigations, []);
+  assert.equal(worker.activationsRequested, 1);
+});
+
+test("only the latest warmed fingerprinted scripts and styles survive a worker upgrade", async () => {
+  const caches = createCaches();
+  const oldChunk = `${scope}assets/Studio-DedE333x.js`;
+  const oldStyle = `${scope}assets/style-A_c-348x.css`;
+  const outdatedChunk = `${scope}assets/Older-A1A1A1A1.js`;
+  const assetCache = await caches.open("sn-studio-runtime-older");
+  await assetCache.put(new Request(outdatedChunk), new Response("too old"));
+
+  const oldRuntime = await caches.open("sn-studio-runtime-old");
+  for (const url of [oldChunk, oldStyle, `${scope}assets/unhashed.js`, `${scope}index.html`,
+    `${scope}samples/factory/vcsl/sample.wav`, `${origin}/other/assets/Other-B2B2B2B2.js`]) {
+    await oldRuntime.put(new Request(url), new Response(`cached ${url}`));
+  }
+  await caches.open("sn-studio-shell-old");
+  await caches.open("another-app");
+
+  const next = createWorker("next", caches);
+  await next.activate();
+  assert.deepEqual([...caches.buckets.get("sn-studio-previous-build-assets")!.keys()], [oldChunk, oldStyle]);
+  assert.deepEqual(await caches.keys(), ["another-app", "sn-studio-previous-build-assets", "sn-studio-runtime-next"]);
+  assert.equal(await (await next.fetch(oldChunk)).text(), `cached ${oldChunk}`);
+  assert.deepEqual(next.networkRequests, []);
+
+  const following = createWorker("following", caches);
+  await following.activate();
+  assert.equal(caches.buckets.has("sn-studio-previous-build-assets"), false);
+  assert.equal((await following.fetch(oldChunk)).status, 404);
+  assert.deepEqual(following.networkRequests, [oldChunk]);
+});

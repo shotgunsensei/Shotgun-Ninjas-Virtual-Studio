@@ -18,6 +18,9 @@ const MidiPanel = lazy(() =>
 const ModulationPanel = lazy(() =>
   import("./components/ModulationPanel").then((m) => ({ default: m.ModulationPanel })),
 );
+const EffectsRack = lazy(() =>
+  import("./components/EffectsRack").then((m) => ({ default: m.EffectsRack })),
+);
 const HelpDialog = lazy(() =>
   import("./components/HelpDialog").then((m) => ({ default: m.HelpDialog })),
 );
@@ -92,7 +95,6 @@ import { PresetBrowser } from "./components/PresetBrowser";
 import { GroovePanel } from "./components/GroovePanel";
 import { MelodicParams } from "./components/MelodicParams";
 import { SampleInstrumentPanel } from "./components/SampleInstrumentPanel";
-import { EffectsRack } from "./components/EffectsRack";
 import { TransportProvider, useTransport } from "./hooks/useTransport";
 import { audio } from "./lib/audio/engine";
 import { getChopEngine } from "./lib/audio/chopEngine";
@@ -951,6 +953,39 @@ function Studio() {
   const [autosaveSec, setAutosaveSec] = useState(
     () => getSettings().autosaveIntervalSec,
   );
+  const prepareUpdateReload = async () => {
+    const store = getStore();
+    const checkReady = () => {
+      if (store.state.isRecording || store.state.countingIn || noteRecorder.isActive() || vocalRecorder.isBusy()) {
+        throw new Error("Stop recording before reloading.");
+      }
+      if (isStorageCriticalOperationActive()) {
+        throw new Error("Wait for the current project operation to finish, then try again.");
+      }
+    };
+    checkReady();
+    const { project, projectRevision } = store.state;
+    if (projectRevision <= savedProjectRevisionRef.current) return;
+    if (projectSaveInFlightRef.current || draftSaveInFlightRef.current) {
+      throw new Error("A save is in progress. Try again when it finishes.");
+    }
+    projectSaveInFlightRef.current = true;
+    try {
+      await saveProject(project);
+    } catch {
+      throw new Error("Studio could not save your project. Free up storage or export a copy, then try again.");
+    } finally {
+      projectSaveInFlightRef.current = false;
+    }
+    if (getStore() !== store || store.state.projectRevision !== projectRevision) {
+      throw new Error("Your project changed during the save. Try again to save the latest edits.");
+    }
+    savedProjectRevisionRef.current = projectRevision;
+    savedDraftRevisionRef.current = projectRevision;
+    dirtyRef.current = false;
+    if (store.state.isTransientProject) store.set({ isTransientProject: false });
+    checkReady();
+  };
   useEffect(
     () =>
       subscribeSettings((settings) => {
@@ -1533,7 +1568,7 @@ function Studio() {
         </Suspense>
       )}
       <StatusToast />
-      <PwaUpdateToast />
+      <PwaUpdateToast prepareReload={prepareUpdateReload} />
       <DropZone onFiles={handleDroppedAudioFiles} />
       <PendingSampleHost />
       <StudioFooter />
@@ -1816,7 +1851,9 @@ function SelectedInstrument({ trackId }: { trackId: string }) {
       {isMelodic && <PresetBrowser track={track} />}
       {isMelodic && <MelodicParams track={track} />}
       {track.kind !== "vocals" && <GroovePanel track={track} />}
-      <EffectsRack track={track} />
+      <Suspense fallback={<StudioPanelLoader label="effects" />}>
+        <EffectsRack track={track} />
+      </Suspense>
     </div>
   );
 }

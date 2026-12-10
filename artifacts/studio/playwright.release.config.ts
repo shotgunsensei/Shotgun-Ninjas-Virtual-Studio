@@ -9,13 +9,35 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const staticServer = fileURLToPath(
   new URL("./scripts/static-release-server.mjs", import.meta.url),
 );
+const legacyPrecache = process.env.STUDIO_ALLOW_LEGACY_PRECACHE_BURST === "1";
+if (legacyPrecache && !process.env.STUDIO_PREVIOUS_PUBLIC_DIR) {
+  throw new Error("STUDIO_ALLOW_LEGACY_PRECACHE_BURST requires STUDIO_PREVIOUS_PUBLIC_DIR");
+}
 
 export default defineConfig({
   ...config,
+  ...(legacyPrecache && {
+    // Recreate an already-installed predecessor without changing its worker.
+    // Stock Chromium limits installing workers to three outstanding fetches.
+    projects: config.projects?.map((project) => ({
+      ...project,
+      use: {
+        ...project.use,
+        launchOptions: {
+          ...project.use?.launchOptions,
+          args: [
+            ...(project.use?.launchOptions?.args ?? []),
+            "--disable-features=ThrottleInstallingServiceWorker",
+          ],
+        },
+      },
+    })),
+  }),
   testMatch: [
     "static-release.spec.ts",
     "release-select-startup.spec.ts",
     "basic-production.spec.ts",
+    "pwa-upgrade.spec.ts",
   ],
   outputDir: "test-results-production",
   reporter: [

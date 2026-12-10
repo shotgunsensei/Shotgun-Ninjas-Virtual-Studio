@@ -5,8 +5,12 @@
  * "App Update Available" toast. */
 const CACHE_VERSION = "__SN_SW_VERSION__";
 const SHELL_CACHE = `sn-studio-shell-${CACHE_VERSION}`;
-const RUNTIME_CACHE = `sn-studio-runtime-${CACHE_VERSION}`;
+const RUNTIME_CACHE_PREFIX = "sn-studio-runtime-";
+const RUNTIME_CACHE = RUNTIME_CACHE_PREFIX + CACHE_VERSION;
+const PREVIOUS_ASSET_CACHE = "sn-studio-previous-build-assets";
 const BASE = new URL(self.registration.scope).pathname;
+const BUILD_ASSET_ROOT = BASE + "assets/";
+const STUDIO_URL = new URL("studio", self.registration.scope);
 
 // Build-time injected: only the entry JS/CSS referenced by index.html. Lazy
 // Studio and panel chunks are cached on demand so visiting the landing page
@@ -28,17 +32,15 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
-      // Treat the app shell atomically: an incomplete cache must not be
-      // reported as offline-ready. Lazy chunks remain runtime-cached on use.
-      const entries = await Promise.all(
-        SHELL_URLS.map(async (url) => {
-          const request = new Request(url, { cache: "reload" });
-          const response = await fetch(request);
-          if (!response.ok) throw new Error(`Failed to precache ${url}: ${response.status}`);
-          return [url, response];
-        }),
-      );
-      await Promise.all(entries.map(([url, response]) => cache.put(url, response)));
+      // Drain each response before fetching the next, so unread response
+      // bodies cannot occupy all connections and stall the shell install.
+      // Installation succeeds only after every required cache write finishes.
+      for (const url of SHELL_URLS) {
+        const request = new Request(url, { cache: "reload" });
+        const response = await fetch(request);
+        if (!response.ok) throw new Error(`Failed to precache ${url}: ${response.status}`);
+        await cache.put(request, response);
+      }
     })(),
   );
 });
@@ -46,17 +48,23 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      // Purge old versioned caches.
       const keys = await caches.keys();
+      // Keep warmed immutable chunks available to pages that have not yet
+      // accepted the upgrade, even if the host has replaced its build assets.
+      const previousRuntime = keys.reverse().find((key) =>
+        key.startsWith(RUNTIME_CACHE_PREFIX) && key !== RUNTIME_CACHE);
+      await retainPreviousAssets(previousRuntime);
       await Promise.all(
         keys
           .filter(
             (k) =>
               (k.startsWith("sn-studio-shell-") && k !== SHELL_CACHE) ||
-              (k.startsWith("sn-studio-runtime-") && k !== RUNTIME_CACHE),
+              (k.startsWith(RUNTIME_CACHE_PREFIX) && k !== RUNTIME_CACHE),
           )
           .map((k) => caches.delete(k)),
       );
+      // Record this generation even if it handles no cacheable fetches.
+      await caches.open(RUNTIME_CACHE);
       await self.clients.claim();
       // Tell every controlled client the new SW is in charge so the
       // app can flip its "Offline Ready" indicator without a reload.
@@ -66,10 +74,55 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
+function isFingerprintedBuildAsset(url) {
+  return url.origin === self.location.origin && url.pathname.startsWith(BUILD_ASSET_ROOT) &&
+    /^[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(url.pathname.slice(BUILD_ASSET_ROOT.length));
+}
+
+async function retainPreviousAssets(previousRuntime) {
+  try {
+    await caches.delete(PREVIOUS_ASSET_CACHE);
+    if (!previousRuntime) return;
+    const source = await caches.open(previousRuntime);
+    const requests = (await source.keys()).filter((request) =>
+      isFingerprintedBuildAsset(new URL(request.url)));
+    if (requests.length === 0) return;
+    const retained = await caches.open(PREVIOUS_ASSET_CACHE);
+    for (const request of requests) {
+      const response = await source.match(request);
+      if (response) await retained.put(request, response);
+    }
+  } catch {
+    // Cache eviction or quota pressure must not prevent a working upgrade.
   }
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "SKIP_WAITING" || event.origin !== self.location.origin) return;
+  const source = event.source;
+  if (source?.type !== "window" || !source.url.startsWith(self.registration.scope)) return;
+
+  event.waitUntil((async () => {
+    if (event.data.reloadOnAlreadyActive === false) {
+      await self.skipWaiting();
+      return;
+    }
+
+    // Older Studio tabs listen only for controllerchange after clicking the
+    // update button. If another tab already switched the controller, deliver
+    // that explicit reload to the sender without touching sibling windows.
+    const clients = await self.clients.matchAll({ type: "window" });
+    const client = clients.find((candidate) => candidate.id === source.id);
+    if (!client) {
+      await self.skipWaiting();
+      return;
+    }
+    const url = new URL(client.url);
+    // The Client URL can be the document's creation URL after SPA routing.
+    // The legacy update control is only available inside Studio.
+    const target = url.pathname === STUDIO_URL.pathname ? url : STUDIO_URL;
+    await client.navigate?.(target.href).catch(() => undefined);
+  })());
 });
 
 /** True for things we never want to cache (user samples live in IndexedDB
@@ -113,8 +166,7 @@ function isStaticAsset(request, url) {
   if (isFactorySample(url)) {
     return request.destination === "" || request.destination === "audio";
   }
-  const assetRoot = BASE + "assets/";
-  if (url.pathname.startsWith(assetRoot)) {
+  if (url.pathname.startsWith(BUILD_ASSET_ROOT)) {
     return ["script", "style", "worker", "font", "image", ""].includes(request.destination);
   }
   return ["manifest", "font", "image"].includes(request.destination);
@@ -169,6 +221,10 @@ self.addEventListener("fetch", (event) => {
 
       const cache = await caches.open(RUNTIME_CACHE);
       const cached = await cache.match(request);
+      if (!cached && isFingerprintedBuildAsset(url)) {
+        const previous = await caches.match(request, { cacheName: PREVIOUS_ASSET_CACHE });
+        if (previous) return previous;
+      }
       const network = fetch(request)
         .then((res) => {
           if (res && res.ok && res.type === "basic") {

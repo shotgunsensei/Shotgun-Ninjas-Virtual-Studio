@@ -54,7 +54,7 @@ const contentTypes = {
   ".ogg": "audio/ogg",
 };
 
-export function createStaticReleaseServer({ publicDir, rewrites }) {
+export function createStaticReleaseHandler({ publicDir, rewrites }) {
   async function fileFor(urlPath) {
     if (urlPath.includes("\\")) return null;
     let filename = path.resolve(publicDir, `.${urlPath}`);
@@ -68,7 +68,7 @@ export function createStaticReleaseServer({ publicDir, rewrites }) {
       return null;
     }
   }
-  return createServer(async (request, response) => {
+  return async (request, response) => {
     try {
       if (!["GET", "HEAD"].includes(request.method)) {
         response.writeHead(405, { Allow: "GET, HEAD" }).end();
@@ -97,7 +97,11 @@ export function createStaticReleaseServer({ publicDir, rewrites }) {
     } catch {
       response.writeHead(400).end();
     }
-  });
+  };
+}
+
+export function createStaticReleaseServer(deployment) {
+  return createServer(createStaticReleaseHandler(deployment));
 }
 
 if (

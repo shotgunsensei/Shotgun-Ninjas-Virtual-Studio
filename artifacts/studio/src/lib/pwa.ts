@@ -8,8 +8,10 @@ type Listener = () => void;
 export type PwaState = {
   /** SW is registered and the app shell is cached for offline use. */
   offlineReady: boolean;
-  /** A new SW is waiting in the wings — show the update toast. */
+  /** A worker is waiting or another tab has activated a newer controller. */
   updateAvailable: boolean;
+  updateBusy: boolean;
+  updateError: string | null;
   /** True when beforeinstallprompt has fired and we can prompt. */
   installAvailable: boolean;
   /** True when the page is running standalone (installed). */
@@ -26,6 +28,8 @@ type BeforeInstallPromptEvent = Event & {
 let state: PwaState = {
   offlineReady: false,
   updateAvailable: false,
+  updateBusy: false,
+  updateError: null,
   installAvailable: false,
   installed: false,
   iosInstallHint: false,
@@ -39,10 +43,9 @@ function patch(next: Partial<PwaState>) {
   emit();
 }
 
-let waitingWorker: ServiceWorker | null = null;
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
 let registration: ServiceWorkerRegistration | null = null;
-let updateReloadPending = false;
+let initialController: ServiceWorker | null = null;
 let pwaAbortController: AbortController | null = null;
 let updatePollId: number | null = null;
 
@@ -63,41 +66,63 @@ function isIos(): boolean {
   return /iPhone|iPad|iPod/i.test(ua) || iPadDesktop;
 }
 
-function trackWaiting(reg: ServiceWorkerRegistration) {
-  const candidate = reg.waiting;
-  if (candidate && navigator.serviceWorker.controller) {
-    waitingWorker = candidate;
-    patch({ updateAvailable: true });
-  }
-  reg.addEventListener("updatefound", () => {
-    const sw = reg.installing;
-    if (!sw) return;
-    sw.addEventListener("statechange", () => {
-      if (sw.state === "installed" && navigator.serviceWorker.controller) {
-        waitingWorker = sw;
-        patch({ updateAvailable: true });
-      }
-    });
+function controllerChanged() {
+  const controller = navigator.serviceWorker.controller;
+  return controller !== null && initialController !== null && controller !== initialController;
+}
+
+function refreshUpdateAvailable() {
+  const updateAvailable = controllerChanged() || (
+    navigator.serviceWorker.controller !== null && registration?.waiting?.state === "installed"
+  );
+  if (state.updateAvailable !== updateAvailable) patch({ updateAvailable });
+}
+
+function activate(worker: ServiceWorker): Promise<void> {
+  const workers = navigator.serviceWorker;
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      cleanUp();
+      if (controllerChanged()) resolve();
+      else reject(new Error("The update is taking longer than expected. Try again."));
+    }, 15_000);
+    function cleanUp() {
+      window.clearTimeout(timeout);
+      workers.removeEventListener("controllerchange", checkController);
+    }
+    function checkController() {
+      if (!controllerChanged()) return;
+      cleanUp();
+      resolve();
+    }
+    workers.addEventListener("controllerchange", checkController);
+    try {
+      worker.postMessage({ type: "SKIP_WAITING", reloadOnAlreadyActive: false });
+      checkController();
+    } catch (error) {
+      cleanUp();
+      if (controllerChanged()) resolve();
+      else reject(error);
+    }
   });
 }
 
-/** Tell the waiting worker to take over and reload the page once it does. */
-export function applyUpdate() {
-  if (updateReloadPending) return;
-  updateReloadPending = true;
-  if (!waitingWorker) {
-    // Fallback: just reload — the SW lifecycle will sort itself out.
+/** The user accepts the update in this tab only. Save before navigating. */
+export async function applyUpdate(prepareReload: () => Promise<void>) {
+  if (!state.updateAvailable || state.updateBusy) return;
+  patch({ updateBusy: true, updateError: null });
+  try {
+    const worker = registration?.waiting;
+    if (!controllerChanged() && worker) await activate(worker);
+    if (!controllerChanged()) throw new Error("The update is still being prepared. Try again.");
+    await prepareReload();
     window.location.reload();
-    return;
+  } catch (error) {
+    patch({
+      updateBusy: false,
+      updateError: error instanceof Error ? error.message : "Update failed. Try again.",
+    });
   }
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloaded) return;
-    reloaded = true;
-    window.location.reload();
-  }, { once: true });
-  patch({ updateAvailable: false });
-  waitingWorker.postMessage({ type: "SKIP_WAITING" });
 }
 
 /** Trigger the install prompt captured from beforeinstallprompt. */
@@ -160,15 +185,24 @@ export function initPwa() {
   // The SW lives at the artifact base path so its scope matches the app.
   const swUrl = `${import.meta.env?.BASE_URL ?? "/"}sw.js`;
   const swScope = import.meta.env?.BASE_URL || "/";
+  const workers = navigator.serviceWorker;
+  initialController = workers.controller;
+  workers.addEventListener("controllerchange", () => {
+    initialController ??= workers.controller;
+    refreshUpdateAvailable();
+  }, { signal });
 
-  navigator.serviceWorker
+  workers
     .register(swUrl, { scope: swScope })
     .then((reg) => {
+      if (signal.aborted) return;
       registration = reg;
-      trackWaiting(reg);
-      if (navigator.serviceWorker.controller) {
-        patch({ offlineReady: true });
-      }
+      const watchInstalling = () => {
+        reg.installing?.addEventListener("statechange", refreshUpdateAvailable, { signal });
+      };
+      reg.addEventListener("updatefound", watchInstalling, { signal });
+      watchInstalling();
+      refreshUpdateAvailable();
     })
     .catch((err) => {
       console.warn("[pwa] service worker registration failed", err);
@@ -181,20 +215,29 @@ export function initPwa() {
   }, { signal });
 
   navigator.serviceWorker.ready
-    .then(() => patch({ offlineReady: true }))
+    .then(() => { if (!signal.aborted) patch({ offlineReady: true }); })
     .catch(() => undefined);
 
   // Periodically poll for an updated SW so long-lived sessions discover
   // new builds without requiring a manual reload.
   const POLL_MS = 60 * 60 * 1000; // 1 hour
-  updatePollId = window.setInterval(() => {
+  let lastCheck = 0;
+  const checkForUpdates = () => {
+    const now = Date.now();
+    if (now - lastCheck < 60_000) return;
+    lastCheck = now;
     registration?.update().catch(() => undefined);
-  }, POLL_MS);
+  };
+  updatePollId = window.setInterval(checkForUpdates, POLL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkForUpdates();
+  }, { signal });
 }
 
 export function disposePwaRuntime() {
   pwaAbortController?.abort();
   pwaAbortController = null;
+  registration = null;
   if (updatePollId !== null) {
     window.clearInterval(updatePollId);
     updatePollId = null;

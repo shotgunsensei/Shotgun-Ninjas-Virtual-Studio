@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Service worker upgrades
+
+Shell installation drains each required response into Cache Storage before starting the next fetch. Activation retains only requested, fingerprinted JavaScript and CSS from the preceding runtime cache. Studio checks for worker updates when it becomes visible and limits these explicit checks to once per minute per tab.
+
 ## Mixer reliability
 
 The live router coalesces edits within the same audio frame and fades affected edges. It retires graph cycles before adding conflicting edges. The delay planner visits the projected routing graph in dependency order. Range warm-up retains a bounded PCM window and keeps the previous export path for projects without reachable bus inserts.

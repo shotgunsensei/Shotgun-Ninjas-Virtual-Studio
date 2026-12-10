@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed Studio updates across open tabs. Each tab waits for its own confirmation. Updated clients save pending edits before reload, and the worker keeps cached scripts and styles from the immediately preceding build for tabs still using it.
+
 - Added automation for bus filter cutoff, compressor threshold and ratio, and sends to aux. Live mixer edits fade the affected paths, and parallel paths align around the custom bus compressors.
 - Ranged bounces warm the reachable bus inserts before encoding the requested audio window.
 - Added ordered high-pass, low-pass and compressor inserts, bus solo, volume and pan automation, and sends from groups and auxiliary buses. Both playback and export use the same bus processing.
