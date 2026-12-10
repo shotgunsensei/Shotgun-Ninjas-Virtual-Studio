@@ -1,5 +1,53 @@
 # Performance Baseline
 
+## Custom mixer routing
+
+At `ca910d5`, track output fed master and the fixed wet buses. No project-specific group or auxiliary nodes existed. The routing tests check that legacy playback stays on the original direct path.
+
+## Multitrack arrangement and input
+
+The previous editor used one waveform resolution and separate live decodes for clips that shared a source. The old capture meter was available only when software monitoring was enabled. These paths are covered by separate arrangement and recording browser fixtures.
+
+## Renderer memory and mobile emulation
+
+At `7a28130`, the dense fixture's median renderer working-set peak was 218.02 MiB on desktop and 219.86 MiB under Pixel 7 emulation with 4× CPU throttling. Median elapsed was 1.231 s and 18.806 s respectively. These are Chrome process measurements on the Windows benchmark host. [Protocol and comparison](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
+## Dense-history range exports
+
+At `021367c`, a short WAV range after 65,536 shuffled parents with eight hits each and sequenced releases had a 703.6 ms median sort call over 1,048,600 event records. Median observed peak JS heap grew 130.56 MiB above the pre-export heap, and export took 12.999 s. [Protocol and comparison](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+
+## Range-export round-robin state
+
+At `3c98821`, a Chrome fixture measured a whole-range RMS difference of 0.0211429 against the same portion of a full WAV, for both custom and loop exports. Six tested sample layers differed in each mode. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
+## Mapped retrigger ordering
+
+At `decd354`, a Chrome fixture measured 220 Hz on the second live hit and 440 Hz at the same point in the WAV after a keyswitch. A separate seek fixture recorded all four hits from the burst before playhead relocation could cancel the remaining three. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
+## Next-generation audio
+
+At `4228852`, custom melodic instruments used one recording and a root note. The workspace had no SF2/SFZ mapped-instrument path, no fractional arrangement coverage, and no sampled-instrument PCM readout. Existing factory voices and mixer benchmarks provide a separate baseline. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
+## 2026-12-08 · Remaining workspace dependencies
+
+Baseline `541994e` reported four moderate and two low workspace advisories, with zero in the production-only audit. This follow-up compares both audit results, generated API contracts, and the existing Studio workflow and playback checks.
+
+## 2026-12-08 · Workspace build dependencies
+
+Baseline `32bf031` reported 77 workspace advisories, including 12 critical and 36 high, and zero production-only advisories. The follow-up compares audit results, generated client compatibility, Windows process launching and the Studio release workflows.
+
+## 2026-12-08 · Production dependencies
+
+Baseline `fabc7ba` reported three production-only and 80 full-workspace advisories with pnpm 10.34.5. The comparison for this milestone measures registry audit results and release workflow behavior. Audio latency and memory were outside the dependency check.
+
+## 2026-12-08 · Studio route exit
+
+At `c2787f0`, navigating from Studio to the landing page during playback removed arrangement events but left Tone started. In the desktop smoke, active tracked events fell from 97 to one and the beat advanced on the landing page. The route regression uses a smaller controlled project and checks for stopped transport, zero tracked events and successful replay after reopening the same project.
+
+## 2026-12-08 · Reliability foundations
+
+Baseline `5487706`. A Chrome regression holding the MediaRecorder stop event showed that transport and recording state remained active until finalization. A project fingerprint regression invoked eight simultaneous cache misses and observed eight full-buffer reads in flight. A separate read-failure fixture attempted the underlying Blob read once because its rejected result was cached. These measurements isolate control-flow and allocation concurrency. See [current benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md) for the browser checks and their limits.
+
 ## 2026-10-27 - Reporter readiness follow-on
 
 Hosted PR5 head `0fa253012bc404d5abedf1a64747776aedbf4de3` passed locked installation, builds and earlier unit gates, then failed the reporter suite (7 passed, 1 failed) at `fixture must begin before SIGINT`. The test used a separate 10-second readiness poll while its Playwright fixture allowed a 15-second global runner budget. Child output was discarded and early exit was not observed during the poll, so the original failure does not establish whether startup was slow or failed.

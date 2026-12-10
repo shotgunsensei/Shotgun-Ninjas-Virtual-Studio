@@ -216,3 +216,75 @@ test("Missing Samples relink validates, persists, hydrates the exact owner, and 
       failed: false,
     });
 });
+
+test("a short WAV cannot replace a mapped loop through either recovery entry point", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1480, height: 1000 });
+  await page.addInitScript(() => {
+    localStorage.setItem("studio.onboardingShown", "1");
+    localStorage.setItem("studio.settings.v1", JSON.stringify({
+      uiMode: "expert", tutorEnabled: false, restoreLastProjectOnLaunch: true,
+    }));
+  });
+  await page.goto("/studio?disableAudio=1", { waitUntil: "domcontentloaded" });
+  await page.locator("header").waitFor({ state: "visible", timeout: 20_000 });
+  const projectId = await page.evaluate(async () => {
+    const [{ getStore }, { saveProject }] = await Promise.all([
+      import("/src/store.ts"), import("/src/lib/storage/db.ts"),
+    ]);
+    const current = getStore().state.project;
+    const piano = current.tracks.find((track) => track.kind === "piano");
+    if (!piano) throw new Error("Default project has no piano.");
+    const id = `loop-recovery-${Date.now()}`;
+    const blobKey = `${id}:sample:loop`;
+    await saveProject({
+      ...current, id, name: "Loop recovery fixture",
+      samples: [{ id: "mapped-loop", name: "carrier.wav", blobKey, durationSec: 0.6, createdAt: 1 }],
+      tracks: [{
+        ...piano, name: "Loop Lead", noteClips: [], audioClips: [],
+        sampleInstrument: { blobKey, rootNote: 60, definition: {
+          id: "loop-lead", name: "Loop Lead", version: 1, family: "imported", source: "sfz",
+          license: "user-provided", polyphony: 8,
+          assets: [{ id: "carrier", path: "carrier.wav", blobKey, bytes: 52_964 }],
+          zones: [{ sampleId: "carrier", lowKey: 48, highKey: 72, lowVelocity: 1, highVelocity: 127,
+            rootNote: 60, loop: { start: 0.05, end: 0.4 } }],
+        } },
+      }],
+    });
+    return id;
+  });
+  const durableSize = () => page.evaluate(async (id) => {
+    const { loadProject } = await import("/src/lib/storage/db.ts");
+    return (await loadProject(id))?.samples?.[0]?.blob?.size ?? null;
+  }, projectId);
+
+  await page.goto("/studio", { waitUntil: "domcontentloaded" });
+  const dialog = page.getByRole("dialog", { name: "Missing samples" });
+  await expect(dialog).toBeVisible();
+  const short = { name: "short.wav", mimeType: "audio/wav", buffer: wavBuffer() };
+  await dialog.getByLabel("Choose replacement audio for carrier.wav").setInputFiles(short);
+  const message = /must be at least 0.400 s to preserve the loop/;
+  await expect(dialog.getByRole("alert")).toHaveText(message);
+  expect(await durableSize()).toBeNull();
+  await dialog.getByRole("button", { name: "Skip (mute)" }).click();
+  await expect(dialog).not.toBeVisible();
+
+  await page.getByRole("tab", { name: "Samples", exact: true }).click();
+  const locate = page.getByTestId("locate-sample-mapped-loop");
+  const chooseSample = async (file: typeof short) => {
+    const chooser = page.waitForEvent("filechooser");
+    await locate.click();
+    await (await chooser).setFiles(file);
+  };
+  await chooseSample(short);
+  await expect(page.getByText(message).first()).toBeVisible();
+  await expect(locate).toBeVisible();
+  expect(await durableSize()).toBeNull();
+
+  const replacement = wavBuffer({ seconds: 0.6 });
+  await chooseSample({ ...short, name: "carrier.wav", buffer: replacement });
+  await expect(locate).not.toBeVisible();
+  await expect.poll(durableSize).toBe(replacement.length);
+  await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first().click();
+  await expect(page.getByTestId("sample-instrument-status")).toHaveText("Multisample instrument ready");
+});

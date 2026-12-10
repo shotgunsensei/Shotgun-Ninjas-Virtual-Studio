@@ -1,0 +1,59 @@
+# Studio security and privacy audit
+
+Source review for baseline `5487706` on 2026-12-08. Production scope is the static Studio artifact. The separate Express/Drizzle workspace is included in the dependency and interface review. Provider headers, account configuration, hosted infrastructure and production traffic require separate verification.
+
+## Trust boundaries and safeguards
+
+| Boundary | Existing behavior | Evidence |
+| --- | --- | --- |
+| App origin | Project metadata, recorded audio and imported samples are scoped to browser storage on the serving origin. Same-origin code runs with the page’s access to this data. | `src/lib/storage/db.ts`, `src/lib/settings.ts` |
+| Imported JSON and audio | External project JSON receives size, shape, nesting, finite-number, identifier and base64 checks before migration or persistence. Missing legacy optional values retain migration defaults. File checks, decode failure handling and missing-source recovery protect project state. Current checks cover selected fields and resource budgets. | `src/lib/storage/importValidation.ts`, `src/lib/storage/performanceGuards.ts`, storage import/replacement tests |
+| Media permissions | The browser owns microphone permission. The recorder obtains a stream on recording demand and stops owned tracks during teardown. Standard MIDI omits sysex. | `src/lib/audio/recorder.ts`, `src/lib/midi/midi.ts`, recorder lifecycle tests |
+| Modules | The plugin host invokes bundled factories. Remote WAM loading fails closed and displays an explanation. AudioWorklet profiling is opt-in at build time. | `src/lib/plugins/host.ts`, `src/lib/plugins/wam-loader.ts` |
+| Sharing and caching | The app creates downloads locally. A deliberate Share action may hand a file to the system share sheet. The service worker bypasses API paths, cross-origin requests and private media paths. Factory WAVs are the intended audio-cache exception. | `src/lib/share.ts`, `src/components/Header.tsx`, `public/sw.js` |
+| Accounts, storage and billing | The studio has no login, paid tiers, project API, cloud storage, server-side authorization, or tenant schema. The separate API exposes a health response and uses default proxy trust. | `.replit`, `artifacts/api-server/src`, `lib/db/src/schema/index.ts`, [Free Product Policy](../FREE_PRODUCT_POLICY.md) |
+| Dependencies | pnpm lockfile, minimum release age and explicit dependency build controls apply to workspace installation. Workspace overrides cover the reviewed `body-parser`, `path-to-regexp`, `qs` and `proxy-addr` versions. The API test verifies configured dependency behavior and health over loopback. | `pnpm-workspace.yaml`, `.github/workflows/release-verification.yml`, `artifacts/api-server/scripts/dependency-security.test.ts` |
+| Operational data | API request logging retains route path, method and request ID while eliding the query string, and redacts authorization/cookie headers if present. Browser diagnostics and recovery downloads can contain local project details and should be shared deliberately. | `artifacts/api-server/src/app.ts`, `artifacts/api-server/src/lib/logger.ts`, Studio error recovery UI |
+
+## Dependency audit
+
+At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three in the production-only scan. The production dependency patches reduced those counts to 77 and zero. The critical and high follow-up left four moderate and two low findings. The latest frozen candidate `f7a0c82` cleared all six. Both audits exited 0 with zero advisories. The workspace audit includes build tools and dependencies that Vite can bundle from development packages.
+
+| Production dependency path | Severity | Patched release |
+| --- | --- | --- |
+| `lib/api-zod > zod` and the Zod dependency in `lib/db` | High | Zod `4.6.6` in both production packages. Drizzle's schema generator accepts Zod v4. Orval reads the API schema package manifest for its Zod output. [Advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) |
+| `artifacts/api-server > express > body-parser` | High | `body-parser` `2.4.0` for the installed 2.x line. [Advisory](https://github.com/advisories/GHSA-27r3-jxmh-p828) |
+| `artifacts/api-server > express > qs` | Moderate | `qs` `6.16.1`. [Advisory](https://github.com/advisories/GHSA-6pq8-jhm2-2vcw) |
+
+The Express dependencies use the existing workspace overrides. The frozen install, OpenAPI regeneration and a local Drizzle schema probe passed. Both generated API directories matched the checked-in contracts. The API suite verifies normal gzip JSON and form decoding and the health schema response contract.
+
+The workspace follow-up updated Orval to `8.22.0` and resolved both 7.x `cross-spawn` paths to `7.1.2`. Vite `7.3.8` covers the 7.x advisory floor, including the additional maintainer-published critical advisory. The shared Zod catalog now uses `4.6.6`. Compatible updates also cover PostCSS, Nano ID, both Picomatch majors, Browserslist, Lodash, source-map-js, fast-uri and js-yaml. Regenerated API output preserves the OpenAPI health route and schema. [Orval release](https://github.com/orval-labs/orval/releases/tag/v8.22.0) · [cross-spawn release](https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.2) · [Vite advisory](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7)
+
+| Remediated workspace path | Severity | Resolution |
+| --- | --- | --- |
+| API development logging through `pino-pretty > fast-copy` | Moderate | `fast-copy` `4.1.0`. [GHSA-jggr-w7fw-pc2j](https://github.com/advisories/GHSA-jggr-w7fw-pc2j) |
+| API code generation through `orval > typedoc > minimatch` | Moderate, two findings | Orval `8.52.0` makes TypeDoc optional. The frozen graph has neither TypeDoc nor minimatch. [Orval 8.52.0](https://github.com/orval-labs/orval/releases/tag/v8.52.0) · [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) |
+| Studio CSS tooling through `@tailwindcss/typography > postcss-selector-parser` | Moderate, plus a later high advisory | Scoped override to `6.1.6` covers both published advisories. [GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) · [GHSA-73q4-x9m2-5h2r](https://github.com/advisories/GHSA-73q4-x9m2-5h2r) |
+| Mockup React tooling through `@vitejs/plugin-react > @babel/core` | Low | `@babel/core` `7.29.6`. [GHSA-4x5r-pxfx-6jf8](https://github.com/advisories/GHSA-4x5r-pxfx-6jf8) |
+| API and shared build tooling through `esbuild` | Low | `esbuild` `0.28.1` with `tsx` `4.23.15`, which declares support for esbuild 0.28.x. [GHSA-g7r4-m6w7-qqqr](https://github.com/advisories/GHSA-g7r4-m6w7-qqqr) |
+
+TypeDoc failed a normal glob expansion with minimatch 11. The workspace generates React Query and Zod contracts, so Orval's optional documentation dependencies can stay out of the install. The updated configuration explicitly generates React Query v5 hooks for the workspace's catalog dependency.
+
+The existing esbuild override exceeds the declared ranges in Drizzle Kit 0.31.9 and esbuild-plugin-pino 2.3.3. The patched graph passed native builds on Windows and Linux, offline Drizzle configuration loading, and production and development logging with the emitted API bundle.
+
+## Imported instrument safeguards
+
+SF2 and SFZ import reads only user-selected local files and bounded WAV regions. SFZ directives, remote paths, and directory traversal are rejected. The SF2 worker parses bytes and returns data and audio blobs. It cannot enable extra script or plugins. The factory sample stager separately requires exact asset and license evidence hashes. Its opt-in fetch only stages directly reviewed HTTPS assets. It does not publish data. [Sample licenses](SAMPLE_LICENSES.md)
+
+## Open hardening items
+
+| Priority | Finding and scope | Acceptance evidence |
+| --- | --- | --- |
+| High before adding cloud or external plugins | Same-origin script access would expose local projects. The checked-in static host configuration has no verified Content Security Policy, frame-embedding policy, Permissions Policy or transport security configuration. Provider defaults were outside this source audit. | Record actual headers on the deployed origin, apply compatible policies at the host as needed, and run static routes, downloads, service-worker updates, microphone, MIDI and worklet checks against a staging deployment. |
+| High before exposing dev infrastructure | Studio Vite dev and preview bind broadly when run through the package scripts and allow any host. This is separate from the configured static product deploy. | Bind local verification to loopback. Qualify the exact dev proxy/host requirements before adding an allowlist or exposing preview outside trusted environments. |
+| High for project availability | Separate tabs can modify the same local project. Site-data clearing, profile isolation, storage pressure and service-worker/browser behavior can affect availability. | Exercise conflicting sessions and browser storage failure on disposable profiles. Preserve both revisions via explicit conflict handling and verify portable backups including media. |
+| Medium for imported content | Parsed import structure is bounded, but JSON parse and large base64/media processing can still consume memory. Selected structure checks are narrower than a full cross-reference, field-range and decoded-audio budget check. | Verify invalid imports preserve current project and existing saves. Add representative largest-valid and invalid media fixtures while measuring long tasks and memory under supported device budgets. |
+| Medium before adding protected API data | Separate Express middleware currently enables general CORS and parses bodies globally. The only route is public health. Authentication, tenant scoping, authorization, CSRF decision, upload constraints and audit requirements need a new design when protected endpoints exist. | Introduce origin and route-specific controls with authorization and tenant isolation tests before exposing project data. Establish backup/restore and migration rollback for any database target. |
+| Medium for release accuracy | The Trust & Privacy dialog makes absolute local/offline statements. Current behavior includes ordinary application fetches, lazy assets and explicit system sharing of user-selected files. | Document same-origin requests, first-use connectivity requirements and explicit outbound sharing accurately. Verify these states under online and offline conditions. |
+
+Future cloud sync and shared sessions require opt-in accounts that preserve anonymous local editing and export. The minimum design is authenticated project membership, isolated project and asset authorization, expiring share grants, revision and revocation handling, validated media, and an explicit retention policy. An isolated third-party plugin design needs a reviewed execution boundary, explicit user trust, pinned artifacts and audio-node lifecycle tests before activation. See [Studio architecture](STUDIO_ARCHITECTURE.md) and [Release checklist](RELEASE_CHECKLIST.md).

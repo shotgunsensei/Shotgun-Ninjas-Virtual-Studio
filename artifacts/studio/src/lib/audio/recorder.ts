@@ -1,7 +1,10 @@
 import * as Tone from "tone";
 import { audio } from "./engine";
-import type { NoteEvent } from "../../types";
+import type { AudioClip, NoteEvent } from "../../types";
 import { jamCapture } from "../performance/jamCapture";
+import type { RecordingInputChannels } from "../settings";
+import { readRecordingSource, recordingConstraints } from "./recordingInput";
+import { resolveNativeAudioContext } from "./toneConnection";
 
 /**
  * Note recorder. Captures attack/release events while transport is rolling
@@ -109,14 +112,12 @@ class NoteRecorder {
 
 export const noteRecorder = new NoteRecorder();
 
-/**
- * Vocal recorder. Wraps Tone.UserMedia output through MediaRecorder so we get
- * a Blob the user can play back from the timeline.
- */
+/** Captures the selected microphone with MediaRecorder for timeline playback. */
 type VocalRecordingResult = {
   blob: Blob;
   durationSec: number;
   startBeat: number;
+  recording: NonNullable<AudioClip["recording"]>;
 };
 
 class VocalRecorder {
@@ -130,25 +131,29 @@ class VocalRecorder {
   private generation = 0;
   private stopPromise: Promise<VocalRecordingResult | null> | null = null;
   private stopResolver: ((result: VocalRecordingResult | null) => void) | null = null;
+  private inputMeter: { source: MediaStreamAudioSourceNode; analyser: AnalyserNode; muted: GainNode } | null = null;
+  private inputSettings: Pick<NonNullable<AudioClip["recording"]>, "inputSampleRate" | "inputChannels"> = {};
 
-  async start(trackId: string, deviceId: string | undefined, atBeat: number): Promise<void> {
+  async start(
+    trackId: string,
+    deviceId: string | undefined,
+    positionAtStart: (audioTime: number) => number,
+    channels: RecordingInputChannels = "device",
+  ): Promise<void> {
     if (this.starting || this.rec || this.stopPromise) {
       throw new Error("A vocal recording is already active.");
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      throw new Error("Microphone capture is unavailable in this browser.");
     }
     const generation = ++this.generation;
     this.starting = true;
     this.trackId = trackId;
-    this.startBeat = atBeat;
     const chunks: Blob[] = [];
-    const constraints: MediaStreamConstraints = {
-      audio: deviceId
-        ? { deviceId: { exact: deviceId } }
-        : true,
-    };
     let stream: MediaStream | null = null;
     let recorder: MediaRecorder | null = null;
     try {
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      stream = await navigator.mediaDevices.getUserMedia(recordingConstraints(deviceId, channels));
       if (generation !== this.generation) {
         throw new DOMException("Vocal recording start was cancelled.", "AbortError");
       }
@@ -164,6 +169,10 @@ class VocalRecorder {
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunks.push(e.data);
       };
+      // Permission can outlast several beats. Use the playhead at the capture
+      // request, after granting access to the selected stream.
+      const startTime = Tone.immediate();
+      const startBeat = positionAtStart(startTime);
       recorder.start();
       if (generation !== this.generation) {
         throw new DOMException("Vocal recording start was cancelled.", "AbortError");
@@ -171,7 +180,10 @@ class VocalRecorder {
       this.stream = stream;
       this.rec = recorder;
       this.chunks = chunks;
-      this.startTime = Tone.now();
+      this.startBeat = startBeat;
+      this.startTime = startTime;
+      this.inputSettings = readRecordingSource(stream);
+      this.attachInputMeter(stream);
     } catch (error) {
       if (recorder?.state === "recording") {
         try { recorder.stop(); } catch { /* ignore */ }
@@ -199,6 +211,38 @@ class VocalRecorder {
     return this.trackId;
   }
 
+  getInputMeter(trackId: string): AnalyserNode | undefined {
+    return this.trackId === trackId ? this.inputMeter?.analyser : undefined;
+  }
+
+  private attachInputMeter(stream: MediaStream) {
+    let source: MediaStreamAudioSourceNode | undefined;
+    let analyser: AnalyserNode | undefined;
+    let muted: GainNode | undefined;
+    try {
+      const context = resolveNativeAudioContext();
+      source = context.createMediaStreamSource(stream);
+      analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      muted = context.createGain();
+      muted.gain.value = 0;
+      source.connect(analyser).connect(muted).connect(context.destination);
+      this.inputMeter = { source, analyser, muted };
+    } catch {
+      source?.disconnect();
+      analyser?.disconnect();
+      muted?.disconnect();
+    }
+  }
+
+  private detachInputMeter() {
+    if (!this.inputMeter) return;
+    this.inputMeter.source.disconnect();
+    this.inputMeter.analyser.disconnect();
+    this.inputMeter.muted.disconnect();
+    this.inputMeter = null;
+  }
+
   async stop(): Promise<VocalRecordingResult | null> {
     // Stop is an idempotent ownership boundary. Desktop/mobile controls,
     // project replacement, and keyboard shortcuts can converge here within
@@ -216,7 +260,9 @@ class VocalRecorder {
     const stream = this.stream;
     const chunks = this.chunks;
     const startBeat = this.startBeat;
-    const startTime = this.startTime;
+    const inputSettings = this.inputSettings;
+    const durationSec = Math.max(0.1, Tone.immediate() - this.startTime);
+    this.detachInputMeter();
     let resolveStop!: (result: VocalRecordingResult | null) => void;
     const stopPromise = new Promise<VocalRecordingResult | null>((resolve) => {
       resolveStop = resolve;
@@ -238,9 +284,9 @@ class VocalRecorder {
         resolver?.(result);
     };
     rec.onstop = () => {
-      const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-      const dur = Tone.now() - startTime;
-      finish({ blob, durationSec: Math.max(0.1, dur), startBeat });
+      const mimeType = rec.mimeType || chunks.find((chunk) => chunk.type)?.type || undefined;
+      const blob = new Blob(chunks, { type: mimeType });
+      finish({ blob, durationSec, startBeat, recording: { ...inputSettings, mimeType } });
     };
     try {
       rec.stop();
@@ -253,6 +299,7 @@ class VocalRecorder {
   cancel(): void {
     this.generation += 1;
     this.starting = false;
+    this.detachInputMeter();
     const rec = this.rec;
     if (rec) {
       rec.ondataavailable = null;
@@ -276,6 +323,12 @@ class VocalRecorder {
 }
 
 export const vocalRecorder = new VocalRecorder();
+
+/** The count badge uses a browser interval. Capture starts on Tone's context clock. */
+export function clearCountInTimers({ interval, timeout }: { interval: number | null; timeout: number | null }): void {
+  if (interval !== null) window.clearInterval(interval);
+  if (timeout !== null) Tone.getContext().clearTimeout(timeout);
+}
 
 /** Synchronous replacement/Panic barrier for every recorder-owned resource. */
 export function cancelAllRecorders(): void {

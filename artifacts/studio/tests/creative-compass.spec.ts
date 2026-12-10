@@ -51,6 +51,53 @@ async function projectSnapshot(page: Page) {
 }
 
 test.describe("The Dojo", () => {
+  test("inserts a chosen Roman-numeral chord into the selected clip as one undoable edit", async ({ page }) => {
+    await openStudio(page);
+    await page.evaluate(async () => {
+      const { getStore } = await import("/src/store.ts");
+      const store = getStore();
+      const piano = store.state.project.tracks.find((track) => track.kind === "piano");
+      if (!piano) throw new Error("A piano track is required.");
+      store.patchTrack(piano.id, {
+        noteClips: [{
+          id: "chord-target", name: "Harmony exercise", start: 8, length: 4,
+          notes: [{ note: "C4", time: 0, duration: 1, velocity: 0.7 }],
+        }],
+      });
+      store.set({ selectedTrackId: piano.id, selectedClipId: "chord-target" });
+    });
+
+    await page.getByTestId("learn-menu").click();
+    await page.getByTestId("open-creative-compass").click();
+    await page.getByRole("combobox", { name: "Dojo root note" }).click();
+    await page.getByRole("option", { name: "C", exact: true }).click();
+    await page.getByRole("combobox", { name: "Dojo scale" }).click();
+    await page.getByRole("option", { name: "Major · open", exact: true }).click();
+
+    const palette = page.getByRole("region", { name: "Diatonic chords" });
+    await palette.getByRole("button", { name: "V G major", exact: true }).click();
+    await palette.getByRole("spinbutton", { name: "Beat in clip" }).fill("2.5");
+    await palette.getByRole("button", { name: "Insert chord" }).click();
+    await expect(palette.getByRole("status")).toHaveText("G major added at beat 2.5.");
+    await palette.getByRole("button", { name: "Insert chord" }).click();
+    await expect(palette.getByRole("status")).toHaveText("This beat already contains the chord.");
+
+    const notes = () => page.evaluate(async () => {
+      const { getStore } = await import("/src/store.ts");
+      return getStore().state.project.tracks.find((track) => track.kind === "piano")?.noteClips[0].notes;
+    });
+    expect(await notes()).toEqual([
+      { note: "C4", time: 0, duration: 1, velocity: 0.7 },
+      { note: "G4", time: 1.5, duration: 1, velocity: 0.8 },
+      { note: "B4", time: 1.5, duration: 1, velocity: 0.8 },
+      { note: "D5", time: 1.5, duration: 1, velocity: 0.8 },
+    ]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("creative-compass")).toBeHidden();
+    await page.keyboard.press("Control+z");
+    expect(await notes()).toEqual([{ note: "C4", time: 0, duration: 1, velocity: 0.7 }]);
+  });
+
   test("adapts its guidance and recovers an unrecorded jam as an undoable clip", async ({
     page,
   }) => {

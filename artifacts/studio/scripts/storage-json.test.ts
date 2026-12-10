@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { buildInstrumentImport } from "../src/lib/audio/instrumentImportData";
 import type { Project } from "../src/types";
 import {
   parseProjectJson,
@@ -171,4 +172,70 @@ test("JSON import rejects invalid custom configuration before accepting the proj
   const envelope = JSON.parse(await projectToJson(project));
   envelope.project.tracks[0].sampleInstrument = { blobKey: project.samples![0].blobKey, rootNote: "60" };
   assert.throws(() => parseProjectJson(JSON.stringify(envelope)), /Invalid custom instrument/);
+});
+
+test("portable export rejects oversized embedded data before reading it", async () => {
+  const project = projectFixture();
+  const tooLarge = new Blob();
+  Object.defineProperty(tooLarge, "size", { value: 150 * 1024 * 1024 });
+  tooLarge.arrayBuffer = async () => { throw new Error("Oversized media must not be read"); };
+  project.samples![0].blob = tooLarge;
+  await assert.rejects(projectToJson(project, "project-with-samples"), /150 MiB import limit/);
+  assert.equal(parseProjectJson(await projectToJson(project, "project-only")).samples![0].blob, undefined);
+});
+
+test("multisample JSON uses v8 and reowns all media while legacy exports stay at v7", async () => {
+  const project = projectFixture();
+  const legacy = JSON.parse(await projectToJson(project, "project-only"));
+  assert.equal(legacy.project.schemaVersion, 7);
+  assert.equal(legacy.brand.schemaVersion, 7);
+
+  const source = { lowKey: 60, highKey: 60, rootNote: 60 };
+  const imported = buildInstrumentImport("sfz", "Layers", [
+    { ...source, sampleId: "low", lowVelocity: 1, highVelocity: 58 },
+    { ...source, sampleId: "high", lowVelocity: 59, highVelocity: 127 },
+  ], [
+    { id: "low", name: "low.wav", blob: new Blob(["low-source-bytes"], { type: "audio/wav" }), durationSec: .02 },
+    { id: "high", name: "high.wav", blob: new Blob(["high-source-bytes"], { type: "audio/wav" }), durationSec: .02 },
+  ]);
+  project.tracks[0] = { ...project.tracks[0], kind: "piano", preset: "grand", sampleInstrument: imported.instrument };
+  project.samples!.push(...imported.samples);
+  const text = await projectToJson(project, "project-with-samples");
+  const envelope = JSON.parse(text);
+  assert.equal(envelope.project.schemaVersion, 8);
+  assert.equal(envelope.brand.schemaVersion, 8);
+  const restored = parseProjectJson(text);
+  const definition = restored.tracks[0].sampleInstrument!.definition!;
+  assert.deepEqual(definition.zones, imported.instrument.definition!.zones);
+  assert.equal(definition.assets[0].blobKey, restored.tracks[0].sampleInstrument!.blobKey);
+  for (const [index, asset] of definition.assets.entries()) {
+    assert.notEqual(asset.blobKey, imported.samples[index].blobKey);
+    const sample = restored.samples!.find((item) => item.blobKey === asset.blobKey);
+    assert.ok(sample?.blob);
+    assert.equal(sample.blob.size, imported.samples[index].blob!.size);
+  }
+
+  envelope.project.samples = envelope.project.samples.filter((sample: NonNullable<Project["samples"]>[number]) =>
+    sample.blobKey !== imported.samples[1].blobKey);
+  const missing = summarizeProjectJson(JSON.stringify(envelope));
+  assert.ok(missing.missingSampleNames.includes("high.wav"));
+});
+
+test("custom routes use v9 and portable exports retain track media and both bus types", async () => {
+  const project = projectFixture();
+  project.mixerBuses = [
+    { id: "group", name: "Music", kind: "group", volume: 0.7, pan: 0, muted: false },
+    { id: "aux", name: "Parallel", kind: "aux", volume: 0.5, pan: -0.25, muted: true, outputBusId: "group" },
+  ];
+  Object.assign(project.tracks[0], { outputBusId: "group", auxSends: { aux: 0.4 } });
+  const text = await projectToJson(project, "project-with-samples");
+  const envelope = JSON.parse(text);
+  assert.equal(envelope.project.schemaVersion, 9);
+  assert.equal(envelope.brand.schemaVersion, 9);
+  const restored = parseProjectJson(text);
+  assert.equal(restored.tracks[0].outputBusId, "group");
+  assert.deepEqual(restored.tracks[0].auxSends, { aux: 0.4 });
+  assert.equal(restored.mixerBuses?.[1].outputBusId, "group");
+  assert.equal(restored.mixerBuses?.[1].muted, true);
+  assert.equal(await restored.tracks[0].audioClips[0].blob?.text(), await project.tracks[0].audioClips[0].blob?.text());
 });

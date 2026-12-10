@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
+import { gzipSync } from "node:zlib";
+import express from "express";
+import { HealthCheckResponse } from "@workspace/api-zod";
 
 const require = createRequire(import.meta.url);
 const expressRequire = createRequire(require.resolve("express"));
@@ -120,4 +123,44 @@ test("the actual API keeps default proxy trust and serves health after nested fo
       server.close((error) => (error ? reject(error) : resolve())),
     );
   }
+});
+
+test("Express still decodes ordinary gzip JSON and form bodies", async (context) => {
+  const app = express();
+  app.use(express.json(), express.urlencoded({ extended: true }));
+  app.post("/", (request, response) => response.json(request.body));
+
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise<void>((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  context.after(() => new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  }));
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const json = { track: { name: "Piano" }, note: [60, 64] };
+  const requests = [
+    { contentType: "application/json", body: JSON.stringify(json), expected: json },
+    {
+      contentType: "application/x-www-form-urlencoded",
+      body: "track[name]=Piano&note[]=60&note[]=64",
+      expected: { track: { name: "Piano" }, note: ["60", "64"] },
+    },
+  ];
+
+  for (const { contentType, body, expected } of requests) {
+    const response = await fetch(origin, {
+      method: "POST",
+      headers: { "Content-Type": contentType, "Content-Encoding": "gzip" },
+      body: Uint8Array.from(gzipSync(body)),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), expected);
+  }
+});
+
+test("the generated health schema still validates the response contract", () => {
+  assert.deepEqual(HealthCheckResponse.parse({ status: "ok" }), { status: "ok" });
+  assert.equal(HealthCheckResponse.safeParse({ status: 200 }).success, false);
 });

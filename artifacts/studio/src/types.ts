@@ -210,18 +210,20 @@ export type AutomationParamId =
   | "sampleStart"
   | "effectWetDry";
 
-/** Ordered list of all automatable param ids (used for pickers and iteration). */
-export const AUTOMATION_PARAM_IDS: AutomationParamId[] = [
+/** Parameters implemented by the live audio engine. Older projects also carry reserved IDs. */
+export const LIVE_AUTOMATION_PARAM_IDS: readonly AutomationParamId[] = [
   "volume",
   "pan",
   "filterCutoff",
   "reverbSend",
   "delaySend",
   "distortionAmount",
-  "pitch",
-  "sampleStart",
   "effectWetDry",
 ];
+
+export function isLiveAutomationParam(param: AutomationParamId): boolean {
+  return LIVE_AUTOMATION_PARAM_IDS.includes(param);
+}
 
 export const AUTOMATION_PARAM_LABELS: Record<AutomationParamId, string> = {
   volume: "Volume",
@@ -356,7 +358,7 @@ export interface AudioClip {
   durationSec: number;
   /** Phase 11: If true, play this clip reversed. */
   reversed?: boolean;
-  // seconds — playback offset into the underlying blob; advances when the
+  // seconds — offset in playback order (after reverse); advances when the
   // user trims the left edge so the audio that remains visible keeps
   // playing from the correct sample.
   offsetSec?: number;
@@ -371,6 +373,12 @@ export interface AudioClip {
   name?: string;
   /** Optional color (CSS hex/hsl) for color-coding clip blocks. */
   color?: string;
+  /** Hardware input settings reported at capture. The encoder can use a different rate. */
+  recording?: {
+    inputSampleRate?: number;
+    inputChannels?: number;
+    mimeType?: string;
+  };
 }
 
 /** Named section flag dropped on the arrangement timeline. */
@@ -391,6 +399,17 @@ export interface Section {
   color?: string;
 }
 
+export interface MixerBus {
+  id: string;
+  name: string;
+  kind: "group" | "aux";
+  volume: number; // 0..1, linear
+  pan: number; // -1..1
+  muted: boolean;
+  /** A group ID, or master when omitted. */
+  outputBusId?: string;
+}
+
 export interface Track {
   id: string;
   name: string;
@@ -401,6 +420,8 @@ export interface Track {
   muted: boolean;
   solo: boolean;
   armed: boolean;
+  /** Monitoring-only audio track for auditioning a reference in the live mix. */
+  reference?: boolean;
   noteClips: NoteClip[];
   audioClips: AudioClip[];
   fx: {
@@ -414,7 +435,7 @@ export interface Track {
   /** New melodic preset id from the preset library. Overrides legacy `preset`. */
   presetId?: string;
   /** One project sample mapped chromatically from its original MIDI pitch. */
-  sampleInstrument?: { blobKey: string; rootNote: number };
+  sampleInstrument?: import("./lib/audio/multisampleDefinition").SampleInstrumentConfig;
   /** Per-drum-piece mixer overrides. Each value can be partial. */
   pieceSettings?: Partial<Record<string, Partial<DrumPieceSettings>>>;
   /** Project sample-library blob keys that replace individual drum pads. */
@@ -428,6 +449,10 @@ export interface Track {
   eq?: TrackEq;
   /** Sends to the named global buses; missing means all zero. */
   sends?: Partial<TrackSends>;
+  /** A custom group receives the dry output; omission routes to master. */
+  outputBusId?: string;
+  /** Post-fader, post-pan sends to custom auxiliary buses. */
+  auxSends?: Record<string, number>;
   /** Per-track effect rack (modules + params). */
   fxRack?: FxRack;
   /** Channel-strip metadata (color, icon, source label). */
@@ -601,6 +626,7 @@ export interface Project {
   countInBars?: 1 | 2;
   masterVolume: number;
   tracks: Track[];
+  mixerBuses?: MixerBus[];
   midiMappings: MidiMapping[];
   /** Reusable sample library (imported files, recordings). */
   samples?: SampleLibraryItem[];

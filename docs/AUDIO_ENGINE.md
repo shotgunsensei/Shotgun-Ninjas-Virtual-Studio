@@ -1,0 +1,88 @@
+# Studio audio engine
+
+Audited on December 8, 2026. The implementation lives under [`artifacts/studio`](../artifacts/studio).
+
+## Live signal path
+
+`toneContext.ts` installs one browser-owned `AudioContext` into Tone before building instrument graphs. The native context requests the browser’s interactive latency profile. `audio.unlock()` resumes it from a user gesture, and Play and Record recheck the actual context after suspension. `toneConnection.ts` handles connections between native and Tone nodes. UI state tracks transport controls, while Tone Transport and the AudioContext own event time.
+
+The `AudioEngine` singleton owns tracks, voices, transport IDs, the metronome, preview playback, the master chain and capture monitoring. Drum scheduling uses the lean native voice for standard playback. Melodic tracks use modeled or sample-backed voices. Available factory samples load asynchronously, and the engine can promote a modeled voice while playback is stopped. User sample instruments and pad assignments have their own decoded-media and voice lifecycles. The arranger reads the current voice from the engine in its callbacks so a replaced preset can take effect against previously scheduled events.
+
+Track output passes through its filter and enabled inserts to a channel, with post-fader sends into the shared effects buses. `master.ts` owns the shared compressor, soft-clip, width, safety compressor, limiter, makeup gain and output metering. The checkout includes an opt-in `VITE_STUDIO_ENABLE_AUDIO_WORKLETS=1` profile for worklet DSP and scheduling experiments. The standard build uses the production fallback path. Measure the chosen profile independently before making any public latency or CPU claims.
+
+## Transport and recording ownership
+
+`useTransport.ts` creates one mounted transport provider for the desktop and mobile workspace, keyboard shortcuts and MIDI control. It stages project notes and players by schedule revision, yields between tracks, and tracks preparation and intent generations. The engine tracks transport IDs and disposable player resources. A playback-effective edit makes the prior preparation stale. The next eligible Play or Record prepares the current revision.
+
+The live arrangement resolves note, clip, loop and seek positions against Tone’s tick clock and reads the playhead from that same clock. It keeps fractional ticks, including offsets smaller than one pulse at Tone’s 192 PPQ. `musicalTime.ts` provides an independent timing model with configurable PPQ, piecewise quarter-note tempo conversion, and bar, beat and tick lookup across bar-aligned meter changes. The current project format and controls still use quarter-note coordinates, a single BPM and 4/4. Tempo and meter editing, persistence and time-varying offline rendering need their own integration.
+
+Mapped arrangement hits and releases share an audio-time queue. Tone's existing context tick drains it after the transport publishes note anchors. The queue retains 50 ms of the lookahead window for later anchors that can move a hit earlier. Projects with mapped instruments use a callback interval of at most 25 ms to reserve time for submitting audio. Live playback and offline rendering use the same retrigger durations, velocity floors, and timestamp ordering. At a shared timestamp releases precede attacks, followed by authored clip order and note order.
+
+Pending hits retain their original voice ownership and absolute audio times across loop wraps. Schedule removal, instrument replacement, Stop, Panic, and seek retire stale work. Pause preserves hits strictly before the transport's effective pause time and lets those notes release.
+
+`recorder.ts` captures note attacks and releases against transport position and records microphone data through native `getUserMedia` and `MediaRecorder`. Stop captures note timing before resetting the playhead, clears the count-in timers and restores the saved metronome setting. The recorder measures take length when Stop is requested. A vocal take finalizes asynchronously while the transport is available for the next user action. The Stop coordinator commits the finalized clip and preview once, with the original track and project revision. Panic and project replacement invalidate in-flight capture and use the recorder cancellation path to release microphone resources.
+
+Panic cancels owned schedules and pending events, stops preview and drums, closes microphone monitoring, and attenuates effect tails. Normal Stop releases live notes and preserves natural tails and reusable arrangement schedules. Full disposal also releases track graphs, master resources and worklets.
+
+When the Studio route unmounts, its transport provider revokes pending Play and Record actions, cancels count-in and clip preparation, releases recorder resources and hard-stops the engine. The transport flags return to idle without resetting the project or disposing the shared graph. Previously committed takes remain in the project. An unfinished take is cancelled, as it was before this change. Reopening Studio reapplies the project metronome setting and prepares fresh arrangements on Play.
+
+Settings saves a manual recording input offset of 0–500 ms on the browser. Vocal placement uses the position and tempo sampled on the native context when capture starts after permission. Compensation advances new clips and clamps placement at beat zero while retaining the original media bytes and duration. The separate output latency reading is a browser estimate. Physical loopback is still required to measure the correct input offset.
+
+The shared audio context also owns the count-in completion callback. The visual beat indicator updates independently. Suspension pauses the completion handoff until the audio clock advances. Stop, Panic, project replacement, and route exit cancel the pending callback and the display interval.
+
+## Offline rendering
+
+`export.ts` plans the audible range and decodes required media, then uses a bounded native offline render path. Both mix encoders use stereo 44.1 kHz rendering. WAV writes PCM and MP3 uses the encoder after rendering. Stem and DAW package handlers reuse the export pipeline. An in-flight guard prevents concurrent mix render requests, and size/duration preflight rejects unsafe workloads with a user-facing message. Export can report known renderer approximations, enabled settings without offline equivalents, and unavailable media. Render fidelity and memory on large projects remain separate acceptance gates.
+
+Reference lanes are excluded from the native export plan before resolving solo. Audio stems include production audio tracks with clips. The arrangement's audio split writes two windows of one original media source. Live preparation and a native render each share decode work for those windows. Reversed clips use playback-order offsets across playback, waveform display and WAV rendering.
+
+## Custom mixer routing
+
+Track dry output goes to master or a group. Track auxiliary sends tap the same post-fader, post-pan signal and use independent gain per return. Groups and auxiliaries can feed master or a parent group. Both mixers use the same acyclic topology and apply linear fader gain, mute, and stereo pan on each bus. Track mute and solo affect its sends. Muting a group affects signal through that group, so an independent aux return can still carry the source. The pre-existing reverb and delay sends and library audition paths retain their direct master routes.
+
+Mixdown uses the full production graph. A track stem isolates one source and keeps its downstream routing. A bus stem retains feeders into that bus and the downstream group path while dropping independent returns. Track and bus stems can contain the same performance and are alternative renders. Existing master processing still runs in each export.
+
+Custom routing persists with the project and participates in undo and redo. Removing a group sends its direct children to master. Removing an aux deletes its track sends. Each removal is one edit. Import rejects feedback loops and invalid endpoints before decoding media, and the live and offline graph builders protect against invalid local route data.
+
+The live master ramps compressor thresholds linearly in dB, including the 0 dB bypass endpoint. Bus faders, pan, mute and active send levels smooth in place. Changing a destination or adding/removing a send updates the graph at once. Click-free hot rerouting on sustained input remains unverified.
+
+## Verification boundaries
+
+- `tests/audio-continuity.spec.ts` covers transport invalidation, Panic, drum/preset changes, and live output continuity in browser fixtures.
+- `scripts/musical-time.test.ts` covers configurable PPQ, tempo changes and mixed meter coordinates. `tests/musical-transport.spec.ts` covers fractional live timing, mapped releases across a loop wrap, cancellation on Stop, old retrigger hits on seek, and the effective pause boundary.
+- `tests/mapped-retrigger-order.spec.ts` compares measured live and exported PCM for switches and chokes between retrigger hits.
+- `tests/mapped-range-history.spec.ts` compares custom and loop WAV samples with a full render and checks order and cancellation across dense, unsorted history. `tests/multisample-playback.spec.ts` also checks that overlapping retriggers from an earlier note advance the sequence without starting audio sources in the range.
+- `tests/recorder-lifecycle.spec.ts` includes UI transport checks with the browser graph and deterministic microphone and MediaRecorder fixtures. Physical-device permission prompts, recording formats and capture timing need separate validation.
+- `tests/transport-route-exit.spec.ts` exercises Back to home, browser Back, pending unlock and count-in, and replay after returning to the same project.
+- `tests/offline-export-context.spec.ts`, `tests/sample-envelope.spec.ts` and `scripts/native-export-mix.test.ts` cover offline isolation, sample envelopes and selected mix controls.
+- Measure output and round-trip latency separately by device and browser. Use repeated playback, Stop/Panic, sampler changes, route transitions and project loads to verify event and node counts return to a stable idle baseline. See [performance benchmarks](PERFORMANCE_BENCHMARKS.md) for acceptance evidence.
+
+## Imported multisample instruments
+
+The track instrument selector accepts a local SF2 preset or a local SFZ map with its WAV files. The project stores a versioned instrument definition with a stable ID, source format, polyphony, zones, and an asset manifest linked to IndexedDB sample blobs. Portable project exports remap every referenced asset on import. Missing, unsupported, and unreadable sources have explicit status messages. A mapped instrument with unavailable media stays silent until it is repaired.
+
+The mapped player uses native AudioBufferSourceNodes and AudioParam scheduling in the existing live context and in the offline renderer. Note and velocity ranges are inclusive. A note can trigger multiple layers. Each instrument has its own round-robin histories, articulation selection, choke groups, input controls, and polyphony budget. The allocator steals the oldest sustaining voice with a short fade and bounds live release tails and future sources. MIDI sustain holds released keys until pedal-up. Pitch wheel uses a smoothed two-semitone range in either direction, and CC1 controls vibrato depth. Routing, effects and persistence reuse the existing track and mixer paths. MIDI controller gestures are live input and are not recorded as automation by this milestone.
+
+Assets are decoded when a track is realized or included in an export. Shared in-flight decodes are bounded. WAV headers are inspected before live decoding and PCM has a 96 MiB per-instrument ceiling. Parsed maps accept up to 512 zones and 128 referenced assets. Disposing a voice drops its decoded buffer ownership. This is whole-sample on-demand loading, with no disk streaming or persistent decoded cache. The diagnostic PCM figure sums track buffers and can include a shared buffer once per track.
+
+Custom and loop exports replay the state changes from earlier eligible attacks, keyswitches, and sequenced releases in the same order as a full export. This uses the same deterministic probability, groove, velocity and region matching, including subhits from earlier retriggers that land inside the range. These historical events update state without allocating sample sources or triggering chokes. The mix uses the existing range selection for audible notes and tails. Live playback can vary probability and humanization choices.
+
+The offline planner sorts bounded batches of parent notes and merges their next events on the project timeline. Each parent produces its attacks and releases as the merge reaches them. It retains the sampler's paired release state only while that release is pending. Silent history updates eligible sequences without building voice or layer lists. Export also skips deterministic random draws whose probabilities or modulation depths make the outcome fixed.
+
+Collection and replay check cancellation on a time budget. Supported browsers resume planning through a background-priority task so user input can run between slices. Other browsers use a timer task. The browser regression exercises ordering and cancellation on both paths. [Renderer and mobile measurements](PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation) · [Browser task priorities](https://developer.mozilla.org/en-US/docs/Web/API/Prioritized_Task_Scheduling_API)
+
+### SFZ subset
+
+The importer recognizes `<control>`, `<global>`, `<master>`, `<group>` and `<region>`. It supports `default_path`, `sample`, `key`, `lokey`, `hikey`, `pitch_keycenter`, `lovel`, `hivel`, `tune`, `transpose`, `volume`, `seq_length`, `seq_position`, `group`, `off_by`, `off_mode=fast`, and the four `ampeg_*` ADSR opcodes. WAV sources can be mono or stereo. The player accepts `trigger=attack`, `trigger=release`, `loop_mode=no_loop`, `loop_mode=one_shot` and `loop_mode=loop_continuous` with explicit WAV-frame `loop_start` and inclusive `loop_end`. Release regions use the paired note's MIDI velocity. Attack zones can rotate samples. One disjoint key-switch range uses `sw_lokey`, `sw_hikey`, `sw_default` and `sw_last`. SFZ uses the standard squared MIDI velocity gain curve. Studio applies a 5 ms click-safety minimum to voice releases. [SFZ opcode reference](https://sfzformat.com/opcodes/) · [Velocity curve](https://sfzformat.com/opcodes/amp_veltrack/) · [Default release](https://sfzformat.com/opcodes/ampeg_release/)
+
+Unknown opcodes and directives identify the unsupported field. Samples must resolve inside the user-selected folder. The importer rejects loop-sustain, loop crossfades, unsupported trigger and off modes, release-region sequences, unqualified embedded loops, and compressed mapped media. The existing single-sample workflow continues to use the browser decoders it previously supported.
+
+### SoundFont subset
+
+The SF2 importer reads RIFF SoundFont 2 presets and both preset and instrument zones. It preserves finite mono PCM16, key and velocity ranges, overlapping layers, authored transposition and tuning, attenuation, and root-note overrides. The selected preset uses Studio's native voice envelope and controller response. Patches that require unsupported filters, custom envelopes or modulators, looping playback, stereo/linked or ROM samples, or compressed/24-bit data report an error. Import uses a worker where available. Small files can use the bounded local fallback. [SoundFont 2.04 specification](https://www.synthfont.com/sfspec24.pdf)
+
+### Platform and DSP choices
+
+Tone remains the live clock and realizes existing synths. Native Web Audio covers sample voices and offline export. The existing AudioWorklet profile remains opt-in. IndexedDB remains the project and sample store. OPFS and shared memory are capability checks only. The new paths need no cross-origin isolation and use the existing HTTPS deployment. Signalsmith Stretch offers an MIT-licensed WebAssembly/AudioWorklet build, and is a candidate once time-stretch, algorithmic latency, and live/offline compensation are qualified. [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch)
+
+The Preset Browser can save, apply, import and export edited parameters for modeled factory synths. The portable v1 JSON contains the factory model ID and validated controls. The user preset library is local to the browser. A preset file carries no graph code, project clips, samples, or SF2/SFZ mappings.

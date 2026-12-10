@@ -1,0 +1,29 @@
+# Changelog
+
+## Unreleased
+
+- Added nested mixer groups and parallel auxiliary returns. Track outputs and post-fader sends follow the same routing in Studio, mixdown, and stem export.
+- Fixed live master compressor threshold transitions to and from 0 dB, including opening a project with glue compression disabled.
+- Added track creation, renaming, color, duplication and reordering with shared undo and redo. Reference audio stays available for comparison in Studio and is excluded from mixdowns and stems.
+- Added nondestructive audio splits, playhead scrubbing, zoom, time ruler and multi-resolution waveforms. Split takes share their source, and reversed audio follows the same order in Studio and export.
+- Expanded the MIDI editor to the full note range and the selected arrangement clip. Added touch editing, chord and selected-note tools, and a phone MIDI editor.
+- Made the drum grid edit the selected pattern, page through long patterns and export the selected pattern as MIDI. Added a local Roman-numeral chord palette for melodic clips.
+- Added mono/stereo capture preferences, muted input metering, clipping feedback and browser-reported capture metadata.
+- Reduced dense export wait time on browsers with prioritized task scheduling and trimmed allocations during silent sampler history replay.
+- Reduced sort stalls and JavaScript heap growth when exporting short ranges after dense multisample arrangements.
+- Fixed custom and loop WAV exports to carry keyswitch and round-robin state forward from earlier notes without including pre-range audio.
+- Fixed mapped instrument retriggers so intervening keyswitches and chokes take effect in order in Studio playback and WAV export. Seeking clears queued hits from the previous playhead position.
+- Added local SF2 and SFZ multisample import with explicit unsupported-feature errors, project sample ownership, and shared live and offline playback. Supported SFZ maps can use velocity layers, round robins, key switches, release samples, continuous loops, and choke groups.
+- Preserved fractional transport positions for arranged notes and audio and added a tested timing model for tempo and meter maps. Added manual recording input alignment and sample instrument memory diagnostics.
+- Added browser-local saving and portable JSON import and export for edited modeled synth presets. Added hash-verified staging for reviewed factory WAVs, licensed preview excerpts, and attribution.
+- Cleared the remaining four moderate and two low workspace dependency advisories. Updated Orval, esbuild, Fast Copy, the Tailwind Typography selector parser, and Babel. Both dependency audits report zero advisories.
+- Updated Orval, cross-spawn, Vite and their affected workspace dependency paths. The workspace audit now reports zero critical and high findings.
+- Updated the production API and database dependency paths to patched Zod, body-parser and qs releases. The production-only dependency audit reports zero advisories.
+- Leaving Studio stops playback, clears transport schedules and count-in timers, and releases recording resources. Reopening starts a fresh transport session on the same project.
+- Playback stops immediately while a recording finishes. Repeated Stop requests finalize the take once, and the recorded duration ends at the Stop request.
+- Project save and recovery writes queue audio fingerprints one at a time. A failed read can retry on the same audio blob.
+- Export shows the actual loading and mixdown phases, plus measured encoding progress. Cancelling an in-flight native mixdown prevents encoding and delivery of its output.
+- Unimplemented automation targets and signal-follow modulation controls show their limits while saved settings remain readable.
+- Documented the Studio architecture, feature coverage, sample provenance, security review, benchmarks, and release gates.
+
+The existing public release history is available from the Studio's `/changelog` page.

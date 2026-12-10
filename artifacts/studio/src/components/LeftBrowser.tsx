@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { MoreHorizontal, Plus, Redo2, Undo2 } from "lucide-react";
 import { getStore, resetStore, useStore } from "../store";
 import { DRUM_KIT_LIST } from "../lib/audio/sounds/kits";
 import { MELODIC_PRESETS } from "../lib/audio/sounds/presets";
@@ -19,8 +20,29 @@ import {
 } from "../lib/storage/db";
 import { assertSampleImportAllowed, isLargeSample, formatBytes } from "../lib/storage/performanceGuards";
 import { audio } from "../lib/audio/engine";
-import type { SampleLibraryItem } from "../types";
+import { downloadBlob, safeFilename } from "../lib/export/download";
+import { preflightMappedSampleRecovery } from "../lib/audio/missingSampleRecovery";
+import type { InstrumentKind, SampleLibraryItem, Track } from "../types";
 import { InstrumentUploadButton } from "./SampleInstrumentPanel";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 
 const SoundLibraryPanel = lazy(() =>
   import("./SoundLibraryPanel").then((m) => ({ default: m.SoundLibraryPanel })),
@@ -212,36 +234,153 @@ export function LeftBrowser() {
   );
 }
 
+const TRACK_TYPES: { kind: InstrumentKind; label: string; reference?: boolean }[] = [
+  { kind: "vocals", label: "Audio" },
+  { kind: "vocals", label: "Reference audio", reference: true },
+  { kind: "piano", label: "MIDI Keys" },
+  { kind: "guitar", label: "MIDI Guitar" },
+  { kind: "bass", label: "MIDI Bass" },
+  { kind: "drums", label: "Drums and patterns" },
+];
+
+const TRACK_COLORS = [
+  ["Red", "#ef4444"], ["Orange", "#f59e0b"], ["Green", "#22c55e"],
+  ["Cyan", "#06b6d4"], ["Blue", "#3b82f6"], ["Purple", "#a855f7"], ["Pink", "#ec4899"],
+] as const;
+
+async function exportTrackWav(track: Track) {
+  const store = getStore();
+  const { project, projectLoadRevision } = store.state;
+  const sameProject = () => getStore() === store && store.state.projectLoadRevision === projectLoadRevision &&
+    store.state.project.id === project.id;
+  store.setStatus(`Rendering ${track.name}…`, "info");
+  try {
+    const { renderStemForTrack } = await import("../lib/audio/export");
+    const wav = await renderStemForTrack(project, track.id);
+    if (!sameProject()) return;
+    downloadBlob(wav, `${safeFilename(track.name)}.wav`);
+    store.setStatus(`Exported ${track.name}`, "info");
+  } catch (error) {
+    if (!sameProject()) return;
+    store.setStatus(error instanceof Error ? error.message : "The track could not be exported.", "error");
+  }
+}
+
 function TracksTab() {
   const tracks = useStore((s) => s.project.tracks);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
+  const captureActive = useStore((s) => s.isRecording || s.countingIn);
+  const undoLabel = useStore((s) => s.undoTrackLabel);
+  const redoLabel = useStore((s) => s.redoTrackLabel);
+  const [renameTrack, setRenameTrack] = useState<Track | null>(null);
+  const [name, setName] = useState("");
   return (
     <div className="p-2 space-y-1">
+      <div className="mb-2 flex items-center gap-1">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline" className="mr-auto h-8 px-2" disabled={captureActive}>
+              <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              Add track
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {TRACK_TYPES.map(({ kind, label, reference }) => (
+              <DropdownMenuItem key={label} onSelect={() => getStore().addArrangementTrack(kind, reference)}>
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button type="button" size="icon" variant="ghost" className="h-8 w-8"
+          aria-label="Undo edit" title={undoLabel ?? "Undo edit"} disabled={!undoLabel || captureActive}
+          onClick={() => getStore().replayTrackHistory("undo")}>
+          <Undo2 className="h-4 w-4" aria-hidden="true" />
+        </Button>
+        <Button type="button" size="icon" variant="ghost" className="h-8 w-8"
+          aria-label="Redo edit" title={redoLabel ?? "Redo edit"} disabled={!redoLabel || captureActive}
+          onClick={() => getStore().replayTrackHistory("redo")}>
+          <Redo2 className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
       {tracks.map((t, i) => {
         const active = t.id === selectedTrackId;
         return (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => getStore().set({ selectedTrackId: t.id })}
-            className={`w-full flex items-center gap-2 px-2 py-1.5 rounded font-mono text-[11px] text-left transition-colors ${
-              active
-                ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
-                : "text-muted-foreground hover:bg-accent/30 hover:text-foreground"
-            }`}
-            title={`${t.name} — press ${i + 1} to focus`}
-          >
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: t.meta?.color || "var(--primary)" }}
-            />
-            <span className="truncate flex-1">{t.name}</span>
-            <span className="text-[9px] uppercase tracking-widest opacity-60">
-              {i < 8 ? i + 1 : ""}
-            </span>
-          </button>
+          <div key={t.id} className="flex min-w-0 items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={active}
+              onClick={() => getStore().set({ selectedTrackId: t.id, selectedClipId: active ? getStore().state.selectedClipId : null })}
+              className={`min-w-0 flex-1 flex items-center gap-2 px-2 py-1.5 rounded font-mono text-[11px] text-left transition-colors ${
+                active
+                  ? "bg-primary/15 text-foreground ring-1 ring-primary/40"
+                  : "text-muted-foreground hover:bg-accent/30 hover:text-foreground"
+              }`}
+              title={t.name}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: t.meta?.color || "var(--primary)" }}
+              />
+              <span className="truncate flex-1">{t.name}</span>
+              {i < 8 && <span aria-hidden="true" className="text-[9px] tracking-widest opacity-60">{i + 1}</span>}
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label={`Options for ${t.name}`}>
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => { setName(t.name); setRenameTrack(t); }}>
+                  Rename track
+                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>Track color</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {TRACK_COLORS.map(([label, color]) => (
+                      <DropdownMenuItem key={color} onSelect={() => getStore().colorArrangementTrack(t.id, color)}>
+                        <span className="mr-2 h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                        {label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={captureActive} onSelect={() => getStore().duplicateArrangementTrack(t.id)}>
+                  Duplicate track
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={captureActive || i === 0} onSelect={() => getStore().moveArrangementTrack(t.id, -1)}>
+                  Move track up
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={captureActive || i === tracks.length - 1} onSelect={() => getStore().moveArrangementTrack(t.id, 1)}>
+                  Move track down
+                </DropdownMenuItem>
+                {!t.reference && (t.noteClips.length > 0 || t.audioClips.length > 0) && (
+                  <DropdownMenuItem disabled={captureActive} onSelect={() => void exportTrackWav(t)}>
+                    Export track WAV
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         );
       })}
+      <Dialog open={renameTrack !== null} onOpenChange={(open) => { if (!open) setRenameTrack(null); }}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>Rename track</DialogTitle></DialogHeader>
+          <form className="space-y-3" onSubmit={(event) => {
+            event.preventDefault();
+            if (renameTrack && name.trim()) getStore().renameArrangementTrack(renameTrack.id, name);
+            setRenameTrack(null);
+          }}>
+            <Input aria-label="Track name" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
+            <DialogFooter>
+              <Button type="submit" disabled={!name.trim()}>Rename</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -369,6 +508,7 @@ function SamplesTab() {
     const store = getStore();
     const projectId = store.state.project.id;
     const projectLoadRevision = store.state.projectLoadRevision;
+    const projectRevision = store.state.projectRevision;
     const isCurrentProject = () =>
       store.state.project.id === projectId &&
       store.state.projectLoadRevision === projectLoadRevision;
@@ -382,6 +522,9 @@ function SamplesTab() {
           "warn",
         );
       }
+      await preflightMappedSampleRecovery(store.state.project, {
+        kind: "library", sampleId, blobKey: target.blobKey, name: target.name,
+      }, file);
       const ac = new (window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       let durationSec: number;
@@ -394,6 +537,9 @@ function SamplesTab() {
         });
       }
       if (!isCurrentProject()) return;
+      if (store.state.projectRevision !== projectRevision) {
+        throw new Error("The project changed while the audio file was being checked. Try again.");
+      }
       const currentTarget = (store.state.project.samples ?? []).find(
         (sample) => sample.id === sampleId,
       );

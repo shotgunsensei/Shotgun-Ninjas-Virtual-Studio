@@ -28,8 +28,11 @@ export default defineConfig({
       mode: "split",
       baseUrl: "/api",
       clean: true,
-      prettier: true,
+      formatter: "prettier",
       override: {
+        query: {
+          version: 5,
+        },
         fetch: {
           includeHttpResponseReturnType: false,
         },
@@ -49,12 +52,13 @@ export default defineConfig({
     },
     output: {
       workspace: apiZodSrc,
+      packageJson: path.resolve(apiZodSrc, "..", "package.json"),
       client: "zod",
       target: "generated",
       schemas: { path: "generated/types", type: "typescript" },
       mode: "split",
       clean: true,
-      prettier: true,
+      formatter: "prettier",
       override: {
         zod: {
           coerce: {

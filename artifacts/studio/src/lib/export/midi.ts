@@ -1,4 +1,4 @@
-import type { Project, Track } from "../../types";
+import type { NoteClip, NoteEvent, Project, Track } from "../../types";
 
 const PPQ = 480;
 
@@ -15,13 +15,13 @@ const GM_DRUM_MAP: Record<string, number> = {
 };
 
 const NOTE_SEMITONES: Record<string, number> = {
-  C: 0, "C#": 1, Db: 1,
+  C: 0, Cb: -1, "C#": 1, Db: 1,
   D: 2, "D#": 3, Eb: 3,
-  E: 4,
-  F: 5, "F#": 6, Gb: 6,
+  E: 4, "E#": 5,
+  F: 5, Fb: 4, "F#": 6, Gb: 6,
   G: 7, "G#": 8, Ab: 8,
   A: 9, "A#": 10, Bb: 10,
-  B: 11,
+  B: 11, "B#": 12,
 };
 
 export function noteNameToMidi(note: string): number {
@@ -87,14 +87,17 @@ interface MidiNote {
   channel: number;
 }
 
-function collectNotes(track: Track, startBeat: number, endBeat: number): MidiNote[] {
+function collectNotes(track: Pick<Track, "kind" | "noteClips">, startBeat: number, endBeat: number): MidiNote[] {
   const notes: MidiNote[] = [];
   const isDrum = track.kind === "drums";
   const channel = isDrum ? 9 : 0;
 
   for (const clip of track.noteClips) {
     for (const ev of clip.notes) {
-      const absT = Number(clip.start) + Number(ev.time);
+      const authoredTime = Number(ev.time);
+      if (authoredTime < 0 || (Number.isFinite(clip.length) && authoredTime >= clip.length)) continue;
+      const microTiming = ev.microTiming ?? 0;
+      const absT = Number(clip.start) + authoredTime + microTiming;
       if (!Number.isFinite(absT)) continue;
       if (absT < startBeat || absT >= endBeat) continue;
       const relT = absT - startBeat;
@@ -149,7 +152,7 @@ function collectNotes(track: Track, startBeat: number, endBeat: number): MidiNot
   return normalized.sort((a, b) => a.onTick - b.onTick);
 }
 
-function buildTrackChunk(notes: MidiNote[], trackName: string): number[] {
+function buildTrackChunk(notes: MidiNote[], trackName: string, endTick?: number): number[] {
   type Ev = { tick: number; order: number; bytes: number[] };
   const events: Ev[] = [];
 
@@ -175,8 +178,9 @@ function buildTrackChunk(notes: MidiNote[], trackName: string): number[] {
   }
 
   events.sort((a, b) => a.tick - b.tick || a.order - b.order);
+  const lastTick = events[events.length - 1]?.tick ?? 0;
   events.push({
-    tick: (events[events.length - 1]?.tick ?? 0) + 1,
+    tick: endTick === undefined ? lastTick + 1 : Math.max(endTick, lastTick),
     order: 3,
     bytes: [0xff, 0x2f, 0x00],
   });
@@ -250,7 +254,10 @@ export function encodeSingleTrackMidi(
   options: MidiExportOptions = {},
 ): Uint8Array {
   const [startBeat, endBeat] = exportRange(project, options);
+  return encodeSingleTrackFile(project.bpm, track.name, collectNotes(track, startBeat, endBeat));
+}
 
+function encodeSingleTrackFile(bpm: number, name: string, notes: MidiNote[], endTick?: number): Uint8Array {
   const header: number[] = [
     ...writeAscii("MThd"),
     ...writeUint32(6),
@@ -259,10 +266,47 @@ export function encodeSingleTrackMidi(
     ...writeUint16(PPQ),
   ];
 
-  const tempoChunk = buildTempoTrack(project.bpm);
-  const notes = collectNotes(track, startBeat, endBeat);
-  const trackChunk = buildTrackChunk(notes, track.name);
+  const tempoChunk = buildTempoTrack(bpm);
+  const trackChunk = buildTrackChunk(notes, name, endTick);
 
   const all = [...header, ...tempoChunk, ...trackChunk];
   return new Uint8Array(all);
+}
+
+/** Serialize the programmed drum pattern from beat zero on MIDI channel 10. */
+export function encodeDrumPatternMidi(bpm: number, trackName: string, clip: NoteClip): Uint8Array {
+  if (!Number.isFinite(clip.length) || clip.length <= 0) throw new Error("The pattern has no duration.");
+  const safeBpm = Number.isFinite(bpm) ? Math.max(4, Math.min(960, bpm)) : 120;
+  const minHitBeats = 0.025 * (safeBpm / 60);
+  const notes: NoteEvent[] = [];
+
+  for (const step of clip.notes) {
+    if (!Object.hasOwn(GM_DRUM_MAP, step.note) || step.time < 0 || step.time >= clip.length ||
+      !(step.velocity > 0.001) || (step.probability ?? 1) <= 0) continue;
+    // An SMF has fixed attacks, so retain each step with a nonzero chance.
+    const time = Math.max(0, step.time + (step.microTiming ?? 0));
+    if (!Number.isFinite(time) || time >= clip.length) continue;
+    const velocity = Math.min(1, Math.max(0.05, step.velocity) * (step.accent ? 1.25 : 1));
+    const retrigger = Math.max(1, Math.min(8, step.retrigger ?? 1));
+    const stepBeats = Math.max(minHitBeats, step.duration);
+    const spacing = stepBeats / retrigger;
+    const duration = retrigger > 1 ? Math.max(minHitBeats, spacing * 0.9) : stepBeats;
+    const addHit = (hitTime: number, hitVelocity: number, hitDuration: number) => {
+      if (hitTime >= clip.length) return;
+      notes.push({
+        note: step.note, time: hitTime, velocity: hitVelocity,
+        duration: Math.min(hitDuration, clip.length - hitTime),
+      });
+    };
+    if (step.flam && step.note !== "hat" && step.note !== "ohat") {
+      addHit(Math.max(0, time - minHitBeats), velocity * 0.45, stepBeats);
+    }
+    for (let index = 0; index < retrigger; index++) {
+      addHit(time + spacing * index, Math.max(0.05, velocity * (1 - index * 0.15)), duration);
+    }
+  }
+
+  const pattern = { ...clip, start: 0, notes };
+  return encodeSingleTrackFile(safeBpm, clip.name ?? trackName,
+    collectNotes({ kind: "drums", noteClips: [pattern] }, 0, clip.length), Math.round(clip.length * PPQ));
 }

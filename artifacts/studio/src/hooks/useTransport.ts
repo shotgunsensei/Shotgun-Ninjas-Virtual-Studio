@@ -4,21 +4,23 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
 } from "react";
 import type { ReactNode } from "react";
 import * as Tone from "tone";
 import { audio } from "../lib/audio/engine";
+import { ticksToQuarterNotes } from "../lib/audio/musicalTime";
 import { getStore, useStore, makeId } from "../store";
-import { noteRecorder, vocalRecorder } from "../lib/audio/recorder";
+import { cancelAllRecorders, clearCountInTimers, noteRecorder, vocalRecorder } from "../lib/audio/recorder";
 import { startPerfTimer } from "../utils/performanceDiagnostics";
 import {
   firstPlayMark,
   firstPlayMeasure,
   getFirstPlayFlags,
 } from "../lib/performance/firstPlayTrace";
-import { useSettings } from "../lib/settings";
+import { getSettings, useSettings } from "../lib/settings";
 
 /**
  * Hook providing the play/pause/stop/record actions for the transport bar.
@@ -71,12 +73,14 @@ function useTransportController(): TransportActions {
   const preparationRef = useRef<{
     revision: number;
     generation: number;
+    controller: AbortController;
     promise: Promise<boolean>;
   } | null>(null);
   // User transport intents are separate from engine-level Panic generations.
   // Stop must be able to revoke a Play/Record action while it is awaiting
   // AudioContext resume, project preparation, or microphone permission.
   const transportIntentGenerationRef = useRef(0);
+  const vocalFinalizationRef = useRef<Promise<void> | null>(null);
   const handledPanicRevisionRef = useRef(panicRevision);
 
   // View-independent project → engine synchronization. Keeping this beside
@@ -100,7 +104,7 @@ function useTransportController(): TransportActions {
     audio.setSwing(globalSwing);
   }, [globalSwing]);
 
-  const ensureUnlocked = useCallback(async () => {
+  const ensureUnlocked = useCallback(async (intentIsCurrent: () => boolean) => {
     // The store flag records that audio worked once; it cannot represent an
     // OS sleep, Bluetooth/output switch, or background-tab suspension. Verify
     // the actual context on every user Play/Record action. `unlock()` is a
@@ -109,6 +113,7 @@ function useTransportController(): TransportActions {
     await audio.unlock();
     if (!audioUnlocked) {
       window.requestAnimationFrame(() => {
+        if (!intentIsCurrent()) return;
         firstPlayMark("useTransport.ensureUnlocked:set-audioUnlocked");
         getStore().set({ audioUnlocked: true });
       });
@@ -118,6 +123,7 @@ function useTransportController(): TransportActions {
   const clearProjectSchedules = useCallback(() => {
     preparationGenerationRef.current += 1;
     preparedRevisionRef.current = null;
+    preparationRef.current?.controller.abort();
     audio.cancelScheduled([
       ...scheduledRef.current.noteIds,
       ...scheduledRef.current.audioIds,
@@ -145,7 +151,12 @@ function useTransportController(): TransportActions {
       return preparationRef.current.promise;
     }
 
+    preparationRef.current?.controller.abort();
+    const controller = new AbortController();
     const generation = ++preparationGenerationRef.current;
+    const isCurrent = () =>
+      generation === preparationGenerationRef.current &&
+      getStore().state.transportScheduleRevision === revision;
     const run = async () => {
       const flags = getFirstPlayFlags();
       firstPlayMark("project-schedule:run:start", {
@@ -186,6 +197,7 @@ function useTransportController(): TransportActions {
 
       try {
         for (const id of audio.getActiveTrackIds()) {
+          if (!isCurrent()) return false;
           if (!keepTrackIds.has(id)) {
             audio.removeTrack(id);
             await yieldToBrowser();
@@ -193,10 +205,7 @@ function useTransportController(): TransportActions {
         }
 
         for (const capturedTrack of tracks) {
-          if (
-            generation !== preparationGenerationRef.current ||
-            getStore().state.transportScheduleRevision !== revision
-          ) {
+          if (!isCurrent()) {
             cleanupPending();
             return false;
           }
@@ -223,6 +232,10 @@ function useTransportController(): TransportActions {
             allowHeavy: track.kind !== "drums",
             deadlineMs: track.kind === "drums" ? 50 : undefined,
           });
+          if (track.sampleInstrument?.definition && track.noteClips.length > 0) {
+            const ready = audio.whenMappedInstrumentReady(track.id);
+            if (ready) audioReady.push(ready);
+          }
           for (const clip of track.noteClips) {
             noteIds.push(...audio.scheduleClip(track, clip));
           }
@@ -232,10 +245,17 @@ function useTransportController(): TransportActions {
             if (scheduled) {
               audioIds.push(scheduled.id);
               audioPlayers.push(scheduled.player);
+              // The route can leave before this run reaches Promise.all.
+              void scheduled.ready.catch(() => undefined);
               audioReady.push(scheduled.ready);
             }
           }
           await yieldToBrowser();
+        }
+
+        if (!isCurrent()) {
+          cleanupPending();
+          return false;
         }
 
         // Solo is a project-wide decision; apply it once with the complete set
@@ -244,25 +264,28 @@ function useTransportController(): TransportActions {
 
         if (audioReady.length > 0) {
           let timeoutId: number | null = null;
+          let onAbort!: () => void;
           try {
             await Promise.race([
               Promise.all(audioReady).then(() => undefined),
+              new Promise<void>((resolve) => {
+                onAbort = resolve;
+                controller.signal.addEventListener("abort", onAbort, { once: true });
+              }),
               new Promise<never>((_, reject) => {
                 timeoutId = window.setTimeout(
-                  () => reject(new Error("Audio clip preparation timed out.")),
+                  () => reject(new Error("Audio preparation timed out.")),
                   15_000,
                 );
               }),
             ]);
           } finally {
             if (timeoutId !== null) window.clearTimeout(timeoutId);
+            controller.signal.removeEventListener("abort", onAbort);
           }
         }
 
-        if (
-          generation !== preparationGenerationRef.current ||
-          getStore().state.transportScheduleRevision !== revision
-        ) {
+        if (!isCurrent()) {
           cleanupPending();
           return false;
         }
@@ -283,7 +306,7 @@ function useTransportController(): TransportActions {
     };
 
     const promise = run();
-    preparationRef.current = { revision, generation, promise };
+    preparationRef.current = { revision, generation, controller, promise };
     try {
       return await promise;
     } finally {
@@ -306,7 +329,7 @@ function useTransportController(): TransportActions {
       playbackState: audio.getPlaybackState(),
     });
     try {
-      await ensureUnlocked();
+      await ensureUnlocked(intentIsCurrent);
       if (
         !intentIsCurrent() ||
         audio.getSilenceGeneration() !== silenceGeneration
@@ -376,41 +399,36 @@ function useTransportController(): TransportActions {
     if (preparationRef.current) {
       preparationGenerationRef.current += 1;
       preparedRevisionRef.current = null;
+      preparationRef.current.controller.abort();
     }
     const endTiming = startPerfTimer("transport-stop");
     try {
-      // cancel any pending count-in BEFORE doing anything else so deferred
-      // timers cannot start a new recording after stop.
-      const timers = getStore().state.countInTimers;
-      if (timers.interval !== null) window.clearInterval(timers.interval);
-      if (timers.timeout !== null) window.clearTimeout(timers.timeout);
-      getStore().set({
-        countInTimers: { interval: null, timeout: null },
-        countingIn: false,
-        countInBeat: 0,
-      });
+      const store = getStore();
+      const { countingIn, countInTimers: timers, projectLoadRevision } = store.state;
+      clearCountInTimers(timers);
 
-      // Commit recordings to the track that actually owns the recorder. The
-      // currently armed track is UI state and can change during a take.
+      // One Stop owns the take commit. MediaRecorder can finish after the
+      // user starts playback again, changes projects or uses Panic.
       const vocalOwner = vocalRecorder.getTrackId();
-      if (vocalRecorder.isBusy()) {
-        const result = await vocalRecorder.stop();
-        const ownerTrack = vocalOwner
-          ? getStore().state.project.tracks.find(
-              (track) => track.id === vocalOwner,
-            )
-          : undefined;
-        if (result && ownerTrack) {
+      if (vocalOwner && !vocalFinalizationRef.current) {
+        const silenceGeneration = audio.getSilenceGeneration();
+        vocalFinalizationRef.current = vocalRecorder.stop().then((result) => {
+          if (
+            !result ||
+            store.state.projectLoadRevision !== projectLoadRevision ||
+            audio.getSilenceGeneration() !== silenceGeneration
+          ) return;
+          const ownerTrack = store.state.project.tracks.find((track) => track.id === vocalOwner);
+          if (!ownerTrack) return;
           const recordedClipId = makeId();
-          getStore().addAudioClip(ownerTrack.id, {
+          store.addAudioClip(ownerTrack.id, {
             id: recordedClipId,
             start: result.startBeat,
             durationSec: result.durationSec,
             blob: result.blob,
-          });
-          // Surface the take in the sample preview dialog so the user can
-          // trim silence / normalize / fade and save it to the library.
-          getStore().set({
+            recording: result.recording,
+          }, "Record audio take");
+          store.set({
             pendingSample: {
               blob: result.blob,
               defaultName: `${ownerTrack.name} take ${new Date().toLocaleTimeString()}`,
@@ -418,33 +436,32 @@ function useTransportController(): TransportActions {
               recordedClipId,
             },
           });
-        }
+        }).finally(() => {
+          vocalFinalizationRef.current = null;
+        });
       }
 
+      // Read the last note positions before the engine resets its playhead.
       const noteOwner = noteRecorder.getTrackId();
-      if (noteRecorder.isActive()) {
-        const result = noteRecorder.stop();
-        const ownerTrack = noteOwner
-          ? getStore().state.project.tracks.find(
-              (track) => track.id === noteOwner,
-            )
-          : undefined;
-        if (result && result.events.length > 0 && ownerTrack) {
-          getStore().addNoteClip(ownerTrack.id, {
-            id: makeId(),
-            start: result.startBeat,
-            length: Math.max(result.lengthBeats, 1),
-            notes: result.events,
-          });
-        }
-      }
+      const notes = noteRecorder.stop();
       audio.stop();
-      getStore().set({
+      if (countingIn) audio.setMetronome(store.state.project.metronome);
+      if (noteOwner && notes?.events.length && store.state.project.tracks.some((track) => track.id === noteOwner)) {
+        store.addNoteClip(noteOwner, {
+          id: makeId(),
+          start: notes.startBeat,
+          length: Math.max(notes.lengthBeats, 1),
+          notes: notes.events,
+        }, "Record notes");
+      }
+      store.set({
         isPlaying: false,
         isRecording: false,
         countingIn: false,
         countInBeat: 0,
+        countInTimers: { interval: null, timeout: null },
       });
+      await vocalFinalizationRef.current;
     } finally {
       endTiming();
     }
@@ -468,14 +485,22 @@ function useTransportController(): TransportActions {
     const intentIsCurrent = () =>
       transportIntentGenerationRef.current === intentGeneration;
     const silenceGeneration = audio.getSilenceGeneration();
-    await ensureUnlocked();
+    try {
+      await ensureUnlocked(intentIsCurrent);
+    } catch (error) {
+      if (intentIsCurrent() && audio.getSilenceGeneration() === silenceGeneration) {
+        const message = error instanceof Error ? error.message : String(error);
+        getStore().setStatus(`Audio could not start: ${message}`, "error");
+      }
+      return;
+    }
     if (
       !intentIsCurrent() ||
       audio.getSilenceGeneration() !== silenceGeneration
     )
       return;
     const proj = getStore().state.project;
-    const armed = proj.tracks.find((t) => t.armed);
+    const armed = proj.tracks.find((t) => t.armed && !t.reference);
     if (!armed) {
       getStore().setStatus(
         "Arm a track (record dot on the channel) to record.",
@@ -510,22 +535,27 @@ function useTransportController(): TransportActions {
         audio.getSilenceGeneration() !== silenceGeneration
       )
         return;
-      const beat = audio.positionBeats();
       if (armed.kind === "vocals") {
         try {
           const dev = getStore().state.vocalDeviceId ?? undefined;
-          await vocalRecorder.start(armed.id, dev, beat);
-          if (
-            !intentIsCurrent() ||
-            audio.getSilenceGeneration() !== silenceGeneration
-          ) {
+          const { inputLatencyCompensationMs, recordingInputChannels } = getSettings();
+          await vocalRecorder.start(armed.id, dev, (audioTime) => {
+            const transport = Tone.getTransport();
+            const startBeat = ticksToQuarterNotes(transport.getTicksAtTime(audioTime), transport.PPQ);
+            const beats = (inputLatencyCompensationMs * transport.bpm.getValueAtTime(audioTime)) / 60_000;
+            // Keep the entire source when compensation reaches project zero.
+            return Math.max(0, startBeat - beats);
+          }, recordingInputChannels);
+          if (audio.getSilenceGeneration() !== silenceGeneration) return;
+          if (!intentIsCurrent()) {
             vocalRecorder.cancel();
             return;
           }
         } catch (err) {
+          if (!intentIsCurrent() || audio.getSilenceGeneration() !== silenceGeneration) return;
           if (err instanceof DOMException && err.name === "AbortError") return;
           getStore().setStatus(
-            `Mic permission required: ${(err as Error).message}`,
+            `Audio recording could not start: ${(err as Error).message}`,
             "error",
           );
           return;
@@ -536,7 +566,7 @@ function useTransportController(): TransportActions {
           audio.getSilenceGeneration() !== silenceGeneration
         )
           return;
-        if (!noteRecorder.start(armed.id, beat)) {
+        if (!noteRecorder.start(armed.id, audio.positionBeats())) {
           getStore().setStatus("A note recording is already active.", "warn");
           return;
         }
@@ -565,7 +595,7 @@ function useTransportController(): TransportActions {
         n++;
         getStore().set({ countInBeat: n % 4 });
       }, beatMs);
-      const timeoutId = window.setTimeout(async () => {
+      const timeoutId = Tone.getContext().setTimeout(async () => {
         const cur = getStore().state.countInTimers;
         // if stop() already cleared us, abort
         if (cur.timeout !== timeoutId) {
@@ -597,7 +627,7 @@ function useTransportController(): TransportActions {
         audio.stop();
         audio.play();
         await startRecording();
-      }, beatMs * countInBeats);
+      }, (beatMs * countInBeats) / 1_000);
       getStore().set({
         isPlaying: true,
         countingIn: true,
@@ -636,7 +666,24 @@ function useTransportController(): TransportActions {
     }
   }, [scheduleRevision]);
 
-  useEffect(() => clearProjectSchedules, [clearProjectSchedules]);
+  useLayoutEffect(() => () => {
+    // The engine and store outlive this route. Retire this owner's work before
+    // another Studio mount can reuse them.
+    transportIntentGenerationRef.current += 1;
+    const store = getStore();
+    clearCountInTimers(store.state.countInTimers);
+    cancelAllRecorders();
+    clearProjectSchedules();
+    audio.panicStopAll();
+    audio.setMetronome(false);
+    store.set({
+      isPlaying: false,
+      isRecording: false,
+      countingIn: false,
+      countInBeat: 0,
+      countInTimers: { interval: null, timeout: null },
+    });
+  }, [clearProjectSchedules]);
 
   // Apply mute/solo to engine only when those flags actually change.
   useEffect(() => {

@@ -167,7 +167,7 @@ side and persists to the user's own browser storage.
   the same native PCM render; very long exports can still hit a browser memory cap.
 - Factory zones are downloaded only when first previewed, loaded, or exported.
   They are cached for later offline use, so the first use of an instrument can
-  reflect network speed while startup avoids the 41.86 MiB sample payload.
+  reflect network speed while startup avoids fetching the full 101.38 MiB factory sample library. See [Sample licenses](docs/SAMPLE_LICENSES.md) for the inventory and provenance.
 - There is no cloud sync — projects live in your browser's IndexedDB. If
   you clear site data, projects are gone. Use **Export → Project JSON** to
   back up.

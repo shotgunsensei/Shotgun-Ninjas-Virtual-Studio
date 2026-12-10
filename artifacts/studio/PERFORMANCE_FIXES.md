@@ -1,5 +1,59 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Custom mixer routing
+
+The live mixer only allocates dedicated gain and pan nodes for custom buses and a gain node for each active custom send. Legacy projects use the direct path. Offline stems render only the tracks and connected buses that feed the selected stem. [Audio engine](../../docs/AUDIO_ENGINE.md#custom-mixer-routing)
+
+## Multitrack arrangement and input
+
+Split clips reuse the original media key and share one decode per live source orientation. The waveform cache derives multiple resolutions from that source and the drum editor limits visible steps to one bank. The microphone meter uses a muted renderer graph, with independent explicit monitoring. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
+## Renderer memory and mobile emulation
+
+Browser background tasks replaced nested timer yields where prioritized scheduling is supported. The timer fallback retains cancellation. Silent history updates sequence state without voice or region-list allocations, and fixed groove outcomes skip random draws. Dense median export fell from 18.806 s to 4.724 s under 4× CPU emulation. Whole-renderer peak stayed near 220 MiB and WAVs matched byte for byte. [Benchmark and scope](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
+## Dense-history range exports
+
+Bounded parent-note sort batches and incremental hit and release scheduling lowered the median longest sort call from 703.6 ms to 0.7 ms. Time-budgeted yields lowered the median longest planning task from 706.4 ms to 9.2 ms. Median observed additional JS heap fell from 130.56 MiB to 29.63 MiB, with identical WAV bytes and the same sample-source count. [Benchmark and scope](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+
+## Range-export round-robin state
+
+Custom and loop ranges reuse full-export event ordering and sampler region checks to carry forward round-robin counters and articulation state. History advances those counters without creating sources. The PCM regressions compare both range modes to the full WAV and cover overlapping retriggers whose parent was outside the range. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
+## Mapped retrigger ordering
+
+Tone's existing audio-clock tick drains mapped hits after publishing the current transport anchors. Stop, Panic, schedule removal, instrument replacement and seeks retire pending work. Pause preserves hits before its effective boundary, and releases from a continuous playback pass still cross loop wraps. The full release gate, including the ten-minute built playback test, passed. [Audio engine](../../docs/AUDIO_ENGINE.md) · [Release checklist](../../docs/RELEASE_CHECKLIST.md)
+
+## Next-generation audio
+
+Fractional arrangement events retain their timing on the shared clock. Mapped voices bound sustain and release sources and share zone selection with native offline export. The Chromium fixtures verified stereo output, sample layers, switches, pedal and bend, choking, and zero active sources after Panic. [Performance benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md)
+
+## 2026-12-08 · Remaining workspace dependency patches
+
+Orval 8.52.0 removed the unused TypeDoc dependency path. esbuild and its TypeScript runner, Fast Copy, Tailwind Typography's selector parser and Babel resolved to patched releases. Both dependency audits report zero advisories. The generated health API passed client, query hook and schema compatibility checks. The full release gate passed with all seven built browser cases, including ten minutes of playback with transport and mixer responsiveness checks. See [Security](../../docs/SECURITY.md) and the [release checklist](../../docs/RELEASE_CHECKLIST.md).
+
+## 2026-12-08 · Workspace dependency patches
+
+Updated Orval, cross-spawn and the affected high-severity dependency paths. Two OpenAPI generation runs produced identical output. That candidate's workspace audit reported four moderate and two low findings. Its production-only audit reported zero findings. The full release gate passed, including the ten-minute built playback test. See [Security](../../docs/SECURITY.md) and the [release checklist](../../docs/RELEASE_CHECKLIST.md).
+
+## 2026-12-08 · Production dependency patches
+
+Updated the production Zod paths to 4.6.6 and the existing parser overrides to body-parser 2.4.0 and qs 6.16.1. The frozen install, API code generation with identical output, and a local Drizzle schema probe passed. The production-only audit reports zero advisories and the full workspace audit reports 77. The full release gate passed, including the built ten-minute playback test. See [Security](../../docs/SECURITY.md) and [Release verification](../../docs/RELEASE_CHECKLIST.md).
+
+## 2026-12-08 · Studio route teardown
+
+The transport provider revokes pending playback and recording, aborts preparation waits, clears its arrangement schedules and count-in, cancels recorders, and hard-stops the shared engine when the route unmounts. Reopening Studio starts with idle transport and prepares fresh schedules. Unfinished takes still cancel on exit. The project and completed takes stay available on re-entry. The full release gate and built ten-minute playback check passed. See [release verification](../../docs/RELEASE_CHECKLIST.md).
+
+## 2026-12-08 · Reliability foundations
+
+Stop clears count-in timers and stops playback before a vocal finalization can finish. The original track and project revision own the take commit. The recorder captures duration when Stop is requested, and Stop restores the project metronome after an interrupted count-in.
+
+Project audio fingerprints queue one uncached digest at a time. Successful digests still share a per-Blob cache. A failed digest can retry and a timed-out worker is retired before falling back. Browser regression observed one full-buffer read at a time for eight distinct fingerprints, corrected retry, and preserved three existing IndexedDB workflow checks.
+
+Export reports loading and native mixing as indeterminate and encoding as measured progress. Native mixing may finish after Cancel, and its in-flight result is discarded before encoding or delivery. See [release verification](../../docs/RELEASE_CHECKLIST.md).
+
+All 14 focused browser regressions and the six built static workflow checks passed. The candidate completed the opt-in ten-minute static playback check. The combined development run required focused reruns for three cases and identified the route-exit defect addressed above. See [current benchmarks](../../docs/PERFORMANCE_BENCHMARKS.md).
+
 ## 2026-10-27 - Lifecycle-aware SIGINT fixture readiness
 
 Reporter regression supervision now waits for the actual `interrupt-ready` event or rejects on child error/exit, with bounded stdout/stderr diagnostics. A 20-second outer readiness budget covers the unchanged 15-second runner budget plus launch allowance; a dead child fails immediately. The test still requires successful SIGINT delivery, exit code 130 with no terminating signal, completed teardown and a JSON report. It does not skip failures or accept a successful exit for an interrupted run.

@@ -4,7 +4,9 @@ import { Mic, MicOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { audio } from "../../lib/audio/engine";
+import { vocalRecorder } from "../../lib/audio/recorder";
 import { visualTicker } from "../../lib/visualTicker";
+import { setSettings, useSettings } from "../../lib/settings";
 import { useStore, getStore } from "../../store";
 import type { Track } from "../../types";
 import {
@@ -15,16 +17,32 @@ import {
 } from "../../lib/ui/selectSentinels";
 
 export function VocalsPanel({ track }: { track: Track }) {
+  if (track.reference) {
+    return (
+      <div className="panel space-y-2 p-3">
+        <h2 className="font-mono text-xs uppercase tracking-widest">{track.name}</h2>
+        <p className="text-sm text-muted-foreground">Import a comparison recording and choose this track as its destination. Reference audio plays in Studio and stays out of mixdown and stems.</p>
+      </div>
+    );
+  }
+  return <RecordingPanel track={track} />;
+}
+
+function RecordingPanel({ track }: { track: Track }) {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const deviceId = useStore((s) => s.vocalDeviceId) ?? "";
   const setDeviceId = (id: string) =>
     getStore().set({ vocalDeviceId: id || null });
   const [monitoring, setMonitoring] = useState(false);
+  const recording = useStore((s) => s.isRecording);
+  const channelPreference = useSettings((s) => s.recordingInputChannels);
   const panicRevision = useStore((s) => s.panicRevision);
   const projectId = useStore((s) => s.project.id);
   const [permError, setPermError] = useState<string | null>(null);
   const meterRef = useRef<Tone.Meter | null>(null);
   const levelBarRef = useRef<HTMLDivElement>(null);
+  const clippingRef = useRef<HTMLParagraphElement>(null);
+  const latestRecording = track.audioClips.findLast((clip) => clip.recording)?.recording;
 
   // populate devices once we have permissions
   const refreshDevices = async () => {
@@ -44,10 +62,28 @@ export function VocalsPanel({ track }: { track: Track }) {
     };
   }, []);
 
-  // attach a meter to mic for level display when monitoring
+  // Record metering uses the capture stream with a muted output. Explicit
+  // monitoring remains a separate connection through the track's FX chain.
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
-    if (monitoring) {
+    const renderLevel = (db: number) => {
+      if (levelBarRef.current) {
+        const norm = Math.max(0, Math.min(1, (db + 60) / 60));
+        levelBarRef.current.style.width = `${norm * 100}%`;
+        levelBarRef.current.style.background = db >= -0.1 ? "hsl(var(--blood))" : "hsl(var(--neon))";
+      }
+      if (db >= -0.1 && clippingRef.current) clippingRef.current.hidden = false;
+    };
+    const analyser = recording ? vocalRecorder.getInputMeter(track.id) : undefined;
+    if (analyser) {
+      const data = new Float32Array(analyser.fftSize);
+      unsubscribe = visualTicker.subscribe(() => {
+        analyser.getFloatTimeDomainData(data);
+        let peak = 0;
+        for (const sample of data) peak = Math.max(peak, Math.abs(sample));
+        renderLevel(20 * Math.log10(Math.max(peak, 0.001)));
+      });
+    } else if (monitoring) {
       const mic = audio.getMic(track.id);
       if (mic) {
         const meter = new Tone.Meter({ smoothing: 0.7 });
@@ -56,17 +92,7 @@ export function VocalsPanel({ track }: { track: Track }) {
         const tick = () => {
           const v = meter.getValue();
           const db = typeof v === "number" ? v : v[0];
-          // map -60..0 -> 0..1
-          const norm = Math.max(0, Math.min(1, (db + 60) / 60));
-          if (levelBarRef.current) {
-            levelBarRef.current.style.width = `${norm * 100}%`;
-            levelBarRef.current.style.background =
-              norm > 0.85
-                ? "hsl(var(--blood))"
-                : norm > 0.6
-                  ? "hsl(var(--neon))"
-                  : "hsl(var(--neon) / 0.5)";
-          }
+          renderLevel(db);
         };
         unsubscribe = visualTicker.subscribe(tick);
       }
@@ -80,8 +106,9 @@ export function VocalsPanel({ track }: { track: Track }) {
       if (levelBarRef.current) {
         levelBarRef.current.style.width = "0%";
       }
+      if (clippingRef.current) clippingRef.current.hidden = true;
     };
-  }, [monitoring, track.id]);
+  }, [monitoring, recording, track.id]);
 
   // Panic and project replacement are absolute microphone boundaries. Keep
   // the local button/meter state honest when the engine closes monitoring.
@@ -89,10 +116,10 @@ export function VocalsPanel({ track }: { track: Track }) {
     setMonitoring(false);
   }, [panicRevision, projectId, track.id]);
 
-  const startMon = async () => {
+  const startMon = async (inputId = deviceId) => {
     setPermError(null);
     try {
-      await audio.startVocalMonitor(track.id, deviceId || undefined);
+      await audio.startVocalMonitor(track.id, inputId || undefined);
       window.requestAnimationFrame(() => {
         getStore().set({ audioUnlocked: true });
       });
@@ -127,10 +154,11 @@ export function VocalsPanel({ track }: { track: Track }) {
           <Select
             value={selectValueOrNone(deviceId)}
             onValueChange={(v) => {
-              setDeviceId(v === SELECT_NONE ? "" : deviceSelectId(v));
+              const inputId = v === SELECT_NONE ? "" : deviceSelectId(v);
+              setDeviceId(inputId);
               if (monitoring) {
                 stopMon();
-                requestAnimationFrame(() => startMon());
+                void startMon(inputId);
               }
             }}
           >
@@ -138,11 +166,7 @@ export function VocalsPanel({ track }: { track: Track }) {
               <SelectValue placeholder="System default" />
             </SelectTrigger>
             <SelectContent>
-              {devices.length === 0 && (
-                <SelectItem value={SELECT_NONE} disabled>
-                  Grant mic access to list devices
-                </SelectItem>
-              )}
+              <SelectItem value={SELECT_NONE}>System default</SelectItem>
               {devices.map((d, index) => (
                 <SelectItem
                   key={d.deviceId || `audioinput-${index}`}
@@ -155,8 +179,21 @@ export function VocalsPanel({ track }: { track: Track }) {
             </SelectContent>
           </Select>
 
+          <label className="font-mono text-[10px] uppercase text-muted-foreground tracking-widest">
+            Capture channels
+            <select className="mt-1 block w-full rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground"
+              value={channelPreference} onChange={(event) => {
+                const next = event.target.value;
+                if (next === "device" || next === "mono" || next === "stereo") setSettings({ recordingInputChannels: next });
+              }}>
+              <option value="device">Device default</option>
+              <option value="mono">Prefer mono</option>
+              <option value="stereo">Prefer stereo</option>
+            </select>
+          </label>
+
           <Button
-            onClick={monitoring ? stopMon : startMon}
+            onClick={monitoring ? stopMon : () => void startMon()}
             variant={monitoring ? "destructive" : "default"}
             className="w-full"
             size="sm"
@@ -198,10 +235,20 @@ export function VocalsPanel({ track }: { track: Track }) {
             </div>
           </div>
           <p className="text-[10px] text-muted-foreground font-mono">
-            {monitoring
-              ? "Monitoring your input — adjust the channel volume to mix."
-              : "Click Start Monitor to hear your mic through the FX chain."}
+            {monitoring ? "Input monitoring is on." : "Use headphones before enabling input monitoring."}
           </p>
+          <p ref={clippingRef} hidden role="status" className="font-mono text-[10px] text-destructive">
+            Input near clipping. Lower the gain on your microphone or audio interface.
+          </p>
+          {latestRecording && (
+            <p className="text-[10px] text-muted-foreground font-mono">
+              Last take · MediaRecorder
+              {latestRecording.mimeType ? ` · ${latestRecording.mimeType}` : ""}
+              {latestRecording.inputSampleRate || latestRecording.inputChannels ? " · Input" : ""}
+              {latestRecording.inputSampleRate ? ` ${latestRecording.inputSampleRate.toLocaleString()} Hz` : ""}
+              {latestRecording.inputChannels ? ` · ${latestRecording.inputChannels} ch` : ""}
+            </p>
+          )}
           {track.audioClips.length > 0 && (
             <Button
               size="sm"

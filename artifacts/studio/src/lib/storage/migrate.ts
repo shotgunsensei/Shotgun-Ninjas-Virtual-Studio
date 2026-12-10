@@ -7,6 +7,8 @@ import type {
   Track,
 } from "../../types";
 import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
+import { instrumentSampleKeys, normalizeInstrumentDefinition } from "../audio/multisampleDefinition";
+import { normalizeMixerRouting } from "../audio/mixerRouting";
 
 /**
  * Current project schema version. Bumped whenever we add or rename a
@@ -26,8 +28,16 @@ import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
  *        state across every IndexedDB, draft-recovery, and JSON load path.
  *   v6 — Preserve project sample-library assignments to individual drum pads.
  *   v7 — Preserve sample-based melodic instruments and their original MIDI root.
+ *   v8 — Preserve imported multisample mappings and all of their media references.
+ *   v9 — Preserve track outputs and custom group and auxiliary buses.
  */
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 9;
+
+/** Emit the lowest writer version that preserves the project's behavior. */
+export function projectWriteSchemaVersion({ tracks, mixerBuses }: Pick<Project, "tracks" | "mixerBuses">): number {
+  if (mixerBuses?.length) return 9;
+  return tracks.some((track) => track.sampleInstrument?.definition) ? 8 : 7;
+}
 
 /** Known FX module ids — anything else is dropped (with a warning) by
  *  `checkProjectHealth`. Kept in sync with `FxModuleId`. */
@@ -87,7 +97,13 @@ export function normalizeSampleInstrument(raw: unknown): Track["sampleInstrument
   ) {
     throw new Error("Invalid custom instrument: a sample reference and a MIDI root note from 0 to 127 are required.");
   }
-  return { blobKey: value.blobKey, rootNote: value.rootNote as number };
+  const base = { blobKey: value.blobKey, rootNote: value.rootNote as number };
+  if (value.definition === undefined) return base;
+  const definition = normalizeInstrumentDefinition(value.definition);
+  if (definition.assets[0].blobKey !== base.blobKey) {
+    throw new Error("Invalid multisample instrument: first asset reference does not match.");
+  }
+  return { ...base, definition };
 }
 
 /** Keep broken custom references visible to the existing sample relink wizard. */
@@ -100,18 +116,21 @@ export function missingInstrumentSamplePlaceholders(
   const missing: SampleLibraryItem[] = [];
   for (const track of tracks) {
     const instrument = normalizeSampleInstrument(track.sampleInstrument);
-    if (!instrument || keys.has(instrument.blobKey)) continue;
-    let id = `missing-instrument-${track.id}`;
-    while (ids.has(id)) id += "-missing";
-    ids.add(id);
-    keys.add(instrument.blobKey);
-    missing.push({
-      id,
-      name: `${track.name} instrument source`,
-      blobKey: instrument.blobKey,
-      durationSec: 0,
-      createdAt: 0,
-    });
+    if (!instrument) continue;
+    for (const [index, blobKey] of instrumentSampleKeys(instrument).entries()) {
+      if (keys.has(blobKey)) continue;
+      let id = `missing-instrument-${track.id}${index === 0 ? "" : `-${index}`}`;
+      while (ids.has(id)) id += "-missing";
+      ids.add(id);
+      keys.add(blobKey);
+      missing.push({
+        id,
+        name: instrument.definition?.assets[index].path ?? `${track.name} instrument source`,
+        blobKey,
+        durationSec: 0,
+        createdAt: 0,
+      });
+    }
   }
   return missing;
 }
@@ -162,7 +181,8 @@ function migrateTrack(t: unknown): Track {
     pan: typeof raw.pan === "number" ? raw.pan : 0,
     muted: !!raw.muted,
     solo: !!raw.solo,
-    armed: !!raw.armed,
+    armed: !(raw.kind === "vocals" && raw.reference === true) && !!raw.armed,
+    reference: raw.kind === "vocals" && raw.reference === true ? true : undefined,
     noteClips: Array.isArray(raw.noteClips) ? (raw.noteClips as Track["noteClips"]) : [],
     audioClips: Array.isArray(raw.audioClips) ? (raw.audioClips as Track["audioClips"]) : [],
     fx: {
@@ -186,6 +206,8 @@ function migrateTrack(t: unknown): Track {
     groove: raw.groove,
     eq: raw.eq ?? { ...FLAT_EQ },
     sends: { ...ZERO_SENDS, ...(raw.sends ?? {}) },
+    outputBusId: raw.outputBusId,
+    auxSends: raw.auxSends,
     fxRack: raw.fxRack ?? {},
     meta: raw.meta ?? {},
     // v4: automation lanes default to empty array for older projects
@@ -223,6 +245,16 @@ export function migrateProject(input: unknown): MigrationResult {
   // defaults exist so the rest of the app can stop guarding for missing
   // optional fields on every render.
   const tracks = (raw.tracks ?? []).map(migrateTrack);
+  let mixerBuses: Project["mixerBuses"];
+  if (raw.mixerBuses !== undefined || tracks.some((track) => track.outputBusId || track.auxSends)) {
+    const routing = normalizeMixerRouting(raw.mixerBuses, tracks);
+    mixerBuses = routing.buses.length ? routing.buses : undefined;
+    for (const track of tracks) {
+      const route = routing.tracks.get(track.id);
+      track.outputBusId = route?.outputBusId;
+      track.auxSends = route && Object.keys(route.auxSends).length ? route.auxSends : undefined;
+    }
+  }
   const samples = Array.isArray(raw.samples) ? raw.samples : [];
   const project: Project = {
     id: String(raw.id ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`),
@@ -237,6 +269,7 @@ export function migrateProject(input: unknown): MigrationResult {
     countInBars: raw.countInBars === 2 ? 2 : 1,
     masterVolume: typeof raw.masterVolume === "number" ? raw.masterVolume : 0.8,
     tracks,
+    mixerBuses,
     midiMappings: Array.isArray(raw.midiMappings) ? raw.midiMappings : [],
     samples: [...samples, ...missingInstrumentSamplePlaceholders(tracks, samples)],
     sections: Array.isArray(raw.sections) ? raw.sections : [],

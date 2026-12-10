@@ -218,7 +218,7 @@ interface PieceBus {
  */
 export function createLeanDrumVoice(
   track: Track,
-  destination: Tone.InputNode,
+  destination: Tone.InputNode | ((node: AudioNode) => () => void),
   sendDestinations: SendDestinations = {},
 ): LeanDrumVoice {
   const started = performance.now();
@@ -228,6 +228,7 @@ export function createLeanDrumVoice(
   // dense hats remain constant-time after kit/sound-set changes.
   const ctx = resolveNativeAudioContext();
   const constructionNodes: AudioNode[] = [];
+  let releaseOutput: (() => void) | undefined;
   const ownConstructionNode = <T extends AudioNode>(node: T): T => {
     constructionNodes.push(node);
     return node;
@@ -371,7 +372,11 @@ export function createLeanDrumVoice(
   }
 
   try {
-    connectToneCompatible(trackFader, destination);
+    if (typeof destination === "function") releaseOutput = destination(trackFader);
+    else {
+      connectToneCompatible(trackFader, destination);
+      releaseOutput = () => disconnectToneCompatible(trackFader, destination);
+    }
     routingAvailable = true;
   } catch (error) {
     firstPlayMark("lean-drum-voice:master-connect-failed", {
@@ -1025,7 +1030,8 @@ export function createLeanDrumVoice(
       voice.stopAll();
       for (const hit of Array.from(activeHits)) cleanup(hit, true);
       if (routingAvailable) {
-        try { disconnectToneCompatible(trackFader, destination); } catch { /* gone */ }
+        try { releaseOutput?.(); } catch { /* gone */ }
+        releaseOutput = undefined;
         routingAvailable = false;
       }
       for (const [busId, send] of sendGains) {
@@ -1103,6 +1109,7 @@ export function createLeanDrumVoice(
   });
   return voice;
   } catch (error) {
+    try { releaseOutput?.(); } catch { /* preserve the original construction error */ }
     for (let index = constructionNodes.length - 1; index >= 0; index -= 1) {
       disconnectQuietly(constructionNodes[index]);
     }

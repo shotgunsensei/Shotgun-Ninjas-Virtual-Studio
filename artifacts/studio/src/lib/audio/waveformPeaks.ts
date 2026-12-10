@@ -1,21 +1,35 @@
 import { assertSampleImportAllowed } from "../storage/performanceGuards";
 
-export interface WaveformPeaks {
+interface WaveformLevel {
   mins: Float32Array;
   maxes: Float32Array;
+}
+
+export interface WaveformPeaks {
+  levels: WaveformLevel[];
   durationSec: number;
 }
 
 const peakCache = new WeakMap<Blob, Promise<WaveformPeaks>>();
-const PEAK_POINTS = 2048;
+const MAX_PEAK_POINTS = 8192;
+const MIN_PEAK_POINTS = 128;
+let decodeQueue: Promise<void> = Promise.resolve();
 
 export function getWaveformPeaks(blob: Blob): Promise<WaveformPeaks> {
   let pending = peakCache.get(blob);
   if (!pending) {
-    pending = buildPeaks(blob);
+    pending = decodeQueue.then(() => buildPeaks(blob));
     peakCache.set(blob, pending);
+    decodeQueue = pending.then(
+      () => undefined,
+      () => { peakCache.delete(blob); },
+    );
   }
   return pending;
+}
+
+export function waveformLevelForView(peaks: WaveformPeaks, visibleFraction: number, columns: number) {
+  return peaks.levels.find(({ mins }) => mins.length * visibleFraction >= columns) ?? peaks.levels.at(-1)!;
 }
 
 export function drawWaveformPeaks(
@@ -25,6 +39,7 @@ export function drawWaveformPeaks(
     offsetSec?: number;
     durationSec?: number;
     color?: string;
+    reversed?: boolean;
   } = {},
 ) {
   const ctx = canvas.getContext("2d");
@@ -40,9 +55,11 @@ export function drawWaveformPeaks(
     startRatio,
     Math.min(1, ((options.offsetSec ?? 0) + (options.durationSec ?? duration)) / duration),
   );
-  const startPeak = Math.floor(startRatio * peaks.mins.length);
-  const endPeak = Math.max(startPeak + 1, Math.ceil(endRatio * peaks.mins.length));
-  const span = Math.max(1, endPeak - startPeak);
+  if (endRatio <= startRatio) return;
+  const { mins, maxes } = waveformLevelForView(peaks, endRatio - startRatio, w);
+  const startPeak = Math.floor(startRatio * mins.length);
+  const endPeak = Math.max(startPeak + 1, Math.ceil(endRatio * mins.length));
+  const span = endPeak - startPeak;
 
   for (let x = 0; x < w; x++) {
     const a = startPeak + Math.floor((x / w) * span);
@@ -50,13 +67,50 @@ export function drawWaveformPeaks(
     let min = 1;
     let max = -1;
     for (let i = a; i < Math.min(endPeak, b); i++) {
-      min = Math.min(min, peaks.mins[i] ?? 0);
-      max = Math.max(max, peaks.maxes[i] ?? 0);
+      const index = options.reversed ? mins.length - 1 - i : i;
+      min = Math.min(min, mins[index]);
+      max = Math.max(max, maxes[index]);
     }
     const y1 = ((1 - max) / 2) * h;
     const y2 = ((1 - min) / 2) * h;
     ctx.fillRect(x, y1, 1, Math.max(1, y2 - y1));
   }
+}
+
+export async function calculateWaveformPeaks(data: Float32Array, durationSec: number): Promise<WaveformPeaks> {
+  const count = Math.min(MAX_PEAK_POINTS, 2 ** Math.floor(Math.log2(Math.max(1, data.length))));
+  const mins = new Float32Array(count);
+  const maxes = new Float32Array(count);
+  let sliceStarted = performance.now();
+  for (let i = 0; i < count; i++) {
+    const start = Math.floor(i * data.length / count);
+    const end = Math.floor((i + 1) * data.length / count);
+    let min = data[start] ?? 0;
+    let max = min;
+    for (let frame = start + 1; frame < end; frame++) {
+      min = Math.min(min, data[frame]);
+      max = Math.max(max, data[frame]);
+    }
+    mins[i] = min;
+    maxes[i] = max;
+    if (i % 128 === 127 && performance.now() - sliceStarted >= 8) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      sliceStarted = performance.now();
+    }
+  }
+
+  const levels = [{ mins, maxes }];
+  while (levels.at(-1)!.mins.length > MIN_PEAK_POINTS) {
+    const source = levels.at(-1)!;
+    const length = source.mins.length / 2;
+    const level = { mins: new Float32Array(length), maxes: new Float32Array(length) };
+    for (let i = 0; i < length; i++) {
+      level.mins[i] = Math.min(source.mins[2 * i], source.mins[2 * i + 1]);
+      level.maxes[i] = Math.max(source.maxes[2 * i], source.maxes[2 * i + 1]);
+    }
+    levels.push(level);
+  }
+  return { levels: levels.reverse(), durationSec };
 }
 
 async function buildPeaks(blob: Blob): Promise<WaveformPeaks> {
@@ -65,28 +119,8 @@ async function buildPeaks(blob: Blob): Promise<WaveformPeaks> {
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
   try {
     const arr = await blob.arrayBuffer();
-    const buf = await ac.decodeAudioData(arr.slice(0));
-    const data = buf.getChannelData(0);
-    const mins = new Float32Array(PEAK_POINTS);
-    const maxes = new Float32Array(PEAK_POINTS);
-    const step = Math.max(1, Math.floor(data.length / PEAK_POINTS));
-    for (let i = 0; i < PEAK_POINTS; i++) {
-      let min = 1;
-      let max = -1;
-      const start = i * step;
-      const end = Math.min(data.length, start + step);
-      for (let j = start; j < end; j++) {
-        const v = data[j] ?? 0;
-        if (v < min) min = v;
-        if (v > max) max = v;
-      }
-      mins[i] = min;
-      maxes[i] = max;
-      if (i > 0 && i % 256 === 0) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      }
-    }
-    return { mins, maxes, durationSec: buf.duration };
+    const buf = await ac.decodeAudioData(arr);
+    return await calculateWaveformPeaks(buf.getChannelData(0), buf.duration);
   } finally {
     await ac.close();
   }

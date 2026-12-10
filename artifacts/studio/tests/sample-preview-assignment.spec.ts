@@ -461,7 +461,7 @@ test("assigned closed hat chokes a playing modeled open hat", async ({ page }) =
   expect(result.modeledSourcesDisconnected).toBeGreaterThan(0);
 });
 
-test("recorded-take review updates the exact timeline clip and keeps a library copy", async ({
+test("recorded-take review updates the exact timeline clip and preserves its shared source sibling", async ({
   page,
 }) => {
   test.slow();
@@ -474,11 +474,21 @@ test("recorded-take review updates the exact timeline clip and keeps a library c
     const vocals = store.state.project.tracks.find((track) => track.kind === "vocals");
     if (!pending || !vocals) throw new Error("Recorded-take fixture could not be created.");
     const clipId = makeId();
+    const siblingId = makeId();
+    const originalKey = `${store.state.project.id}:${vocals.id}:${clipId}`;
     store.addAudioClip(vocals.id, {
       id: clipId,
       start: 4,
       durationSec: 2,
       blob: pending.blob,
+      blobKey: originalKey,
+    });
+    store.addAudioClip(vocals.id, {
+      id: siblingId,
+      start: 8,
+      durationSec: 2,
+      blob: pending.blob,
+      blobKey: originalKey,
     });
     store.set({
       pendingSample: {
@@ -488,7 +498,7 @@ test("recorded-take review updates the exact timeline clip and keeps a library c
         recordedClipId: clipId,
       },
     });
-    return { trackId: vocals.id, clipId };
+    return { trackId: vocals.id, clipId, siblingId, originalKey };
   });
 
   const dialog = page.getByRole("dialog", { name: "Review recorded take" });
@@ -498,19 +508,36 @@ test("recorded-take review updates the exact timeline clip and keeps a library c
   await dialog.getByRole("button", { name: "Save take & sample" }).click();
   await expect(dialog).toBeHidden();
 
-  const result = await page.evaluate(async ({ trackId, clipId }) => {
-    const { getStore } = await import("/src/store.ts");
+  const result = await page.evaluate(async ({ trackId, clipId, siblingId, originalKey }) => {
+    const [{ getStore }, { saveProject, loadProject }] = await Promise.all([
+      import("/src/store.ts"), import("/src/lib/storage/db.ts"),
+    ]);
     const store = getStore();
     const track = store.state.project.tracks.find((item) => item.id === trackId);
     const clip = track?.audioClips.find((item) => item.id === clipId);
+    const kept = track?.audioClips.find((item) => item.id === siblingId);
     const sample = store.state.project.samples?.find(
       (item) => item.name === "Recorded Take Review",
     );
+    await saveProject(store.state.project);
+    const reloaded = await loadProject(store.state.project.id);
+    const reloadedTrack = reloaded?.tracks.find((item) => item.id === trackId);
+    const reloadedClip = reloadedTrack?.audioClips.find((item) => item.id === clipId);
+    const reloadedSibling = reloadedTrack?.audioClips.find((item) => item.id === siblingId);
+    const equalBytes = async (left: Blob | undefined, right: Blob | undefined) => {
+      if (!left || !right || left.size !== right.size) return false;
+      const a = new Uint8Array(await left.arrayBuffer());
+      const b = new Uint8Array(await right.arrayBuffer());
+      return a.every((value, index) => value === b[index]);
+    };
     return {
       clipStillPresent: Boolean(clip),
       clipAndLibraryShareEditedBlob: Boolean(clip?.blob && clip.blob === sample?.blob),
       clipStart: clip?.start,
       samplePresent: Boolean(sample),
+      freshEditedKey: !!clip?.blobKey && clip.blobKey !== originalKey && clip.blobKey === sample?.blobKey,
+      siblingKeptOriginal: reloadedSibling?.blobKey === originalKey && await equalBytes(kept?.blob, reloadedSibling.blob),
+      editedBytesReloaded: await equalBytes(clip?.blob, reloadedClip?.blob),
       status: store.state.statusMessage,
     };
   }, recorded);
@@ -519,6 +546,9 @@ test("recorded-take review updates the exact timeline clip and keeps a library c
     clipAndLibraryShareEditedBlob: true,
     clipStart: 4,
     samplePresent: true,
+    freshEditedKey: true,
+    siblingKeptOriginal: true,
+    editedBytesReloaded: true,
   });
   expect(result.status).toContain("updated the recorded take");
 });

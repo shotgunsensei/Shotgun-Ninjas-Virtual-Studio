@@ -1,0 +1,58 @@
+# Virtual Studio implementation roadmap
+
+Ship the reliability work on the dedicated development branch in independently reviewable commits. Keep the established Shotgun Ninjas styling, existing audio workflows, and [Free Product Policy](../FREE_PRODUCT_POLICY.md). Competitive parity is an acceptance program with measured exit criteria. The [feature matrix](FEATURE_MATRIX.md) records each current workflow, the remaining gaps, dependencies, and evidence.
+
+## Dependency order and exit criteria
+
+| Priority | Milestone | Builds on | Evidence required to close |
+| --- | --- | --- | --- |
+| P0 | Audio reliability and measurement | Existing Tone/native graph, release gate, current project format | Reproduce the reported failure or isolate a source-confirmed lifecycle defect. Exercise unlock, Play, Pause, Stop, Panic, seek, loop, edit, source replacement, and ten-minute built playback. Capture scheduling/event count, long tasks, output continuity, and resource growth across repeated runs. |
+| P1 | Instrument fidelity and licensed content pipeline | P0 · bounded loading/voice ownership | Compare live and offline attack, RMS, pitch, decay, and sampled zones. Audition on reference monitoring. Require verifiable rights, pinned source identity, deduplication, per-pack upload and cache budgets, and recorded catalog acceptance. |
+| P2 | Recording, timing, and editing | P0/P1 · transport clock, compatible project model, reliable media references | Establish microphone/line capture and recorded alignment across supported physical interfaces and browser/device combinations. Deliver deterministic undo for trims, cuts/fades, take lanes and comping. Verify MIDI timing, tempo maps, velocity, and import/export interoperability. |
+| P3 | Mixer topology, automation, and DSP | P0–P2 · graph lifetime and shared parameter capability model | Establish live/offline parity for each supported effect and automation curve. Verify bypass, sends and buses, gain and dynamics, detector response, graph teardown, and stable state across mute, solo, and undo. Count 60+ effects only after distinct algorithms pass functional and parity tests. |
+| P4 | Project persistence and offline recovery | P0–P3 · stable data model and media ownership | Recover from interrupted writes, duplicate-tab conflicts, quota limits, stale service workers, missing media, and old-version restore. Keep save/load and portable project restore independently usable without network access. |
+| P5 | Export fidelity, formats, and resource bounds | P1–P4 · shared mix plan and source graph parameters | Compare live and offline fixtures. Validate stem identity, timing, tail handling and repeated deterministic renders. Add verified sample rate/bit depth options and cancel/failure recovery. Qualify long renders and ZIP generation against bounded memory. |
+| P6 | Interface quality | P0–P5 · stable controls and error states | Preserve Basic/Advanced parity for shared project state. Complete touch and keyboard editing, screen reader, zoom, reduced-motion, and Chrome/Edge/Firefox/Safari desktop/tablet/phone workflows. |
+| P7 | Capacity qualification | P0–P6 · measured scheduler, graph, persistence, routing and layout behavior | Qualify 128-track projects via a defined workload and reference device tiers. Report live and export resource ceilings separately. |
+| P8 | Optional cloud synchronization and real-time collaboration | P4/P7 · stable revisions, portable assets, opt-in identity and permissions, authorized infrastructure | Design versioned project operations and blob access before building sync. Prove conflict handling, reconnect/offline convergence, invite/revoke authorization, asset integrity, version restore, deletion, and local-first independent operation. |
+| P9 | Advanced creative and interop features | P1–P8 as needed · DSP budgets, stable edit transactions, data consent | Qualify pitch-preserving stretch, tempo mapping, reversible freeze, and intelligent assistance independently. Maintain remote plugin restrictions until execution isolation, asset rights, and dependable live/offline behavior are proven. |
+| P10 | Business and ecosystem options | Paid-market, legal, and product-policy review | Subscription and marketplace concepts require owner decisions and external authorization. The published Studio remains free under its policy. Preserve account-free production and export in all release acceptance tests. |
+
+### Current milestone
+
+P0 starts with a checked-in baseline, issue review, local production fixture, source-confirmed audio ownership or scheduling defects, targeted regressions, and the release gate. Source evidence and current measured evidence are recorded separately in [Audio engine](AUDIO_ENGINE.md), [Performance benchmarks](PERFORMANCE_BENCHMARKS.md), and [Release checklist](RELEASE_CHECKLIST.md).
+
+The existing recording, editing, mixing, persistence, and export paths stay in use while later milestones qualify improvements. Keep features that have no working audio implementation out of normal selection paths, or provide accurate unavailable states. Preserve imported legacy data when a currently unavailable setting is encountered.
+
+The P0 route-exit patch puts playback, count-in and pending capture cleanup under the transport provider. Browser regressions exercise logo navigation, browser Back, reopening Studio and late microphone permission. Finalizing and saving an unfinished take during navigation remains a separate recording workflow. Keep that work separate from cross-tab project conflict handling in P4.
+
+The desktop inspector can place the MOD tab behind the footer when a tall sample instrument is selected at 1480 × 940. Include that viewport and a tall inspector in the P6 pointer and keyboard acceptance matrix. Stems and DAW Pack still use older progress reporting and belong in P5 export verification.
+
+The next-generation audio milestone adds fractional arrangement clocks, imported multisample instruments, pinned factory-media staging, diagnostic source counts and manual input alignment. Project tempo and meter editing still requires a persisted map, clock transitions while editing, and matching offline and MIDI conversion. Broader SF2 and SFZ controls require shared DSP and parity tests before exposure.
+
+Factory promotion requires rights-checked recordings for each advertised family and articulation, measured memory and download tiers, playback and listening acceptance, and authorized versioned storage. Reversible freeze needs a rendered audio path with clear ownership of the original notes, routing, and effects. It remains separate from existing WAV and stem bounce. Expanded synthesizer topology, wavetable and granular synthesis, arpeggiation and general modulation routing require independent audio tests.
+
+The multitrack workflow milestone adds track commands, source-preserving arrangement edits, expanded note editing, banked patterns with MIDI output, and browser input metering on the existing engine. The next editing and recording milestones need clip gain and envelope parity, project-clock tempo and meter integration, worklet capture, and a take ownership model. Routing and scene launching need explicit graph and transport behavior before exposure. The [multitrack feature matrix](FEATURE_MATRIX.md#professional-multitrack-workflow-milestone) records acceptance by area.
+
+Reference exclusion depends on the new renderer. When rolling a project back to a build without reference-track support, mute any reference lanes before rendering. IndexedDB format and schema version are unchanged. The new optional fields keep previous project data readable.
+
+### Roadmap targets
+
+| Target | Release accounting rule |
+| --- | --- |
+| 128 tracks | Specify active versus present tracks, media length, voice count, effects load, device/browser, and peak resource figures. Publish the workload, continuity results and limits. |
+| 500+ instrument presets | Count only independently reviewable configurations with meaningful authored or sampled behavior. Exclude labels, duplicate mappings and transposition-only variations. |
+| 10,000+ sounds and loops | Count unique cleared recordings or loop assets with provenance and content identity. Exclude aliases, format conversions, pitch variants, and duplicate copies across packs. |
+| 60+ effects | Count independently useful processing behavior, with parameter controls, signal fixtures, and a documented live/offline path. Count each distinct processor once. |
+| High-resolution audio and professional recording | Verify actual sample rate, bit depth, channel declarations, frame count and baseline signals. Separately measure end-to-end physical capture and monitoring latency with a reproducible device setup. |
+| Desktop, tablet, mobile, sync and collaboration | Qualify actual devices and browser capabilities. Verify local recovery and cloud reconciliation with network interruption, stale revisions, and revoked access. |
+
+## Reversible rollout
+
+Mixer routing uses optional project fields. Projects with custom buses use project format v9 to protect routing from older readers that would otherwise discard it. Projects with no custom routing retain their existing v7 or v8 writer format. The IndexedDB database version and media keys stay the same. Before rolling back, retain a v9 project backup. For an older build, use the current Studio to save a separate copy with custom buses removed, or transfer a routed mix and WAV stems. The compatibility copy plays its tracks directly through the master and preserves their source media.
+
+1. Start from the recorded branch point with a clean status. Keep working changes and milestone commits on the dedicated development branch. Use the hosted PR gate before a production integration.
+2. Keep the initial milestone free of database, IndexedDB schema-version and production configuration changes. Test existing IndexedDB and portable JSON fixtures through the actual user workflows.
+3. For a later persistence change, document each previous schema or format accepted. Test an interrupted migration, preserve original media until integrity checks pass, and test an export/restore before retiring a reader. Treat IndexedDB version increases as forward-only for that browser profile. A compatible reader or tested portable recovery is required before a production migration.
+4. Roll back an application-only regression with a targeted revert or redeploy of the last validated build. Verify `/`, `/studio`, worker update behavior and project access afterward. For a schema or asset migration, execute the tested recovery process for that release and preserve the prior data copy until acceptance.
+5. Run workspace type checking, the available source guards, unit and browser tests, audit, production builds and a static preview after each milestone. Record target browser/device and test limitations. Publishing, remote pushes and infrastructure changes follow the authorization and review gates in the [release checklist](RELEASE_CHECKLIST.md).

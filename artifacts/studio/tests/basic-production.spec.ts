@@ -60,7 +60,8 @@ test("production Basic makes, saves, downloads, and reloads a song", async ({ pa
   const jsonDownload = await jsonDownloadPromise;
   const jsonPath = testInfo.outputPath(jsonDownload.suggestedFilename());
   await jsonDownload.saveAs(jsonPath);
-  const backup = JSON.parse(await readFile(jsonPath, "utf8"));
+  const jsonBytes = await readFile(jsonPath);
+  const backup = JSON.parse(jsonBytes.toString("utf8"));
   expect(backup.format).toBe("shotgun-ninjas-studio-project");
   expect(backup.project.name).toBe("My first production song");
   for (const kind of ["drums", "bass", "piano"]) {
@@ -125,7 +126,11 @@ test("production Basic makes, saves, downloads, and reloads a song", async ({ pa
   await page.getByTestId("open-load-dialog").click();
   const fileChooserPromise = page.waitForEvent("filechooser");
   await page.getByTestId("load-project-backup").click();
-  await (await fileChooserPromise).setFiles(jsonPath);
+  await (await fileChooserPromise).setFiles({
+    name: jsonDownload.suggestedFilename(),
+    mimeType: "application/json",
+    buffer: jsonBytes,
+  });
   await expect(page.getByTestId("import-summary")).toContainText("My first production song");
   await expect(page.getByTestId("import-summary")).toContainText("5 tracks");
   const importReloadPromise = page.waitForEvent("load");

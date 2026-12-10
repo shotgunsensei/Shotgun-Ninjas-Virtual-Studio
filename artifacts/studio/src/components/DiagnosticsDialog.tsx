@@ -156,7 +156,7 @@ export function checkBrowserCompat(): CompatResult[] {
   results.push({
     label: "SharedArrayBuffer",
     status: hasSAB ? "ok" : "warn",
-    note: hasSAB ? "High-performance audio worklets enabled" : "Some audio worklets may be limited — use Chrome or Edge with HTTPS",
+    note: hasSAB ? "Browser exposes the SharedArrayBuffer API" : "SharedArrayBuffer API unavailable",
   });
 
   const hasOPFS = (() => {
@@ -169,7 +169,7 @@ export function checkBrowserCompat(): CompatResult[] {
   results.push({
     label: "OPFS",
     status: hasOPFS ? "ok" : "warn",
-    note: hasOPFS ? "Origin Private File System available for large file caching" : "Large sample caching limited — IndexedDB used as fallback",
+    note: `Browser OPFS API ${hasOPFS ? "available" : "unavailable"}. Studio stores projects and imported samples in IndexedDB.`,
   });
 
   const hasMediaRecorder = typeof MediaRecorder !== "undefined";

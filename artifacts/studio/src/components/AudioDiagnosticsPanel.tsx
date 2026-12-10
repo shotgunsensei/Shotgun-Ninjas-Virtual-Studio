@@ -4,17 +4,18 @@
  * Collapsible real-time panel accessible from the transport bar. Polls
  * the audio engine and browser APIs at 1 Hz and displays:
  *   - AudioContext state, sample rate, base/output latency
- *   - Current BPM, scheduled event count, active voice count
+ *   - Current BPM, scheduled events, sample instrument readiness and decoded PCM
+ *   - Active sample playback sources
  *   - Peak output level in dBFS (from the existing master Meter)
  *   - Dropped visual frames relative to the shared visual ticker cadence
- *   - Live CPU pressure via AudioWorklet round-trip timing (green→yellow→red)
+ *   - AudioWorklet message round-trip timing when available
  *   - Browser capability flags (AudioWorklet, MIDI, SharedArrayBuffer,
  *     OfflineAudioContext)
  */
 
 import { useEffect, useRef, useState } from "react";
 import * as Tone from "tone";
-import { Activity, X, AlertTriangle } from "lucide-react";
+import { Activity, X } from "lucide-react";
 import { audio } from "../lib/audio/engine";
 import { lookaheadScheduler } from "../lib/audio/lookahead-scheduler";
 import { workletManager } from "../lib/audio/worklet-manager";
@@ -22,11 +23,7 @@ import { visualTicker } from "../lib/visualTicker";
 import { useStore } from "../store";
 import { trackInterval } from "../utils/performanceDiagnostics";
 
-// CPU pressure thresholds (ms round-trip from main → audio worklet → main).
-// A single 128-sample buffer at 44.1 kHz is ~2.9 ms.
-// Round-trips well above that indicate the audio thread is struggling.
-const CPU_YELLOW_MS = 8;   // > 8 ms → moderate load
-const CPU_RED_MS    = 20;  // > 20 ms → heavy load / risk of glitches
+type SamplerStatus = ReturnType<typeof audio.getSampleInstrumentSnapshot>[number]["status"];
 
 interface DiagSnap {
   contextState: string;
@@ -35,11 +32,14 @@ interface DiagSnap {
   outputLatencyMs: number | null;
   bpm: number;
   scheduledEvents: number;
-  activeVoices: number;
+  instrumentTracks: number;
+  samplerPcmBytes: number;
+  samplerActiveSources: number;
+  samplerStatuses: Record<SamplerStatus, number>;
   peakDbL: number;
   peakDbR: number;
   droppedFrames: number;
-  cpuRoundTripMs: number | null;
+  workletRoundTripMs: number | null;
   // capability flags
   capWorklet: boolean;
   capMidi: boolean;
@@ -66,11 +66,10 @@ function getCapabilities() {
 
 const CAPS = getCapabilities();
 
-function cpuPressureLevel(ms: number | null): "unknown" | "low" | "medium" | "high" {
-  if (ms === null) return "unknown";
-  if (ms >= CPU_RED_MS) return "high";
-  if (ms >= CPU_YELLOW_MS) return "medium";
-  return "low";
+function formatPcmBytes(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${Number((bytes / 1024).toFixed(1))} KiB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 }
 
 function Flag({ label, ok }: { label: string; ok: boolean }) {
@@ -138,58 +137,6 @@ function PeakBar({ dbL, dbR }: { dbL: number; dbR: number }) {
   );
 }
 
-function CpuPressureBar({ roundTripMs }: { roundTripMs: number | null }) {
-  const level = cpuPressureLevel(roundTripMs);
-
-  // Map round-trip to a 0-100 fill (cap display at 40 ms)
-  const fillPct =
-    roundTripMs === null
-      ? 0
-      : Math.min(100, (roundTripMs / 40) * 100);
-
-  const barColor =
-    level === "high"    ? "bg-red-500" :
-    level === "medium"  ? "bg-yellow-400" :
-    level === "low"     ? "bg-primary" :
-    "bg-muted";
-
-  const labelColor =
-    level === "high"   ? "text-red-400" :
-    level === "medium" ? "text-yellow-400" :
-    level === "low"    ? "text-primary" :
-    "text-muted-foreground";
-
-  const levelLabel =
-    level === "high"    ? "HIGH" :
-    level === "medium"  ? "MED" :
-    level === "low"     ? "LOW" :
-    "—";
-
-  return (
-    <div className="mt-1">
-      <div className="flex items-center gap-1 mb-0.5">
-        <div className="flex-1 h-2 bg-background/60 rounded-full overflow-hidden border border-border/30">
-          <div
-            className={`h-full rounded-full transition-all duration-200 ${barColor}`}
-            style={{ width: `${fillPct}%` }}
-          />
-        </div>
-        <span className={`font-mono text-[9px] w-8 text-right tabular-nums font-bold ${labelColor}`}>
-          {levelLabel}
-        </span>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="text-[9px] text-muted-foreground uppercase tracking-widest">
-          Round-trip
-        </span>
-        <span className="font-mono text-[9px] tabular-nums text-foreground">
-          {roundTripMs !== null ? `${roundTripMs.toFixed(1)} ms` : "—"}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function AudioDiagnosticsPanel({
   open,
   onClose,
@@ -234,10 +181,22 @@ export function AudioDiagnosticsPanel({
         const rawCtx = Tone.getContext().rawContext as AudioContext | undefined;
         const ctxAny = rawCtx as (AudioContext & { baseLatency?: number; outputLatency?: number }) | undefined;
 
-        // Kick off the CPU probe if the worklet is ready and probe not yet started.
-        if (rawCtx && workletManager.ready) {
-          workletManager.startCpuProbe(rawCtx as AudioContext);
+        const workletReady = workletManager.ready && !workletManager.fallback;
+        const probeRunning = rawCtx?.state === "running" && workletReady;
+        if (probeRunning) {
+          workletManager.startCpuProbe(rawCtx);
           workletManager.pingCpu();
+        }
+
+        let samplerPcmBytes = 0;
+        let samplerActiveSources = 0;
+        const samplerStatuses: Record<SamplerStatus, number> = {
+          ready: 0, loading: 0, unloaded: 0, missing: 0, error: 0,
+        };
+        for (const instrument of audio.getSampleInstrumentSnapshot()) {
+          samplerPcmBytes += instrument.decodedPcmBytes ?? 0;
+          samplerActiveSources += instrument.activeSources;
+          samplerStatuses[instrument.status]++;
         }
 
         const levels = audio.getMasterLevels();
@@ -257,13 +216,16 @@ export function AudioDiagnosticsPanel({
               : null,
           bpm: audio.getBpm(),
           scheduledEvents: lookaheadScheduler.scheduledEventCount,
-          activeVoices: audio.getActiveVoiceCount(),
+          instrumentTracks: audio.getActiveVoiceCount(),
+          samplerPcmBytes,
+          samplerActiveSources,
+          samplerStatuses,
           peakDbL,
           peakDbR,
           droppedFrames: droppedFramesRef.current,
-          cpuRoundTripMs: workletManager.lastRoundTripMs,
+          workletRoundTripMs: probeRunning ? workletManager.lastRoundTripMs : null,
           ...CAPS,
-          workletReady: workletManager.ready,
+          workletReady,
           workletFallback: workletManager.fallback,
           oversampleOn,
         });
@@ -283,10 +245,6 @@ export function AudioDiagnosticsPanel({
 
   if (!open) return null;
 
-  const highVoices = (snap?.activeVoices ?? 0) > 6;
-  const cpuLevel = cpuPressureLevel(snap?.cpuRoundTripMs ?? null);
-  const showCpuWarn = cpuLevel === "high" || cpuLevel === "medium";
-
   return (
     <div className="absolute top-full left-0 right-0 z-50 bg-graphite/95 border-b border-border backdrop-blur-sm shadow-xl">
       <div className="max-w-4xl mx-auto px-4 py-3">
@@ -296,18 +254,6 @@ export function AudioDiagnosticsPanel({
             <span className="font-mono text-[10px] uppercase tracking-widest text-primary">
               Audio Diagnostics
             </span>
-            {showCpuWarn && (
-              <span
-                className={`flex items-center gap-1 font-mono text-[9px] uppercase tracking-widest px-2 py-0.5 rounded border ${
-                  cpuLevel === "high"
-                    ? "text-red-400 bg-red-500/10 border-red-500/30"
-                    : "text-yellow-400 bg-yellow-400/10 border-yellow-400/30"
-                }`}
-              >
-                <AlertTriangle className="w-3 h-3" />
-                {cpuLevel === "high" ? "CPU overload — reduce voices or disable effects" : "CPU pressure — approaching limit"}
-              </span>
-            )}
           </div>
           <button
             onClick={onClose}
@@ -348,15 +294,26 @@ export function AudioDiagnosticsPanel({
               <Row label="BPM" value={snap.bpm.toFixed(1)} />
               <Row label="Sched. events" value={String(snap.scheduledEvents)} />
               <Row
-                label="Active voices"
-                value={String(snap.activeVoices)}
-                warn={highVoices}
+                label="Instrument tracks"
+                value={String(snap.instrumentTracks)}
               />
               <Row
                 label="Dropped frames"
                 value={String(snap.droppedFrames)}
                 warn={snap.droppedFrames > 5}
               />
+              <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground mb-1 mt-3">
+                Sample instruments
+              </div>
+              <Row label="Decoded PCM (track sum)" value={formatPcmBytes(snap.samplerPcmBytes)} />
+              <Row label="Active sources" value={String(snap.samplerActiveSources)} />
+              <div className="flex flex-wrap gap-x-2 py-0.5 text-[10px] font-mono text-muted-foreground">
+                {Object.values(snap.samplerStatuses).every((count) => count === 0)
+                  ? "No sample instruments"
+                  : Object.entries(snap.samplerStatuses).map(([status, count]) =>
+                    count > 0 && <span key={status}>{count} {status}</span>
+                  )}
+              </div>
             </div>
 
             {/* Column 3: Levels */}
@@ -368,25 +325,27 @@ export function AudioDiagnosticsPanel({
               <div className="mt-2">
                 <Row
                   label="Worklet engine"
-                  value={snap.workletReady ? "active" : snap.workletFallback ? "fallback" : "pending"}
+                  value={snap.workletFallback ? "fallback" : snap.workletReady ? "registered" : "pending"}
                 />
                 <Row
-                  label="Oversampling"
-                  value={snap.oversampleOn ? "2× ON" : "off"}
+                  label="Oversampling setting"
+                  value={snap.oversampleOn ? "2×" : "off"}
                 />
               </div>
             </div>
 
-            {/* Column 4: CPU Pressure + Browser Support */}
+            {/* Column 4: Worklet Timing + Browser Support */}
             <div>
               <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground mb-1">
-                CPU Pressure
+                Worklet timing
               </div>
-              {snap.workletReady ? (
-                <CpuPressureBar roundTripMs={snap.cpuRoundTripMs} />
+              {snap.workletRoundTripMs !== null ? (
+                <Row label="Last message round trip" value={`${snap.workletRoundTripMs.toFixed(1)} ms`} />
               ) : (
                 <div className="text-[9px] text-muted-foreground font-mono mt-1">
-                  {snap.workletFallback ? "Worklet unavailable" : "Awaiting worklet…"}
+                  {snap.workletReady && snap.contextState === "running"
+                    ? "No timing sample"
+                    : "Timing unavailable"}
                 </div>
               )}
               <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground mb-1 mt-3">

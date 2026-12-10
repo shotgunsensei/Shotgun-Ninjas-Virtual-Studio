@@ -1,0 +1,147 @@
+# Studio Release Checklist
+
+Use this checklist for the static Studio artifact. Its project and sample data belong to the browser origin. Keep the origin and project compatibility intact across deploys.
+
+## Candidate verification
+
+- Record the candidate SHA, base revision, Node/pnpm versions and browser. Run the workflow in `.github/workflows/release-verification.yml` against the reviewed candidate.
+- Run `pnpm install --frozen-lockfile` and `pnpm verify:release`. The latter runs workspace type checks and builds, Studio unit tests, API security regressions and loopback health tests, reporter tests, the Select values guard, bundle budgets, source-browser workflows, and built static browser workflows. The workspace currently has no lint script.
+- Run `pnpm test:post-merge` and `pnpm audit --json`. Review the affected package paths as well as browser bundle exposure. Check `pnpm audit --prod --json` for separately deployed runtime packages. Record advisory ownership and release disposition in [Security](SECURITY.md).
+- Enable `STUDIO_PRODUCTION_TEST=1` and `STUDIO_LEARNING_SOAK=1` and run `pnpm --filter @workspace/studio run test:release` against a built artifact for the opt-in ten-minute production playback check. Run the scenario and hardware checks in [Performance benchmarks](PERFORMANCE_BENCHMARKS.md).
+- Verify supported prior JSON and IndexedDB projects open with their media, playback, routing and editing intact. Save and re-open a disposable copy, then export project JSON and WAV and examine the files. Verify drafts after a reload. Use synthetic projects and fresh test profiles for destructive lifecycle checks.
+- Verify `/`, `/studio`, `/changelog`, `/credits`, and `/press` directly and after reload. Missing assets and `/api/*` must return 404 from the static host. Test service-worker upgrade from the previous build and mixed-version tabs. Verify no console errors and no missing assets.
+- Verify the free workflow end to end with a fresh profile. Review new bundled assets for redistribution permission, provenance, hashes, and credits. Check [Sample licenses](SAMPLE_LICENSES.md).
+- Run the supported browser/device matrix with an actual output and microphone path. Record OS, browser version, sample rate, output/input devices, and pass/fail evidence.
+
+## Deployment and rollback
+
+1. Push only with authorization. Open a draft PR and attach evidence for the exact candidate. A verified change reaches production only through the reviewed integration and release process.
+2. Publish `artifacts/studio/dist/public` using the Studio artifact build declared in `.replit`. Confirm the Studio domain, routes, cache policy and response headers on the deployed host. Keep API and database scaffolds out of this static deployment.
+3. Preserve the prior verified artifact and its commit. If rollout fails, restore the prior artifact at the same origin, then verify routes, service-worker update and project recovery using a disposable profile. Never clear users' site data to roll back a deployment.
+4. The reliability-foundation changes add no schema version, so compatibility rollback uses ordinary Git reverts and republishing. For later non-backward-compatible migrations, ship compatible readers before writers and verify old, new and restored copies before promotion. Use [Post-merge database safety](POST_MERGE_DATABASE_SAFETY.md) for any separately authorized server database migration.
+
+## Mixer group and auxiliary candidate verification
+
+Candidate `51f24b5` passed desktop and phone mixer workflows, routed project save and recovery, and playback and WAV signal tests for nested groups, independent auxiliary sends, mute and solo, and isolated track and bus stems. The browser fixtures cover recorded audio and native drums. The live probe measures the master input and the WAV includes master processing. [Measured signal ratios](PERFORMANCE_BENCHMARKS.md#custom-mixer-signal-checks)
+
+`pnpm verify:release` exited 0 with Node 24.23.0, frozen pnpm 10.34.5, sandboxed Chrome 158 and `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 189 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. Shared CSS measured 159.72 kB against the 160 kB budget. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 137 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 602,434 ms. The separately enabled AudioWorklet metronome check passed.
+
+Workspace and production audits both exited 0 with zero advisories. Physical device acceptance, hosted verification, click-free destination changes during playback, bus inserts, bus solo, bus automation and sends from buses remain open. [Routing behavior](AUDIO_ENGINE.md#custom-mixer-routing) · [Project rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout)
+
+## Multitrack workflow candidate verification
+
+Candidate `3cf2b7f` passed the focused track and reference/stem workflow, zoomed audio split with live and WAV source checks, MediaRecorder capture-stream metering, desktop and phone MIDI editing, 128-step pattern export, and Roman-numeral chord insertion. The new workflow remains account-free and uses the existing IndexedDB schema. [Feature coverage](FEATURE_MATRIX.md#professional-multitrack-workflow-milestone)
+
+`pnpm verify:release` exited 0 with Node 24.23.0, frozen pnpm 10.34.5, sandboxed Chrome 158 and `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 180 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 133 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 602,459 ms. The separate AudioWorklet metronome check also passed.
+
+Workspace and production dependency audits both exited 0 with zero advisories. Physical microphone, controller and mobile device acceptance, hosted verification and the unimplemented workflows in the feature matrix remain open.
+
+## Renderer memory and mobile-emulation candidate verification
+
+Candidate `efbce94` measured the Windows working set of the renderer process attributable to the benchmark page. Dense mobile-emulation export fell from 18.806 s to 4.724 s. Median sampled working-set peak was 217.11 MiB on desktop and 220.73 MiB in mobile emulation, within roughly 1 MiB of the respective baselines. Benchmarked WAV bytes matched across revisions and profiles. Focused Chromium tests verified ordering and cancellation with browser tasks and with forced timer fallback. [Measurements](PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
+`pnpm verify:release` exited 0 with Node 24.23.0, frozen pnpm 10.34.5, sandboxed Chrome 158 and `STUDIO_LEARNING_SOAK=1`. The production builds, type checks, 166 Studio unit cases, eight API and post-merge cases, Select values and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 125 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 602,396 ms. The separately enabled AudioWorklet metronome check passed.
+
+Both dependency audits returned zero advisories. Native mobile devices, whole-editor working-set peaks, hosted verification and physical listening remain open.
+
+## Dense-history range-export candidate verification
+
+Candidate `2e0ac3a` used Node 24.23.0, a frozen pnpm 10.34.5 install, and sandboxed Chrome 158 on Windows. The dense fixture's median longest sort call fell from 703.6 ms to 0.7 ms and observed peak JS heap fell from 143.35 MiB to 42.54 MiB. Both benchmark workloads produced byte-identical WAVs across revisions. The dense browser regression checked event order and interrupted history replay before offline rendering. [Benchmark and protocol](PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 166 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 124 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 603,145 ms. The separately enabled AudioWorklet metronome check also passed.
+
+`pnpm audit --json` and `pnpm audit --prod --json` both exited 0 with zero advisories. The later renderer benchmark adds native process measurements and mobile emulation. Physical mobile hardware, hosted verification and physical-device listening remain open.
+
+## Range-export round-robin candidate verification
+
+Candidate `c22c92c` used Node 24.23.0, a frozen pnpm 10.34.5 install, and sandboxed Chrome 158 on Windows. The custom and loop WAVs matched the full render's six tested attack and release layers. Both focused regressions verified that earlier notes advance the sequence without scheduling earlier audio sources. [Measured results](PERFORMANCE_BENCHMARKS.md#range-export-round-robin-state)
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 166 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 123 cases with seven configured skips. All seven built cases passed on their first attempts, including the playback soak at 603,307 ms. The separately enabled AudioWorklet metronome check also passed.
+
+`pnpm audit --json` and `pnpm audit --prod --json` both exited 0 with zero advisories. Peak memory and sort latency for dense mapped history, hosted verification, and physical-device listening remain open.
+
+## Mapped retrigger parity candidate verification
+
+Candidate `0f294cc` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome 158 on Windows. Workspace and production audits both exited 0 with zero advisories.
+
+The baseline browser fixture reproduced the wrong articulation and a surviving choked note. On the candidate, five isolated Chromium repeats passed the live and WAV PCM checks. Transport coverage also verifies Pause, seek, Stop, and a mapped release across a loop wrap. [Measured results](PERFORMANCE_BENCHMARKS.md)
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace type checks and production builds, 166 Studio unit cases, eight API and post-merge cases, Select values, and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser phase passed 121 cases with seven configured skips. All seven built browser cases passed on their first attempts, including the ten-minute playback case at 602,630 ms. The separately enabled AudioWorklet metronome check also passed.
+
+During the superseded run, one native drum automation meter assertion passed on retry. It passed on the first attempt on the final candidate. [Audio engine](AUDIO_ENGINE.md)
+
+## Next-generation audio candidate verification
+
+Candidate `fbb09cb` uses the unchanged frozen pnpm 10.34.5 lockfile. Windows verification uses Node 24.23.0 and sandboxed Chrome 158. Both registry audits exited 0 with zero advisories. The separate opt-in AudioWorklet metronome test passed on the same candidate. All 12 factory WAV staging tests passed on Windows and Linux x64 with Node 24.
+
+Focused browser checks verified sub-tick event ordering, mapped releases across loop boundaries, capture handoff after AudioContext resume, SF2/SFZ output and unsupported-file errors, local user synth presets, WAV export, and IndexedDB ownership through save, duplicate, relink and deletion. The first candidate exposed a browser-only constructor in the isolated storage test. The revised test uses ordinary Blob fixtures and passes both the standard and isolated VM runners.
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Type checks, production builds, 166 Studio unit cases, eight API and post-merge cases, Select values and bundle budgets passed. The reporter passed 16 cases with its Windows POSIX-signal skip. The source browser suite passed 118 cases with seven configured skips. All seven built cases passed on their first attempts, including the ten-minute playback case at 602,739 ms.
+
+A separate built-static Chrome smoke imported an original SF2 fixture through the hashed parser worker and an SFZ fixture through the folder picker. Both reached the ready state with zero page exceptions. Hosted CI, deployed-origin checks, listening evaluation and the physical device matrix remain separate release work.
+
+## Moderate and low workspace dependency verification
+
+Candidate `f7a0c82` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome 158 on Windows. Two consecutive OpenAPI generation runs produced identical hashes. React Query v5 hook and Zod schema checks preserved the existing health contract. The emitted API returned HTTP 200 with JSON logging in production and worker-formatted logging in development. Drizzle's TypeScript configuration loaded offline and reached its missing database URL guard.
+
+An isolated Linux x64 Node 24 check on the same commit passed frozen installation, code generation, TypeScript library checks, and the API build. Generated contracts agreed after normalizing line endings. The installed Orval parser loaded the native Oxc binding, and esbuild 0.28.1 ran its Linux binary.
+
+| Audit | Baseline `541994e` | Candidate |
+| --- | --- | --- |
+| `pnpm audit --json` | 4 moderate and 2 low advisories | 0 advisories, exit 0 |
+| `pnpm audit --prod --json` | 0 advisories | 0 advisories, exit 0 |
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. All workspace type checks and production builds, 135 Studio unit cases, eight API and post-merge cases, the Select values guard, and bundle budgets passed. The reporter suite passed 16 cases with one Windows skip for POSIX signal handling. The source browser suite passed 104 cases with seven configured skips, six built-only cases and the opt-in AudioWorklet case. All seven built browser cases passed on their first attempt, including the ten-minute playback test at 602,369 ms.
+
+Hosted CI, deployed-origin checks and physical audio-device acceptance remain separate. See [Security](SECURITY.md) for package versions and advisory links.
+
+## Critical and high workspace dependency verification
+
+Candidate `f1ba75a` used a frozen pnpm 10.34.5 install with Node 24.23.0 and sandboxed Chrome on Windows. Both OpenAPI generation runs produced identical output. The generated health schema, client requests and React Query result passed contract probes. Recharts rendered a populated chart with the patched Lodash release, and the resolved cross-spawn module passed normal Windows executable and command-shim launches from both workspace dependency paths.
+
+| Audit | Baseline `32bf031` | Candidate |
+| --- | --- | --- |
+| `pnpm audit --json` | 77 advisories, including 12 critical and 36 high | 6 advisories, with 4 moderate and 2 low, exit 1 |
+| `pnpm audit --prod --json` | 0 advisories | 0 advisories, exit 0 |
+
+`pnpm verify:release` exited 0 with `STUDIO_LEARNING_SOAK=1`. Workspace builds and type checks, unit tests, API parser and health regressions, reporter checks, Select values and bundle budgets passed. The source browser phase passed 104 cases with seven configured skips. All seven built browser cases passed on their first attempts, including the ten-minute playback test.
+
+## Production dependency verification
+
+Candidate `138e6ca` updated the production dependency graph on a fresh pnpm 10.34.5 frozen install. Installed resolution confirmed body-parser 2.4.0, qs 6.16.1 through Express and body-parser, and Zod 4.6.6 through the API schema, database workspace and Drizzle peer. OpenAPI code generation reproduced the checked-in contracts, and an in-memory Drizzle schema check passed.
+
+| Audit | Before | After |
+| --- | --- | --- |
+| `pnpm audit --prod --json` | 3 advisories | 0 advisories, exit 0 |
+| `pnpm audit --json` | 80 advisories | 77 advisories, exit 1 |
+
+`pnpm verify:release` exited 0 on Windows with Node 24.23.0, sandboxed Chrome and `STUDIO_LEARNING_SOAK=1`. Workspace build and type checks, 135 Studio unit cases, eight API and post-merge cases, Select values and bundle budgets passed. The reporter suite passed 16 cases with one POSIX signal skip. The source browser phase passed 104 cases with seven configured skips. All seven built browser cases passed, including the ten-minute playback test. The remaining workspace advisories and package paths are in [Security](SECURITY.md).
+
+## Studio route teardown verification
+
+Candidate `10a42dd` ran `pnpm verify:release` from a frozen pnpm 10.34.5 install on Windows with Node 24.23.0 and sandboxed Chrome. The run enabled `STUDIO_LEARNING_SOAK=1` for the built playback test. Workspace builds and type checks, 135 Studio unit cases, six API and post-merge cases, Select values and bundle budgets passed. The reporter suite had 16 passes and one POSIX signal skip on Windows.
+
+The source browser phase finished with 104 passes, seven configured skips and zero failures. It passed all five new route and capture cases. Six of the source-phase skips are built-only checks and the seventh is the opt-in AudioWorklet case. The baseline `c2787f0` reproduced the leaked schedule, late unlock and active count-in in isolated Chromium regressions.
+
+All seven built browser checks passed on their first attempts, including the ten-minute playback test, demo startup, mobile layout, static routes and a complete save, export, reload and re-import workflow. The full release command exited zero.
+
+At that revision the dependency audit reported 80 workspace advisories and three in the production-only scan. The production dependency verification above records the follow-up.
+
+## Reliability foundation acceptance record
+
+The December 8 run used fresh synthetic projects and headless Chrome on Windows. Automated browser checks and the scripted UI smoke exercise the real application workflows. Physical device and production-host checks require separate acceptance.
+
+- A clean locked pnpm 10.34.5 install, the Node 24.23.0 workspace type checks and production builds, Studio unit tests, API loopback and dependency regressions, post-merge tests, bundle budgets, and the Select values guard passed. Reporter tests passed 16 cases with the POSIX signal case skipped on Windows. No lint script is configured.
+- The first combined dev browser run lost its Vite server. The supervised rerun finished with 96 passing, 7 skipped and 3 failing. The automation locator was corrected, and the dense-demo heartbeat and sidebar reset passed independent warmed reruns. The final focused recorder, export, persistence, and automation suite passed all 14 tests. The later route-teardown run above passed the full gate.
+- Workspace advisory checks were nonzero in the baseline and candidate. Review the affected paths and planned remediation in [Security](SECURITY.md).
+
+| Check | Evidence |
+| --- | --- |
+| Load with no console errors, Enable Audio, Space Play/Pause | Desktop UI smoke opened Studio and enabled audio, drove Play/Pause/Resume through Space with focus on the workspace, and recorded zero console errors. |
+| Stop releases audio, Panic stops all audio | Focused Chrome recorder and audio continuity cases exercised real graph stop state, delayed vocal finalization, pending unlock cancellation, and Panic ownership. |
+| Playback for ten minutes | The built baseline and candidate each passed the opt-in ten-minute playback test while switching Studio versions and operating the mixer. The candidate passed the soak in the first static run, which also surfaced the separate Windows backup test fixture issue. |
+| Mixer and visualizer during playback, hidden panels, Performance Mode | Mixer and Audio Diagnostics opened during playback in desktop smoke. Closing Audio Diagnostics released its visual ticker subscription. Basic mode stopped oscilloscope drawing. Settings reduced the ticker cap and removed the animated backdrop. |
+| Normal sample import and unchanged autosave | A 0.5-second synthetic WAV dropped on the timeline, decoded, was assigned to the kick pad, and reloaded from IndexedDB at its original byte count. At the next 15-second idle autosave tick, the skip counter increased and no project or blob write was observed. Neither probe logged browser errors. |
+| Demo, project save/load, JSON and WAV export | Six built-artifact checks passed using the corrected browser fixture. Built Basic saved and reopened a five-track project, verified downloaded JSON and non-silent PCM16 WAV, re-imported the same downloaded JSON bytes and verified the restored musical content. The checks also exercised demo startup, preset selection, routes, 404 behavior and mobile viewport. Windows host-path uploads had failed in both baseline and candidate runs. |
+| Repeated kit/instrument switching and project replacement | Existing bounded graph, replacement, and kit-switch tests cover parts of this. Sustained native-memory trend and scheduler event counts across repeated route exits and project replacements still require a profile. The dev smoke reproduced master transport advancing on the landing page after Back to home, with one tracked event remaining. The synthetic recording stream was released. |
+| Built versus development | Both ran the Studio in Chrome. The bundle guard passed on baseline and candidate. A comparable dev-versus-production latency or CPU profile was outside this run. |

@@ -1,4 +1,5 @@
 import { audio } from "../lib/audio/engine";
+import { DEFAULT_SOUND_PARAMS } from "../lib/audio/sounds/soundParamsDefaults";
 import { getStore } from "../store";
 import type { SoundParams, Track } from "../types";
 
@@ -12,27 +13,14 @@ import type { SoundParams, Track } from "../types";
  * Defaults come from `track.sound`, falling back to neutral starting
  * values that match the engine's bypass state for the relevant nodes.
  */
-const DEFAULTS: SoundParams = {
-  attack: 0.05,
-  decay: 0.25,
-  sustain: 0.7,
-  release: 0.3,
-  cutoff: 1,
-  resonance: 0.1,
-  reverbSend: 0,
-  delaySend: 0,
-  chorusSend: 0,
-  width: 0.5,
-  drive: 0,
-  glide: 0,
-};
-
 export function MelodicParams({ track }: { track: Track }) {
-  const cur: SoundParams = { ...DEFAULTS, ...(track.sound ?? {}) };
+  const cur: SoundParams = { ...DEFAULT_SOUND_PARAMS, ...(track.sound ?? {}) };
 
   const set = (patch: Partial<SoundParams>) => {
     audio.setSoundParams(track.id, patch);
-    getStore().patchTrack(track.id, { sound: { ...cur, ...patch } });
+    getStore().patchTrack(track.id, {
+      sound: { ...(track.sampleInstrument?.definition ? track.sound : cur), ...patch },
+    });
   };
 
   return (
@@ -40,12 +28,12 @@ export function MelodicParams({ track }: { track: Track }) {
       <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
         Sound
       </div>
-      <Group label="Envelope">
+      {!track.sampleInstrument?.definition && <Group label="Envelope">
         <Row label="Attack" value={cur.attack} onChange={(v) => set({ attack: v })} />
         {!track.sampleInstrument && <Row label="Decay" value={cur.decay} onChange={(v) => set({ decay: v })} />}
         {!track.sampleInstrument && <Row label="Sustain" value={cur.sustain} onChange={(v) => set({ sustain: v })} />}
         <Row label="Release" value={cur.release} onChange={(v) => set({ release: v })} />
-      </Group>
+      </Group>}
       <Group label="Filter">
         <Row label="Cutoff" value={cur.cutoff} onChange={(v) => set({ cutoff: v })} />
         <Row label="Resonance" value={cur.resonance} onChange={(v) => set({ resonance: v })} />

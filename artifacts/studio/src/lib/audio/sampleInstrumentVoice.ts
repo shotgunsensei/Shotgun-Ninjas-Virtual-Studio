@@ -4,6 +4,9 @@ import {
   resolveNativeAudioContext,
 } from "./toneConnection";
 import { decodeInstrumentSample } from "./sampleInstrumentDecode";
+import { MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
+import { defaultMultisampleRelease, MultisamplePlayback } from "./multisamplePlayback";
+import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
 import {
   scheduleSampleEnvelope,
   releaseSampleEnvelope,
@@ -12,6 +15,7 @@ import {
 
 export const MAX_SAMPLE_INSTRUMENT_VOICES = 32;
 export type SampleInstrumentStatus = "loading" | "ready" | "missing" | "error";
+export type MappedArrangementNote = NonNullable<ReturnType<MultisamplePlayback["noteOn"]>>;
 
 interface PlayingSample {
   source: AudioBufferSourceNode;
@@ -31,22 +35,112 @@ export class SampleInstrumentVoice {
   private rootNote: number;
   private status: SampleInstrumentStatus;
   private error?: string;
-  attack = 0.002;
-  release = 0.6;
+  private attackSec = 0.002;
+  private releaseSec: number;
+  private mapped?: MultisamplePlayback;
+  private pcmBytes = 0;
+  private polyphony?: number;
   readonly ready: Promise<void>;
 
   constructor(
     rootNote: number,
     blob?: Blob,
     private readonly context: BaseAudioContext = resolveNativeAudioContext(),
+    private readonly instrument?: {
+      definition: MultisampleDefinition;
+      files: readonly (Blob | undefined)[];
+    },
   ) {
     this.output = this.context.createGain();
     this.rootNote = rootNote;
+    this.releaseSec = defaultMultisampleRelease(instrument?.definition);
     this.output.gain.value = Math.pow(10, -8 / 20);
-    this.status = blob ? "loading" : "missing";
+    const missing = instrument?.files.findIndex((file) => !file) ?? -1;
+    this.status = missing >= 0 || (!instrument && !blob) ? "missing" : "loading";
+    if (missing >= 0) this.error = `Missing instrument sample: ${instrument?.definition.assets[missing].path}.`;
     this.notify();
-    this.ready = blob ? this.decode(blob) : Promise.resolve();
+    this.ready = this.status === "missing" ? Promise.resolve() : instrument
+      ? this.decodeMapped(instrument.definition, instrument.files)
+      : this.decode(blob!);
   }
+
+  get attack() { return this.attackSec; }
+  set attack(value: number) {
+    this.attackSec = value;
+    if (this.mapped) this.mapped.attack = value;
+  }
+  get release() { return this.releaseSec; }
+  set release(value: number) {
+    this.releaseSec = value;
+    if (this.mapped) this.mapped.release = value;
+  }
+
+  private async decodeMapped(definition: MultisampleDefinition, files: readonly (Blob | undefined)[]): Promise<void> {
+    try {
+      const buffers = new Map<string, AudioBuffer>();
+      let bytes = 0;
+      let estimatedBytes = 0;
+      for (const [index, asset] of definition.assets.entries()) {
+        const info = await inspectInstrumentWave(files[index]!, asset.path);
+        if (this.disposed) return;
+        estimatedBytes += instrumentPcmBytes(info, this.context.sampleRate);
+        if (estimatedBytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB browser memory budget.");
+      }
+      for (const [index, asset] of definition.assets.entries()) {
+        const buffer = await decodeInstrumentSample(files[index]!, this.context, () => !this.disposed);
+        if (!buffer || this.disposed) return;
+        bytes += buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+        if (bytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB browser memory budget.");
+        buffers.set(asset.id, buffer);
+      }
+      for (const zone of definition.zones) {
+        if (zone.loop && zone.loop.end > buffers.get(zone.sampleId)!.duration + 1 / this.context.sampleRate) {
+          throw new Error("A loop point falls outside its decoded audio sample.");
+        }
+      }
+      this.mapped = new MultisamplePlayback(this.context, this.output, definition, buffers);
+      if (this.polyphony !== undefined) this.mapped.setPolyphony(this.polyphony);
+      this.mapped.attack = this.attack;
+      this.mapped.release = this.release;
+      this.output.gain.value = 1;
+      this.pcmBytes = bytes;
+      this.status = "ready";
+    } catch (error) {
+      if (this.disposed) return;
+      this.status = "error";
+      this.error = error instanceof Error ? error.message : "The instrument samples could not be decoded.";
+    }
+    this.notify();
+  }
+
+  setSustain(down: boolean): void {
+    this.mapped?.setSustain(down, this.context.currentTime);
+  }
+
+  setPitchBend(value: number): void {
+    this.mapped?.setPitchBend(value, this.context.currentTime);
+  }
+
+  setModWheel(value: number): void { this.mapped?.setModWheel(value, this.context.currentTime); }
+
+  releasePerformanceKeys(): void { this.mapped?.releaseKeys(this.context.currentTime); }
+
+  setPolyphony(value: number): void {
+    this.polyphony = value;
+    this.mapped?.setPolyphony(value);
+  }
+
+  get isMappedInstrument(): boolean { return this.instrument !== undefined; }
+
+  beginMappedArrangementNote(note: Tone.Unit.Frequency, time: number, velocity: number): MappedArrangementNote | undefined {
+    return this.mapped?.noteOn(Tone.Frequency(note).toMidi(), velocity, this.toTime(time));
+  }
+
+  endMappedArrangementNote(note: MappedArrangementNote, time: number): void {
+    this.mapped?.noteOff(note, this.toTime(time));
+  }
+
+  cancelMappedArrangementNote(note: MappedArrangementNote): void { this.mapped?.cancelNote(note); }
 
   private async decode(blob: Blob): Promise<void> {
     try {
@@ -59,6 +153,7 @@ export class SampleInstrumentVoice {
       // be canceled; stale completions never publish audio or create sources.
       if (this.disposed || !buffer) return;
       this.buffer = buffer;
+      this.pcmBytes = buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
       this.status = "ready";
     } catch (error) {
       if (this.disposed) return;
@@ -93,7 +188,8 @@ export class SampleInstrumentVoice {
     time?: Tone.Unit.Time,
     velocity = 0.9,
   ) {
-    this.play(note, time, velocity);
+    if (this.mapped) this.mapped.keyDown(Tone.Frequency(note).toMidi(), velocity, this.toTime(time));
+    else this.play(note, time, velocity);
     return this;
   }
 
@@ -103,6 +199,12 @@ export class SampleInstrumentVoice {
     time?: Tone.Unit.Time,
     velocity = 0.9,
   ) {
+    if (this.mapped) {
+      const at = this.toTime(time);
+      const played = this.mapped.noteOn(Tone.Frequency(note).toMidi(), velocity, at);
+      if (played) this.mapped.noteOff(played, at + Math.max(0, Tone.Time(duration).toSeconds()));
+      return this;
+    }
     const playing = this.play(note, time, velocity);
     if (playing)
       this.releaseSource(
@@ -115,6 +217,10 @@ export class SampleInstrumentVoice {
   triggerRelease(note: Tone.Unit.Frequency, time?: Tone.Unit.Time) {
     const midi = Tone.Frequency(note).toMidi();
     const at = this.toTime(time);
+    if (this.mapped) {
+      this.mapped.keyUp(midi, at);
+      return this;
+    }
     for (const playing of this.active) {
       // A key-up belongs only to notes which have begun. A future same-pitch
       // note may already exist in the scheduler's look-ahead window.
@@ -126,6 +232,7 @@ export class SampleInstrumentVoice {
 
   /** Stop also cancels sources already scheduled in the look-ahead window. */
   releaseAll() {
+    this.mapped?.stopAll();
     for (const playing of Array.from(this.active)) this.disposeSource(playing);
     return this;
   }
@@ -140,6 +247,8 @@ export class SampleInstrumentVoice {
         this.active,
         ({ source }) => source.playbackRate.value,
       ),
+      decodedPcmBytes: this.pcmBytes,
+      ...this.mapped?.snapshot(),
     };
   }
 
@@ -147,6 +256,8 @@ export class SampleInstrumentVoice {
     if (this.disposed) return this;
     this.disposed = true;
     this.releaseAll();
+    this.mapped = undefined;
+    this.pcmBytes = 0;
     this.buffer = null;
     this.output.disconnect();
     return this;

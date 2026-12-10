@@ -358,19 +358,22 @@ export class MasterChain {
     const next = { ...this.settings, ...s };
     this.settings = next;
 
-    // Limiter threshold + makeup — use ramps for anti-click.
-    this.limiter.threshold.rampTo(clamp(next.limiterThresholdDb, -24, 0), 0.01);
+    // Native compressor thresholds are raw, nonpositive dB. Hold and ramp
+    // them linearly so 0 dB stays valid in either direction.
+    const now = Tone.now();
+    this.limiter.threshold.cancelAndHoldAtTime(now)
+      .linearRampToValueAtTime(clamp(next.limiterThresholdDb, -24, 0), now + 0.01);
     const makeupLin = Math.pow(10, clamp(next.limiterGainDb, -12, 12) / 20);
     this.makeup.gain.rampTo(makeupLin, 0.05);
 
     // Glue comp — ramp parameters to avoid step-change clicks.
+    this.glueComp.threshold.cancelAndHoldAtTime(now)
+      .linearRampToValueAtTime(next.glueEnabled ? clamp(next.glueThresholdDb, -36, 0) : 0, now + 0.01);
     if (next.glueEnabled) {
-      this.glueComp.threshold.rampTo(clamp(next.glueThresholdDb, -36, 0), 0.01);
       this.glueComp.ratio.rampTo(clamp(next.glueRatio, 1, 10), 0.01);
       this.glueComp.attack.rampTo(clamp(next.glueAttack, 0.001, 0.1), 0.01);
       this.glueComp.release.rampTo(clamp(next.glueRelease, 0.05, 1), 0.01);
     } else {
-      this.glueComp.threshold.rampTo(0, 0.01);
       this.glueComp.ratio.rampTo(1, 0.01);
     }
 

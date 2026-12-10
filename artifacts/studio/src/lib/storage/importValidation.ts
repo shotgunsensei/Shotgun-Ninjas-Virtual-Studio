@@ -1,3 +1,6 @@
+import type { MixerBus } from "../../types";
+import { normalizeMixerRouting } from "../audio/mixerRouting";
+
 /** Import-only checks run before migration, media decoding, or persistence.
  * Missing legacy optional fields keep the migrator's defaults. Explicitly
  * malformed containers are rejected rather than silently losing user data. */
@@ -8,6 +11,7 @@ type JsonObject = Record<string, unknown>;
 // work and rejects non-finite JSON number overflow even in optional fields.
 export const MAX_PROJECT_IMPORT_DEPTH = 32;
 export const MAX_PROJECT_IMPORT_VALUES = 1_000_000;
+export const MAX_JSON_IMPORT_BYTES = 150 * 1024 * 1024;
 
 function invalid(path: string, requirement: string): never {
   throw new Error(`Invalid project file: ${path} ${requirement}.`);
@@ -51,10 +55,11 @@ function optionalFields(value: JsonObject, path: string, strings: string[], numb
   }
 }
 
-function unique(value: unknown, path: string, seen: Set<string>): void {
+function unique(value: unknown, path: string, seen: Set<string>): string {
   const id = string(value, path);
   if (seen.has(id)) invalid(path, "must be unique");
   seen.add(id);
+  return id;
 }
 
 function checkTree(root: unknown): void {
@@ -95,6 +100,32 @@ function media(value: JsonObject, path: string): void {
   }
 }
 
+function validateMixerBuses(value: unknown): Map<string, MixerBus> {
+  const busIds = new Set<string>();
+  const buses = array(value, "project.mixerBuses").map((item, index): MixerBus => {
+    const path = `project.mixerBuses[${index}]`;
+    const bus = object(item, path);
+    const id = unique(bus.id, `${path}.id`, busIds);
+    const name = string(bus.name, `${path}.name`);
+    const { kind } = bus;
+    if (kind !== "group" && kind !== "aux") invalid(`${path}.kind`, "must be group or aux");
+    const volume = number(bus.volume, `${path}.volume`, 0);
+    if (volume > 1) invalid(`${path}.volume`, "must be at most 1");
+    const pan = number(bus.pan, `${path}.pan`, -1);
+    if (pan > 1) invalid(`${path}.pan`, "must be at most 1");
+    if (typeof bus.muted !== "boolean") invalid(`${path}.muted`, "must be a boolean");
+    const outputBusId = bus.outputBusId === undefined ? undefined : string(bus.outputBusId, `${path}.outputBusId`);
+    return { id, name, kind, volume, pan, muted: bus.muted, outputBusId };
+  });
+  const valid = normalizeMixerRouting(buses, []).buses;
+  for (const [index, bus] of buses.entries()) {
+    if (bus.outputBusId !== valid[index].outputBusId) {
+      invalid(`project.mixerBuses[${index}].outputBusId`, "must target a group without creating a feedback loop");
+    }
+  }
+  return new Map(buses.map((bus) => [bus.id, bus]));
+}
+
 /** Validate only external JSON. IndexedDB/draft migration and its defaults are
  * unchanged; this does not claim a full audio/cross-reference schema audit. */
 export function validateProjectImport(raw: unknown, brand?: unknown): void {
@@ -113,6 +144,7 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
   }
 
   const trackIds = new Set<string>();
+  const mixerBuses = validateMixerBuses(project.mixerBuses);
   for (const [index, item] of array(project.tracks, "project.tracks", false).entries()) {
     const path = `project.tracks[${index}]`;
     const track = object(item, path);
@@ -122,6 +154,18 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
     unique(track.id, `${path}.id`, trackIds);
     optionalFields(track, path, ["name", "preset", "presetId", "kitId"], ["volume", "pan"], ["muted", "solo", "armed"]);
     if (track.kind !== undefined && !["piano", "guitar", "drums", "bass", "vocals"].includes(track.kind as string)) invalid(`${path}.kind`, "is unsupported");
+    if (track.reference !== undefined && typeof track.reference !== "boolean") invalid(`${path}.reference`, "must be a boolean");
+    if (track.reference === true && track.kind !== "vocals") invalid(`${path}.reference`, "requires an audio track");
+    if (track.outputBusId !== undefined && mixerBuses.get(string(track.outputBusId, `${path}.outputBusId`))?.kind !== "group") {
+      invalid(`${path}.outputBusId`, "must target a group");
+    }
+    if (track.auxSends !== undefined) {
+      for (const [id, amount] of Object.entries(object(track.auxSends, `${path}.auxSends`))) {
+        const sendPath = `${path}.auxSends.${id}`;
+        if (mixerBuses.get(id)?.kind !== "aux") invalid(sendPath, "must target an auxiliary bus");
+        if (number(amount, sendPath, 0) > 1) invalid(sendPath, "must be at most 1");
+      }
+    }
     for (const [clipIndex, item] of array(track.noteClips, `${path}.noteClips`).entries()) {
       const clipPath = `${path}.noteClips[${clipIndex}]`;
       const clip = object(item, clipPath);
@@ -146,6 +190,15 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
       number(clip.start, `${clipPath}.start`, 0);
       number(clip.durationSec, `${clipPath}.durationSec`, 0);
       optionalFields(clip, clipPath, ["name", "color"], ["offsetSec", "sourceDurationSec"], ["reversed"]);
+      if (clip.recording !== undefined) {
+        const recording = object(clip.recording, `${clipPath}.recording`);
+        optionalFields(recording, `${clipPath}.recording`, ["mimeType"], []);
+        if (recording.inputSampleRate !== undefined) number(recording.inputSampleRate, `${clipPath}.recording.inputSampleRate`, 0, true);
+        if (recording.inputChannels !== undefined &&
+            !Number.isInteger(number(recording.inputChannels, `${clipPath}.recording.inputChannels`, 1))) {
+          invalid(`${clipPath}.recording.inputChannels`, "must be a whole number");
+        }
+      }
       media(clip, clipPath);
     }
     for (const key of ["fx", "eq", "sends", "sound", "groove", "meta", "fxRack", "pieceSettings", "padSamples"]) {

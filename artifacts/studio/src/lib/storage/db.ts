@@ -6,16 +6,16 @@ import type {
   Track,
 } from "../../types";
 import {
-  CURRENT_SCHEMA_VERSION,
   migrateProject,
   missingInstrumentSamplePlaceholders,
   normalizeSampleInstrument,
+  projectWriteSchemaVersion,
 } from "./migrate";
 import { APP_NAME, APP_URL, APP_VERSION, CREATED_WITH } from "../version";
 import { countPerf, timePerfAsync } from "../../utils/performanceDiagnostics";
 import { blobContentFingerprint } from "./performanceGuards";
 import { markSampleImport, timeSampleImport } from "../performance/sampleImportTrace";
-import { validateProjectImport } from "./importValidation";
+import { MAX_JSON_IMPORT_BYTES, validateProjectImport } from "./importValidation";
 
 const DB_NAME = "shotgun-ninjas-studio";
 /** v1 — initial projects/blobs/meta stores.
@@ -207,7 +207,7 @@ async function serializeAndCollectBlobs(project: Project): Promise<{
 
   const serialized: SerializedProject = {
     ...project,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: projectWriteSchemaVersion(project),
     updatedAt: Date.now(),
     samples: serializedSamples,
     chopLab: serializedChopLab,
@@ -332,14 +332,21 @@ async function hydrateSerialized(
   // Migrate first so the rest of the hydration sees a v{current}-shaped
   // project; then re-attach blobs by key.
   const migrated = migrateProject(raw).project;
+  const reads = new Map<string, Promise<Blob | undefined>>();
+  const readBlob = (key: string): Promise<Blob | undefined> => {
+    let pending = reads.get(key);
+    if (!pending) {
+      pending = db.get(BLOBS_STORE, key);
+      reads.set(key, pending);
+    }
+    return pending;
+  };
   const tracks = await Promise.all(
     migrated.tracks.map(async (t) => ({
       ...t,
       audioClips: await Promise.all(
         (t.audioClips ?? []).map(async (c) => {
-          const blob = c.blobKey
-            ? ((await db.get(BLOBS_STORE, c.blobKey)) as Blob | undefined)
-            : undefined;
+          const blob = c.blobKey ? await readBlob(c.blobKey) : undefined;
           return { ...c, blob };
         }),
       ),
@@ -347,19 +354,14 @@ async function hydrateSerialized(
   );
   const samples = await Promise.all(
     (migrated.samples ?? []).map(async (s) => {
-      const blob = s.blobKey
-        ? ((await db.get(BLOBS_STORE, s.blobKey)) as Blob | undefined)
-        : undefined;
+      const blob = s.blobKey ? await readBlob(s.blobKey) : undefined;
       return { ...s, blob } as SampleLibraryItem;
     }),
   );
   // Re-attach the chopLab sample blob if a key is stored.
   let chopLab = migrated.chopLab;
   if (chopLab?.sampleBlobKey) {
-    const sampleBlob = (await db.get(
-      BLOBS_STORE,
-      chopLab.sampleBlobKey,
-    )) as Blob | undefined;
+    const sampleBlob = await readBlob(chopLab.sampleBlobKey);
     chopLab = { ...chopLab, sampleBlob };
   }
   return { ...migrated, tracks, samples, chopLab };
@@ -545,7 +547,13 @@ function remapSampleInstrument(
   if (!instrument) return undefined;
   const blobKey = sampleKeyMap.get(instrument.blobKey);
   if (!blobKey) throw new Error("The custom instrument source could not be copied.");
-  return { ...instrument, blobKey };
+  if (!instrument.definition) return { ...instrument, blobKey };
+  const assets = instrument.definition.assets.map((asset) => {
+    const copiedKey = sampleKeyMap.get(asset.blobKey);
+    if (!copiedKey) throw new Error(`The instrument sample "${asset.path}" could not be copied.`);
+    return { ...asset, blobKey: copiedKey };
+  });
+  return { ...instrument, blobKey, definition: { ...instrument.definition, assets } };
 }
 
 async function duplicateProjectUnqueued(
@@ -628,7 +636,7 @@ async function duplicateProjectUnqueued(
     samples,
     chopLab: dupChopLab,
     updatedAt: Date.now(),
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: projectWriteSchemaVersion({ tracks, mixerBuses: source.mixerBuses }),
   };
   await saveProjectUnqueued(dup);
   return dup;
@@ -747,6 +755,19 @@ export async function projectToJson(
 ): Promise<string> {
   return timePerfAsync("json-export", async () => {
     const embed = mode === "project-with-samples";
+    const sizeError = () => new Error(embed
+      ? "This portable backup exceeds Studio's 150 MiB import limit. Save locally or export JSON without samples."
+      : "This project exceeds Studio's 150 MiB JSON import limit.");
+    if (embed) {
+      let encodedBytes = 0;
+      const count = (blob?: Blob) => {
+        if (blob) encodedBytes += 4 * Math.ceil(blob.size / 3);
+        if (encodedBytes >= MAX_JSON_IMPORT_BYTES) throw sizeError();
+      };
+      for (const track of project.tracks) for (const clip of track.audioClips) count(clip.blob);
+      for (const sample of project.samples ?? []) count(sample.blob);
+      count(project.chopLab?.sampleBlob);
+    }
     const tracks: ProjectJsonV1["project"]["tracks"] = [];
     for (const t of project.tracks) {
       const audioClips: ProjectJsonV1["project"]["tracks"][number]["audioClips"] = [];
@@ -795,7 +816,7 @@ export async function projectToJson(
       appName: APP_NAME,
       appUrl: APP_URL,
       appVersion: APP_VERSION,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
+      schemaVersion: projectWriteSchemaVersion(project),
       exportedAt: now,
       exportMode: mode,
     };
@@ -805,7 +826,7 @@ export async function projectToJson(
       brand,
       project: {
         ...project,
-        schemaVersion: CURRENT_SCHEMA_VERSION,
+        schemaVersion: brand.schemaVersion,
         createdAt: project.createdAt ?? project.updatedAt ?? now,
         updatedAt: now,
         tracks,
@@ -813,7 +834,14 @@ export async function projectToJson(
         chopLab,
       } as ProjectJsonV1["project"],
     };
-    return JSON.stringify(payload, null, 2);
+    const json = JSON.stringify(payload, null, 2);
+    // A UTF-16 code unit occupies at most three UTF-8 bytes. Smaller strings
+    // cannot exceed the import budget, even when metadata contains Unicode.
+    if (json.length > MAX_JSON_IMPORT_BYTES ||
+        (json.length > MAX_JSON_IMPORT_BYTES / 3 && new Blob([json]).size > MAX_JSON_IMPORT_BYTES)) {
+      throw sizeError();
+    }
+    return json;
   }, {
     mode,
     tracks: project.tracks.length,
@@ -822,9 +850,7 @@ export async function projectToJson(
 }
 
 /**
- * True when any sample blob would be dropped if the project was
- * exported in "project-only" mode but the user has embedded samples in
- * mind. Used by the Export dialog to surface a warning.
+ * Identify project media that has no audio data to embed in a portable backup.
  */
 export function projectHasUnembeddableSamples(project: Project): {
   hasMissing: boolean;
@@ -836,8 +862,11 @@ export function projectHasUnembeddableSamples(project: Project): {
   }
   for (const t of project.tracks) {
     for (const c of t.audioClips) {
-      if (!c.blob && !c.blobKey) missing.push(`${t.name} clip`);
+      if (!c.blob) missing.push(`${t.name} clip`);
     }
+  }
+  if (project.chopLab?.sampleName && !project.chopLab.sampleBlob) {
+    missing.push(`Chop Lab: ${project.chopLab.sampleName}`);
   }
   return { hasMissing: missing.length > 0, missingNames: missing };
 }

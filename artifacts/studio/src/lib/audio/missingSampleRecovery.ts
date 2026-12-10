@@ -1,4 +1,6 @@
 import type { Project, SampleLibraryItem, Track } from "../../types";
+import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES } from "./multisampleDefinition";
+import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
 
 export type MissingSampleEntry =
   | {
@@ -51,6 +53,42 @@ function findAudioClip(
       candidate.id === entry.sampleId && candidate.blobKey === entry.blobKey,
   );
   return { track, clip };
+}
+
+/** Verify a replacement against all mapped instruments before any durable write. */
+export async function preflightMappedSampleRecovery(
+  project: Project,
+  entry: MissingSampleEntry,
+  blob: Blob,
+): Promise<void> {
+  if (entry.kind !== "library") return;
+  const library = new Map((project.samples ?? []).map((sample) => [sample.blobKey, sample.blob]));
+  for (const track of project.tracks) {
+    const definition = track.sampleInstrument?.definition;
+    const asset = definition?.assets.find((candidate) => candidate.blobKey === entry.blobKey);
+    if (!definition || !asset) continue;
+
+    const replacement = await inspectInstrumentWave(blob, asset.path);
+    const duration = replacement.frames / replacement.sampleRate;
+    const invalidLoop = definition.zones.find((zone) =>
+      zone.sampleId === asset.id && zone.loop && zone.loop.end > duration,
+    )?.loop;
+    if (invalidLoop) {
+      throw new Error(`“${asset.path}” must be at least ${invalidLoop.end.toFixed(3)} s to preserve the loop on “${track.name}”.`);
+    }
+
+    let estimatedBytes = instrumentPcmBytes(replacement, Math.max(48_000, replacement.sampleRate));
+    for (const other of definition.assets) {
+      if (other === asset) continue;
+      const current = library.get(other.blobKey);
+      if (!current) continue;
+      const info = await inspectInstrumentWave(current, other.path).catch(() => undefined);
+      if (info) estimatedBytes += instrumentPcmBytes(info, Math.max(48_000, info.sampleRate));
+    }
+    if (estimatedBytes > MAX_INSTRUMENT_PCM_BYTES) {
+      throw new Error(`The replacement would exceed the 96 MiB decoded audio budget for “${track.name}”.`);
+    }
+  }
 }
 
 /**
@@ -151,7 +189,7 @@ export function buildMissingSampleSkipPatch(
     );
   }
   const owners = project.tracks.filter((track) =>
-    track.sampleInstrument?.blobKey === entry.blobKey ||
+    (track.sampleInstrument !== undefined && instrumentSampleKeys(track.sampleInstrument).includes(entry.blobKey)) ||
     Object.values(track.padSamples ?? {}).includes(entry.blobKey),
   );
   if (owners.length === 0) return { action: "skipped" };

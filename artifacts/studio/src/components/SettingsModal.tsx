@@ -21,6 +21,7 @@ import {
   AUTOSAVE_OPTIONS,
   DEFAULT_AUTOSAVE_INTERVAL_SEC,
   DEFAULT_SETTINGS,
+  MAX_INPUT_LATENCY_COMPENSATION_MS,
   resetSettings,
   setAutosaveEnabled,
   setAutosaveInterval,
@@ -197,7 +198,16 @@ export function SettingsModal({
 
               <WorkletDrumsToggleRow />
 
-              <LatencyCalibrationRow
+              <NumberRow
+                label="Input latency compensation (ms)"
+                hint="Advance new vocal takes by this amount. Placement stops at the project start and the entire recording stays intact."
+                value={s.inputLatencyCompensationMs}
+                min={0}
+                max={MAX_INPUT_LATENCY_COMPENSATION_MS}
+                onChange={(ms) => setSettings({ inputLatencyCompensationMs: ms })}
+              />
+
+              <OutputLatencyRow
                 latencyOffsetMs={s.latencyOffsetMs}
                 onChange={(ms) => {
                   setSettings({ latencyOffsetMs: ms });
@@ -447,6 +457,7 @@ function NumberRow({
         type="number"
         min={min}
         max={max}
+        aria-label={label}
         value={value}
         onChange={(e) =>
           onChange(Math.max(min, Math.min(max, Number(e.target.value) || min)))
@@ -603,51 +614,38 @@ function Row({
   );
 }
 
-/**
- * MIDI section for the Settings modal. Strict opt-in: no permission is
- * requested and no Web MIDI API calls are made until the user clicks
- * "Enable MIDI". Renders a clear fallback message on browsers that
- * don't expose Web MIDI at all.
- */
-/**
- * Latency calibration row — reads AudioContext.baseLatency + outputLatency
- * from the browser and lets the user fine-tune or manually enter a value.
- * The measured value is stored in settings.latencyOffsetMs and applied to
- * the LookaheadScheduler so it compensates for measured output delay.
- */
-function LatencyCalibrationRow({
+/** The browser reports estimates for the output path. */
+function OutputLatencyRow({
   latencyOffsetMs,
   onChange,
 }: {
   latencyOffsetMs: number;
   onChange: (ms: number) => void;
 }) {
-  const [measuring, setMeasuring] = useState(false);
-  const [measured, setMeasured] = useState<number | null>(null);
+  const [estimateLabel, setEstimateLabel] = useState("");
 
-  const handleMeasure = async () => {
-    setMeasuring(true);
+  const readEstimate = () => {
     try {
-      const rawCtx = Tone.getContext().rawContext as AudioContext & {
-        baseLatency?: number;
-        outputLatency?: number;
-      };
-      const base   = typeof rawCtx.baseLatency   === "number" ? rawCtx.baseLatency   : 0;
-      const output = typeof rawCtx.outputLatency === "number" ? rawCtx.outputLatency : 0;
-      const totalMs = Math.round((base + output) * 1000);
-      setMeasured(totalMs);
-      onChange(totalMs);
+      const context = Tone.getContext().rawContext as AudioContext;
+      const values = [context.baseLatency, context.outputLatency].filter(
+        (latency) => Number.isFinite(latency) && latency >= 0,
+      );
+      if (values.length === 0) {
+        setEstimateLabel("Browser estimate unavailable");
+        return;
+      }
+      const estimateMs = Math.round(values.reduce((sum, latency) => sum + latency, 0) * 1000);
+      setEstimateLabel(`Browser estimate ${estimateMs} ms`);
+      onChange(estimateMs);
     } catch {
-      setMeasured(null);
-    } finally {
-      setMeasuring(false);
+      setEstimateLabel("Browser estimate unavailable");
     }
   };
 
   return (
     <Row
       label="Output latency offset"
-      hint="Milliseconds the scheduler subtracts from audio event times to compensate for measured output delay."
+      hint="Adjusts the output scheduler. Read the browser’s output latency estimate or enter a value in milliseconds."
     >
       <div className="flex items-center gap-2">
         <input
@@ -655,6 +653,7 @@ function LatencyCalibrationRow({
           min={0}
           max={500}
           step={1}
+          aria-label="Output latency offset (ms)"
           value={latencyOffsetMs}
           onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
           className="bg-background border border-border rounded-md h-7 w-16 text-center font-mono text-sm"
@@ -664,15 +663,13 @@ function LatencyCalibrationRow({
           size="sm"
           variant="outline"
           className="font-mono text-[10px] h-7"
-          disabled={measuring}
-          onClick={handleMeasure}
-          title="Read AudioContext.baseLatency + outputLatency from browser"
+          onClick={readEstimate}
         >
-          {measuring ? "…" : "Measure"}
+          Read estimate
         </Button>
-        {measured !== null && (
-          <span className="font-mono text-[10px] text-primary">
-            ={measured} ms
+        {estimateLabel && (
+          <span className="font-mono text-[10px] text-primary" role="status">
+            {estimateLabel}
           </span>
         )}
       </div>
@@ -680,6 +677,12 @@ function LatencyCalibrationRow({
   );
 }
 
+/**
+ * MIDI section for the Settings modal. Strict opt-in: no permission is
+ * requested and no Web MIDI API calls are made until the user clicks
+ * "Enable MIDI". Renders a clear fallback message on browsers that
+ * don't expose Web MIDI at all.
+ */
 function MidiSection() {
   const midi = useMidi();
   const mappings = useStore((s) => s.project.midiMappings);

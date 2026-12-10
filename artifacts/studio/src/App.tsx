@@ -420,6 +420,10 @@ function Studio() {
   const selectedTrack = useStore(
     (s) => s.project.tracks.find((t) => t.id === s.selectedTrackId) ?? s.project.tracks[0],
   );
+  const selectedInstrumentId = selectedTrack?.id;
+  useEffect(() => () => {
+    if (selectedInstrumentId) audio.releaseInstrumentPerformanceKeys(selectedInstrumentId);
+  }, [selectedInstrumentId]);
   const { play, pause, stop, record } = useTransport();
   const isPlaying = useStore((s) => s.isPlaying);
   const selectedClipId = useStore((s) => s.selectedClipId);
@@ -524,6 +528,7 @@ function Studio() {
   // contenteditable surfaces keeps working naturally.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
       const editable =
         t instanceof HTMLInputElement ||
@@ -538,6 +543,16 @@ function Studio() {
 
       const meta = e.metaKey || e.ctrlKey;
       const key = e.key;
+
+      if (meta && !e.altKey && (key.toLowerCase() === "z" || key.toLowerCase() === "y")) {
+        const redo = e.shiftKey || key.toLowerCase() === "y";
+        const store = getStore();
+        if (redo ? store.state.redoTrackLabel : store.state.undoTrackLabel) {
+          e.preventDefault();
+          store.replayTrackHistory(redo ? "redo" : "undo");
+        }
+        return;
+      }
 
       if (e.code === "Space") {
         e.preventDefault();
@@ -708,6 +723,19 @@ function Studio() {
   // central MIDI router: bind midi events to mappings + monitor
   useMidiEvents(
     (e) => {
+      const store = getStore();
+      const control = e.type === "pitchbend" ? "bend"
+        : e.type === "cc" && e.data1 === 64 ? "sustain"
+        : e.type === "cc" && e.data1 === 1 ? "modulation" : undefined;
+      if (control && selectedInstrumentId && getSettings().midiPassthrough &&
+          !store.state.midiLearnTargetId &&
+          (midiBus.selectedDeviceChannel === 0 || midiBus.selectedDeviceChannel === e.channel + 1) &&
+          !store.state.project.midiMappings.some((entry) => midiSigMatch(entry.signature, e.signature))) {
+        const raw = ((e.data2 << 7) | e.data1) - 8192;
+        audio.setMappedInstrumentMidi(selectedInstrumentId, control,
+          control === "bend" ? raw / (raw < 0 ? 8192 : 8191) : e.data2 / 127);
+      }
+      if (e.type === "pitchbend") return;
       // monitor
       getStore().pushMidiMonitor({
         type: e.type,
@@ -716,7 +744,6 @@ function Studio() {
         data2: e.data2,
         device: e.device,
       });
-      const store = getStore();
       // if learning, bind — but respect the device's default channel filter
       if (store.state.midiLearnTargetId && (e.type === "noteon" || e.type === "cc")) {
         const defaultCh = midiBus.selectedDeviceChannel;
@@ -1256,17 +1283,6 @@ function Studio() {
     setDraftAvailable(null);
     clearBootstrapResult("draftAvailable");
   };
-
-  // stop vocals on unmount safety
-  useEffect(() => {
-    return () => {
-      getStore().state.project.tracks.forEach((t) => {
-        if (t.kind === "vocals") audio.stopVocalMonitor(t.id);
-      });
-      cancelAllRecorders();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const viewport = useViewport();
   const isTablet = viewport === "tablet";

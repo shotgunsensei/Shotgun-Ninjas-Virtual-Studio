@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { encodeSingleTrackMidi, noteNameToMidi } from "../src/lib/export/midi";
+import { encodeDrumPatternMidi, encodeSingleTrackMidi, noteNameToMidi } from "../src/lib/export/midi";
+import { parseMidiFile } from "../src/lib/import/midi";
 import type { Project, Track } from "../src/types";
 
 function readU32(bytes: Uint8Array, offset: number): number {
@@ -44,7 +45,32 @@ function trackData(bytes: Uint8Array): Uint8Array {
 test("note parser handles lowercase, flats, and MIDI range clamping", () => {
   assert.equal(noteNameToMidi("c4"), 60);
   assert.equal(noteNameToMidi("Db4"), 61);
+  assert.equal(noteNameToMidi("Cb4"), 59);
+  assert.equal(noteNameToMidi("B#3"), 60);
   assert.equal(noteNameToMidi("C20"), 127);
+});
+
+test("a cropped MIDI roundtrip preserves clip-relative nudges and rejects notes outside the clip or range", () => {
+  const track = {
+    id: "keys",
+    name: "Nudged",
+    kind: "piano",
+    noteClips: [{
+      id: "clip", start: 4, length: 2, notes: [
+        { note: "C-1", time: 0.25, microTiming: -0.125, duration: 0.25, velocity: 64 / 127 },
+        { note: "G9", time: 0.5, microTiming: 0.125, duration: 0.25, velocity: 96 / 127 },
+        { note: "D4", time: 0.3, microTiming: -0.2, duration: 0.25, velocity: 0.5 },
+        { note: "E4", time: 0.6, microTiming: 0.3, duration: 0.25, velocity: 0.5 },
+        { note: "F4", time: 2, microTiming: -1.5, duration: 0.25, velocity: 0.5 },
+      ],
+    }],
+  } as Track;
+  const encoded = encodeSingleTrackMidi(fixture(track), track, { startBeat: 4.125, endBeat: 4.875 });
+  const imported = parseMidiFile(Uint8Array.from(encoded).buffer);
+  assert.deepEqual(imported.tracks[0].notes, [
+    { note: "C-1", startBeat: 0, durationBeats: 0.25, velocity: 64 / 127 },
+    { note: "G9", startBeat: 0.5, durationBeats: 0.25, velocity: 96 / 127 },
+  ]);
 });
 
 test("MIDI track names use UTF-8 with a VLQ byte length", () => {
@@ -110,4 +136,47 @@ test("same-note overlaps are shortened and note-off sorts before retrigger", () 
     { tick: 480, status: 0x90, note: 60 },
     { tick: 960, status: 0x80, note: 60 },
   ]);
+});
+
+test("drum-pattern MIDI rebases and preserves nudges, flams, and ratchets", () => {
+  const data = trackData(encodeDrumPatternMidi(120, "Kit", {
+    id: "selected", start: 10, length: 4, name: "Selected pattern",
+    notes: [
+      { note: "kick", time: 0.5, microTiming: 0.125, duration: 0.25, velocity: 0.8, accent: true, retrigger: 4, probability: 0.35 },
+      { note: "snare", time: 0.25, duration: 0.125, velocity: 0.8, flam: true },
+      { note: "hat", time: 0.25, duration: 0.25, velocity: 0.8, probability: 0 },
+      { note: "ohat", time: 0, microTiming: -0.04, duration: 0.125, velocity: 0.5 },
+      { note: "clap", time: 3.9, microTiming: 0.15, duration: 0.25, velocity: 0.8 },
+    ],
+  }));
+  const attacks: number[][] = [];
+  let cursor = 0;
+  let tick = 0;
+  let endTick = -1;
+  while (cursor < data.length) {
+    const delta = readVlq(data, cursor);
+    tick += delta.value;
+    cursor = delta.next;
+    const status = data[cursor++];
+    if (status === 0xff) {
+      const type = data[cursor++];
+      const length = readVlq(data, cursor);
+      cursor = length.next + length.value;
+      if (type === 0x2f) endTick = tick;
+    } else {
+      const note = data[cursor++];
+      const velocity = data[cursor++];
+      if ((status & 0xf0) === 0x90) attacks.push([tick, status, note, velocity]);
+    }
+  }
+  assert.deepEqual(attacks, [
+    [0, 0x99, 46, 64],
+    [96, 0x99, 38, 46],
+    [120, 0x99, 38, 102],
+    [300, 0x99, 36, 127],
+    [330, 0x99, 36, 108],
+    [360, 0x99, 36, 89],
+    [390, 0x99, 36, 70],
+  ]);
+  assert.equal(endTick, 1920);
 });

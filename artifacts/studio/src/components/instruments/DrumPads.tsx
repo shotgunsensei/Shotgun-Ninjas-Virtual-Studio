@@ -5,6 +5,8 @@ import { useMidiEvents } from "../../lib/midi/midi";
 import { visualTicker } from "../../lib/visualTicker";
 import { useStore, getStore, makeId } from "../../store";
 import { getSettings } from "../../lib/settings";
+import { downloadBlob } from "../../lib/export/download";
+import { encodeDrumPatternMidi } from "../../lib/export/midi";
 import { MidiLearnButton } from "../MidiLearnButton";
 import type {
   Track,
@@ -66,25 +68,20 @@ const DIVISIONS: { id: StepDivision; label: string; stepBeats: number }[] = [
 ];
 
 const BAR_OPTIONS = [1, 2, 4, 8] as const;
+const MAX_VISIBLE_STEPS = 16;
 
 function divInfo(id: StepDivision | undefined) {
   return DIVISIONS.find((d) => d.id === (id ?? "1/16")) ?? DIVISIONS[2];
 }
 
-function clipBars(clip: NoteClip | undefined): number {
-  if (clip?.bars) return clip.bars;
-  if (!clip) return 1;
-  return Math.max(1, Math.round(clip.length / 4));
-}
-
 function findStepNote(
-  notes: NoteEvent[],
+  clip: NoteClip,
   piece: DrumPiece,
   beat: number,
 ): NoteEvent | undefined {
-  const tol = 0.01;
-  return notes.find(
-    (n) => n.note === piece && Math.abs(n.time - beat) < tol,
+  return clip.notes.find(
+    (n) => n.note === piece && n.time >= 0 && n.time < clip.length &&
+      Math.abs(n.time - beat) < 0.01,
   );
 }
 
@@ -95,7 +92,7 @@ function replaceStepNote(
   patch: Partial<NoteEvent> | null,
   stepBeats: number,
 ): NoteClip {
-  const existing = findStepNote(clip.notes, piece, beat);
+  const existing = findStepNote(clip, piece, beat);
   if (!patch) {
     return {
       ...clip,
@@ -124,41 +121,48 @@ export function DrumPads({ track }: { track: Track }) {
   const isRecording = useStore((s) => s.isRecording);
   const midiMappings = useStore((s) => s.project.midiMappings);
   const isPlaying = useStore((s) => s.isPlaying);
+  const selectedClipId = useStore((s) => s.selectedClipId);
 
-  const clip = track.noteClips[0];
-  const bars = clipBars(clip);
+  const clip = track.noteClips.find((candidate) => candidate.id === selectedClipId) ?? track.noteClips[0];
   const div = divInfo(clip?.division);
-  const totalBeats = bars * 4;
-  const totalSteps = Math.max(1, Math.round(totalBeats / div.stepBeats));
-  const stepsPerBeat = 1 / div.stepBeats;
-
-  const stepBeats = useMemo(
-    () => Array.from({ length: totalSteps }, (_, i) => i * div.stepBeats),
-    [totalSteps, div.stepBeats],
-  );
+  const totalBeats = clip?.length ?? 4;
+  const bars = totalBeats / 4;
+  const totalSteps = Math.max(1, Math.ceil(totalBeats / div.stepBeats - 1e-9));
+  const stepsPerBeat = Math.round(1 / div.stepBeats);
+  const stepsPerBank = Math.floor(MAX_VISIBLE_STEPS / stepsPerBeat) * stepsPerBeat;
+  const bankCount = Math.ceil(totalSteps / stepsPerBank);
+  const [bankSelection, setBankSelection] = useState<{ clipId: string; bank: number }>();
+  const bank = bankSelection && bankSelection.clipId === clip?.id
+    ? Math.min(bankSelection.bank, bankCount - 1)
+    : 0;
+  const firstStep = bank * stepsPerBank;
+  const endStep = Math.min(firstStep + stepsPerBank, totalSteps);
+  const visibleSteps = Array.from({ length: endStep - firstStep }, (_, i) => firstStep + i);
+  const visibleNotes = useMemo(() => {
+    const notes = new Map<string, NoteEvent>();
+    for (const note of clip?.notes ?? []) {
+      if (note.time < 0 || note.time >= totalBeats) continue;
+      const index = Math.round(note.time / div.stepBeats);
+      if (index < firstStep || index >= endStep || Math.abs(note.time - index * div.stepBeats) >= 0.01) continue;
+      const key = `${note.note}:${index}`;
+      if (!notes.has(key)) notes.set(key, note);
+    }
+    return notes;
+  }, [clip?.notes, totalBeats, div.stepBeats, firstStep, endStep]);
 
   const sequencerRef = useRef<HTMLDivElement>(null);
-  useStepPlayheadHighlight(sequencerRef, isPlaying, totalBeats, div.stepBeats);
+  useStepPlayheadHighlight(sequencerRef, isPlaying, clip, div.stepBeats, firstStep, endStep);
 
   const PAD_LABEL_GUTTER = "3rem";
-  const padRowTemplate = `var(--pad-label-gutter) repeat(${totalSteps}, minmax(0, 1fr))`;
+  const padRowTemplate = `var(--pad-label-gutter) repeat(${visibleSteps.length}, minmax(1.375rem, 1fr))`;
 
-  const ensureClip = (): NoteClip => {
-    if (clip) return clip;
-    const fresh: NoteClip = {
-      id: makeId(),
-      start: 0,
-      length: totalBeats,
-      notes: [],
-      bars,
-      division: div.id,
-    };
-    getStore().addNoteClip(track.id, fresh);
-    return fresh;
+  const ensureClip = (): NoteClip => clip ?? {
+    id: makeId(), start: 0, length: totalBeats, notes: [], bars, division: div.id,
   };
 
-  const writeClip = (next: NoteClip) => {
-    getStore().updateNoteClip(track.id, next);
+  const writeClip = (next: NoteClip, label: string) => {
+    getStore().updateNoteClip(track.id, next, label);
+    if (!clip) getStore().selectClip(next.id);
   };
 
   const hit = (piece: DrumPiece, velocity = 0.95) => {
@@ -172,7 +176,7 @@ export function DrumPads({ track }: { track: Track }) {
     beat: number,
   ) => {
     const c = ensureClip();
-    const existing = findStepNote(c.notes, piece, beat);
+    const existing = findStepNote(c, piece, beat);
     if (e.shiftKey) {
       // shift-click cycles velocity through soft -> normal -> hard
       const cur = existing?.velocity ?? VELOCITY_CYCLE[1];
@@ -192,6 +196,7 @@ export function DrumPads({ track }: { track: Track }) {
           { velocity: nextVel, accent },
           div.stepBeats,
         ),
+        "Change drum step velocity",
       );
       hit(piece, nextVel);
       return;
@@ -205,29 +210,35 @@ export function DrumPads({ track }: { track: Track }) {
         existing ? null : { velocity: 0.85 },
         div.stepBeats,
       ),
+      existing ? "Remove drum step" : "Add drum step",
     );
     if (!existing) hit(piece, 0.85);
   };
 
   const [editor, setEditor] = useState<{
+    clipId: string;
     piece: DrumPiece;
     beat: number;
   } | null>(null);
+  useEffect(() => {
+    setEditor((current) => current?.clipId === clip?.id ? current : null);
+  }, [clip?.id]);
 
-  const onCellContext = (
-    e: React.MouseEvent,
-    piece: DrumPiece,
-    beat: number,
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const onCellContext = (piece: DrumPiece, beat: number) => {
     const c = ensureClip();
-    if (!findStepNote(c.notes, piece, beat)) {
+    if (!findStepNote(c, piece, beat)) {
       writeClip(
         replaceStepNote(c, piece, beat, { velocity: 0.85 }, div.stepBeats),
+        "Add drum step",
       );
     }
-    setEditor({ piece, beat });
+    setEditor({ clipId: c.id, piece, beat });
+  };
+
+  const chooseBank = (nextBank: number) => {
+    if (!clip) return;
+    setEditor(null);
+    setBankSelection({ clipId: clip.id, bank: nextBank });
   };
 
   // qwerty pads
@@ -291,7 +302,7 @@ export function DrumPads({ track }: { track: Track }) {
   const action = (label: string, build: (c: NoteClip) => NoteClip) => () => {
     const c = ensureClip();
     const next = build(c);
-    writeClip(next);
+    writeClip(next, label);
     getStore().setStatus(label, "info");
   };
 
@@ -340,7 +351,8 @@ export function DrumPads({ track }: { track: Track }) {
 
   const setBars = (b: number) => {
     const c = ensureClip();
-    writeClip({ ...c, bars: b, length: b * 4 });
+    setEditor(null);
+    writeClip({ ...c, bars: b, length: b * 4 }, "Change pattern length");
   };
   const setDivision = (id: StepDivision) => {
     const c = ensureClip();
@@ -348,7 +360,20 @@ export function DrumPads({ track }: { track: Track }) {
     // toggled cells continue to read as "on" in the new grid.
     const newStep = divInfo(id).stepBeats;
     const notes = c.notes.map((n) => ({ ...n, duration: newStep }));
-    writeClip({ ...c, division: id, notes });
+    setEditor(null);
+    writeClip({ ...c, division: id, notes }, "Change pattern division");
+  };
+  const exportPatternMidi = () => {
+    if (!clip) return;
+    const store = getStore();
+    try {
+      const bytes = encodeDrumPatternMidi(store.state.project.bpm, track.name, clip);
+      const name = (clip.name || track.name).replace(/[^a-z0-9._-]+/gi, "_").replace(/^_+|_+$/g, "") || "pattern";
+      downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: "audio/midi" }), `${name}.mid`);
+      store.setStatus("Pattern MIDI exported", "info");
+    } catch (error) {
+      store.setStatus(`Pattern MIDI export failed. ${(error as Error).message}`, "error");
+    }
   };
 
   return (
@@ -415,11 +440,33 @@ export function DrumPads({ track }: { track: Track }) {
         style={{ ["--pad-label-gutter" as string]: PAD_LABEL_GUTTER }}
         data-step-sequencer
         data-total-steps={totalSteps}
+        data-pattern-clip-id={clip?.id}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
             Sequencer · {totalSteps} steps
           </span>
+          {track.noteClips.length > 1 && (
+            <label className="flex min-w-0 items-center gap-1 text-[10px] font-mono text-muted-foreground">
+              Pattern
+              <select
+                aria-label="Pattern clip"
+                value={clip?.id}
+                onChange={(event) => {
+                  setEditor(null);
+                  setBankSelection(undefined);
+                  getStore().selectClip(event.target.value);
+                }}
+                className="min-w-0 max-w-40 truncate rounded border border-border bg-background px-1 py-0.5 text-foreground"
+              >
+                {track.noteClips.map((pattern, index) => (
+                  <option key={pattern.id} value={pattern.id}>
+                    {pattern.name || `Pattern ${index + 1}`} · Beat {Number((pattern.start + 1).toFixed(2))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="flex items-center gap-1 text-[9px] font-mono">
             <span className="text-muted-foreground">Bars</span>
             {BAR_OPTIONS.map((b) => (
@@ -432,6 +479,7 @@ export function DrumPads({ track }: { track: Track }) {
                     : "border-border hover:border-primary/60"
                 }`}
                 data-bar-option={b}
+                aria-pressed={bars === b}
               >
                 {b}
               </button>
@@ -447,6 +495,7 @@ export function DrumPads({ track }: { track: Track }) {
                     : "border-border hover:border-primary/60"
                 }`}
                 data-division={d.id}
+                aria-pressed={div.id === d.id}
               >
                 {d.label}
               </button>
@@ -457,6 +506,15 @@ export function DrumPads({ track }: { track: Track }) {
         <div className="flex flex-wrap items-center gap-1">
           <ActionBtn onClick={duplicateAction}>Duplicate</ActionBtn>
           <ActionBtn onClick={clearAction}>Clear</ActionBtn>
+          {clip && (
+            <ActionBtn
+              onClick={exportPatternMidi}
+              title="Exports authored timing, velocity and repeats. All steps above 0% probability play in the MIDI file."
+              aria-description="Exports authored timing, velocity and repeats. All steps above 0% probability play in the MIDI file."
+            >
+              Pattern MIDI
+            </ActionBtn>
+          )}
           <ActionBtn onClick={randomKitAction} data-action="randomize-kit">
             Random Kit
           </ActionBtn>
@@ -477,56 +535,77 @@ export function DrumPads({ track }: { track: Track }) {
           </ActionBtn>
         </div>
 
-        {/* Beat-number header row — one label per beat, spanning the
-            correct number of step columns so it aligns with the grid below.
-            For multi-bar patterns we show a global beat index (1…N). */}
-        <div
-          className="grid items-end gap-x-0.5 pb-0.5 mb-0.5 border-b border-border/25"
-          style={{ gridTemplateColumns: padRowTemplate }}
-        >
-          <div /> {/* gutter spacer */}
-          {Array.from({ length: totalBeats }, (_, i) => (
-            <div
-              key={i}
-              className="text-center font-mono text-[8px] text-muted-foreground/50 leading-none select-none"
-              style={{ gridColumn: `span ${Math.round(stepsPerBeat)}` }}
+        {bankCount > 1 && (
+          <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+            <button
+              type="button"
+              onClick={() => chooseBank(bank - 1)}
+              disabled={bank === 0}
+              className="rounded border border-border px-2 py-1 disabled:opacity-40"
             >
-              {i + 1}
-            </div>
-          ))}
-        </div>
+              Previous steps
+            </button>
+            <span aria-live="polite">Steps {firstStep + 1}–{endStep}</span>
+            <button
+              type="button"
+              onClick={() => chooseBank(bank + 1)}
+              disabled={bank + 1 === bankCount}
+              className="rounded border border-border px-2 py-1 disabled:opacity-40"
+            >
+              Next steps
+            </button>
+          </div>
+        )}
 
-        <div className="space-y-1">
-          {DRUM_PIECES.map((piece) => (
-            <div
-              key={piece}
-              className="grid items-center gap-x-0.5"
-              style={{ gridTemplateColumns: padRowTemplate }}
-            >
-              <div className="flex items-center gap-0.5 pr-1">
-                <button
-                  onClick={randomLaneAction(piece)}
-                  title={`Randomize ${LABELS[piece]}`}
-                  className="font-mono text-[9px] text-muted-foreground hover:text-primary truncate text-left flex-1"
-                  data-randomize-lane={piece}
-                >
-                  {LABELS[piece]}
-                </button>
+        <div className="max-w-full overflow-x-auto pb-1">
+          <div
+            className="grid items-end gap-x-0.5 pb-0.5 mb-0.5 border-b border-border/25"
+            style={{ gridTemplateColumns: padRowTemplate }}
+          >
+            <div />
+            {visibleSteps.filter((index) => index % stepsPerBeat === 0).map((index) => (
+              <div
+                key={index}
+                className="text-center font-mono text-[8px] text-muted-foreground/50 leading-none select-none"
+                style={{ gridColumn: `span ${Math.min(stepsPerBeat, endStep - index)}` }}
+              >
+                {index / stepsPerBeat + 1}
               </div>
-              {stepBeats.map((beat, i) => (
-                <StepCell
-                  key={i}
-                  index={i}
-                  piece={piece}
-                  beat={beat}
-                  clip={clip}
-                  stepsPerBeat={stepsPerBeat}
-                  onClick={onCellClick}
-                  onContext={onCellContext}
-                />
-              ))}
-            </div>
-          ))}
+            ))}
+          </div>
+
+          <div className="space-y-1">
+            {DRUM_PIECES.map((piece) => (
+              <div
+                key={piece}
+                className="grid items-center gap-x-0.5"
+                style={{ gridTemplateColumns: padRowTemplate }}
+              >
+                <div className="flex items-center gap-0.5 pr-1">
+                  <button
+                    onClick={randomLaneAction(piece)}
+                    title={`Randomize ${LABELS[piece]}`}
+                    className="font-mono text-[9px] text-muted-foreground hover:text-primary truncate text-left flex-1"
+                    data-randomize-lane={piece}
+                  >
+                    {LABELS[piece]}
+                  </button>
+                </div>
+                {visibleSteps.map((index) => (
+                  <StepCell
+                    key={`${track.id}:${clip?.id ?? ""}:${index}`}
+                    index={index}
+                    piece={piece}
+                    beat={index * div.stepBeats}
+                    event={visibleNotes.get(`${piece}:${index}`)}
+                    stepsPerBeat={stepsPerBeat}
+                    onClick={onCellClick}
+                    onContext={onCellContext}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
 
         <p className="text-[9px] text-muted-foreground font-mono">
@@ -535,7 +614,7 @@ export function DrumPads({ track }: { track: Track }) {
         </p>
       </div>
 
-      {editor && clip && (
+      {editor && clip && editor.clipId === clip.id && (
         <StepEditor
           clip={clip}
           piece={editor.piece}
@@ -544,12 +623,14 @@ export function DrumPads({ track }: { track: Track }) {
           onChange={(patch) =>
             writeClip(
               replaceStepNote(clip, editor.piece, editor.beat, patch, div.stepBeats),
+              "Edit drum step",
             )
           }
           onClose={() => setEditor(null)}
           onClear={() => {
             writeClip(
               replaceStepNote(clip, editor.piece, editor.beat, null, div.stepBeats),
+              "Remove drum step",
             );
             setEditor(null);
           }}
@@ -568,7 +649,7 @@ function StepCell({
   index: i,
   piece,
   beat,
-  clip,
+  event: ev,
   stepsPerBeat,
   onClick,
   onContext,
@@ -576,15 +657,14 @@ function StepCell({
   index: number;
   piece: DrumPiece;
   beat: number;
-  clip: NoteClip | undefined;
+  event: NoteEvent | undefined;
   stepsPerBeat: number;
   onClick: (e: React.MouseEvent, piece: DrumPiece, beat: number) => void;
-  onContext: (e: React.MouseEvent, piece: DrumPiece, beat: number) => void;
+  onContext: (piece: DrumPiece, beat: number) => void;
 }) {
   const longPressRef = useRef<number | null>(null);
   const longPressedRef = useRef(false);
 
-  const ev = clip ? findStepNote(clip.notes, piece, beat) : undefined;
   const on = !!ev;
   const isBeat = Math.abs(i % stepsPerBeat) < 0.001;
   const startsBeat = i > 0 && Math.abs(i % stepsPerBeat) < 0.001;
@@ -611,11 +691,8 @@ function StepCell({
     if (longPressRef.current !== null) window.clearTimeout(longPressRef.current);
     longPressRef.current = window.setTimeout(() => {
       longPressedRef.current = true;
-      onContext(
-        { preventDefault: () => undefined, stopPropagation: () => undefined } as unknown as React.MouseEvent,
-        piece,
-        beat,
-      );
+      longPressRef.current = null;
+      onContext(piece, beat);
     }, 450);
   };
   const cancelLongPress = () => {
@@ -624,6 +701,9 @@ function StepCell({
       longPressRef.current = null;
     }
   };
+  useEffect(() => () => {
+    if (longPressRef.current !== null) window.clearTimeout(longPressRef.current);
+  }, []);
 
   return (
     <div className="relative">
@@ -643,13 +723,24 @@ function StepCell({
           }
           onClick(e, piece, beat);
         }}
-        onContextMenu={(e) => onContext(e, piece, beat)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onContext(piece, beat);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+            event.preventDefault();
+            onContext(piece, beat);
+          }
+        }}
         onPointerDown={startLongPress}
         onPointerUp={cancelLongPress}
         onPointerLeave={cancelLongPress}
         onPointerCancel={cancelLongPress}
-        className={`block w-full h-4 rounded-[2px] border transition-colors relative ${fillCls}`}
+        className={`block w-full h-6 md:h-4 rounded-[2px] border transition-colors relative data-[step-playing=true]:outline data-[step-playing=true]:outline-1 data-[step-playing=true]:outline-neon ${fillCls}`}
         aria-label={`${LABELS[piece]} step ${i + 1}`}
+        aria-pressed={on}
         data-step
         data-piece={piece}
         data-step-index={i}
@@ -722,7 +813,7 @@ function StepEditor({
   onClose: () => void;
   onClear: () => void;
 }) {
-  const ev = findStepNote(clip.notes, piece, beat);
+  const ev = findStepNote(clip, piece, beat);
   const velocity = ev?.velocity ?? 0.85;
   const probability = ev?.probability ?? 1;
   const microTiming = ev?.microTiming ?? 0;
@@ -1052,30 +1143,35 @@ function Row({
 function useStepPlayheadHighlight(
   rootRef: RefObject<HTMLElement | null>,
   isPlaying: boolean,
-  totalBeats: number,
+  clip: NoteClip | undefined,
   stepBeats: number,
+  firstStep: number,
+  endStep: number,
 ): void {
+  const clipId = clip?.id;
+  const clipStart = clip?.start;
+  const totalBeats = clip?.length ?? 0;
   useEffect(() => {
     const clearStep = (idx: number) => {
       if (idx < 0 || !rootRef.current) return;
       rootRef.current
         .querySelectorAll<HTMLElement>(`[data-step-index="${idx}"]`)
-        .forEach((el) => el.classList.remove("ring-1", "ring-neon"));
+        .forEach((el) => el.removeAttribute("data-step-playing"));
     };
-    if (!isPlaying || totalBeats <= 0 || stepBeats <= 0) {
-      clearStep(-1);
-      return;
-    }
+    if (!isPlaying || !clipId || clipStart === undefined || totalBeats <= 0) return;
     let lastStep = -1;
     const unsubscribe = visualTicker.subscribe(() => {
       if (!rootRef.current) return;
-      const pos = audio.positionBeats() % totalBeats;
-      const next = Math.floor(pos / stepBeats);
+      const pos = audio.positionBeats() - clipStart;
+      const index = Math.floor(pos / stepBeats);
+      const next = pos >= 0 && pos < totalBeats && index >= firstStep && index < endStep ? index : -1;
       if (next !== lastStep) {
         clearStep(lastStep);
-        rootRef.current
-          .querySelectorAll<HTMLElement>(`[data-step-index="${next}"]`)
-          .forEach((el) => el.classList.add("ring-1", "ring-neon"));
+        if (next >= 0) {
+          rootRef.current
+            .querySelectorAll<HTMLElement>(`[data-step-index="${next}"]`)
+            .forEach((el) => { el.dataset.stepPlaying = "true"; });
+        }
         lastStep = next;
       }
     });
@@ -1083,5 +1179,5 @@ function useStepPlayheadHighlight(
       unsubscribe();
       clearStep(lastStep);
     };
-  }, [rootRef, isPlaying, totalBeats, stepBeats]);
+  }, [rootRef, isPlaying, clipId, clipStart, totalBeats, stepBeats, firstStep, endStep]);
 }

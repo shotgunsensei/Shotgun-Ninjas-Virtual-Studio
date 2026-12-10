@@ -1,5 +1,55 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Custom mixer routing
+
+Live and offline reuse the same normalized topology. The live router retires changed edges before connecting replacements, so individually valid graphs cannot create a temporary cycle during an edit. Voice replacement disconnects its own edges. Project replacement releases the custom graph.
+
+## Multitrack arrangement and input
+
+The arrangement window, live player and offline renderer now interpret the same source order for reversed clips. Shared live sources keep a reference count, and disposed players reject a late decode. Waveform canvases choose a level from a bounded peak cache. Recording metering samples the capture stream on the existing visual ticker.
+
+## Renderer memory and mobile emulation
+
+The dense fixture spent 10.798 s of its 18.806 s median mobile-emulation export waiting on timer yields. Silent sampler history also allocated empty voice and region arrays and evaluated deterministic random draws whose result could not change the note. Whole-renderer working-set peaks clustered near 220 MiB across the desktop and mobile-emulation variants. [Measured comparison](../../docs/PERFORMANCE_BENCHMARKS.md#renderer-memory-and-mobile-emulation)
+
+## Dense-history range exports
+
+The export planner retained every historical attack and release until it could sort one expanded list. One dense fixture created over a million records and spent about 704 ms in the synchronous sort. Fixed-count timer yields added thousands of timer waits while replaying history. [Measured baseline](../../docs/PERFORMANCE_BENCHMARKS.md#dense-history-range-exports)
+
+## Range-export round-robin state
+
+The offline sampler restored prior keyswitches while earlier eligible hits and releases were excluded from its sequence counters. Range mixdown now replays the relevant history for one track at a time, with cancellation checks during event collection and dispatch. The event collection is sorted before playback and its peak size on dense arrangements remains unmeasured. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
+## Mapped retrigger ordering
+
+The parent transport callback selected sample regions for every future hit in a burst immediately. WAV export sorted attacks and releases on its offline timeline. That difference affected articulation selection and whether a later group could choke a release layer that had yet to be scheduled live. Both paths now order mapped attacks and releases by audio time and share retrigger durations and velocity floors. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
+## Next-generation audio
+
+Tracks reuse a single live clock. New instrument WAVs are inspected before decode, decoding is bounded, and disposal drops buffer references. Native sample scheduling is shared with offline export. Playback and export use whole-sample loads. Disk streaming, cross-instrument PCM budgeting, and physical capture latency require separate qualification. [Audio engine](../../docs/AUDIO_ENGINE.md)
+
+## 2026-12-08 · Remaining workspace dependencies
+
+The remaining advisory paths reached API code generation and development logging, React and Tailwind tooling, and the shared build tool. A normal TypeDoc glob check exposed an incompatible minimatch override. Orval 8.52.0 excludes TypeDoc from the resolved graph when documentation generation is unused. esbuild 0.28.1 also updates the existing Windows and Linux x64 package resolutions. See [the security audit](../../docs/SECURITY.md).
+
+## 2026-12-08 · Workspace dependency scope
+
+The high and critical advisory paths included the API generator, promotional video tooling, and shared Vite, CSS, globbing and validation dependencies. The dependency updates retain the established framework and package majors where compatible fixes are available. The shared Zod catalog moves to v4. See the [workspace dependency audit](../../docs/SECURITY.md) for the advisory history.
+
+## 2026-12-08 · Production dependency scope
+
+The three production audit findings affected the Express parser overrides and Zod used by the generated health response contract. The database workspace also declared Zod as a production dependency and supplied the Drizzle schema generator's peer. The shared development catalog and the full-workspace advisories are recorded in [Security](../../docs/SECURITY.md).
+
+## 2026-12-08 · Transport after navigation
+
+The transport provider previously cleared its arrangement events on unmount. Engine-level metronome and automation schedules, running transport, count-in timers and pending user intents outlived that cleanup. Recorder cancellation lived in a separate component. Back to home and browser Back can leave the shared store and audio graph running in the same page, so route teardown needs to retire both transport and capture before re-entry.
+
+## 2026-12-08 · Transport, persistence, and export
+
+- Stop awaited asynchronous microphone finalization before stopping the audio graph, and concurrent Stop callers could share the finalized result and both append it. Take length included time waiting for the stop event.
+- Project save and draft serialization could enqueue a full buffer read for every uncached Blob. The fallback reproduced the fan-out, and a rejected fingerprint stayed cached for that Blob's lifetime.
+- The native offline renderer receives a completion promise from the browser. The export progress meter previously used a wall-clock estimate during that phase. Encoding can report work from frame count instead.
+
 ## 2026-10-27 - Reporter fixture lifecycle review
 
 Reviewed the actual child spawn, readiness-file writer, fixture timeout configuration, signal handling, teardown/report assertions and reporter exit fallback after hosted run `40546485852`. The readiness loop could wait on a child that had already exited or failed to spawn, with its diagnostics hidden. Its 10-second parent deadline could also expire before the fixture's 15-second runner budget. These are test-supervision defects; the old log does not prove an application regression or a specific child-startup cause.

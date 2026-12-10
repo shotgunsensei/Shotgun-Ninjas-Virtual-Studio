@@ -191,6 +191,32 @@ test("deleting then re-saving the active project restores all three media classe
   await assertMedia(await storage.loadProject(project.id));
 });
 
+test("routed projects keep buses and original media across saves, draft recovery and duplication", async () => {
+  const { storage } = await storageFixture();
+  const project = projectFixture("routed-save");
+  project.mixerBuses = [
+    { id: "group", name: "Music", kind: "group", volume: 0.8, pan: 0, muted: false },
+    { id: "aux", name: "Parallel", kind: "aux", volume: 0.5, pan: -0.25, muted: false, outputBusId: "group" },
+  ];
+  project.tracks[0].outputBusId = "group";
+  project.tracks[0].auxSends = { aux: 0.25 };
+  await storage.saveProject(project);
+  await storage.saveDraft(project);
+
+  const saved = await storage.loadProject(project.id);
+  const draft = await storage.hydrateDraft(await storage.loadDraft());
+  const copy = await storage.duplicateProject(saved, "Routing copy");
+  assert.notEqual(copy.id, project.id);
+  assert.notEqual(copy.tracks[0].audioClips[0].blobKey, project.tracks[0].audioClips[0].blobKey);
+  for (const restored of [saved, draft, await storage.loadProject(copy.id)]) {
+    assert.equal(restored.schemaVersion, 9);
+    assert.equal(restored.mixerBuses[1].outputBusId, "group");
+    assert.equal(restored.tracks[0].outputBusId, "group");
+    assert.equal(restored.tracks[0].auxSends.aux, 0.25);
+    await assertMedia(restored);
+  }
+});
+
 test("deleting a saved project retains its recovery draft media and removes unreferenced blobs", async () => {
   const { storage, adapter } = await storageFixture();
   const project = projectFixture("draft-delete");

@@ -1,10 +1,11 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { Download, Flag, MoreVertical, Plus, X } from "lucide-react";
+import { createContext, memo, useContext, useEffect, useRef, useState } from "react";
+import { Download, Flag, Minus, MoreVertical, Plus, X } from "lucide-react";
 import { useStore, getStore, canDropClipOnTrack } from "../store";
 import { audio } from "../lib/audio/engine";
 import { visualTicker } from "../lib/visualTicker";
 import { drawWaveformPeaks, getWaveformPeaks } from "../lib/audio/waveformPeaks";
-import type { Section, Track } from "../types";
+import { timeRulerTicks } from "../lib/project/arrangementRuler";
+import type { AudioClip, Section, Track } from "../types";
 import { AutomationLaneStrip, AddAutomationLaneRow } from "./AutomationLane";
 import {
   ContextMenu,
@@ -27,7 +28,9 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
-const PX_PER_BEAT = 32;
+const TIMELINE_ZOOM = [16, 24, 32, 48, 64, 96, 128];
+const DEFAULT_ZOOM_INDEX = 2;
+const TimelineScale = createContext(TIMELINE_ZOOM[DEFAULT_ZOOM_INDEX]);
 // Snap clip drags to 1/4 of a beat so users can place takes precisely while
 // still landing on a sensible musical grid.
 const DRAG_SNAP_BEATS = 0.25;
@@ -67,6 +70,7 @@ function promptRename(current: string | undefined, kind: string): string | null 
 
 export function Timeline() {
   const bars = useStore((s) => s.project.bars);
+  const bpm = useStore((s) => s.project.bpm);
   const sections = useStore((s) => s.project.sections);
   const tracks = useStore((s) => s.project.tracks);
   const loopEnabled = useStore((s) => s.project.loopEnabled);
@@ -78,8 +82,46 @@ export function Timeline() {
   const exportStartBar = useStore((s) => s.exportStartBar);
   const exportEndBar = useStore((s) => s.exportEndBar);
 
+  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
+  const [rulerUnit, setRulerUnit] = useState<"bars" | "time">("bars");
+  const [stickyHeaders, setStickyHeaders] = useState(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const zoomScroll = useRef<number | null>(null);
+  const pixelsPerBeat = TIMELINE_ZOOM[zoomIndex];
   const totalBeats = bars * 4;
-  const width = totalBeats * PX_PER_BEAT;
+  const width = totalBeats * pixelsPerBeat;
+  const rulerTicks = rulerUnit === "time"
+    ? timeRulerTicks(totalBeats, bpm, pixelsPerBeat)
+    : Array.from({ length: bars }, (_, index) => ({ beat: index * 4, label: String(index + 1) }));
+
+  function setZoom(index: number) {
+    const scale = TIMELINE_ZOOM[index];
+    if (!scale || scale === pixelsPerBeat) return;
+    const scroll = scrollRef.current;
+    if (scroll) {
+      const midpoint = Math.min(width / 2, scroll.clientWidth / 2);
+      const beat = (scroll.scrollLeft + midpoint) / pixelsPerBeat;
+      zoomScroll.current = beat * scale - midpoint;
+    }
+    setZoomIndex(index);
+  }
+
+  useEffect(() => {
+    if (!scrollRef.current || zoomScroll.current === null) return;
+    scrollRef.current.scrollLeft = zoomScroll.current;
+    zoomScroll.current = null;
+  }, [pixelsPerBeat]);
+
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll || typeof ResizeObserver === "undefined") return;
+    // Keep lanes reachable when an expanded mixer leaves a short scrollport.
+    const update = () => setStickyHeaders(scroll.clientHeight >= 200);
+    const observer = new ResizeObserver(update);
+    observer.observe(scroll);
+    update();
+    return () => observer.disconnect();
+  }, []);
 
   // Live playhead via ref + style transform — avoids re-rendering the
   // whole Timeline tree every animation frame. The DOM mutation is cheap
@@ -92,9 +134,9 @@ export function Timeline() {
     return visualTicker.subscribe(() => {
       if (!playheadRef.current) return;
       const pos = audio.positionBeats() % (totalBeats || 1);
-      playheadRef.current.style.transform = `translateX(${pos * PX_PER_BEAT}px)`;
+      playheadRef.current.style.transform = `translateX(${pos * pixelsPerBeat}px)`;
     });
-  }, [isPlaying, totalBeats]);
+  }, [isPlaying, totalBeats, pixelsPerBeat]);
 
   // Delete the selected clip with the keyboard, ignoring text inputs.
   useEffect(() => {
@@ -120,9 +162,11 @@ export function Timeline() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  return (
+  const arrangement = (
     <div
-      className="flex-1 overflow-auto panel-inset relative"
+      ref={scrollRef}
+      className="flex-1 min-h-0 overflow-auto panel-inset relative"
+      style={{ scrollPaddingTop: stickyHeaders ? 100 : 0 }}
       onMouseDown={(e) => {
         // Clicking empty timeline background clears clip selection.
         if (e.target === e.currentTarget) getStore().selectClip(null);
@@ -133,24 +177,25 @@ export function Timeline() {
         <SectionsStrip
           sections={sections ?? []}
           bars={bars}
+          sticky={stickyHeaders}
         />
 
         {/* ruler — also hosts loop region handles */}
-        <div className="h-7 sticky top-7 z-10 bg-graphite/95 border-b border-border relative">
+        <div className={`h-7 z-10 bg-graphite/95 border-b border-border ${stickyHeaders ? "sticky top-7" : "relative"}`}>
           <RulerLoopOverlay
             loopEnabled={loopEnabled}
             loopStartBeat={loopStartBeat}
             loopEndBeat={loopEndBeat}
             totalBeats={totalBeats}
           />
-          <div className="flex h-full">
-            {Array.from({ length: bars }).map((_, bar) => (
+          <div className="pointer-events-none relative h-full overflow-hidden" data-testid="timeline-ruler-labels">
+            {rulerTicks.map(({ beat, label }) => (
               <div
-                key={bar}
-                className="flex-none border-r border-border/60 flex items-center pl-2 font-mono text-[10px] text-muted-foreground"
-                style={{ width: 4 * PX_PER_BEAT }}
+                key={beat}
+                className="absolute inset-y-0 flex items-center border-l border-border/60 pl-2 font-mono text-[10px] text-muted-foreground"
+                style={{ left: beat * pixelsPerBeat }}
               >
-                {bar + 1}
+                {label}
               </div>
             ))}
           </div>
@@ -163,7 +208,10 @@ export function Timeline() {
           exportRangeMode={exportRangeMode}
           exportStartBar={exportStartBar}
           exportEndBar={exportEndBar}
+          sticky={stickyHeaders}
         />
+
+        <PlayheadRuler totalBeats={totalBeats} playheadRef={playheadRef} sticky={stickyHeaders} />
 
         {/* tracks */}
         <div>
@@ -184,10 +232,10 @@ export function Timeline() {
             className="absolute left-0 right-0 bg-neon/10 border-l border-r border-neon/40 pointer-events-none"
             data-testid="loop-region-overlay"
             style={{
-              top: 76,
+              top: 100,
               bottom: 0,
-              left: loopStartBeat * PX_PER_BEAT,
-              width: (loopEndBeat - loopStartBeat) * PX_PER_BEAT,
+              left: loopStartBeat * pixelsPerBeat,
+              width: (loopEndBeat - loopStartBeat) * pixelsPerBeat,
             }}
           />
         )}
@@ -198,10 +246,10 @@ export function Timeline() {
             className="absolute left-0 right-0 bg-amber-500/10 border-l border-r border-amber-500/40 pointer-events-none"
             data-testid="export-region-overlay"
             style={{
-              top: 76,
+              top: 100,
               bottom: 0,
-              left: (exportStartBar - 1) * 4 * PX_PER_BEAT,
-              width: (exportEndBar - exportStartBar + 1) * 4 * PX_PER_BEAT,
+              left: (exportStartBar - 1) * 4 * pixelsPerBeat,
+              width: (exportEndBar - exportStartBar + 1) * 4 * pixelsPerBeat,
             }}
           />
         )}
@@ -213,6 +261,114 @@ export function Timeline() {
           style={{ transform: "translateX(0)" }}
         />
       </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center gap-1 border-b border-border bg-graphite/95 px-2 py-0.5">
+        <button
+          type="button"
+          aria-label="Zoom timeline out"
+          disabled={zoomIndex === 0}
+          onClick={() => setZoom(zoomIndex - 1)}
+          className="flex size-6 items-center justify-center rounded hover:bg-accent disabled:opacity-40"
+        >
+          <Minus className="size-3" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Reset timeline zoom"
+          title="Reset timeline zoom"
+          onClick={() => setZoom(DEFAULT_ZOOM_INDEX)}
+          className="h-6 min-w-10 rounded px-1 font-mono text-[10px] hover:bg-accent"
+        >
+          {Math.round(pixelsPerBeat * 100 / TIMELINE_ZOOM[DEFAULT_ZOOM_INDEX])}%
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom timeline in"
+          disabled={zoomIndex === TIMELINE_ZOOM.length - 1}
+          onClick={() => setZoom(zoomIndex + 1)}
+          className="flex size-6 items-center justify-center rounded hover:bg-accent disabled:opacity-40"
+        >
+          <Plus className="size-3" aria-hidden="true" />
+        </button>
+        <select
+          aria-label="Timeline ruler units"
+          value={rulerUnit}
+          onChange={(event) => setRulerUnit(event.currentTarget.value === "time" ? "time" : "bars")}
+          className="ml-2 h-6 rounded border border-border bg-background px-1 font-mono text-[10px]"
+        >
+          <option value="bars">Bars</option>
+          <option value="time">Time</option>
+        </select>
+      </div>
+      <TimelineScale.Provider value={pixelsPerBeat}>{arrangement}</TimelineScale.Provider>
+    </div>
+  );
+}
+
+function PlayheadRuler({
+  totalBeats,
+  playheadRef,
+  sticky,
+}: {
+  totalBeats: number;
+  playheadRef: React.RefObject<HTMLDivElement | null>;
+  sticky: boolean;
+}) {
+  const pixelsPerBeat = useContext(TimelineScale);
+  const busy = useStore((s) => s.isPlaying || s.isRecording || s.countingIn);
+  const [beat, setBeat] = useState(0);
+
+  useEffect(() => {
+    if (busy) return;
+    const current = Math.max(0, Math.min(totalBeats, audio.positionBeats()));
+    setBeat(current);
+    if (playheadRef.current) playheadRef.current.style.transform = `translateX(${current * pixelsPerBeat}px)`;
+  }, [busy, playheadRef, totalBeats, pixelsPerBeat]);
+
+  const seek = (target: number) => {
+    if (busy) return;
+    const next = Math.max(0, Math.min(totalBeats, target));
+    audio.seekToBeat(next);
+    setBeat(next);
+    if (playheadRef.current) playheadRef.current.style.transform = `translateX(${next * pixelsPerBeat}px)`;
+  };
+
+  return (
+    <div
+      role="slider"
+      aria-label="Timeline playhead"
+      aria-valuemin={0}
+      aria-valuemax={totalBeats}
+      aria-valuenow={beat}
+      aria-disabled={busy}
+      tabIndex={0}
+      title={busy ? "Pause or stop to position the playhead" : "Set playhead in quarter-beat steps"}
+      className={`h-6 z-[8] bg-graphite/90 border-b border-border/60 cursor-crosshair select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary ${sticky ? "sticky top-[76px]" : "relative"}`}
+      onClick={(event) => {
+        const left = event.currentTarget.getBoundingClientRect().left;
+        const target = (event.clientX - left) / pixelsPerBeat;
+        seek(Math.round(target / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS);
+      }}
+      onKeyDown={(event) => {
+        const targets: Partial<Record<string, number>> = {
+          ArrowLeft: beat - DRAG_SNAP_BEATS,
+          ArrowDown: beat - DRAG_SNAP_BEATS,
+          ArrowRight: beat + DRAG_SNAP_BEATS,
+          ArrowUp: beat + DRAG_SNAP_BEATS,
+          Home: 0,
+          End: totalBeats,
+        };
+        const next = targets[event.key];
+        if (typeof next !== "number" || busy) return;
+        event.preventDefault();
+        seek(next);
+      }}
+    >
+      <span className="pl-2 text-[10px] leading-6 font-mono text-muted-foreground">Playhead</span>
     </div>
   );
 }
@@ -230,6 +386,7 @@ function RulerLoopOverlay({
   loopEndBeat: number;
   totalBeats: number;
 }) {
+  const pixelsPerBeat = useContext(TimelineScale);
   const beginDrag = (mode: "start" | "end" | "move") => (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     e.stopPropagation();
@@ -238,7 +395,7 @@ function RulerLoopOverlay({
     const startA = loopStartBeat;
     const startB = loopEndBeat;
     const onMove = (ev: MouseEvent) => {
-      const dxBeats = (ev.clientX - startX) / PX_PER_BEAT;
+      const dxBeats = (ev.clientX - startX) / pixelsPerBeat;
       const snap = (b: number) =>
         Math.max(0, Math.min(totalBeats, Math.round(b / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS));
       if (mode === "start") {
@@ -274,7 +431,7 @@ function RulerLoopOverlay({
       0,
       Math.min(
         totalBeats,
-        Math.round(px / PX_PER_BEAT / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS,
+        Math.round(px / pixelsPerBeat / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS,
       ),
     );
     if (!loopEnabled) {
@@ -299,8 +456,8 @@ function RulerLoopOverlay({
           <div
             className="absolute top-0 bottom-0 bg-neon/15 border-l border-r border-neon/60"
             style={{
-              left: loopStartBeat * PX_PER_BEAT,
-              width: (loopEndBeat - loopStartBeat) * PX_PER_BEAT,
+              left: loopStartBeat * pixelsPerBeat,
+              width: (loopEndBeat - loopStartBeat) * pixelsPerBeat,
             }}
           />
           <div
@@ -310,7 +467,7 @@ function RulerLoopOverlay({
             role="separator"
             aria-label="Loop start handle"
             className="absolute top-0 bottom-0 w-2 -ml-1 cursor-ew-resize bg-neon/80 hover:bg-neon"
-            style={{ left: loopStartBeat * PX_PER_BEAT }}
+            style={{ left: loopStartBeat * pixelsPerBeat }}
           />
           <div
             data-loop-handle="end"
@@ -319,7 +476,7 @@ function RulerLoopOverlay({
             role="separator"
             aria-label="Loop end handle"
             className="absolute top-0 bottom-0 w-2 -ml-1 cursor-ew-resize bg-neon/80 hover:bg-neon"
-            style={{ left: loopEndBeat * PX_PER_BEAT }}
+            style={{ left: loopEndBeat * pixelsPerBeat }}
           />
           <div
             data-loop-handle="move"
@@ -327,10 +484,10 @@ function RulerLoopOverlay({
             aria-label="Move loop region"
             className="absolute top-0 bottom-0 cursor-grab active:cursor-grabbing"
             style={{
-              left: loopStartBeat * PX_PER_BEAT + 4,
+              left: loopStartBeat * pixelsPerBeat + 4,
               width: Math.max(
                 0,
-                (loopEndBeat - loopStartBeat) * PX_PER_BEAT - 8,
+                (loopEndBeat - loopStartBeat) * pixelsPerBeat - 8,
               ),
             }}
           />
@@ -351,14 +508,17 @@ function ExportRegionStrip({
   exportRangeMode,
   exportStartBar,
   exportEndBar,
+  sticky,
 }: {
   bars: number;
   totalBeats: number;
   exportRangeMode: "whole" | "loop" | "custom";
   exportStartBar: number;
   exportEndBar: number;
+  sticky: boolean;
 }) {
-  const width = totalBeats * PX_PER_BEAT;
+  const pixelsPerBeat = useContext(TimelineScale);
+  const width = totalBeats * pixelsPerBeat;
   const isCustom = exportRangeMode === "custom";
 
   const startBeat = (exportStartBar - 1) * 4;
@@ -374,7 +534,7 @@ function ExportRegionStrip({
     const snapToBar = (b: number) =>
       Math.max(0, Math.min(totalBeats, Math.round(b / 4) * 4));
     const onMove = (ev: MouseEvent) => {
-      const dxBeats = (ev.clientX - startX) / PX_PER_BEAT;
+      const dxBeats = (ev.clientX - startX) / pixelsPerBeat;
       if (mode === "start") {
         const newS = snapToBar(origStartBeat + dxBeats);
         const newStartBar = Math.floor(newS / 4) + 1;
@@ -408,13 +568,13 @@ function ExportRegionStrip({
     if ((e.target as HTMLElement).closest("[data-export-handle]")) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const startPx = e.clientX - rect.left;
-    const startBeatRaw = Math.max(0, Math.min(totalBeats, Math.round(startPx / PX_PER_BEAT / 4) * 4));
+    const startBeatRaw = Math.max(0, Math.min(totalBeats, Math.round(startPx / pixelsPerBeat / 4) * 4));
     const anchorBar = Math.floor(startBeatRaw / 4) + 1;
     getStore().setExportRange(anchorBar, Math.min(bars, anchorBar + 1));
 
     const onMove = (ev: MouseEvent) => {
       const px = ev.clientX - rect.left;
-      const beat = Math.max(0, Math.min(totalBeats, Math.round(px / PX_PER_BEAT / 4) * 4));
+      const beat = Math.max(0, Math.min(totalBeats, Math.round(px / pixelsPerBeat / 4) * 4));
       const barAt = Math.ceil(beat / 4);
       if (barAt > anchorBar) {
         getStore().setExportRange(anchorBar, barAt);
@@ -432,7 +592,7 @@ function ExportRegionStrip({
 
   return (
     <div
-      className="h-5 sticky top-14 z-[9] bg-graphite/90 border-b border-border/50 relative cursor-crosshair select-none"
+      className={`h-5 z-[9] bg-graphite/90 border-b border-border/50 cursor-crosshair select-none ${sticky ? "sticky top-14" : "relative"}`}
       style={{ width }}
       onMouseDown={onStripMouseDown}
       data-testid="export-region-strip"
@@ -453,8 +613,8 @@ function ExportRegionStrip({
           <div
             className="absolute top-0 bottom-0 bg-amber-500/25 border-l-2 border-r-2 border-amber-500/70"
             style={{
-              left: startBeat * PX_PER_BEAT,
-              width: Math.max(0, (endBeat - startBeat) * PX_PER_BEAT),
+              left: startBeat * pixelsPerBeat,
+              width: Math.max(0, (endBeat - startBeat) * pixelsPerBeat),
             }}
           >
             {/* centre label */}
@@ -471,7 +631,7 @@ function ExportRegionStrip({
             onMouseDown={beginHandleDrag("start")}
             aria-label="Export region start handle"
             className="absolute top-0 bottom-0 w-2.5 -ml-1 cursor-ew-resize bg-amber-500/70 hover:bg-amber-400 z-10"
-            style={{ left: startBeat * PX_PER_BEAT }}
+            style={{ left: startBeat * pixelsPerBeat }}
           />
 
           {/* end handle */}
@@ -480,7 +640,7 @@ function ExportRegionStrip({
             onMouseDown={beginHandleDrag("end")}
             aria-label="Export region end handle"
             className="absolute top-0 bottom-0 w-2.5 -ml-1 cursor-ew-resize bg-amber-500/70 hover:bg-amber-400 z-10"
-            style={{ left: endBeat * PX_PER_BEAT }}
+            style={{ left: endBeat * pixelsPerBeat }}
           />
 
           {/* body move handle */}
@@ -490,8 +650,8 @@ function ExportRegionStrip({
             aria-label="Move export region"
             className="absolute top-0 bottom-0 cursor-grab active:cursor-grabbing z-[9]"
             style={{
-              left: startBeat * PX_PER_BEAT + 6,
-              width: Math.max(0, (endBeat - startBeat) * PX_PER_BEAT - 12),
+              left: startBeat * pixelsPerBeat + 6,
+              width: Math.max(0, (endBeat - startBeat) * pixelsPerBeat - 12),
             }}
           />
         </>
@@ -506,23 +666,26 @@ function ExportRegionStrip({
 function SectionsStrip({
   sections,
   bars,
+  sticky,
 }: {
   sections: Section[];
   bars: number;
+  sticky: boolean;
 }) {
-  const width = bars * 4 * PX_PER_BEAT;
+  const pixelsPerBeat = useContext(TimelineScale);
+  const width = bars * 4 * pixelsPerBeat;
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest("[data-section-flag]")) return;
     if ((e.target as HTMLElement).closest("[data-section-add]")) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const px = e.clientX - rect.left;
-    const bar = Math.max(0, Math.min(bars, Math.round(px / (4 * PX_PER_BEAT))));
+    const bar = Math.max(0, Math.min(bars, Math.round(px / (4 * pixelsPerBeat))));
     getStore().addSection(bar, "Verse");
   };
   return (
     <div
-      className="h-7 sticky top-0 z-20 bg-graphite/95 border-b border-border/70 relative cursor-copy"
+      className={`h-7 z-20 bg-graphite/95 border-b border-border/70 cursor-copy ${sticky ? "sticky top-0" : "relative"}`}
       style={{ width }}
       onMouseDown={onMouseDown}
       data-testid="sections-strip"
@@ -577,7 +740,8 @@ function SectionAddMenu({ bars }: { bars: number }) {
 }
 
 function SectionFlag({ section, bars }: { section: Section; bars: number }) {
-  const left = section.bar * 4 * PX_PER_BEAT;
+  const pixelsPerBeat = useContext(TimelineScale);
+  const left = section.bar * 4 * pixelsPerBeat;
   const color = sectionColor(section);
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
@@ -586,7 +750,7 @@ function SectionFlag({ section, bars }: { section: Section; bars: number }) {
     const startX = e.clientX;
     const startBar = section.bar;
     const onMove = (ev: MouseEvent) => {
-      const dxBars = (ev.clientX - startX) / (4 * PX_PER_BEAT);
+      const dxBars = (ev.clientX - startX) / (4 * pixelsPerBeat);
       const next = Math.max(0, Math.min(bars, Math.round(startBar + dxBars)));
       if (next !== section.bar) getStore().moveSection(section.id, next);
     };
@@ -672,6 +836,7 @@ const TimelineRow = memo(function TimelineRow({
   selectedClipId: string | null;
   totalBeats: number;
 }) {
+  const pixelsPerBeat = useContext(TimelineScale);
   const dropTargetTrackId = useStore((s) => s.dropTargetTrackId);
   const isDropTarget = dropTargetTrackId === track.id;
   const lanes = track.automationLanes ?? [];
@@ -680,7 +845,7 @@ const TimelineRow = memo(function TimelineRow({
   return (
     <div
       className="border-b border-border/60"
-      style={{ width: totalBeats * PX_PER_BEAT }}
+      style={{ width: totalBeats * pixelsPerBeat }}
     >
       {/* Main clip row */}
       <div
@@ -698,6 +863,7 @@ const TimelineRow = memo(function TimelineRow({
         } ${
           isDropTarget ? "bg-neon/15 ring-1 ring-inset ring-neon/70" : ""
         } grid-bg`}
+        style={{ backgroundSize: `${pixelsPerBeat}px 24px` }}
       >
         {track.noteClips.map((c) => (
           <NoteClipView
@@ -734,6 +900,7 @@ const TimelineRow = memo(function TimelineRow({
           track={track}
           lane={lane}
           totalBeats={totalBeats}
+          pixelsPerBeat={pixelsPerBeat}
         />
       ))}
       <AddAutomationLaneRow track={track} />
@@ -748,10 +915,11 @@ function VocalPlaceholder({
   armed: boolean;
   totalBeats: number;
 }) {
+  const pixelsPerBeat = useContext(TimelineScale);
   return (
     <div
       className="absolute top-1.5 bottom-1.5 left-1 rounded-sm border border-dashed border-neon/50 bg-neon/5 flex items-center justify-center pointer-events-none"
-      style={{ width: Math.max(120, totalBeats * PX_PER_BEAT - 8) }}
+      style={{ width: Math.max(120, totalBeats * pixelsPerBeat - 8) }}
     >
       <span className="font-mono text-[10px] text-neon/80 tracking-wide px-2">
         {armed
@@ -778,6 +946,7 @@ function useClipDrag({
   startBeat: number;
   clipKind: "note" | "audio";
 }) {
+  const pixelsPerBeat = useContext(TimelineScale);
   const [dragDelta, setDragDelta] = useState(0);
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
@@ -792,7 +961,7 @@ function useClipDrag({
     let lastDestTrackId: string | null = null;
     const onMove = (ev: MouseEvent) => {
       const dxPx = ev.clientX - startX;
-      const dxBeats = dxPx / PX_PER_BEAT;
+      const dxBeats = dxPx / pixelsPerBeat;
       const snapped =
         Math.round(dxBeats / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS;
       // prevent dragging before beat 0
@@ -856,6 +1025,7 @@ function useClipResize({
   startBeat: number;
   lengthBeats: number;
 }) {
+  const pixelsPerBeat = useContext(TimelineScale);
   const [delta, setDelta] = useState(0);
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
@@ -867,7 +1037,7 @@ function useClipResize({
     let lastDelta = 0;
     const onMove = (ev: MouseEvent) => {
       const dxPx = ev.clientX - startX;
-      const dxBeats = dxPx / PX_PER_BEAT;
+      const dxBeats = dxPx / pixelsPerBeat;
       let snapped =
         Math.round(dxBeats / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS;
       if (edge === "left") {
@@ -950,6 +1120,7 @@ function ClipActionItems({
   trackId,
   clipId,
   clipName,
+  isAudio,
   Item,
   Sub,
   SubTrigger,
@@ -959,6 +1130,7 @@ function ClipActionItems({
   trackId: string;
   clipId: string;
   clipName: string | undefined;
+  isAudio?: boolean;
   Item: typeof ContextMenuItem | typeof DropdownMenuItem;
   Sub: typeof ContextMenuSub | typeof DropdownMenuSub;
   SubTrigger: typeof ContextMenuSubTrigger | typeof DropdownMenuSubTrigger;
@@ -967,6 +1139,18 @@ function ClipActionItems({
 }) {
   return (
     <>
+      {isAudio && (
+        <Item onSelect={() => {
+          const store = getStore();
+          if (store.state.isPlaying || store.state.isRecording || store.state.countingIn) {
+            store.setStatus("Pause or stop before splitting an audio clip.", "info");
+          } else if (!store.splitAudioClip(trackId, clipId, audio.positionBeats())) {
+            store.setStatus("Move the playhead inside the audio clip to split it.", "info");
+          }
+        }}>
+          Split at playhead
+        </Item>
+      )}
       <Item onSelect={() => getStore().duplicateClipById(trackId, clipId)}>
         Duplicate
       </Item>
@@ -1015,10 +1199,12 @@ function ClipMenuButton({
   trackId,
   clipId,
   clipName,
+  isAudio,
 }: {
   trackId: string;
   clipId: string;
   clipName: string | undefined;
+  isAudio?: boolean;
 }) {
   return (
     <DropdownMenu>
@@ -1040,6 +1226,7 @@ function ClipMenuButton({
           trackId={trackId}
           clipId={clipId}
           clipName={clipName}
+          isAudio={isAudio}
           Item={DropdownMenuItem}
           Sub={DropdownMenuSub}
           SubTrigger={DropdownMenuSubTrigger}
@@ -1067,6 +1254,7 @@ function NoteClipView({
   };
   isSelected: boolean;
 }) {
+  const pixelsPerBeat = useContext(TimelineScale);
   const { onMouseDown, dragDelta } = useClipDrag({
     trackId: track.id,
     clipId: clip.id,
@@ -1089,8 +1277,8 @@ function NoteClipView({
   });
   const previewStart = clip.start + dragDelta + leftResize.delta;
   const previewLength = clip.length - leftResize.delta + rightResize.delta;
-  const left = previewStart * PX_PER_BEAT;
-  const width = Math.max(20, previewLength * PX_PER_BEAT);
+  const left = previewStart * pixelsPerBeat;
+  const width = Math.max(20, previewLength * pixelsPerBeat);
   const isDrums = track.kind === "drums";
   const tint = clip.color;
   const containerStyle: React.CSSProperties = tint
@@ -1190,18 +1378,10 @@ function AudioClipView({
   isSelected,
 }: {
   track: Track;
-  clip: {
-    id: string;
-    start: number;
-    durationSec: number;
-    offsetSec?: number;
-    blob?: Blob;
-    blobKey?: string;
-    name?: string;
-    color?: string;
-  };
+  clip: AudioClip;
   isSelected: boolean;
 }) {
+  const pixelsPerBeat = useContext(TimelineScale);
   // A clip that references a blob by key but didn't hydrate one is a
   // "missing sample" — surface visually so the user knows the audio is
   // gone (and offer a re-import in the sample browser).
@@ -1232,13 +1412,13 @@ function AudioClipView({
   const previewStart = clip.start + dragDelta + leftResize.delta;
   const previewLengthBeats =
     lengthBeats - leftResize.delta + rightResize.delta;
-  const left = previewStart * PX_PER_BEAT;
-  const width = Math.max(20, previewLengthBeats * PX_PER_BEAT);
+  const left = previewStart * pixelsPerBeat;
+  const width = Math.max(20, previewLengthBeats * pixelsPerBeat);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const offsetSec = clip.offsetSec ?? 0;
   const durationSec = clip.durationSec;
-  const canvasWidth = Math.max(50, Math.floor(width));
+  const canvasWidth = Math.min(4096, Math.max(50, Math.floor(width)));
 
   useEffect(() => {
     if (!clip.blob || !canvasRef.current) return;
@@ -1248,7 +1428,7 @@ function AudioClipView({
       try {
         const peaks = await getWaveformPeaks(clip.blob!);
         if (cancelled) return;
-        drawWaveformPeaks(cv, peaks, { offsetSec, durationSec });
+        drawWaveformPeaks(cv, peaks, { offsetSec, durationSec, reversed: clip.reversed });
       } catch {
         // ignore
       }
@@ -1256,7 +1436,7 @@ function AudioClipView({
     return () => {
       cancelled = true;
     };
-  }, [clip.blob, offsetSec, durationSec, canvasWidth]);
+  }, [clip.blob, clip.reversed, offsetSec, durationSec, canvasWidth]);
 
   const tint = isMissing ? "#f59e0b" : clip.color;
   const containerStyle: React.CSSProperties = tint
@@ -1306,17 +1486,20 @@ function AudioClipView({
             trackId={track.id}
             clipId={clip.id}
             clipName={clip.name}
+            isAudio
           />
           <ClipDeleteButton trackId={track.id} clipId={clip.id} />
           {/* Reverse toggle */}
           <button
             type="button"
             className={`absolute top-0.5 right-12 w-5 h-4 text-[8px] font-mono rounded flex items-center justify-center border ${
-              (clip as import("../types").AudioClip).reversed
+              clip.reversed
                 ? "bg-neon/30 border-neon/60 text-neon"
                 : "bg-background/40 border-border/40 text-muted-foreground hover:text-foreground"
             }`}
             title="Reverse clip playback"
+            aria-label="Reverse clip playback"
+            aria-pressed={!!clip.reversed}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
@@ -1340,6 +1523,7 @@ function AudioClipView({
           trackId={track.id}
           clipId={clip.id}
           clipName={clip.name}
+          isAudio
           Item={ContextMenuItem}
           Sub={ContextMenuSub}
           SubTrigger={ContextMenuSubTrigger}

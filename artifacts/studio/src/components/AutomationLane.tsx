@@ -3,9 +3,8 @@ import { X } from "lucide-react";
 import { getStore, useStore } from "../store";
 import { evalBreakpoints } from "../lib/audio/engine";
 import type { AutomationBreakpoint, AutomationLane, Track } from "../types";
-import { AUTOMATION_PARAM_LABELS, AUTOMATION_PARAM_IDS } from "../types";
+import { AUTOMATION_PARAM_LABELS, LIVE_AUTOMATION_PARAM_IDS, isLiveAutomationParam } from "../types";
 
-const PX_PER_BEAT = 32;
 const LANE_HEIGHT = 52; // px
 const POINT_RADIUS = 5;
 const HIT_RADIUS = 8; // click hit area
@@ -23,24 +22,17 @@ function yToValue(y: number, h: number) {
   return Math.max(0, Math.min(1, 1 - (y - 1) / (h - 2)));
 }
 
-function beatToPx(beat: number) {
-  return beat * PX_PER_BEAT;
-}
-
-function pxToBeat(px: number) {
-  return px / PX_PER_BEAT;
-}
-
 function nearestBreakpointIdx(
   bps: AutomationBreakpoint[],
   px: number,
   py: number,
   h: number,
+  pixelsPerBeat: number,
 ): number {
   let best = -1;
   let bestDist = HIT_RADIUS * HIT_RADIUS + 1;
   bps.forEach((bp, i) => {
-    const bx = beatToPx(bp.beat);
+    const bx = bp.beat * pixelsPerBeat;
     const by = valueToY(bp.value, h);
     const d = (px - bx) ** 2 + (py - by) ** 2;
     if (d < bestDist) {
@@ -63,6 +55,7 @@ function drawLane(
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
+  const beatToPx = (beat: number) => beat * w / Math.max(1, totalBeats);
 
   ctx.clearRect(0, 0, w, h);
 
@@ -96,7 +89,7 @@ function drawLane(
 
   // Build path for curve
   const sorted = [...breakpoints].sort((a, b) => a.beat - b.beat);
-  const STEPS = Math.max(2, w);
+  const STEPS = Math.min(1024, Math.max(2, w));
 
   ctx.beginPath();
   let started = false;
@@ -159,18 +152,21 @@ interface AutomationLaneStripProps {
   track: Track;
   lane: AutomationLane;
   totalBeats: number;
+  pixelsPerBeat: number;
 }
 
 export const AutomationLaneStrip = memo(function AutomationLaneStrip({
   track,
   lane,
   totalBeats,
+  pixelsPerBeat,
 }: AutomationLaneStripProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<{ idx: number } | null>(null);
   const [tooltip, setTooltip] = useState<{ x: number; beat: number; value: number } | null>(null);
 
-  const canvasWidth = totalBeats * PX_PER_BEAT;
+  const displayWidth = totalBeats * pixelsPerBeat;
+  const canvasWidth = Math.max(1, Math.min(4096, displayWidth));
 
   // Re-draw whenever data changes
   useEffect(() => {
@@ -192,14 +188,14 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
       e.preventDefault();
       const { px, py } = getCanvasPos(e);
       const h = LANE_HEIGHT;
-      const idx = nearestBreakpointIdx(lane.breakpoints, px, py, h);
+      const idx = nearestBreakpointIdx(lane.breakpoints, px, py, h, pixelsPerBeat);
 
       if (idx !== -1) {
         // Start dragging existing point
         dragRef.current = { idx };
       } else {
         // Add new breakpoint
-        const beat = Math.max(0, Math.min(totalBeats, pxToBeat(px)));
+        const beat = Math.max(0, Math.min(totalBeats, px / pixelsPerBeat));
         const value = yToValue(py, h);
         const snappedBeat = Math.round(beat * 4) / 4;
         const next = [...lane.breakpoints, { beat: snappedBeat, value }].sort(
@@ -211,7 +207,7 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
         };
       }
     },
-    [lane.breakpoints, lane.id, track.id, totalBeats],
+    [lane.breakpoints, lane.id, track.id, totalBeats, pixelsPerBeat],
   );
 
   const onMouseMove = useCallback(
@@ -219,7 +215,7 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
       const { px, py } = getCanvasPos(e);
       if (dragRef.current !== null) {
         e.preventDefault();
-        const beat = Math.max(0, Math.min(totalBeats, pxToBeat(px)));
+        const beat = Math.max(0, Math.min(totalBeats, px / pixelsPerBeat));
         const snappedBeat = Math.round(beat * 4) / 4;
         const value = yToValue(py, LANE_HEIGHT);
         const next = lane.breakpoints.map((bp, i) =>
@@ -230,7 +226,7 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
       } else {
         // Show tooltip without dragging
         const h = LANE_HEIGHT;
-        const idx = nearestBreakpointIdx(lane.breakpoints, px, py, h);
+        const idx = nearestBreakpointIdx(lane.breakpoints, px, py, h, pixelsPerBeat);
         if (idx !== -1) {
           const bp = lane.breakpoints[idx];
           setTooltip({ x: px, beat: bp.beat, value: bp.value });
@@ -239,7 +235,7 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
         }
       }
     },
-    [lane.breakpoints, lane.id, track.id, totalBeats],
+    [lane.breakpoints, lane.id, track.id, totalBeats, pixelsPerBeat],
   );
 
   const onMouseUp = useCallback(() => {
@@ -250,19 +246,39 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       e.preventDefault();
       const { px, py } = getCanvasPos(e);
-      const idx = nearestBreakpointIdx(lane.breakpoints, px, py, LANE_HEIGHT);
+      const idx = nearestBreakpointIdx(lane.breakpoints, px, py, LANE_HEIGHT, pixelsPerBeat);
       if (idx !== -1) {
         const next = lane.breakpoints.filter((_, i) => i !== idx);
         getStore().setAutomationBreakpoints(track.id, lane.id, next);
       }
     },
-    [lane.breakpoints, lane.id, track.id],
+    [lane.breakpoints, lane.id, track.id, pixelsPerBeat],
   );
 
   const onMouseLeave = () => {
     setTooltip(null);
     dragRef.current = null;
   };
+
+  const removeButton = (
+    <button
+      type="button"
+      className="absolute top-0.5 right-0.5 z-20 w-4 h-4 flex items-center justify-center rounded-sm text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
+      onClick={() => getStore().removeAutomationLane(track.id, lane.id)}
+      title="Remove automation lane"
+    >
+      <X className="w-2.5 h-2.5" />
+    </button>
+  );
+
+  if (!isLiveAutomationParam(lane.param)) {
+    return (
+      <div className="relative border-t border-border/50 bg-black/20 py-1 pl-[72px] pr-6 font-mono text-[10px] text-muted-foreground">
+        {AUTOMATION_PARAM_LABELS[lane.param] ?? lane.param} automation is unavailable in playback. Saved points are kept.
+        {removeButton}
+      </div>
+    );
+  }
 
   return (
     <div className="relative border-t border-border/50 bg-black/20" style={{ height: LANE_HEIGHT }}>
@@ -288,7 +304,7 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
       <canvas
         ref={canvasRef}
         className="block cursor-crosshair"
-        style={{ marginLeft: 68 }}
+        style={{ width: displayWidth, height: LANE_HEIGHT }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
@@ -300,20 +316,12 @@ export const AutomationLaneStrip = memo(function AutomationLaneStrip({
       {tooltip && (
         <div
           className="absolute top-1 pointer-events-none bg-black/80 text-neon text-[9px] font-mono px-1 rounded leading-tight z-20"
-          style={{ left: tooltip.x + 68 + 4, transform: "translateX(0)" }}
+          style={{ left: tooltip.x + 4, transform: "translateX(0)" }}
         >
           {tooltip.beat.toFixed(2)}b · {(tooltip.value * 100).toFixed(0)}%
         </div>
       )}
-      {/* Delete lane button */}
-      <button
-        type="button"
-        className="absolute top-0.5 right-0.5 z-20 w-4 h-4 flex items-center justify-center rounded-sm text-muted-foreground hover:text-red-400 hover:bg-red-400/10"
-        onClick={() => getStore().removeAutomationLane(track.id, lane.id)}
-        title="Remove automation lane"
-      >
-        <X className="w-2.5 h-2.5" />
-      </button>
+      {removeButton}
     </div>
   );
 });
@@ -324,7 +332,7 @@ export function AddAutomationLaneRow({ track }: { track: Track }) {
   const [open, setOpen] = useState(false);
   const lanes = track.automationLanes ?? [];
   const usedParams = new Set(lanes.map((l) => l.param));
-  const available = AUTOMATION_PARAM_IDS.filter((p) => !usedParams.has(p));
+  const available = LIVE_AUTOMATION_PARAM_IDS.filter((p) => !usedParams.has(p));
 
   if (available.length === 0) return null;
 
