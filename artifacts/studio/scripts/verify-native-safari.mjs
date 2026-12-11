@@ -17,6 +17,7 @@ const reportFile = process.env.STUDIO_SAFARI_RESULT ?? path.join(
 const elementKey = "element-6066-11e4-a52e-4f735466cecf";
 const testId = (name) => `[data-testid="${name}"]`;
 const previousMarker = 'meta[name="studio-safari-predecessor"]';
+const diagnosticTimeoutMs = 10_000;
 const result = { passed: false, phase: "runner setup" };
 const driverStopped = new AbortController();
 let server;
@@ -56,7 +57,7 @@ async function request(method, endpoint, body, timeout = 90_000) {
   return value;
 }
 
-const command = (method, endpoint, body) => request(method, `/session/${session}${endpoint}`, body);
+const command = (method, endpoint, body, timeout) => request(method, `/session/${session}${endpoint}`, body, timeout);
 const execute = (script, ...args) => command("POST", "/execute/sync", { script, args });
 const executeAsync = (script, ...args) => command("POST", "/execute/async", { script, args });
 const go = (url) => command("POST", "/url", { url });
@@ -186,6 +187,40 @@ async function launchSimulatorSafari(deviceUDID) {
   result.simulator.launchMs = Math.round(performance.now() - launchStarted);
 }
 
+async function startSimulatorOnboarding(studioUrl) {
+  result.phase = "iPhone Studio URL";
+  result.iosStartup = { url: await command("GET", "/url", undefined, diagnosticTimeoutMs) };
+  assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
+
+  const selector = testId("starting-mode-blank-project");
+  result.phase = "iPhone Studio document readiness";
+  const documentState = await command("POST", "/execute/sync", {
+    script: `return JSON.stringify({ state: document.readyState,
+      root: !!document.getElementById('root'), onboarding: !!document.querySelector(arguments[0]) });`,
+    args: [selector],
+  }, diagnosticTimeoutMs);
+  result.iosStartup.document = JSON.parse(documentState);
+
+  result.phase = "iPhone Studio onboarding element";
+  const element = await until("blank-project onboarding button", () => command("POST", "/element", {
+    using: "css selector", value: selector,
+  }, diagnosticTimeoutMs), 30_000, driverStopped.signal);
+  await command("POST", `/element/${element[elementKey]}/click`, {}, diagnosticTimeoutMs);
+}
+
+async function captureSimulatorScreenshot() {
+  const screenshot = path.join(path.dirname(reportFile), "iphone-simulator.png");
+  try {
+    await mkdir(path.dirname(screenshot), { recursive: true });
+    await execFileAsync("xcrun", ["simctl", "io", result.simulator.deviceUDID, "screenshot", screenshot], {
+      timeout: diagnosticTimeoutMs, killSignal: "SIGKILL",
+    });
+    result.simulator.screenshot = path.basename(screenshot);
+  } catch (error) {
+    result.simulator.screenshotError = error.message;
+  }
+}
+
 try {
   assert.equal(process.platform, "darwin", "Native Safari verification requires macOS");
   const deployment = readDeployment(await readFile(path.join(repository, ".replit"), "utf8"), repository);
@@ -201,9 +236,13 @@ try {
   const staticHandler = createStaticReleaseHandler(deployment);
   const failures = [];
   let updated = false;
+  result.studioRequests = [];
   server = createServer((req, res) => {
     const pathname = new URL(req.url, "http://127.0.0.1").pathname;
     res.on("finish", () => {
+      if (pathname === "/studio" || pathname === entry) {
+        result.studioRequests.push({ pathname, method: req.method, status: res.statusCode, phase: result.phase });
+      }
       if (res.statusCode >= 400 && pathname.startsWith("/assets/")) failures.push({ pathname, status: res.statusCode });
     });
     if (pathname === "/__safari_setup") {
@@ -274,8 +313,14 @@ try {
     uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
   }));
   const studioUrl = origin + "/studio";
+  if (usesSimulator) result.phase = "iPhone Studio navigation";
   await go(studioUrl);
-  await click(testId("starting-mode-blank-project"));
+  if (usesSimulator) {
+    await startSimulatorOnboarding(studioUrl);
+    result.phase = "Studio startup and playback";
+  } else {
+    await click(testId("starting-mode-blank-project"));
+  }
   await click("button", "Let's go");
   await find(testId("basic-studio"));
   await worker(previousVersion);
@@ -342,16 +387,17 @@ try {
     }
   }
   process.exitCode = 1;
+  if (result.simulator) await captureSimulatorScreenshot();
   if (session) {
-    result.page = await execute(`
+    result.page = await command("POST", "/execute/sync", { script: `
       return { url: location.href, text: document.body.innerText.slice(0, 2000),
         buttons: Array.from(document.querySelectorAll('button')).filter((x) => x.getClientRects().length)
           .map((x) => x.getAttribute('aria-label') || x.textContent.trim()).slice(0, 60),
         controller: navigator.serviceWorker?.controller?.state };
-    `).catch(() => undefined);
+    `, args: [] }, diagnosticTimeoutMs).catch(() => undefined);
   }
 } finally {
-  if (session) await command("DELETE", "").catch(() => undefined);
+  if (session) await command("DELETE", "", undefined, diagnosticTimeoutMs).catch(() => undefined);
   driver?.kill();
   if (server) await close(server);
   await mkdir(path.dirname(reportFile), { recursive: true });
