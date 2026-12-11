@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Trap Starter mix headroom and true-peak checks
+
+The live mixer and offline export both use the demo's authored faders and master settings. The raw export check decodes the delivered WAV, checks for finite samples and measures the loudest sample and intersample peak. Reference signals isolate estimation error from the demo's varying modeled drum noise.
+
 ## Mixing and production
 
 Track stereo analyser nodes are created on first observation and disposed with the voice. Rendered mastering analysis transfers bounded PCM chunks to a worker. Vocal pitch processing runs off the UI thread and retains the original take. The local decoder transfers the Blob's array buffer to Web Audio, saving one encoded-size copy. WAV encoding writes bounded Blob chunks. Higher sample rates still increase the native renderer's PCM allocation, which is checked before rendering.

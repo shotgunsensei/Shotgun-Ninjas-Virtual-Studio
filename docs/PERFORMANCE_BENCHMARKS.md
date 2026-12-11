@@ -19,13 +19,36 @@ Record source revision, build mode, OS and browser version, hardware, viewport, 
 
 The vocal worker processed an original 30-second stereo fixture at 48 kHz in 414–613 ms across three Windows Node 24 runs. Whole-process peak RSS was 127.18 MiB. These measurements exclude browser decoding and encoding, and the memory figure includes the process baseline. A synthetic 60-second stereo 44.1 kHz mastering analysis took 567 ms with roughly 0.74 MiB of process RSS increase around the scan. Browser memory and live CPU budgets require separate measurement.
 
-The mastering meter measured a generated 1 kHz diagnostic tone within 0.035 LU of its expected level at 44.1 and 48 kHz. In a 48 kHz sweep of 24 phases at nine frequencies from 1 to 23.9 kHz, the four-times true-peak estimate differed from continuous sine peaks by −0.2982 to +0.00335 dB. A Chromium test decoded the actual target WAV and measured −18.0 dBTP when peak headroom prevented the requested −6 LUFS. Formal meter conformance remains open.
+The mastering meter measured a generated 1 kHz diagnostic tone within 0.035 LU of its expected level at 44.1 and 48 kHz. A Chromium test decoded the actual target WAV and measured −18.0 dBTP when peak headroom prevented the requested −6 LUFS. See the true-peak follow-up below for the current interpolation results.
 
 The amp fixture measured third-harmonic amplitudes of 0.31%, 10.33% and 30.59% of the fundamental for Clean, Crunch and High Gain. It also checked bass emphasis, automated gain, tone cutoff, stereo separation and silence after disposal. Hardware input, aliasing under sustained high-frequency drive and musician listening tests remain open. [Firefox mixer and amp PCM](C:/Dev/_codex-verification/studio-integrated-firefox/mixer-amp-pcm-evidence.json)
 
 The Firefox mono pre-fader fixture measured a left-only peak of 0.05086 before the track width matrix received explicit stereo input. With the input upmix specified, both WAV channels measured 0.05086, the pre-fader signal reached both live channels, and the polarity/trim comparison had a maximum sample error of 2.1 × 10⁻⁸. Chromium and Firefox decoded the dry and processed 24-bit stem archives at 48 kHz and matched the selected 96,000-frame range. [Firefox upmix comparison](C:/Dev/_codex-verification/studio-integrated-firefox/diagnostic-pcm-evidence.json) · [Firefox stem test](C:/Dev/_codex-verification/studio-integrated-firefox/dry-stems-results.json)
 
-The existing Trap Starter demo's 44.1 kHz raw float mix peaked at +0.25 dBFS, with more than 547,000 samples above full scale in each channel over 57.857 seconds. Studio estimated +6.4 to +6.5 dBTP and an independent four-times resample measured +5.81 dB. The same scope exported at the General streaming target remeasured at −14.0 LUFS and −8.9 dBTP, with all decoded samples below full scale. The modeled drum noise varies between renders. Demo gain staging and listening acceptance remain open. [Decoded whole-song comparison](C:/Dev/_codex-verification/studio-mixing-built-smoke/whole-song-measured-validation.json)
+The previous Trap Starter demo's 44.1 kHz raw float mix peaked at +0.25 dBFS, with more than 547,000 samples above full scale in each channel over 57.857 seconds. Studio estimated +6.4 to +6.5 dBTP and an independent four-times resample measured +5.81 dB. The same scope exported at the General streaming target remeasured at −14.0 LUFS and −8.9 dBTP, with all decoded samples below full scale. [Decoded whole-song baseline](C:/Dev/_codex-verification/studio-mixing-built-smoke/whole-song-measured-validation.json)
+
+## Trap Starter and true-peak validation
+
+The updated demo uses the Clean preset and faders of 0.48 for drums, 0.45 for bass, 0.34 for keys and 0.31 for lead. The complete 57.857-second stereo float WAV, including its three-second tail, was decoded at all four export rates with normalization off. These are the loudest sample measurements across the two channels. [Chromium and Firefox regression](C:/Dev/_codex-verification/trap-starter-headroom/revised-browsers.json)
+
+| WAV rate | Chromium peak (dBFS) | Firefox peak (dBFS) |
+| --- | ---: | ---: |
+| 44.1 kHz | −2.46 | −6.32 |
+| 48 kHz | −2.24 | −6.74 |
+| 88.2 kHz | −3.61 | −6.46 |
+| 96 kHz | −4.19 | −6.19 |
+
+The independent 4× decoder measured −2.51 dB in Chromium and −6.32 dB in Firefox for the 44.1 kHz export. Live master sample observations through the intro and entry of the 808 peaked at −15.98 dBFS in Chromium and −16.67 dBFS in Firefox. These tests allow for the modeled drum noise and differences in browser DSP. Listening acceptance remains open.
+
+The 8× estimator passed 36 locally generated EBU Tech 3341-style cases 15–23, using the published +0.2/−0.4 dB tolerance at 44.1, 48, 88.2 and 96 kHz. Across 432 band-limited bursts with content through 0.45 times the sample rate, error ranged from −0.032 to +0.001 dB. Across the 784-case stress sweep through 0.499 times the sample rate, error ranged from −0.376 to +0.111 dB. A separate burst with content through 0.497 times the sample rate measured −0.372 dBTP against an analytic 0 dBTP peak. The original meter measured −0.971 dBTP. The two source-boundary fixtures measured +0.159 dBTP against +0.160 dBTP. Full EBU Mode conformance remains open. [EBU Tech 3341](https://tech.ebu.ch/docs/tech/tech3341.pdf#page=9) · [Generated test case results](C:/Dev/_codex-verification/studio-trap-mastering/fixtures/final-8x.jsonl) · [Reference comparisons](C:/Dev/_codex-verification/studio-trap-mastering/meter/matched-reference.json)
+
+On the same archived, overloaded Trap Starter WAV, the original estimator read +6.469 dBTP and the updated estimator read +7.414 dBTP. An independent high-resolution sinc reconstruction at the peak measured +7.458 dBTP. [Archived waveform comparison](C:/Dev/_codex-verification/studio-trap-mastering/meter/old-trap-peak-probe.json)
+
+Analyzing 60 seconds of stereo 48 kHz PCM in Windows Node 24.23.0 took a median 1.42 seconds across three runs, versus 0.71 seconds for the original meter. The new interpolator uses about 1.7 KiB of filter history per channel and allocates no full-length oversampled buffer. The timing covers the complete analyzer and excludes browser decoding, transfer and rendering. [Timing comparison](C:/Dev/_codex-verification/studio-trap-mastering/meter/matched-bench.json)
+
+The locally served built Studio analyzed the revised demo at −18.0 LUFS and −1.9 dBTP and decoded an audible 96 kHz float WAV from the same demo. The application, exporter and mastering worker assets matched the build manifest. [Built Studio smoke](C:/Dev/_codex-verification/studio-trap-headroom/built-trap-verified.json)
+
+A separate whole-song 44.1 kHz float WAV download from that build measured −2.0225 dBFS sample peak and −2.0225 dBTP in the updated meter. On the same bytes, independent 64× sinc reconstruction around the detected peaks measured −2.0075 dBTP. The WAV reopened in the built Studio and measured −18.0 LUFS on the display. [Raw export receipt](C:/Dev/_codex-verification/studio-trap-mastering/meter/trap-candidate-raw-export.json) · [Independent reconstruction](C:/Dev/_codex-verification/studio-trap-mastering/meter/trap-candidate-raw-probe.json)
 
 ## Custom mixer signal checks
 
