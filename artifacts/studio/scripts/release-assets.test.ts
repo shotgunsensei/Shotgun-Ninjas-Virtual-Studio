@@ -8,6 +8,7 @@ import { retainPreviousReleaseAssets, writeReleaseAssetManifest } from "./releas
 import { createStaticReleaseHandler } from "./static-release-server.mjs";
 
 const manifestFilename = "studio-release-assets.json";
+const retainedManifestFilename = "studio-retained-release-assets.json";
 const oldEntry = "index-11111111.js";
 const oldPanel = "Panel-11111111.js";
 const oldCss = "Panel-11111111.css";
@@ -63,12 +64,40 @@ test("an uncached old panel and stylesheet survive one fresh static deployment",
   assert.deepEqual(await (await fetch(middleOrigin + "/" + manifestFilename)).json(), middle.manifest);
   await assert.rejects(writeReleaseAssetManifest(middle.directory), { code: "EEXIST" });
 
+  const republish = await makeRelease(t, middleEntry, { [middlePanel]: "export default 'middle panel';" });
+  assert.equal(await retainPreviousReleaseAssets(republish.directory, middleOrigin), 3);
+  assert.deepEqual(JSON.parse(await readFile(path.join(republish.directory, retainedManifestFilename), "utf8")), old.manifest);
+  assert.equal(await readFile(path.join(republish.assets, oldPanel), "utf8"), "export default 'old panel';");
+
   assert.equal(await retainPreviousReleaseAssets(current.directory, middleOrigin), 2);
   const currentOrigin = await serveRelease(t, current.directory);
   assert.equal(await (await fetch(currentOrigin + "/assets/" + middlePanel)).text(), "export default 'middle panel';");
   assert.equal((await fetch(currentOrigin + "/assets/" + oldPanel)).status, 404);
   assert.equal((await fetch(currentOrigin + "/assets/" + oldCss)).status, 404);
   assert.deepEqual(await (await fetch(currentOrigin + "/" + manifestFilename)).json(), current.manifest);
+});
+
+test("a same-release repair restores a hash-verified archived build after the published files are lost", async (t) => {
+  const old = await makeRelease(t, oldEntry, { [oldPanel]: "archived panel" });
+  const live = await makeRelease(t, middleEntry, {});
+  const candidate = await makeRelease(t, middleEntry, {});
+  const origin = await serveRelease(t, live.directory);
+  const assets = new Map(await Promise.all(old.manifest.assets.map(async ({ file }) =>
+    [file, await readFile(path.join(old.assets, file))] as const,
+  )));
+  const recover = async (entry: string) => {
+    assert.equal(entry, live.manifest.entry);
+    return { manifest: old.manifest, assets };
+  };
+
+  assert.equal((await fetch(origin + "/assets/" + oldPanel)).status, 404);
+  assets.set(oldPanel, Buffer.from("tampered"));
+  await assert.rejects(retainPreviousReleaseAssets(candidate.directory, origin, recover), /hash mismatch/);
+  await assert.rejects(readFile(path.join(candidate.assets, oldEntry)), { code: "ENOENT" });
+  assets.set(oldPanel, Buffer.from("archived panel"));
+  assert.equal(await retainPreviousReleaseAssets(candidate.directory, origin, recover), 2);
+  assert.equal(await readFile(path.join(candidate.assets, oldPanel), "utf8"), "archived panel");
+  assert.deepEqual(JSON.parse(await readFile(path.join(candidate.directory, retainedManifestFilename), "utf8")), old.manifest);
 });
 
 test("rejects malformed, duplicate, and wrong-release manifests before copying", async (t) => {

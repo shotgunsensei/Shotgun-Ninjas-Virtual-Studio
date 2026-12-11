@@ -18,7 +18,7 @@ localPort = 18425
 run = "pnpm --filter @workspace/studio run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/studio", "run", "build" ]
+build = [ "pnpm", "--filter", "@workspace/studio", "run", "build:deploy" ]
 publicDir = "artifacts/studio/dist/public"
 serve = "static"
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Preserve the preceding static build's fingerprinted scripts and styles so open Studio tabs can load panels they have never cached.
+- Retain those files during Replit's final artifact build and preserve the preceding release across same-build republications.
 - Wait for service-worker activation to finish before reloading an update, so WebKit tabs can complete the switch.
 - Show the save-and-reload update prompt in Advanced Studio on phones.
 
