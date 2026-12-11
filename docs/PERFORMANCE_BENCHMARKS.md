@@ -15,6 +15,18 @@ Record source revision, build mode, OS and browser version, hardware, viewport, 
 | Visual load | Active animation loops, frame budget and main-thread long tasks before/after hiding panels or enabling Performance Mode | Panels stop repainting when hidden and Performance Mode measurably lowers visual work |
 | Scaling | Tracks and active voices by fixture, audible dropouts, long tasks, memory, and export completion | Publish results by tested workload. A 128-track target requires calibrated projects with recorded device-specific active workloads |
 
+## Mixing and production measurements
+
+The vocal worker processed an original 30-second stereo fixture at 48 kHz in 414–613 ms across three Windows Node 24 runs. Whole-process peak RSS was 127.18 MiB. These measurements exclude browser decoding and encoding, and the memory figure includes the process baseline. A synthetic 60-second stereo 44.1 kHz mastering analysis took 567 ms with roughly 0.74 MiB of process RSS increase around the scan. Browser memory and live CPU budgets require separate measurement.
+
+The mastering meter measured a generated 1 kHz diagnostic tone within 0.035 LU of its expected level at 44.1 and 48 kHz. In a 48 kHz sweep of 24 phases at nine frequencies from 1 to 23.9 kHz, the four-times true-peak estimate differed from continuous sine peaks by −0.2982 to +0.00335 dB. A Chromium test decoded the actual target WAV and measured −18.0 dBTP when peak headroom prevented the requested −6 LUFS. Formal meter conformance remains open.
+
+The amp fixture measured third-harmonic amplitudes of 0.31%, 10.33% and 30.59% of the fundamental for Clean, Crunch and High Gain. It also checked bass emphasis, automated gain, tone cutoff, stereo separation and silence after disposal. Hardware input, aliasing under sustained high-frequency drive and musician listening tests remain open. [Firefox mixer and amp PCM](C:/Dev/_codex-verification/studio-integrated-firefox/mixer-amp-pcm-evidence.json)
+
+The Firefox mono pre-fader fixture measured a left-only peak of 0.05086 before the track width matrix received explicit stereo input. With the input upmix specified, both WAV channels measured 0.05086, the pre-fader signal reached both live channels, and the polarity/trim comparison had a maximum sample error of 2.1 × 10⁻⁸. Chromium and Firefox decoded the dry and processed 24-bit stem archives at 48 kHz and matched the selected 96,000-frame range. [Firefox upmix comparison](C:/Dev/_codex-verification/studio-integrated-firefox/diagnostic-pcm-evidence.json) · [Firefox stem test](C:/Dev/_codex-verification/studio-integrated-firefox/dry-stems-results.json)
+
+The existing Trap Starter demo's 44.1 kHz raw float mix peaked at +0.25 dBFS, with more than 547,000 samples above full scale in each channel over 57.857 seconds. Studio estimated +6.4 to +6.5 dBTP and an independent four-times resample measured +5.81 dB. The same scope exported at the General streaming target remeasured at −14.0 LUFS and −8.9 dBTP, with all decoded samples below full scale. The modeled drum noise varies between renders. Demo gain staging and listening acceptance remain open. [Decoded whole-song comparison](C:/Dev/_codex-verification/studio-mixing-built-smoke/whole-song-measured-validation.json)
+
 ## Custom mixer signal checks
 
 The Chrome fixture plays original 240 Hz, 480 Hz, and 720 Hz sources through nested groups, an independent auxiliary return, and a direct master path. The same project renders to WAV with the matching topology. Compare stereo and cross-tone amplitude ratios because the live probe measures the input to the master and the WAV includes master processing.

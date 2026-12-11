@@ -7,6 +7,10 @@ import { DEFAULT_MASTER_BUS } from "../lib/audio/master-defaults";
 import { MIX_PRESETS } from "../lib/audio/mixPresets";
 import { visualTicker } from "../lib/visualTicker";
 import { getStore, useStore } from "../store";
+import { MasteringWorkspace } from "./MasteringWorkspace";
+import { StereoMeter } from "./Meter";
+
+const getMasterLevels = () => audio.getMasterLevels();
 
 export function MasterStrip() {
   const storedBus = useStore((s) => s.project.masterBus);
@@ -38,6 +42,8 @@ export function MasterStrip() {
           </button>
         )}
       </div>
+
+      <StereoMeter accessibleLabel="Master output level" getLevels={getMasterLevels} showRms />
 
       <div className="flex items-center gap-1">
         <span className="text-[9px] text-muted-foreground w-6">VOL</span>
@@ -117,6 +123,7 @@ export function MasterStrip() {
           ))}
         </div>
       </div>
+      <MasteringWorkspace />
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope"
 import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
 import { MultisamplePlayback } from "./multisamplePlayback";
 import { reverseAudioClipSource } from "./audioClipSource";
+import { trackTrimGain } from "./trackMixControls";
 import {
   compareMappedArrangementEvents,
   compareMappedArrangementTimes,
@@ -43,6 +44,15 @@ import {
 } from "../../utils/performanceDiagnostics";
 import { recordExportTrace } from "../performance/exportTrace";
 import { safeFilename } from "../export/download";
+import {
+  DEFAULT_EXPORT_SAMPLE_RATE,
+  DEFAULT_EXPORT_TAIL_SECONDS,
+  WAV_BIT_DEPTHS,
+  WAV_SAMPLE_RATES,
+  encodeWav,
+  wavFileSize,
+  type WavExportOptions,
+} from "../export/wav";
 
 export {
   downloadBlob,
@@ -51,16 +61,14 @@ export {
   studioProjectFilename,
 } from "../export/download";
 
-const SAMPLE_RATE = 44100;
 const CHANNELS = 2;
-const TAIL_SEC = 3;
 const MAX_RENDER_SEC = 20 * 60;
 const MAX_RENDER_PCM_BYTES = 512 * 1024 * 1024;
 // Warm six seconds of the same DSP graph, bounded independently of the
 // requested timeline position. Align a later warm start to the project's
 // render quantum so k-rate parameters retain the full mix's block phase.
-const MAX_BUS_PREROLL_FRAMES = 6 * SAMPLE_RATE;
-const MAX_BUS_VOICE_PREROLL_FRAMES = 30 * SAMPLE_RATE;
+const MAX_BUS_PREROLL_SECONDS = 6;
+const MAX_BUS_VOICE_PREROLL_SECONDS = 30;
 const RENDER_QUANTUM_FRAMES = 128;
 const TRUNCATED_BUS_HISTORY_WARNING = "An earlier sustained note or pad began before the available bus insert history. Its remaining sound may differ in this range. Export from an earlier position to include the full note.";
 
@@ -70,6 +78,11 @@ function padSampleBufferKey(blobKey: string): string {
 
 function instrumentSampleBufferKey(blobKey: string): string {
   return `instrument:${blobKey}`;
+}
+
+function timelineClipBufferKey(trackId: string, clipId: string): string {
+  // Legacy projects can reuse clip IDs across tracks.
+  return `timeline:${JSON.stringify([trackId, clipId])}`;
 }
 
 function hasInstrumentNotesInRange(track: Track, range: ExportRange): boolean {
@@ -125,14 +138,21 @@ export interface RenderOptions {
    */
   customStartBeat?: number;
   customEndBeat?: number;
+  /** Extra seconds to capture already-triggered voices and effects after the range. */
+  tailSeconds?: number;
+  /** Encoding and sample rate for WAV. MP3 uses its fixed existing settings. */
+  wav?: WavExportOptions;
   /** Discard cancelled output once an already-running native render settles. */
   signal?: AbortSignal;
 }
 
-interface BusStemTarget {
-  id: string;
-  inMix?: boolean;
+export interface StemRenderOptions extends RenderOptions {
+  stemMode?: "processed" | "dry-source";
 }
+
+type RoutingTarget =
+  | { kind: "bus"; id: string; inMix?: boolean }
+  | { kind: "dry-source"; id: string };
 
 export async function renderProject(
   project: Project,
@@ -143,13 +163,26 @@ export async function renderProject(
   return renderRoutingTarget(project, format, onProgress, options);
 }
 
-async function renderRoutingTarget(
+export interface RenderedProjectPcm {
+  /** Native PCM including any leading DSP history. Use startFrame for analysis. */
+  buffer: AudioBuffer;
+  startFrame: number;
+  warnings: string[];
+}
+
+/** Render the master on the same offline path used for audio downloads. */
+export async function renderProjectPcm(
   project: Project,
-  format: ExportFormat,
-  onProgress: ((progress: RenderProgress) => void) | undefined,
-  options: RenderOptions,
-  busStem?: BusStemTarget,
-): Promise<ExportResult> {
+  options: RenderOptions = {},
+  onProgress?: (p: RenderProgress) => void,
+): Promise<RenderedProjectPcm> {
+  return withExportSlot(project, "wav", async () => {
+    const { buffer, startFrame, warnings } = await renderMixPcm(project, "wav", onProgress, options);
+    return { buffer, startFrame, warnings };
+  });
+}
+
+async function withExportSlot<T>(project: Project, format: ExportFormat, render: () => Promise<T>): Promise<T> {
   if (_exportInProgress) {
     throw new Error(
       "An export is already in progress. Please wait for it to complete before starting another.",
@@ -162,11 +195,21 @@ async function renderRoutingTarget(
   });
   _exportInProgress = true;
   try {
-    return await _renderProjectInner(project, format, onProgress, options, busStem);
+    return await render();
   } finally {
     _exportInProgress = false;
     endTiming();
   }
+}
+
+async function renderRoutingTarget(
+  project: Project,
+  format: ExportFormat,
+  onProgress: ((progress: RenderProgress) => void) | undefined,
+  options: RenderOptions,
+  target?: RoutingTarget,
+): Promise<ExportResult> {
+  return withExportSlot(project, format, () => encodeRoutingTarget(project, format, onProgress, options, target));
 }
 
 interface ExportRange {
@@ -177,7 +220,9 @@ interface ExportRange {
 }
 
 interface ExportPlan extends ExportRange {
+  sampleRate: number;
   audibleTracks: Track[];
+  drySource: boolean;
   mixerRouting: MixerRouting;
   delayCompensation: ReturnType<typeof planMixerDelayCompensation>;
   reachableBusIds: ReadonlySet<string>;
@@ -196,16 +241,19 @@ interface ExportPlan extends ExportRange {
   warnings: string[];
 }
 
-async function _renderProjectInner(
+async function renderMixPcm(
   project: Project,
   format: ExportFormat,
   onProgress?: (p: RenderProgress) => void,
   options: RenderOptions = {},
-  busStem?: BusStemTarget,
-): Promise<ExportResult> {
+  target?: RoutingTarget,
+): Promise<RenderedProjectPcm & { plan: ExportPlan }> {
   const { signal } = options;
   signal?.throwIfAborted();
-  const plan = createExportPlan(project, format, options, busStem);
+  if (typeof OfflineAudioContext === "undefined") {
+    throw new Error("Offline audio export is unavailable in this browser.");
+  }
+  const plan = createExportPlan(project, format, options, target);
   recordExportTrace("preflight", {
     format,
     route: plan.route,
@@ -215,15 +263,15 @@ async function _renderProjectInner(
     melodicEvents: plan.melodicEvents,
     audioClips: plan.audioClips,
     approximatedTracks: plan.approximatedTracks,
-    durationSec: Math.round(plan.outputFrames / SAMPLE_RATE * 100) / 100,
-    preRollSec: plan.preRollFrames / SAMPLE_RATE,
+    durationSec: Math.round(plan.outputFrames / plan.sampleRate * 100) / 100,
+    preRollSec: plan.preRollFrames / plan.sampleRate,
     mixerLatencyFrames: plan.delayCompensation.masterLatencySamples,
     estimatedPcmMB: Math.round((plan.estimatedPcmBytes / (1024 * 1024)) * 10) / 10,
     estimatedWavMB: Math.round((plan.estimatedWavBytes / (1024 * 1024)) * 10) / 10,
     warnings: plan.warnings,
   });
 
-  if (plan.outputFrames > MAX_RENDER_SEC * SAMPLE_RATE || plan.estimatedPcmBytes > MAX_RENDER_PCM_BYTES) {
+  if (plan.outputFrames > MAX_RENDER_SEC * plan.sampleRate || plan.estimatedPcmBytes > MAX_RENDER_PCM_BYTES) {
     const message =
       `${format.toUpperCase()} export range is too large for the in-browser renderer. Export a shorter range or split the project first.`;
     recordExportTrace("error", { format, route: plan.route, message });
@@ -233,7 +281,7 @@ async function _renderProjectInner(
   onProgress?.({ phase: "decoding", progress: null });
   const decoded = await decodeAudioClips(project, plan, signal);
   signal?.throwIfAborted();
-  const nativeSampleBanks = await decodeNativeSampleBanks(plan.audibleTracks, decoded, plan.warnings);
+  const nativeSampleBanks = await decodeNativeSampleBanks(plan.audibleTracks, decoded, plan.warnings, signal);
   signal?.throwIfAborted();
 
   recordExportTrace("route", { format, route: plan.route });
@@ -241,45 +289,58 @@ async function _renderProjectInner(
   // not permission to reconstruct the retired thousands-of-node Tone drum
   // graph inside an OfflineContext.
   onProgress?.({ phase: "rendering", progress: null });
-  const buffer = await renderNativeWav(project, decoded, nativeSampleBanks, plan, signal);
+  const buffer = await renderNativeMix(project, decoded, nativeSampleBanks, plan, signal);
   signal?.throwIfAborted();
-  // The encoders use channel views so cropping does not allocate a second
-  // render-sized AudioBuffer.
-  const firstOutputFrame = plan.preRollFrames + plan.delayCompensation.masterLatencySamples;
-  const clipping = detectClipping(buffer, firstOutputFrame);
+  return { buffer, startFrame: plan.preRollFrames + plan.delayCompensation.masterLatencySamples, warnings: plan.warnings, plan };
+}
 
+async function encodeRoutingTarget(
+  project: Project,
+  format: ExportFormat,
+  onProgress: ((progress: RenderProgress) => void) | undefined,
+  options: RenderOptions,
+  target?: RoutingTarget,
+): Promise<ExportResult> {
+  const { signal } = options;
+  const { buffer, startFrame, warnings, plan } = await renderMixPcm(project, format, onProgress, options, target);
+  signal?.throwIfAborted();
+  // Cropping uses channel views and does not allocate a second AudioBuffer.
   const reportEncodingProgress = (progress: number) => {
     signal?.throwIfAborted();
     onProgress?.({ phase: "encoding", progress });
   };
   reportEncodingProgress(0);
   if (format === "mp3") {
-    const mp3 = await encodeMp3(buffer, firstOutputFrame, reportEncodingProgress);
+    const { data, sourcePeak } = await encodeMp3(buffer, startFrame, reportEncodingProgress, signal);
     signal?.throwIfAborted();
     return {
-      blob: new Blob([mp3.buffer as ArrayBuffer], { type: "audio/mpeg" }),
+      blob: new Blob([data.buffer], { type: "audio/mpeg" }),
       extension: "mp3",
       mimeType: "audio/mpeg",
-      clipping,
+      clipping: clippingFromPeak(sourcePeak),
       route: "native-offline",
-      warnings: plan.warnings,
+      warnings,
     };
   }
-  const wav = await encodeWav(buffer, firstOutputFrame, reportEncodingProgress);
+  const { blob, sourcePeak, nonFiniteSamples } = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal);
   signal?.throwIfAborted();
+  if (nonFiniteSamples) warnings.push(`Export replaced ${nonFiniteSamples} invalid audio samples with silence.`);
+  if (options.wav?.normalize && sourcePeak >= 0.999) {
+    warnings.push("The master reached full scale before normalization. Normalization cannot remove distortion already present in the mix.");
+  }
   recordExportTrace("result", {
     format,
     route: plan.route,
-    wavBytes: wav.byteLength,
-    warnings: plan.warnings,
+    wavBytes: blob.size,
+    warnings,
   });
   return {
-    blob: new Blob([wav], { type: "audio/wav" }),
+    blob,
     extension: "wav",
     mimeType: "audio/wav",
-    clipping,
+    clipping: clippingFromPeak(sourcePeak),
     route: plan.route,
-    warnings: plan.warnings,
+    warnings,
   };
 }
 
@@ -317,10 +378,10 @@ function reachableMixerBusIds(routing: MixerRouting, audibleTracks: readonly Tra
  * Recorded timeline clips seek within their original source, so only note
  * sources need a longer window. Estimate sampler tails conservatively here
  * without decoding an unrelated asset library. */
-function earliestSustainedOnsetFrame(project: Project, tracks: readonly Track[], warmFrame: number): number {
+function earliestSustainedOnsetFrame(project: Project, tracks: readonly Track[], warmFrame: number, sampleRate: number): number {
   if (warmFrame === 0) return 0;
   const secondsPerBeat = 60 / project.bpm;
-  const warmTime = warmFrame / SAMPLE_RATE;
+  const warmTime = warmFrame / sampleRate;
   const sampleDurations = new Map(project.samples?.map(({ blobKey, blob, durationSec }) => [blobKey, blob ? durationSec : 0]));
   let earliest = warmFrame;
   for (const track of tracks) {
@@ -366,7 +427,7 @@ function earliestSustainedOnsetFrame(project: Project, tracks: readonly Track[],
         if (audioTime + gate + tail <= warmTime) continue;
         // Selection uses authored time, while the render needs room for the
         // actual sound onset if it leads the grid.
-        const onsetFrame = Math.max(0, Math.floor(Math.min(authoredTime, audioTime) * SAMPLE_RATE));
+        const onsetFrame = Math.max(0, Math.floor(Math.min(authoredTime, audioTime) * sampleRate));
         earliest = Math.min(earliest, onsetFrame);
       }
     }
@@ -378,10 +439,19 @@ function createExportPlan(
   project: Project,
   format: ExportFormat,
   options: RenderOptions,
-  busStem?: BusStemTarget,
+  target?: RoutingTarget,
 ): ExportPlan {
+  const wav = format === "wav" ? options.wav : undefined;
+  const sampleRate = wav?.sampleRate ?? DEFAULT_EXPORT_SAMPLE_RATE;
+  const bitDepth = wav?.bitDepth ?? 16;
+  if (!WAV_SAMPLE_RATES.includes(sampleRate) || !WAV_BIT_DEPTHS.includes(bitDepth)) {
+    throw new Error("Choose a supported WAV sample rate and bit depth.");
+  }
+  if (wav?.dither && bitDepth === 32) throw new Error("Dither is available for 16-bit and 24-bit PCM only.");
   const outputRange = resolveExportRange(project, options);
-  const baseRouting = normalizeMixerRouting(project.mixerBuses, project.tracks);
+  const source = target?.kind === "dry-source" ? target : undefined;
+  const busStem = target?.kind === "bus" ? target : undefined;
+  const baseRouting = source ? normalizeMixerRouting(undefined, []) : normalizeMixerRouting(project.mixerBuses, project.tracks);
   if (busStem && !baseRouting.buses.some((bus) => bus.id === busStem.id)) {
     throw new Error("Choose an available mixer bus to render a stem.");
   }
@@ -389,18 +459,20 @@ function createExportPlan(
   const mixerRouting = busStem
     ? scopeMixerRouting(mixRouting, new Set([busStem.id]), false)
     : mixRouting;
-  const connectsBuiltInSends = !busStem && !baseRouting.buses.some((bus) => bus.solo);
-  const audibleTracks = tracksForMixdown(project).filter((track) => trackHasRoute(mixerRouting, track));
+  const connectsBuiltInSends = !source && !busStem && !baseRouting.buses.some((bus) => bus.solo);
+  const audibleTracks = source
+    ? project.tracks.filter((track) => track.id === source.id && !track.reference)
+    : tracksForMixdown(project).filter((track) => trackHasRoute(mixerRouting, track));
   const reachableBusIds = reachableMixerBusIds(mixerRouting, audibleTracks);
-  const delayCompensation = planMixerDelayCompensation(mixerRouting, SAMPLE_RATE);
+  const delayCompensation = planMixerDelayCompensation(mixerRouting, sampleRate);
   const delayFrames = delayCompensation.masterLatencySamples;
-  const outputFrames = Math.ceil(outputRange.renderSec * SAMPLE_RATE);
+  const outputFrames = Math.ceil(outputRange.renderSec * sampleRate);
   const needsPreRoll = outputRange.startBeat > 0 && mixerRouting.buses.some((bus) =>
     reachableBusIds.has(bus.id) && !bus.muted && bus.inserts?.some((insert) => insert.enabled),
   );
-  const outputFirstFrame = Math.round(outputRange.startBeat * 60 / project.bpm * SAMPLE_RATE);
+  const outputFirstFrame = Math.round(outputRange.startBeat * 60 / project.bpm * sampleRate);
   const availablePreRollFrames = Math.max(0,
-    Math.min(MAX_RENDER_SEC * SAMPLE_RATE, MAX_RENDER_PCM_BYTES / (CHANNELS * 4)) - outputFrames - delayFrames,
+    Math.min(MAX_RENDER_SEC * sampleRate, MAX_RENDER_PCM_BYTES / (CHANNELS * 4)) - outputFrames - delayFrames,
   );
   let renderFirstFrame = outputFirstFrame;
   let truncatedHistory = false;
@@ -408,16 +480,16 @@ function createExportPlan(
     const warmFrame = (frames: number) => Math.min(outputFirstFrame, Math.ceil(Math.max(0,
       outputFirstFrame - Math.min(availablePreRollFrames, frames),
     ) / RENDER_QUANTUM_FRAMES) * RENDER_QUANTUM_FRAMES);
-    const start = earliestSustainedOnsetFrame(project, audibleTracks, warmFrame(MAX_BUS_PREROLL_FRAMES));
-    const earliestAllowed = warmFrame(MAX_BUS_VOICE_PREROLL_FRAMES);
+    const start = earliestSustainedOnsetFrame(project, audibleTracks, warmFrame(MAX_BUS_PREROLL_SECONDS * sampleRate), sampleRate);
+    const earliestAllowed = warmFrame(MAX_BUS_VOICE_PREROLL_SECONDS * sampleRate);
     truncatedHistory = earliestAllowed > start;
     renderFirstFrame = Math.max(earliestAllowed, Math.floor(start / RENDER_QUANTUM_FRAMES) * RENDER_QUANTUM_FRAMES);
   }
   const preRollFrames = needsPreRoll && Number.isSafeInteger(outputFirstFrame) ? outputFirstFrame - renderFirstFrame : 0;
   const range = preRollFrames === 0 ? outputRange : {
     ...outputRange,
-    startBeat: renderFirstFrame / SAMPLE_RATE * project.bpm / 60,
-    renderSec: (outputFrames + preRollFrames) / SAMPLE_RATE,
+    startBeat: renderFirstFrame / sampleRate * project.bpm / 60,
+    renderSec: (outputFrames + preRollFrames) / sampleRate,
   };
   let noteEvents = 0;
   let drumEvents = 0;
@@ -442,7 +514,7 @@ function createExportPlan(
     ) {
       trackNeedsApproximation = true;
     }
-    if (track.fxRack && Object.values(track.fxRack).some((fx) => fx?.enabled)) {
+    if (!source && track.fxRack && Object.values(track.fxRack).some((fx) => fx?.enabled)) {
       // Native export preserves the enabled rack topology and amount, but its
       // bounded Web Audio algorithms are not sample-identical to Tone effects.
       trackNeedsApproximation = true;
@@ -455,7 +527,7 @@ function createExportPlan(
     ) {
       trackNeedsApproximation = true;
     }
-    if (track.automationLanes?.some((lane) => lane.breakpoints.length > 0)) {
+    if (!source && track.automationLanes?.some((lane) => lane.breakpoints.length > 0)) {
       trackNeedsApproximation = true;
       hasAutomationApproximation = true;
     }
@@ -490,10 +562,12 @@ function createExportPlan(
 
   if (approximatedTracks > 0) {
     warnings.push(
-      `${format.toUpperCase()} export used the stabilized native renderer. Unsampled melodic voices, ADSR/glide, and enabled effect racks retain their controls but use bounded native approximations.`,
+      source
+        ? "Dry source WAV used native instrument rendering. Unsampled melodic voices and ADSR/glide retain their controls with native approximations."
+        : `${format.toUpperCase()} export used the stabilized native renderer. Unsampled melodic voices, ADSR/glide, and enabled effect racks retain their controls but use bounded native approximations.`,
     );
   }
-  if (hasAutomationApproximation || (project.modulationRoutings?.length ?? 0) > 0) {
+  if (!source && (hasAutomationApproximation || (project.modulationRoutings?.length ?? 0) > 0)) {
     warnings.push(
       "Track automation and modulation are not replayed by the offline renderer; persisted static track settings were rendered.",
     );
@@ -532,7 +606,9 @@ function createExportPlan(
 
   return {
     ...range,
+    sampleRate,
     audibleTracks,
+    drySource: source !== undefined,
     mixerRouting,
     delayCompensation,
     reachableBusIds,
@@ -546,7 +622,7 @@ function createExportPlan(
     audioClips,
     approximatedTracks,
     estimatedPcmBytes: (outputFrames + preRollFrames + delayFrames) * CHANNELS * 4,
-    estimatedWavBytes: 44 + outputFrames * CHANNELS * 2,
+    estimatedWavBytes: wavFileSize(outputFrames, CHANNELS, bitDepth, wav?.metadata),
     route: format === "wav" ? "native-wav" : "native-offline",
     warnings,
   };
@@ -554,15 +630,20 @@ function createExportPlan(
 
 function resolveExportRange(project: Project, options: RenderOptions): ExportRange {
   const beatsPerSec = project.bpm / 60;
+  const tailSeconds = options.tailSeconds ?? DEFAULT_EXPORT_TAIL_SECONDS;
+  if (!Number.isFinite(tailSeconds) || tailSeconds < 0 || tailSeconds > 30) {
+    throw new Error("Choose an effect tail between 0 and 30 seconds.");
+  }
   let startBeat: number;
   let endBeat: number;
-  if (
-    options.customStartBeat !== undefined &&
-    options.customEndBeat !== undefined &&
-    options.customEndBeat > options.customStartBeat
-  ) {
-    startBeat = Math.max(0, options.customStartBeat);
-    endBeat = Math.min(project.bars * 4, options.customEndBeat);
+  if (options.customStartBeat !== undefined || options.customEndBeat !== undefined) {
+    const { customStartBeat, customEndBeat } = options;
+    if (customStartBeat === undefined || customEndBeat === undefined ||
+      !Number.isFinite(customStartBeat) || !Number.isFinite(customEndBeat)) {
+      throw new Error("Choose a start and end for the custom export range.");
+    }
+    startBeat = Math.max(0, customStartBeat);
+    endBeat = Math.min(project.bars * 4, customEndBeat);
   } else if (
     options.loopOnly &&
     project.loopEnabled &&
@@ -574,12 +655,13 @@ function resolveExportRange(project: Project, options: RenderOptions): ExportRan
     startBeat = 0;
     endBeat = project.bars * 4;
   }
-  const projectSec = Math.max(0, (endBeat - startBeat) / beatsPerSec);
+  const projectSec = (endBeat - startBeat) / beatsPerSec;
+  if (!Number.isFinite(projectSec) || projectSec <= 0) throw new Error("Choose a non-empty export range.");
   return {
     startBeat,
     endBeat,
     projectSec,
-    renderSec: Math.max(0.5, projectSec + TAIL_SEC),
+    renderSec: projectSec + tailSeconds,
   };
 }
 
@@ -613,7 +695,7 @@ async function decodeAudioClips(
           for (const sample of samples) {
             signal?.throwIfAborted();
             const info = await inspectInstrumentWave(sample!.blob!, sample!.name);
-            estimatedBytes += instrumentPcmBytes(info, Math.max(48_000, info.sampleRate));
+            estimatedBytes += instrumentPcmBytes(info, Math.max(plan.sampleRate, info.sampleRate));
             if (estimatedBytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB PCM budget.");
           }
         } catch (error) {
@@ -636,7 +718,7 @@ async function decodeAudioClips(
       if (!c.blob || c.start >= plan.endBeat) continue;
       const clipEndBeat = c.start + c.durationSec * (project.bpm / 60);
       if (clipEndBeat <= plan.startBeat) continue;
-      pending.set(c.id, { blob: c.blob, timelineClipName: c.name ?? c.id, reversed: c.reversed });
+      pending.set(timelineClipBufferKey(t.id, c.id), { blob: c.blob, timelineClipName: c.name ?? c.id, reversed: c.reversed });
       if (!c.reversed) forwardTimelineSources.add(c.blob);
     }
   }
@@ -660,9 +742,15 @@ async function decodeAudioClips(
     ([bufferKey, media]) => ({ bufferKey, ...media }),
   );
 
-  const ac = new AudioContext();
+  // Decode uploaded sources at the requested render rate, independent of the
+  // output device rate. The decoder never starts a render or owns live audio.
+  const ac = new OfflineAudioContext(1, 1, plan.sampleRate);
   const timelineSources = new Map<Blob, { forward: Promise<AudioBuffer>; reversed?: Promise<AudioBuffer> }>();
-  const decode = async (blob: Blob) => ac.decodeAudioData((await blob.arrayBuffer()).slice(0));
+  const decode = async (blob: Blob) => {
+    const data = await blob.arrayBuffer();
+    signal?.throwIfAborted();
+    return ac.decodeAudioData(data);
+  };
   const decodeTimelineSource = (blob: Blob, reversed: boolean): Promise<AudioBuffer> => {
     let source = timelineSources.get(blob);
     if (!source) {
@@ -677,37 +765,32 @@ async function decodeAudioClips(
       return reverseAudioClipSource(ac, forward, forwardTimelineSources.has(blob));
     });
   };
-  try {
-    // Limit concurrent decodeAudioData calls to prevent memory and CPU spikes
-    // on projects with many large audio clips.
-    const BATCH = 2;
-    for (let i = 0; i < entries.length; i += BATCH) {
-      signal?.throwIfAborted();
-      const batch = entries.slice(i, i + BATCH);
-      await Promise.all(
-        batch.map(async ({ bufferKey, blob, assignedSampleName, timelineClipName, reversed, instrumentSampleName }) => {
-          try {
-            const decoded = timelineClipName === undefined
-              ? await decode(blob)
-              : await decodeTimelineSource(blob, !!reversed);
-            out.set(bufferKey, decoded);
-          } catch {
-            signal?.throwIfAborted();
-            // Assigned pads deterministically fall back to their modeled kit
-            // recipe. Timeline omissions are reported explicitly below.
-            if (assignedSampleName) failedAssignedSamples.add(assignedSampleName);
-            if (timelineClipName) failedTimelineClips.add(timelineClipName);
-            if (instrumentSampleName) failedInstrumentSamples.add(instrumentSampleName);
-          }
-        }),
-      );
-      // Yield between batches so the page stays interactive during long exports.
-      if (i + BATCH < entries.length) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      }
+  // Limit concurrent decodeAudioData calls to prevent memory and CPU spikes.
+  const BATCH = 2;
+  for (let i = 0; i < entries.length; i += BATCH) {
+    signal?.throwIfAborted();
+    const batch = entries.slice(i, i + BATCH);
+    await Promise.all(
+      batch.map(async ({ bufferKey, blob, assignedSampleName, timelineClipName, reversed, instrumentSampleName }) => {
+        try {
+          const decoded = timelineClipName === undefined
+            ? await decode(blob)
+            : await decodeTimelineSource(blob, !!reversed);
+          if (!signal?.aborted) out.set(bufferKey, decoded);
+        } catch {
+          if (signal?.aborted) return;
+          // Assigned pads use their modeled kit fallback. Omitted media is
+          // reported after the batch so cancellation can also drain decodes.
+          if (assignedSampleName) failedAssignedSamples.add(assignedSampleName);
+          if (timelineClipName) failedTimelineClips.add(timelineClipName);
+          if (instrumentSampleName) failedInstrumentSamples.add(instrumentSampleName);
+        }
+      }),
+    );
+    signal?.throwIfAborted();
+    if (i + BATCH < entries.length) {
+      await yieldToMain();
     }
-  } finally {
-    await ac.close();
   }
   if (failedAssignedSamples.size > 0) {
     plan.warnings.push(
@@ -751,9 +834,15 @@ type NativeSampleBanks = Map<string, NativeSampleBank>;
  * limits decode concurrency; AudioBuffers can then be attached directly to
  * native offline buffer sources without routing WAV export through Tone.
  */
-async function decodeNativeSampleBanks(tracks: Track[], decodedAudio: Map<string, AudioBuffer>, warnings: string[]): Promise<NativeSampleBanks> {
+async function decodeNativeSampleBanks(
+  tracks: Track[],
+  decodedAudio: Map<string, AudioBuffer>,
+  warnings: string[],
+  signal?: AbortSignal,
+): Promise<NativeSampleBanks> {
   const banks: NativeSampleBanks = new Map();
   for (const track of tracks) {
+    signal?.throwIfAborted();
     if (!track.sampleInstrument) continue;
     const definition = track.sampleInstrument.definition;
     if (definition) {
@@ -767,7 +856,7 @@ async function decodeNativeSampleBanks(tracks: Track[], decodedAudio: Map<string
       }
       if (buffers.size === definition.assets.length) {
         if (pcmBytes > MAX_INSTRUMENT_PCM_BYTES || definition.zones.some((zone) =>
-          zone.loop && zone.loop.end > buffers.get(zone.sampleId)!.duration + 1 / SAMPLE_RATE)) {
+          zone.loop && zone.loop.end > buffers.get(zone.sampleId)!.duration + 1 / buffers.get(zone.sampleId)!.sampleRate)) {
           warnings.push(`Multisample instrument "${definition.name}" exceeds the PCM budget or has invalid loop bounds. Its notes were omitted.`);
         } else {
           banks.set(`custom:${track.id}`, { presetId: definition.id, attackSec: 0.002, releaseSec: 0.6,
@@ -801,6 +890,7 @@ async function decodeNativeSampleBanks(tracks: Track[], decodedAudio: Map<string
   await Promise.all(
     Array.from(presets.values()).map(async (preset) => {
       const decoded: DecodedSampleLayer[] = await loadSampleLayers(preset.layers);
+      if (signal?.aborted) return;
       const zones = decoded.flatMap(({ layer, buffer }) =>
         layer.rootNote
           ? [{
@@ -915,7 +1005,7 @@ const DRUM_DECAY: Record<string, number> = {
   fx: 0.48,
 };
 
-async function renderNativeWav(
+async function renderNativeMix(
   project: Project,
   audioBuffers: Map<string, AudioBuffer>,
   nativeSampleBanks: NativeSampleBanks,
@@ -930,40 +1020,46 @@ async function renderNativeWav(
   try {
     const { delayCompensation } = plan;
     const frames = Math.max(1, plan.outputFrames + plan.preRollFrames + delayCompensation.masterLatencySamples);
-    const ctx = new OfflineAudioContext(CHANNELS, frames, SAMPLE_RATE);
-    const master = createNativeMasterGraph(ctx, project.masterVolume, project.masterBus);
-    cleanupNodes.push(...master.nodes);
-    const fixedSendOutput = plan.connectsBuiltInSends
-      ? compensatedNativeTarget(ctx, master.input, delayCompensation.masterLatencySamples / SAMPLE_RATE, cleanupNodes)
-      : undefined;
-    const sendBuses = createNativeSendBuses(ctx, fixedSendOutput, project.bpm);
-    cleanupNodes.push(...sendBuses.nodes);
-    mixerBuses = createNativeMixerBusGraph(ctx, master.input, plan, project.bpm);
+    const ctx = new OfflineAudioContext(CHANNELS, frames, plan.sampleRate);
+    const master = plan.drySource ? undefined : createNativeMasterGraph(ctx, project.masterVolume, project.masterBus);
+    let sendBuses: NativeSendBusGraph | undefined;
+    if (master) {
+      cleanupNodes.push(...master.nodes);
+      const fixedSendOutput = plan.connectsBuiltInSends
+        ? compensatedNativeTarget(ctx, master.input, delayCompensation.masterLatencySamples / plan.sampleRate, cleanupNodes)
+        : undefined;
+      sendBuses = createNativeSendBuses(ctx, fixedSendOutput, project.bpm);
+      cleanupNodes.push(...sendBuses.nodes);
+      mixerBuses = createNativeMixerBusGraph(ctx, master.input, plan, project.bpm);
+    }
     const noiseBuffer = makeNativeNoiseBuffer(ctx);
     let scheduled = 0;
 
     for (const track of plan.audibleTracks) {
-      const route = plan.mixerRouting.tracks.get(track.id);
-      const dryDestination = route?.dryEnabled
-        ? route.outputBusId === undefined ? master.input : mixerBuses.inputs.get(route.outputBusId)
-        : undefined;
-      const destination = dryDestination && compensatedNativeTarget(ctx, dryDestination,
-        delayCompensation.trackDelay(route?.outputBusId), cleanupNodes);
-      const auxSends: Array<{ destination: AudioNode; level: number }> = [];
-      for (const [busId, level] of Object.entries(route?.auxSends ?? {})) {
-        const input = mixerBuses.inputs.get(busId);
-        if (input) auxSends.push({
-          destination: compensatedNativeTarget(ctx, input, delayCompensation.trackDelay(busId), cleanupNodes),
-          level,
-        });
+      let graph: NativeTrackGraph;
+      if (master && mixerBuses && sendBuses) {
+        const route = plan.mixerRouting.tracks.get(track.id);
+        const dryDestination = route?.dryEnabled
+          ? route.outputBusId === undefined ? master.input : mixerBuses.inputs.get(route.outputBusId)
+          : undefined;
+        const destination = dryDestination && compensatedNativeTarget(ctx, dryDestination,
+          delayCompensation.trackDelay(route?.outputBusId), cleanupNodes);
+        const auxSends: Array<{ destination: AudioNode; level: number; preFader: boolean }> = [];
+        for (const [busId, level] of Object.entries(route?.auxSends ?? {})) {
+          const input = mixerBuses.inputs.get(busId);
+          if (input) auxSends.push({
+            destination: compensatedNativeTarget(ctx, input, delayCompensation.trackDelay(busId), cleanupNodes),
+            level,
+            preFader: route?.preFaderAuxSends?.includes(busId) ?? false,
+          });
+        }
+        graph = createNativeTrackGraph(ctx, track, destination, sendBuses.inputs, auxSends);
+      } else {
+        // Both source types feed the same pre-mixer point as a processed stem.
+        const input = ctx.createGain();
+        input.connect(ctx.destination);
+        graph = { input, nodes: [input] };
       }
-      const graph = createNativeTrackGraph(
-        ctx,
-        track,
-        destination,
-        sendBuses.inputs,
-        auxSends,
-      );
       cleanupNodes.push(...graph.nodes);
       recordExportTrace("native-track", { trackId: track.id, kind: track.kind });
       const anyDrumPieceSolo =
@@ -1000,7 +1096,7 @@ async function renderNativeWav(
           if (performance.skip) continue;
           const time = Math.max(0, plan.timelineOriginFrame === undefined
             ? ((beat - plan.startBeat) * 60) / project.bpm + performance.timeOffsetSec
-            : timeFromTimelineFrame(beat * 60 / project.bpm + performance.timeOffsetSec, plan.timelineOriginFrame));
+            : timeFromTimelineFrame(beat * 60 / project.bpm + performance.timeOffsetSec, plan.timelineOriginFrame, plan.sampleRate));
           const velocity = clamp01(
             performance.velocity * (ev.accent ? 1.25 : 1),
           );
@@ -1017,7 +1113,7 @@ async function renderNativeWav(
               scheduleNativeDrumHit(
                 ctx,
                 graph.input,
-                sendBuses.inputs,
+                sendBuses?.inputs,
                 noiseBuffer,
                 track,
                 ev.note,
@@ -1083,7 +1179,8 @@ async function renderNativeWav(
       }
 
       for (const clip of track.audioClips) {
-        scheduleNativeAudioClip(ctx, graph.input, audioBuffers.get(clip.id), clip, project.bpm, plan);
+        const buffer = audioBuffers.get(timelineClipBufferKey(track.id, clip.id));
+        scheduleNativeAudioClip(ctx, graph.input, buffer, clip, project.bpm, plan);
       }
     }
 
@@ -1279,7 +1376,7 @@ async function scheduleMappedExportNotes(
       // parents and their overlapping taps and releases never start sources.
       const audibleStart = audible ? Math.max(0, plan.timelineOriginFrame === undefined
         ? authoredTime - startSec
-        : timeFromTimelineFrame(authoredTime, plan.timelineOriginFrame)) : null;
+        : timeFromTimelineFrame(authoredTime, plan.timelineOriginFrame, plan.sampleRate)) : null;
       const velocity = clamp01(performance.velocity * (ev.accent ? 1.25 : 1));
       const { count, spacing, durationSec } = getMappedArrangementHitPattern(ev.duration * beatSec, ev.retrigger);
       if (Number.isFinite(authoredTime) && Number.isFinite(spacing) && (audible || authoredTime < horizon)) {
@@ -1484,9 +1581,12 @@ function createNativeTrackGraph(
   track: Track,
   destination: AudioNode | undefined,
   sendDestinations: Record<SendBusId, GainNode>,
-  auxSends: Array<{ destination: AudioNode; level: number }>,
+  auxSends: Array<{ destination: AudioNode; level: number; preFader: boolean }>,
 ): NativeTrackGraph {
   const input = ctx.createGain();
+  // Upmix mono sources before the width matrix splits discrete L/R channels.
+  input.channelCount = 2;
+  input.channelCountMode = "explicit";
   const hpf = ctx.createBiquadFilter();
   const lowShelf = ctx.createBiquadFilter();
   const midPeak = ctx.createBiquadFilter();
@@ -1500,6 +1600,7 @@ function createNativeTrackGraph(
   const rightToRight = ctx.createGain();
   const rightToLeft = ctx.createGain();
   const merger = ctx.createChannelMerger(2);
+  const preFader = ctx.createGain();
   const pan = ctx.createStereoPanner();
   const fader = ctx.createGain();
   const nodes: AudioNode[] = [
@@ -1517,6 +1618,7 @@ function createNativeTrackGraph(
     rightToRight,
     rightToLeft,
     merger,
+    preFader,
     pan,
     fader,
   ];
@@ -1570,6 +1672,7 @@ function createNativeTrackGraph(
   leftToRight.gain.value = cross;
   rightToLeft.gain.value = cross;
   pan.pan.value = clampPan(track.pan);
+  preFader.gain.value = trackTrimGain(track);
   fader.gain.value = clamp01(track.volume);
 
   input.connect(hpf);
@@ -1588,13 +1691,14 @@ function createNativeTrackGraph(
   rightToLeft.connect(merger, 0, 0);
   rightToRight.connect(merger, 0, 1);
   leftToRight.connect(merger, 0, 1);
-  merger.connect(pan);
+  merger.connect(preFader);
+  preFader.connect(pan);
   pan.connect(fader);
   if (destination) fader.connect(destination);
-  for (const { destination: auxDestination, level } of auxSends) {
+  for (const { destination: auxDestination, level, preFader: usePreFader } of auxSends) {
     const send = ctx.createGain();
     send.gain.value = level;
-    fader.connect(send);
+    (usePreFader ? preFader : fader).connect(send);
     send.connect(auxDestination);
     nodes.push(send);
   }
@@ -1787,7 +1891,7 @@ function makeNativeNoiseBuffer(ctx: OfflineAudioContext): AudioBuffer {
 function scheduleNativeDrumHit(
   ctx: OfflineAudioContext,
   destination: AudioNode,
-  sendDestinations: Record<SendBusId, GainNode>,
+  sendDestinations: Record<SendBusId, GainNode> | undefined,
   noiseBuffer: AudioBuffer,
   track: Track,
   pieceValue: string,
@@ -1856,6 +1960,7 @@ function scheduleNativeDrumHit(
       settings?.reverbSend ?? def?.defaultReverbSend ?? 0,
       settings?.delaySend ?? def?.defaultDelaySend ?? 0,
       track.volume,
+      trackTrimGain(track),
     );
     source.start(time, 0, sourceDuration);
     registerNativeDrumSource(chokeState, def?.chokeGroup, source);
@@ -1937,6 +2042,7 @@ function scheduleNativeDrumHit(
     settings?.reverbSend ?? def.defaultReverbSend ?? 0,
     settings?.delaySend ?? def.defaultDelaySend ?? 0,
     track.volume,
+    trackTrimGain(track),
   );
   recordExportTrace("native-drum-hit", { piece, kitId });
 
@@ -2011,18 +2117,20 @@ function registerNativeDrumSource(
 function connectNativePieceSends(
   ctx: OfflineAudioContext,
   source: AudioNode,
-  destinations: Record<SendBusId, GainNode>,
+  destinations: Record<SendBusId, GainNode> | undefined,
   reverbAmount: number,
   delayAmount: number,
   trackVolume: number,
+  polarityTrim: number,
 ): void {
+  if (!destinations) return;
   const sendLevels: Array<[SendBusId, number]> = [
     ["roomReverb", reverbAmount],
     ["tapeDelay", delayAmount],
   ];
   for (const [busId, amount] of sendLevels) {
-    const level = clamp01(amount) * clamp01(trackVolume);
-    if (level <= 0.0001) continue;
+    const level = clamp01(amount) * clamp01(trackVolume) * polarityTrim;
+    if (Math.abs(level) <= 0.0001) continue;
     const send = ctx.createGain();
     send.gain.value = level;
     source.connect(send);
@@ -2135,12 +2243,15 @@ function scheduleNativeAudioClip(
   if (!buffer) return;
   const fromOrigin = plan.timelineOriginFrame === undefined
     ? ((clip.start - plan.startBeat) * 60) / bpm
-    : timeFromTimelineFrame(clip.start * 60 / bpm, plan.timelineOriginFrame);
+    : timeFromTimelineFrame(clip.start * 60 / bpm, plan.timelineOriginFrame, plan.sampleRate);
+  const rangeEnd = plan.timelineOriginFrame === undefined
+    ? ((plan.endBeat - plan.startBeat) * 60) / bpm
+    : timeFromTimelineFrame(plan.endBeat * 60 / bpm, plan.timelineOriginFrame, plan.sampleRate);
   // decodeAudioClips already oriented reversed sources. The clip window and
   // any range lead-in advance from that same playback-order start as live.
   const offset = Math.max(0, clip.offsetSec ?? 0);
   const duration = Math.max(0, clip.durationSec);
-  let when = Math.max(0, fromOrigin);
+  const when = Math.max(0, fromOrigin);
   let sourceOffset = offset;
   let sourceDuration = duration;
   if (fromOrigin < 0) {
@@ -2148,18 +2259,30 @@ function scheduleNativeAudioClip(
     if (skipSec >= duration) return;
     sourceOffset += skipSec;
     sourceDuration -= skipSec;
-    when = 0;
   }
+  const available = Math.min(sourceDuration, buffer.duration - sourceOffset);
+  const outputDuration = Math.min(available, rangeEnd - when);
+  if (outputDuration <= 0) return;
   const src = ctx.createBufferSource();
   src.buffer = buffer;
-  src.connect(destination);
-  src.start(when, sourceOffset, sourceDuration);
+  if (outputDuration < available) {
+    // Only the selected clip audio drives the effect tail. Fade the range
+    // cutoff over its final few milliseconds to avoid driving a click.
+    const edge = ctx.createGain();
+    const end = when + outputDuration;
+    edge.gain.setValueAtTime(1, Math.max(when, end - 0.003));
+    edge.gain.linearRampToValueAtTime(0, end);
+    src.connect(edge).connect(destination);
+  } else {
+    src.connect(destination);
+  }
+  src.start(when, sourceOffset, outputDuration);
   recordExportTrace("native-audio-clip", { clipId: clip.id, reversed: !!clip.reversed });
   recordExportTrace("native-source", { kind: "AudioBufferSourceNode", clipId: clip.id });
 }
 
-function timeFromTimelineFrame(projectSeconds: number, originFrame: number): number {
-  return (projectSeconds * SAMPLE_RATE - originFrame) / SAMPLE_RATE;
+function timeFromTimelineFrame(projectSeconds: number, originFrame: number, sampleRate: number): number {
+  return (projectSeconds * sampleRate - originFrame) / sampleRate;
 }
 
 function noteToFrequency(note: string): number {
@@ -2213,77 +2336,16 @@ function clampPan(x: number) {
   return Math.max(-1, Math.min(1, x));
 }
 
-// ---------- WAV encoding ----------
-
-async function encodeWav(
-  buffer: AudioBuffer,
-  firstFrame: number,
-  onProgress?: (p: number) => void,
-): Promise<ArrayBuffer> {
-  const numChannels = buffer.numberOfChannels;
-  const sampleRate = buffer.sampleRate;
-  const numFrames = buffer.length - firstFrame;
-  const bytesPerSample = 2;
-  const blockAlign = numChannels * bytesPerSample;
-  const byteRate = sampleRate * blockAlign;
-  const dataSize = numFrames * blockAlign;
-  const headerSize = 44;
-  const totalSize = headerSize + dataSize;
-
-  const ab = new ArrayBuffer(totalSize);
-  const view = new DataView(ab);
-
-  // RIFF header
-  writeString(view, 0, "RIFF");
-  view.setUint32(4, totalSize - 8, true);
-  writeString(view, 8, "WAVE");
-  // fmt chunk
-  writeString(view, 12, "fmt ");
-  view.setUint32(16, 16, true); // PCM chunk size
-  view.setUint16(20, 1, true); // PCM format
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, byteRate, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, bytesPerSample * 8, true);
-  // data chunk
-  writeString(view, 36, "data");
-  view.setUint32(40, dataSize, true);
-
-  const channels: Float32Array[] = [];
-  for (let c = 0; c < numChannels; c++) channels.push(buffer.getChannelData(c).subarray(firstFrame));
-
-  let offset = headerSize;
-  for (let i = 0; i < numFrames; i++) {
-    for (let c = 0; c < numChannels; c++) {
-      let sample = channels[c][i];
-      if (sample > 1) sample = 1;
-      else if (sample < -1) sample = -1;
-      const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
-      view.setInt16(offset, intSample, true);
-      offset += 2;
-    }
-    if (i > 0 && i % 16384 === 0) {
-      onProgress?.(Math.min(0.99, i / numFrames));
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    }
-  }
-  onProgress?.(1);
-  return ab;
-}
-
-function writeString(view: DataView, offset: number, str: string) {
-  for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-}
-
 // ---------- MP3 encoding ----------
 
 async function encodeMp3(
   buffer: AudioBuffer,
   firstFrame: number,
   onProgress?: (p: number) => void,
-): Promise<Uint8Array> {
+  signal?: AbortSignal,
+): Promise<{ data: Uint8Array<ArrayBuffer>; sourcePeak: number }> {
   const { default: lamejs } = await import("@breezystack/lamejs");
+  signal?.throwIfAborted();
   const numChannels = Math.min(2, buffer.numberOfChannels);
   const sampleRate = buffer.sampleRate;
   const kbps = 192;
@@ -2296,13 +2358,18 @@ async function encodeMp3(
   const right = numChannels > 1 ? new Int16Array(blockSize) : left;
   const numFrames = leftInput.length;
   const chunks: Uint8Array[] = [];
+  let sourcePeak = 0;
 
   for (let i = 0; i < numFrames; i += blockSize) {
     const end = Math.min(i + blockSize, numFrames);
     const frameCount = end - i;
     for (let frame = 0; frame < frameCount; frame++) {
-      left[frame] = floatSampleTo16(leftInput[i + frame]);
-      if (numChannels > 1) right[frame] = floatSampleTo16(rightInput[i + frame]);
+      const leftSample = leftInput[i + frame];
+      const rightSample = rightInput[i + frame];
+      const peak = Math.max(Math.abs(leftSample), Math.abs(rightSample));
+      if (peak > sourcePeak) sourcePeak = peak;
+      left[frame] = floatSampleTo16(leftSample);
+      if (numChannels > 1) right[frame] = floatSampleTo16(rightSample);
     }
     const lChunk = left.subarray(0, frameCount);
     const rChunk = right.subarray(0, frameCount);
@@ -2313,7 +2380,8 @@ async function encodeMp3(
     if (mp3buf.length > 0) chunks.push(mp3buf);
     if (onProgress && i % (blockSize * 64) === 0) {
       onProgress(Math.min(0.99, i / numFrames));
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+      await yieldToMain();
+      signal?.throwIfAborted();
     }
   }
   const flush = encoder.flush();
@@ -2328,7 +2396,7 @@ async function encodeMp3(
     out.set(c, offset);
     offset += c.length;
   }
-  return out;
+  return { data: out, sourcePeak };
 }
 
 function floatSampleTo16(sample: number): number {
@@ -2354,14 +2422,17 @@ export type StemsProgressCallback = (p: StemProgress) => void;
 export async function renderStemForTrack(
   project: Project,
   trackId: string,
-  options: RenderOptions = {},
+  options: StemRenderOptions = {},
 ): Promise<Blob> {
   return (await renderTrackStemResult(project, trackId, options)).blob;
 }
 
-async function renderTrackStemResult(project: Project, trackId: string, options: RenderOptions): Promise<ExportResult> {
+async function renderTrackStemResult(project: Project, trackId: string, options: StemRenderOptions): Promise<ExportResult> {
   const track = project.tracks.find(({ id }) => id === trackId);
   if (!track || track.reference) throw new Error("Choose a production track to render a stem.");
+  if (options.stemMode === "dry-source") {
+    return renderRoutingTarget(project, "wav", undefined, options, { kind: "dry-source", id: trackId });
+  }
   const soloProject: Project = {
     ...project,
     tracks: project.tracks.map((t) => ({
@@ -2379,38 +2450,49 @@ export async function renderStemForBus(
   busId: string,
   options: RenderOptions = {},
 ): Promise<Blob> {
-  return (await renderRoutingTarget(project, "wav", undefined, options, { id: busId })).blob;
+  return (await renderRoutingTarget(project, "wav", undefined, options, { kind: "bus", id: busId })).blob;
 }
 
 interface RenderedStem {
   name: string;
   wav: Blob;
   truncatedBusHistory?: true;
+  warnings?: string[];
 }
 
-/** Render each eligible production track and its affected mixer buses. */
+/** Render aligned dry sources or eligible processed tracks and mixer buses. */
 export async function renderStems(
   project: Project,
-  options: RenderOptions = {},
+  options: StemRenderOptions = {},
   onProgress?: StemsProgressCallback,
 ): Promise<RenderedStem[]> {
-  const routing = soloMixerRouting(normalizeMixerRouting(project.mixerBuses, project.tracks));
-  const eligible = tracksForMixdown(project).filter((track) =>
-    trackHasRoute(routing, track) && (track.kind !== "vocals" || track.audioClips.length > 0),
-  );
+  options.signal?.throwIfAborted();
+  // Preserve relative stem levels and keep the project title on the mix.
+  const stemOptions = { ...options, wav: options.wav && { ...options.wav, normalize: false, metadata: undefined } };
+  const dry = options.stemMode === "dry-source";
+  const routing = dry ? undefined : soloMixerRouting(normalizeMixerRouting(project.mixerBuses, project.tracks));
+  const eligible = routing
+    ? tracksForMixdown(project).filter((track) =>
+      trackHasRoute(routing, track) && (track.kind !== "vocals" || track.audioClips.length > 0))
+    : project.tracks.filter((track) => !track.reference &&
+      (track.audioClips.length > 0 || track.noteClips.some((clip) => clip.notes.length > 0)));
+  if (dry && eligible.length === 0) throw new Error("Add audio or MIDI clips before exporting dry source stems.");
   const targets = eligible.map(({ id, name }) => ({ id, name, bus: false }));
-  const busesById = new Map(routing.buses.map((bus) => [bus.id, bus]));
-  for (const bus of routing.buses) {
-    // Bus stems keep the selected bus's dry parent chain. Under solo that
-    // chain may be disconnected even when the mix reaches another aux by send.
-    if (!busHasDryExit(bus, busesById, routing.busDryEnabled)) continue;
-    const scope = scopeMixerRouting(routing, new Set([bus.id]), false);
-    if (eligible.some((track) => trackHasRoute(scope, track))) {
-      targets.push({ id: bus.id, name: `${bus.name} (${bus.kind === "group" ? "Group" : "Aux"})`, bus: true });
+  if (routing) {
+    const busesById = new Map(routing.buses.map((bus) => [bus.id, bus]));
+    for (const bus of routing.buses) {
+      // Bus stems keep the selected bus's dry parent chain. Under solo that
+      // chain may be disconnected even when the mix reaches another aux by send.
+      if (!busHasDryExit(bus, busesById, routing.busDryEnabled)) continue;
+      const scope = scopeMixerRouting(routing, new Set([bus.id]), false);
+      if (eligible.some((track) => trackHasRoute(scope, track))) {
+        targets.push({ id: bus.id, name: `${bus.name} (${bus.kind === "group" ? "Group" : "Aux"})`, bus: true });
+      }
     }
   }
   const out: RenderedStem[] = [];
   for (const [i, target] of targets.entries()) {
+    options.signal?.throwIfAborted();
     onProgress?.({
       trackIndex: i,
       trackCount: targets.length,
@@ -2418,10 +2500,11 @@ export async function renderStems(
       phase: "rendering",
     });
     const result = target.bus
-      ? await renderRoutingTarget(project, "wav", undefined, options, { id: target.id, inMix: true })
-      : await renderTrackStemResult(project, target.id, options);
+      ? await renderRoutingTarget(project, "wav", undefined, stemOptions, { kind: "bus", id: target.id, inMix: true })
+      : await renderTrackStemResult(project, target.id, stemOptions);
     out.push({ name: target.name, wav: result.blob,
       ...(result.warnings?.includes(TRUNCATED_BUS_HISTORY_WARNING) ? { truncatedBusHistory: true } : {}),
+      ...(dry && result.warnings?.length ? { warnings: result.warnings } : {}),
     });
   }
   return out;
@@ -2440,29 +2523,30 @@ function busHasDryExit(bus: MixerBus, buses: ReadonlyMap<string, MixerBus>, dryE
 }
 
 /**
- * Assemble a Stems ZIP: stems/<trackname>.wav for each eligible track.
+ * Assemble a Stems ZIP with aligned WAV files and any render warnings.
  */
 export async function exportStemsZip(
   project: Project,
-  options: RenderOptions = {},
+  options: StemRenderOptions = {},
   onProgress?: StemsProgressCallback,
 ): Promise<Blob> {
+  options.signal?.throwIfAborted();
   const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
   const stems = await renderStems(project, options, onProgress);
   const names = new Set<string>();
+  onProgress?.({ trackIndex: stems.length, trackCount: stems.length, trackName: "Packaging stems…", phase: "packaging" });
   for (const s of stems) {
-    onProgress?.({
-      trackIndex: stems.indexOf(s),
-      trackCount: stems.length,
-      trackName: s.name,
-      phase: "packaging",
-    });
     zip.file(nextPackFilename(s.name, "wav", names), s.wav);
   }
-  const warnings = stemHistoryWarnings(stems);
+  const warnings = options.stemMode === "dry-source"
+    ? stems.flatMap(({ name, warnings }) => (warnings ?? []).map((warning) => `${name} — ${warning}`))
+    : stemHistoryWarnings(stems);
   if (warnings.length) zip.file("render-warnings.txt", warnings.join("\n"));
-  return zip.generateAsync({ type: "blob" });
+  options.signal?.throwIfAborted();
+  const archive = await zip.generateAsync({ type: "blob" });
+  options.signal?.throwIfAborted();
+  return archive;
 }
 
 /**
@@ -2477,6 +2561,7 @@ export async function exportDawPack(
   options: RenderOptions = {},
   onProgress?: StemsProgressCallback,
 ): Promise<Blob> {
+  options.signal?.throwIfAborted();
   const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
 
@@ -2536,7 +2621,10 @@ export async function exportDawPack(
   zip.file("README.txt", readme);
 
   onProgress?.({ trackIndex: 0, trackCount: 1, trackName: "Packaging…", phase: "packaging" });
-  return zip.generateAsync({ type: "blob" });
+  options.signal?.throwIfAborted();
+  const archive = await zip.generateAsync({ type: "blob" });
+  options.signal?.throwIfAborted();
+  return archive;
 }
 
 function nextPackFilename(name: string, extension: string, used: Set<string>): string {
@@ -2562,6 +2650,10 @@ export function detectClipping(buffer: AudioBuffer, firstFrame = 0): { clipped: 
       if (a > peak) peak = a;
     }
   }
+  return clippingFromPeak(peak);
+}
+
+function clippingFromPeak(peak: number): { clipped: boolean; peakDb: number } {
   const peakDb = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
   return { clipped: peak >= 0.999, peakDb };
 }

@@ -1487,7 +1487,7 @@ function Studio() {
               onCollapse={() => setRightCollapsed(true)}
               collapseIcon="right"
             />
-            <div className="p-3 border-b border-border overflow-y-auto">
+            <div className="min-h-0 p-3 border-b border-border overflow-y-auto" style={{ maxHeight: "60%" }}>
               {selectedTrack && <SelectedInstrument trackId={selectedTrack.id} />}
             </div>
             <RightInspectorTabs />
@@ -1640,7 +1640,7 @@ type RightTab = "midi" | "mod";
 function RightInspectorTabs() {
   const [tab, setTab] = useState<RightTab>("midi");
   return (
-    <div className="flex flex-col flex-1 overflow-hidden">
+    <div className="flex min-h-0 flex-col flex-1 overflow-hidden">
       {/* Tab bar */}
       <div className="flex border-b border-border/60 shrink-0">
         {(["midi", "mod"] as RightTab[]).map((t) => (
@@ -1659,7 +1659,7 @@ function RightInspectorTabs() {
         ))}
       </div>
       {/* Content */}
-      <div className="flex-1 overflow-hidden">
+      <div className="min-h-0 flex-1 overflow-hidden">
         {tab === "midi" ? (
           <div className="p-3 h-full overflow-y-auto">
             <Suspense

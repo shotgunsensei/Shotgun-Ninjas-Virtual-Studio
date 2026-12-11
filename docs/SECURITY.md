@@ -8,7 +8,7 @@ Source review for baseline `5487706` on 2026-12-08. Production scope is the stat
 | --- | --- | --- |
 | App origin | Project metadata, recorded audio and imported samples are scoped to browser storage on the serving origin. Same-origin code runs with the page’s access to this data. | `src/lib/storage/db.ts`, `src/lib/settings.ts` |
 | Imported JSON and audio | External project JSON receives size, shape, nesting, finite-number, identifier and base64 checks before migration or persistence. Mixer settings validate insert types, supported automation targets and value ranges, and feedback across dry and send edges, including sends established only by automation. Missing legacy optional values retain migration defaults. File checks, decode failure handling and missing-source recovery protect project state. Current checks cover selected fields and resource budgets. | `src/lib/storage/importValidation.ts`, `src/lib/storage/performanceGuards.ts`, storage import/replacement tests |
-| Media permissions | The browser owns microphone permission. The recorder obtains a stream on recording demand and stops owned tracks during teardown. Standard MIDI omits sysex. | `src/lib/audio/recorder.ts`, `src/lib/midi/midi.ts`, recorder lifecycle tests |
+| Media permissions | The browser owns microphone permission. The recorder obtains a stream on recording demand and stops owned tracks during teardown. Guitar and bass tuning start on user request, with an analyser-only graph and owned stream cleanup after Stop and panel teardown. Standard MIDI omits sysex. | `src/lib/audio/recorder.ts`, `src/components/instruments/InputTuner.tsx`, `src/lib/midi/midi.ts`, recorder and tuner lifecycle tests |
 | Modules | The plugin host invokes bundled factories. Remote WAM loading fails closed and displays an explanation. AudioWorklet profiling is opt-in at build time. | `src/lib/plugins/host.ts`, `src/lib/plugins/wam-loader.ts` |
 | Sharing and caching | The app creates downloads locally. A deliberate Share action may hand a file to the system share sheet. The service worker bypasses API paths, cross-origin requests and private media paths. Factory WAVs are the intended audio-cache exception. | `src/lib/share.ts`, `src/components/Header.tsx`, `public/sw.js` |
 | Accounts, storage and billing | The studio has no login, paid tiers, project API, cloud storage, server-side authorization, or tenant schema. The separate API exposes a health response and uses default proxy trust. | `.replit`, `artifacts/api-server/src`, `lib/db/src/schema/index.ts`, [Free Product Policy](../FREE_PRODUCT_POLICY.md) |
@@ -16,6 +16,8 @@ Source review for baseline `5487706` on 2026-12-08. Production scope is the stat
 | Operational data | API request logging retains route path, method and request ID while eliding the query string, and redacts authorization/cookie headers if present. Browser diagnostics and recovery downloads can contain local project details and should be shared deliberately. | `artifacts/api-server/src/app.ts`, `artifacts/api-server/src/lib/logger.ts`, Studio error recovery UI |
 
 ## Dependency audit
+
+Both scans on the mixing and production candidate returned zero known advisories. The full workspace scan covered 588 dependencies and the production-only scan covered 139. No package dependencies changed during this milestone.
 
 At baseline `fabc7ba`, pnpm 10.34.5 reported 80 workspace advisories and three in the production-only scan. The production dependency patches reduced those counts to 77 and zero. The critical and high follow-up left four moderate and two low findings. The latest frozen candidate `f7a0c82` cleared all six. Both audits exited 0 with zero advisories. The workspace audit includes build tools and dependencies that Vite can bundle from development packages.
 
@@ -44,6 +46,8 @@ The existing esbuild override exceeds the declared ranges in Drizzle Kit 0.31.9 
 ## Imported instrument safeguards
 
 SF2 and SFZ import reads only user-selected local files and bounded WAV regions. SFZ directives, remote paths, and directory traversal are rejected. The SF2 worker parses bytes and returns data and audio blobs. It cannot enable extra script or plugins. The factory sample stager separately requires exact asset and license evidence hashes. Its opt-in fetch only stages directly reviewed HTTPS assets. It does not publish data. [Sample licenses](SAMPLE_LICENSES.md)
+
+Vocal pitch and mastering analysis send PCM to bundled workers in the same browser. The mastering reference is a user-selected local WAV. Optional WAV title and creator tags are written into the chosen download and may be visible to recipients of the file.
 
 ## Open hardening items
 

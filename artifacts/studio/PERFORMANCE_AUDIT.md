@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Mixing and production
+
+Track stereo analyser nodes are created on first observation and disposed with the voice. Rendered mastering analysis transfers bounded PCM chunks to a worker. Vocal pitch processing runs off the UI thread and retains the original take. The local decoder transfers the Blob's array buffer to Web Audio, saving one encoded-size copy. WAV encoding writes bounded Blob chunks. Higher sample rates still increase the native renderer's PCM allocation, which is checked before rendering.
+
 ## Previous-release static assets
 
 Replit's deployment build verifies the preceding release's asset hashes and copies missing fingerprinted scripts and styles into the new static directory. The current manifest is written before copying. Subsequent deploys therefore carry one preceding generation while Studio keeps loading panels on demand.

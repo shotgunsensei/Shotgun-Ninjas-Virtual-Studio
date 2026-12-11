@@ -1,6 +1,8 @@
 import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../types";
+import { MIXER_INSERTS, getMixerInsertValue, type MixerInsertParameter } from "../plugins/mixerInserts";
+import { ampParameterToNative, type AmpParameter } from "./ampProcessing";
 import { mixerBusAutomationKey } from "./mixerBusAutomation";
-import { createMixerBusInsertChain, type MixerInsertNode } from "./mixerBusInsertChain";
+import { createMixerBusInsertChain, type MixerInsertSlot } from "./mixerBusInsertChain";
 import { nativeCompressorLatencySamples } from "./mixerDelayCompensation";
 
 type BeatOffsetTime = number | ((beats: number) => number);
@@ -38,13 +40,27 @@ function target(param: AudioParam, value: number, time: number): void {
   param.setTargetAtTime(value, time, 0.008);
 }
 
-function insertParams(node: MixerInsertNode, insert: MixerBusInsert) {
-  if (insert.kind !== "compressor") return [{ name: "frequency" as const, param: (node as BiquadFilterNode).frequency, value: insert.frequency }];
-  const compressor = node as DynamicsCompressorNode;
-  return [
-    { name: "threshold" as const, param: compressor.threshold, value: insert.threshold },
-    { name: "ratio" as const, param: compressor.ratio, value: insert.ratio },
-  ];
+type ParamTarget = { param: AudioParam; value: number; convert?: (value: number) => number };
+
+function insertParams(slot: MixerInsertSlot, insert: MixerBusInsert, nyquist: number) {
+  const params: Array<ParamTarget & { name: MixerInsertParameter }> = [];
+  for (const descriptor of MIXER_INSERTS[insert.kind].parameters) {
+    const name = descriptor.id;
+    const value = getMixerInsertValue(insert, descriptor);
+    if (name === "mix") {
+      params.push({ name, param: slot.wet.gain, value }, { name, param: slot.dry.gain, value, convert: (value) => 1 - value });
+    } else {
+      const param = slot.amp ? slot.amp.params[name as AmpParameter]
+        : name === "q" ? (slot.node as BiquadFilterNode).Q
+        : (slot.node as unknown as Record<Exclude<MixerInsertParameter, "mix" | "q">, AudioParam>)[name];
+      const max = name === "frequency" ? Math.min(descriptor.max, nyquist) : descriptor.max;
+      params.push({ name, param, value, convert: (input) => {
+        const bounded = Math.max(descriptor.min, Math.min(input, max));
+        return slot.amp ? ampParameterToNative(name as AmpParameter, bounded) : bounded;
+      } });
+    }
+  }
+  return params;
 }
 
 function unchangedLane(a: MixerBusAutomationLane | undefined, b: MixerBusAutomationLane | undefined): boolean {
@@ -60,7 +76,9 @@ function laneValue(lane: MixerBusAutomationLane, beat: number, nextIndex: number
   const previous = points[Math.max(0, nextIndex - 1)];
   if (lane.interpolation === "step" || nextIndex === 0 || nextIndex === points.length) return previous.value;
   const next = points[nextIndex];
-  return previous.value + (next.value - previous.value) * ((beat - previous.beat) / (next.beat - previous.beat));
+  const fraction = (beat - previous.beat) / (next.beat - previous.beat);
+  const position = lane.interpolation === "smooth" ? fraction ** 2 * (3 - 2 * fraction) : fraction;
+  return previous.value + (next.value - previous.value) * position;
 }
 
 function pointAfter(points: MixerBusAutomationLane["breakpoints"], beat: number): number {
@@ -77,13 +95,12 @@ function pointAfter(points: MixerBusAutomationLane["breakpoints"], beat: number)
 function scheduleLane(
   param: AudioParam,
   lane: MixerBusAutomationLane,
-  scale: number,
+  convert: ((value: number) => number) | undefined,
   startBeat: number,
   endBeat: number,
   time: number,
   seconds: BeatOffsetTime,
   now: number,
-  maximum: number,
 ): void {
   const points = lane.breakpoints;
   let index = pointAfter(points, startBeat);
@@ -98,7 +115,7 @@ function scheduleLane(
     scheduled.splice(0, Math.max(0, (firstFuture < 0 ? scheduled.length : firstFuture) - 1));
   }
   function write(value: number, at: number, ramp: boolean): void {
-    const scaled = Math.min(value * scale, maximum);
+    const scaled = convert ? convert(value) : value;
     if (ramp) param.linearRampToValueAtTime(scaled, at);
     else param.setValueAtTime(scaled, at);
     scheduled?.push({ time: at, value: scaled, ramp });
@@ -107,16 +124,26 @@ function scheduleLane(
   const absoluteTime = (beat: number) => time + (typeof seconds === "number"
     ? (beat - startBeat) * seconds
     : seconds(beat - startBeat));
-  const linear = lane.interpolation === "linear";
+  let cursor = startBeat;
+  function writeSegment(end: number, value: number) {
+    if (lane.interpolation === "smooth" && index > 0 && index < points.length) {
+      for (let step = 1; step <= 8; step++) {
+        const beat = cursor + (end - cursor) * step / 8;
+        const at = absoluteTime(beat);
+        if (Number.isFinite(at)) write(laneValue(lane, beat, index), at, true);
+      }
+    } else {
+      const at = absoluteTime(end);
+      if (Number.isFinite(at)) write(value, at, lane.interpolation === "linear");
+    }
+    cursor = end;
+  }
   for (; index < points.length && points[index].beat <= endBeat; index++) {
     const point = points[index];
-    const at = absoluteTime(point.beat);
-    if (!Number.isFinite(at)) break;
-    write(point.value, at, linear);
+    writeSegment(point.beat, point.value);
   }
-  if (linear && index > 0 && index < points.length && points[index - 1].beat < endBeat) {
-    const at = absoluteTime(endBeat);
-    if (Number.isFinite(at)) write(laneValue(lane, endBeat, index), at, true);
+  if (lane.interpolation !== "step" && index > 0 && index < points.length && cursor < endBeat) {
+    writeSegment(endBeat, laneValue(lane, endBeat, index));
   }
 }
 
@@ -127,7 +154,7 @@ export function createMixerBusProcessing(context: BaseAudioContext, initial: Mix
   const output = context.createStereoPanner();
   fader.connect(output);
   const insertChain = createMixerBusInsertChain(context, input, fader, liveTransitions);
-  type Binding = { lane: MixerBusAutomationLane; param: AudioParam };
+  type Binding = { lane: MixerBusAutomationLane; targets: ParamTarget[] };
   let lanes = new Map<string, MixerBusAutomationLane>();
   let bound = new Map<string, Binding>();
   let sends: ReadonlyMap<string, AudioParam> = new Map();
@@ -136,35 +163,36 @@ export function createMixerBusProcessing(context: BaseAudioContext, initial: Mix
   let bus = initial;
   const nyquist = context.sampleRate * 0.4999;
 
-  function resolve(lane: MixerBusAutomationLane): { param: AudioParam; value: number } | undefined {
-    if (lane.param === "volume") return { param: fader.gain, value: bus.muted ? 0 : bus.volume };
-    if (lane.param === "pan") return { param: output.pan, value: bus.pan };
-    if (!("targetId" in lane)) return;
+  function resolve(lane: MixerBusAutomationLane): ParamTarget[] {
+    if (lane.param === "volume") return [{ param: fader.gain, value: bus.muted ? 0 : bus.volume, convert: bus.muted ? () => 0 : undefined }];
+    if (lane.param === "pan") return [{ param: output.pan, value: bus.pan }];
+    if (!("targetId" in lane)) return [];
     if (lane.param === "send") {
       const param = sends.get(lane.targetId);
-      if (param) return { param, value: Object.hasOwn(bus.auxSends ?? {}, lane.targetId) ? bus.auxSends![lane.targetId] : 0 };
-      return;
+      return param ? [{ param, value: Object.hasOwn(bus.auxSends ?? {}, lane.targetId) ? bus.auxSends![lane.targetId] : 0 }] : [];
     }
     const insert = insertChain.activeInserts.get(lane.targetId);
-    return insert && insertParams(insert.node, insert.settings).find(({ name }) => name === lane.param);
+    return insert ? insertParams(insert, insert.settings, nyquist).filter(({ name }) => name === lane.param) : [];
   }
 
   function bindLanes(): boolean {
     const next = new Map<string, Binding>();
     let changed = false;
     for (const [key, lane] of lanes) {
-      const binding = resolve(lane);
-      if (!binding) continue;
+      const targets = resolve(lane);
+      if (!targets.length) continue;
       const previous = bound.get(key);
-      if (previous?.param !== binding.param || !unchangedLane(previous.lane, lane)) changed = true;
-      next.set(key, { lane, param: binding.param });
+      if (targets.length !== previous?.targets.length || targets.some(({ param }, index) => previous.targets[index].param !== param) ||
+          !unchangedLane(previous?.lane, lane)) changed = true;
+      next.set(key, { lane, targets });
     }
     for (const [key, previous] of bound) {
       if (next.has(key) || lanes.has(key)) continue;
-      const base = resolve(previous.lane);
-      if (base?.param === previous.param) target(base.param, Math.min(base.value,
-        previous.lane.param === "frequency" ? nyquist : Infinity,
-      ), context.currentTime);
+      for (const base of resolve(previous.lane)) {
+        if (previous.targets.some(({ param }) => param === base.param)) {
+          target(base.param, base.convert ? base.convert(base.value) : base.value, context.currentTime);
+        }
+      }
     }
     const removed = next.size !== bound.size;
     bound = next;
@@ -184,10 +212,10 @@ export function createMixerBusProcessing(context: BaseAudioContext, initial: Mix
       }
       if (!lanes.has("pan") && bus.pan !== next.pan) target(output.pan, next.pan, context.currentTime);
     }
-    insertChain.update(next, (node, insert, previous) => {
-      const previousParams = previous ? insertParams(node, previous) : [];
-      for (const [index, { name, param, value }] of insertParams(node, insert).entries()) {
-        const limited = name === "frequency" ? Math.min(value, nyquist) : value;
+    insertChain.update(next, (slot, insert, previous) => {
+      const previousParams = previous ? insertParams(slot, previous, nyquist) : [];
+      for (const [index, { name, param, value, convert }] of insertParams(slot, insert, nyquist).entries()) {
+        const limited = convert ? convert(value) : value;
         if (!previous) param.value = limited;
         else if (value !== previousParams[index]?.value && !lanes.has(mixerBusAutomationKey({ param: name, targetId: insert.id }))) {
           target(param, limited, context.currentTime);
@@ -201,15 +229,18 @@ export function createMixerBusProcessing(context: BaseAudioContext, initial: Mix
   function schedule(startBeat: number, endBeat: number, startTime: number, secondsPerBeat: BeatOffsetTime): void {
     const now = context.currentTime;
     const insertTiming = new Map<string, number>();
+    const mixTiming = new Map<string, number>();
     let latency = inputLatency;
     for (const [id, { settings }] of insertChain.activeInserts) {
       insertTiming.set(id, latency);
       if (settings.kind === "compressor") latency += nativeCompressorLatencySamples(context.sampleRate) / context.sampleRate;
+      mixTiming.set(id, latency);
     }
-    for (const { lane, param } of bound.values()) {
-      const offset = "targetId" in lane && lane.param !== "send" ? insertTiming.get(lane.targetId) ?? inputLatency : outputLatency;
-      scheduleLane(param, lane, lane.param === "volume" && bus.muted ? 0 : 1, startBeat, endBeat,
-        startTime + offset, secondsPerBeat, now, lane.param === "frequency" ? nyquist : Infinity);
+    for (const { lane, targets } of bound.values()) {
+      const timing = lane.param === "mix" ? mixTiming : insertTiming;
+      const offset = "targetId" in lane && lane.param !== "send" ? timing.get(lane.targetId) ?? inputLatency : outputLatency;
+      for (const { param, convert } of targets) scheduleLane(param, lane, convert, startBeat, endBeat,
+        startTime + offset, secondsPerBeat, now);
     }
   }
 

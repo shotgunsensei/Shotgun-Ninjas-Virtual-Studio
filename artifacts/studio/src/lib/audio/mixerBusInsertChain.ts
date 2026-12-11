@@ -1,13 +1,23 @@
 import type { MixerBus, MixerBusInsert } from "../../types";
-import { busCompressorLatencySamples } from "./mixerDelayCompensation";
+import { createAmpProcessing, type AmpProcessing } from "./ampProcessing";
+import { busCompressorLatencySamples, nativeCompressorLatencySamples } from "./mixerDelayCompensation";
 import { createMixerFade, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
 
-export type MixerInsertNode = BiquadFilterNode | DynamicsCompressorNode;
-type Slot = { settings: MixerBusInsert; node: MixerInsertNode };
-type InsertSettings = (node: MixerInsertNode, next: MixerBusInsert, previous?: MixerBusInsert) => void;
+type MixerInsertNode = BiquadFilterNode | DynamicsCompressorNode;
+export type MixerInsertSlot = {
+  settings: MixerBusInsert;
+  node?: MixerInsertNode;
+  amp?: AmpProcessing;
+  entry: GainNode;
+  output: GainNode;
+  dry: GainNode;
+  wet: GainNode;
+  dryDelay?: DelayNode;
+};
+type InsertSettings = (slot: MixerInsertSlot, next: MixerBusInsert, previous?: MixerBusInsert) => void;
 
 interface Branch {
-  inserts: Map<string, Slot>;
+  inserts: Map<string, MixerInsertSlot>;
   gate?: GainNode;
   fade: MixerFade;
   readyAt: number;
@@ -23,9 +33,12 @@ export function createMixerBusInsertChain(
 
   function disposeBranch(branch: Branch): void {
     branch.cancelRetirement?.();
-    const head = branch.inserts.values().next().value?.node ?? branch.gate ?? output;
+    const head = branch.inserts.values().next().value?.entry ?? branch.gate ?? output;
     input.disconnect(head);
-    for (const { node } of branch.inserts.values()) node.disconnect();
+    for (const slot of branch.inserts.values()) {
+      for (const node of [slot.entry, slot.node, slot.dry, slot.wet, slot.output, slot.dryDelay]) node?.disconnect();
+      slot.amp?.dispose();
+    }
     branch.gate?.disconnect();
     branches.delete(branch);
   }
@@ -38,24 +51,40 @@ export function createMixerBusInsertChain(
     };
     let previous: AudioNode = input;
     for (const insert of enabled) {
-      let node: MixerInsertNode;
+      let node: MixerInsertNode | undefined;
+      const amp = insert.kind === "amp" ? createAmpProcessing(context) : undefined;
       if (insert.kind === "compressor") {
         const compressor = context.createDynamicsCompressor();
         compressor.attack.value = 0.003;
         compressor.release.value = 0.15;
         compressor.knee.value = 10;
         node = compressor;
-      } else {
+      } else if (insert.kind !== "amp") {
         const filter = context.createBiquadFilter();
         filter.type = insert.kind;
-        // Web Audio takes high-pass and low-pass Q in dB. Use Butterworth damping.
-        filter.Q.value = -10 * Math.log10(2);
         node = filter;
       }
-      apply(node, insert);
-      previous.connect(node);
-      previous = node;
-      branch.inserts.set(insert.id, { settings: insert, node });
+      const entry = context.createGain();
+      const exit = context.createGain();
+      const wet = context.createGain();
+      const dry = context.createGain();
+      let dryDelay: DelayNode | undefined;
+      if (insert.kind === "compressor") {
+        const delaySeconds = nativeCompressorLatencySamples(context.sampleRate) / context.sampleRate;
+        dryDelay = context.createDelay(delaySeconds + 1 / context.sampleRate);
+        dryDelay.delayTime.value = delaySeconds;
+        dryDelay.connect(dry);
+      }
+      entry.connect(dryDelay ?? dry);
+      entry.connect(amp?.input ?? node!);
+      (amp?.output ?? node!).connect(wet);
+      wet.connect(exit);
+      dry.connect(exit);
+      const slot = { settings: insert, node, amp, entry, output: exit, dry, wet, dryDelay };
+      apply(slot, insert);
+      previous.connect(entry);
+      previous = exit;
+      branch.inserts.set(insert.id, slot);
     }
     if (liveTransitions) {
       const gate = context.createGain();
@@ -77,7 +106,7 @@ export function createMixerBusInsertChain(
       )) {
         for (const insert of enabled) {
           const slot = current.inserts.get(insert.id)!;
-          apply(slot.node, insert, slot.settings);
+          apply(slot, insert, slot.settings);
           slot.settings = insert;
         }
         return false;
@@ -112,7 +141,7 @@ export function createMixerBusInsertChain(
       }
       return true;
     },
-    get activeInserts(): ReadonlyMap<string, Slot> { return current!.inserts; },
+    get activeInserts(): ReadonlyMap<string, MixerInsertSlot> { return current!.inserts; },
     dispose() {
       for (const branch of branches) disposeBranch(branch);
       current = undefined;

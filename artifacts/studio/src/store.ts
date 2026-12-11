@@ -5,6 +5,8 @@ import { trackListenerSubscription } from "./lib/performance/listenerTrace";
 import { startPerfTimer } from "./utils/performanceDiagnostics";
 import { DEFAULT_MASTER_BUS } from "./lib/audio/master-defaults";
 import { applyMixPreset, DEFAULTS } from "./lib/audio/mixPresets";
+import { AMP_PRESETS } from "./lib/audio/ampProcessing";
+import { createMixerInsert } from "./lib/plugins/mixerInserts";
 import { wireTrackAutomationTargets } from "./lib/plugins/automation";
 import { findPreset, presetSoundParams } from "./lib/audio/sounds/presets";
 import { cancelAllRecorders, clearCountInTimers } from "./lib/audio/recorder";
@@ -49,6 +51,12 @@ export type { ChopSliceSetting };
 const MIDI_PRESETS_KEY = "sn.midiMappingPresets";
 const TRACK_EDIT_LIMIT = 48;
 const NO_MIXER_BUSES: MixerBus[] = [];
+
+function withoutPreFaderSend(sends: string[] | undefined, busId: string): string[] | undefined {
+  if (!sends?.includes(busId)) return sends;
+  const remaining = sends.filter((id) => id !== busId);
+  return remaining.length > 0 ? remaining : undefined;
+}
 
 function loadMidiPresetsFromStorage(): MidiMappingPreset[] {
   try {
@@ -470,6 +478,7 @@ class Store {
         ...track,
         outputBusId: hasOutput ? undefined : track.outputBusId,
         auxSends: auxSends && Object.keys(auxSends).length ? auxSends : undefined,
+        preFaderAuxSends: hasSend ? withoutPreFaderSend(track.preFaderAuxSends, id) : track.preFaderAuxSends,
       };
     });
     return this.commitTrackEdit(next, "Remove mixer bus", undefined, {
@@ -484,6 +493,19 @@ class Store {
     return this.editTrack(trackId, { outputBusId }, "Route track output");
   }
 
+  addInstrumentAmp(trackId: string, preset: keyof typeof AMP_PRESETS): boolean {
+    const { tracks, mixerBuses = NO_MIXER_BUSES } = this.state.project;
+    const track = tracks.find(({ id }) => id === trackId);
+    if (!track || (track.kind !== "guitar" && track.kind !== "bass") || !Object.hasOwn(AMP_PRESETS, preset)) return false;
+    const previous = mixerBuses.find(({ id }) => id === track.outputBusId);
+    if (previous?.inserts?.some(({ kind }) => kind === "amp")) return false;
+    const branch: MixerBus = { id: newId(), name: `${track.name.slice(0, 74)} amp`, kind: "group", volume: 1, pan: 0, muted: false,
+      outputBusId: previous?.kind === "group" ? previous.id : undefined,
+      inserts: [createMixerInsert("amp", newId(), preset)] };
+    return this.commitTrackEdit(tracks.map((candidate) => candidate === track ? { ...track, outputBusId: branch.id } : candidate),
+      "Add instrument amplifier", trackId, { mixerBuses: [...mixerBuses, branch] });
+  }
+
   setTrackAuxSend(trackId: string, busId: string, amount: number): boolean {
     if (!Number.isFinite(amount) || !this.state.project.mixerBuses?.some((bus) =>
       bus.kind === "aux" && bus.id === busId,
@@ -495,7 +517,21 @@ class Store {
     if (send === existing) return false;
     const auxSends = { ...track.auxSends, [busId]: send };
     if (send === 0) delete auxSends[busId];
-    return this.editTrack(trackId, { auxSends: Object.keys(auxSends).length ? auxSends : undefined }, "Edit auxiliary send");
+    return this.editTrack(trackId, {
+      auxSends: Object.keys(auxSends).length ? auxSends : undefined,
+      preFaderAuxSends: send === 0 ? withoutPreFaderSend(track.preFaderAuxSends, busId) : track.preFaderAuxSends,
+    }, "Edit auxiliary send");
+  }
+
+  setTrackAuxPreFader(trackId: string, busId: string, preFader: boolean): boolean {
+    const track = this.state.project.tracks.find(({ id }) => id === trackId);
+    if (!track || !Object.hasOwn(track.auxSends ?? {}, busId) || !(track.auxSends![busId] > 0) ||
+        !this.state.project.mixerBuses?.some((bus) => bus.kind === "aux" && bus.id === busId)) return false;
+    const current = track.preFaderAuxSends ?? [];
+    if (current.includes(busId) === preFader) return false;
+    return this.editTrack(trackId, {
+      preFaderAuxSends: preFader ? [...current, busId] : withoutPreFaderSend(current, busId),
+    }, "Change auxiliary send tap");
   }
 
   private clearTrackHistory() {
@@ -903,8 +939,9 @@ class Store {
   /** Update the custom start/end bars without switching mode. */
   setExportRangeBars(startBar: number, endBar: number) {
     const bars = this.state.project.bars;
-    const s = Math.max(1, Math.min(bars, startBar));
-    const e = Math.max(s + 1, Math.min(bars, endBar));
+    if (!Number.isFinite(startBar) || !Number.isFinite(endBar)) return;
+    const s = Math.max(1, Math.min(bars, Math.round(startBar)));
+    const e = Math.max(s, Math.min(bars, Math.round(endBar)));
     this.set({ exportStartBar: s, exportEndBar: e });
   }
 

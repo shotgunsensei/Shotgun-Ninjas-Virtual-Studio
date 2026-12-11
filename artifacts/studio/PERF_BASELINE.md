@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Mixing and production
+
+The preceding production build used post-fader track sends, an RMS-only Tone meter on most tracks, three native bus insert types and 16-bit 44.1 kHz WAV. There was no rendered loudness meter or pitch-corrected take workflow. The release served 159,777 bytes of shared CSS.
+
 ## Previous-release static assets
 
 PR #10 served 71 fingerprinted JavaScript and CSS files totaling 2,322,347 bytes. Replit dropped the previous build's uncached asset URLs when it replaced the artifact. An open tab could keep playing but had to update before opening a panel whose chunk was gone.

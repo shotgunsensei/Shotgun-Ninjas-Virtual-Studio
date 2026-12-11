@@ -23,6 +23,8 @@ Factory files are served on demand from the Studio origin. The worker precaches 
 
 ## Other sound sources
 
+The mixing and production fixtures synthesize their own tones, noise and impulse-shaped signals. The tuner uses the user's selected local input, the vocal processor uses the project's recording, and mastering references use a local file chosen by the user. This milestone adds no redistributed cabinet impulse responses.
+
 - Modeled synth voices and synthesized drum recipes generate audio locally. Sound packs can define playable presets and editable musical sketches. Count sample files, sound packs, instrument families and presets independently.
 - Imported samples, recordings and user-created instruments remain user-provided media. Portable project exports can include audio from those sources. Assess permission for the source material before sharing an exported project or distributing a pack containing it.
 - The separate video artifact uses `public/audio/bg_music.mp3`, which `.agents/agent_assets_metadata.toml` records as generated background music. The root promotional MP4 is a separate tracked deliverable. The factory inventory covers the Studio WAVs. Capture the promotional soundtrack’s applicable terms and the MP4’s content provenance before either is repackaged or offered as a library asset.

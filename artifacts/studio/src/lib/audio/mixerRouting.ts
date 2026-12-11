@@ -1,8 +1,9 @@
 import type { MixerBus, MixerBusAutomationLane, MixerBusInsert, Track } from "../../types";
-import { BUS_AUTOMATION_RANGES, busAutomationTarget, mixerBusAutomationKey, supportsBusAutomationTarget } from "./mixerBusAutomation";
+import { busAutomationTarget, mixerBusAutomationBounds, mixerBusAutomationKey, supportsBusAutomationTarget } from "./mixerBusAutomation";
+import { normalizeMixerInsert } from "../plugins/mixerInserts";
 
-type TrackRouting = Pick<Track, "id" | "outputBusId" | "auxSends">;
-type Route = { outputBusId?: string; auxSends: Record<string, number>; dryEnabled: boolean };
+type TrackRouting = Pick<Track, "id" | "outputBusId" | "auxSends" | "preFaderAuxSends">;
+type Route = { outputBusId?: string; auxSends: Record<string, number>; preFaderAuxSends?: string[]; dryEnabled: boolean };
 
 export interface MixerRouting {
   buses: MixerBus[];
@@ -55,20 +56,15 @@ export function normalizeMixerBusProcessing(
   const inserts = new Map<string, MixerBusInsert>();
   for (const insert of Array.isArray(bus.inserts) ? bus.inserts : []) {
     if (!insert || typeof insert.id !== "string" || !insert.id.trim() || inserts.has(insert.id)) continue;
-    const { id, kind } = insert;
-    const enabled = insert.enabled === true;
-    if (kind === "highpass" || kind === "lowpass") {
-      inserts.set(id, { id, kind, enabled, frequency: bounded(insert.frequency, 20, 20_000, kind === "highpass" ? 120 : 6000) });
-    } else if (kind === "compressor") {
-      inserts.set(id, { id, kind, enabled, threshold: bounded(insert.threshold, -100, 0, -24), ratio: bounded(insert.ratio, 1, 20, 4) });
-    }
+    const normalized = normalizeMixerInsert(insert);
+    if (normalized) inserts.set(insert.id, normalized);
   }
   const automation = new Map<string, MixerBusAutomationLane>();
   for (const lane of Array.isArray(bus.automationLanes) ? bus.automationLanes : []) {
     if (!lane || !Array.isArray(lane.breakpoints)) continue;
     const target = busAutomationTarget(lane.param, "targetId" in lane ? lane.targetId : undefined);
     if (!target || !supportsBusAutomationTarget(target, inserts)) continue;
-    const [min, max] = BUS_AUTOMATION_RANGES[target.param];
+    const [min, max] = mixerBusAutomationBounds(target, inserts);
     const values = new Map<number, number>();
     for (const point of lane.breakpoints) {
       if (!point || !Number.isFinite(point.beat) || point.beat < 0 || !Number.isFinite(point.value)) continue;
@@ -77,7 +73,7 @@ export function normalizeMixerBusProcessing(
     if (!values.size) continue;
     automation.set(mixerBusAutomationKey(target), {
       ...target,
-      interpolation: lane.interpolation === "step" ? "step" : "linear",
+      interpolation: lane.interpolation === "step" || lane.interpolation === "smooth" ? lane.interpolation : "linear",
       breakpoints: Array.from(values, ([beat, value]) => ({ beat, value })).sort((a, b) => a.beat - b.beat),
     });
   }
@@ -107,6 +103,11 @@ function filterSends(sends: Record<string, number> | undefined, keep: (id: strin
   return Object.fromEntries(Object.entries(sends ?? {}).flatMap(([id, value]) =>
     Number.isFinite(value) && value > 0 && keep(id) ? [[id, Math.min(1, value)]] : [],
   ));
+}
+
+function filterPreFaderSends(ids: readonly string[] | undefined, sends: Record<string, number>) {
+  const keep = Array.isArray(ids) ? [...new Set(ids.filter((id) => typeof id === "string" && Object.hasOwn(sends, id)))] : [];
+  return keep.length ? { preFaderAuxSends: keep } : {};
 }
 
 function reverseEdges(buses: readonly MixerBus[], edges: ReadonlyMap<string, string[]>): Map<string, string[]> {
@@ -189,11 +190,15 @@ export function normalizeMixerRouting(buses: readonly MixerBus[] | undefined, tr
   return {
     buses: normalizedBuses,
     busDryEnabled: new Set(byId.keys()),
-    tracks: new Map(tracks.map((track) => [track.id, {
-      outputBusId: track.outputBusId !== undefined && byId.get(track.outputBusId)?.kind === "group" ? track.outputBusId : undefined,
-      auxSends: filterSends(track.auxSends, isAux),
-      dryEnabled: true,
-    }])),
+    tracks: new Map(tracks.map((track) => {
+      const auxSends = filterSends(track.auxSends, isAux);
+      return [track.id, {
+        outputBusId: track.outputBusId !== undefined && byId.get(track.outputBusId)?.kind === "group" ? track.outputBusId : undefined,
+        auxSends,
+        ...filterPreFaderSends(track.preFaderAuxSends, auxSends),
+        dryEnabled: true,
+      }];
+    })),
   };
 }
 
@@ -220,11 +225,15 @@ export function scopeMixerRouting(
     if (!bus.auxSends) return bus;
     return restrictBusSends(bus, (target) => upstream.has(target) || (includeDownstreamSends && downstream.has(bus.id)));
   });
-  const tracks = new Map(Array.from(routing.tracks, ([id, route]) => [id, {
-    outputBusId: route.outputBusId,
-    auxSends: filterSends(route.auxSends, (target) => upstream.has(target)),
-    dryEnabled: route.dryEnabled && route.outputBusId !== undefined && upstream.has(route.outputBusId),
-  }]));
+  const tracks = new Map(Array.from(routing.tracks, ([id, route]) => {
+    const auxSends = filterSends(route.auxSends, (target) => upstream.has(target));
+    return [id, {
+      outputBusId: route.outputBusId,
+      auxSends,
+      ...filterPreFaderSends(route.preFaderAuxSends, auxSends),
+      dryEnabled: route.dryEnabled && route.outputBusId !== undefined && upstream.has(route.outputBusId),
+    }] as const;
+  }));
   return { buses, tracks, busDryEnabled };
 }
 

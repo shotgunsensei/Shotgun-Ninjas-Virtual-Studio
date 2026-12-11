@@ -67,7 +67,8 @@ import { createLeanDrumVoice, type LeanDrumVoice } from "./leanDrumVoice";
 import { connectToneCompatible, resolveToneContextInput, resolveToneContextOutput } from "./toneConnection";
 import { LiveMixerRouting } from "./liveMixerRouting";
 import { LeanDrumTrackSettingsCache } from "./leanDrumTrackSettings";
-import type { LevelMeter } from "./meterTypes";
+import { createStereoSignalMeter, type LevelMeter } from "./meterTypes";
+import { trackTrimGain } from "./trackMixControls";
 import { DrumPadSampleManager } from "./drumPadSamples";
 import { SampleInstrumentVoice, type MappedArrangementNote } from "./sampleInstrumentVoice";
 import { instrumentSampleKeys } from "./multisampleDefinition";
@@ -136,7 +137,9 @@ export type { DrumKit, DrumPiece, DrumVoice, MelodicVoice } from "./voices";
 interface TrackVoice {
   readonly trackId: string;
   channel: Tone.Channel;
+  preFader: Tone.Gain;
   meter: Tone.Meter;
+  signalMeter: ReturnType<typeof createStereoSignalMeter>;
   delay: Tone.FeedbackDelay;
   filter: Tone.Filter;
   /** v2 sound-shaping nodes inserted in the per-track chain after the
@@ -1410,7 +1413,8 @@ class AudioEngine {
     const routingChanged = buses !== this.projectMixerBuses ||
       (buses.length > 0 && (tracks.length !== previousSnapshots.size || tracks.some((track) => {
         const previous = previousSnapshots.get(track.id);
-        return !previous || previous.outputBusId !== track.outputBusId || previous.auxSends !== track.auxSends;
+        return !previous || previous.outputBusId !== track.outputBusId || previous.auxSends !== track.auxSends ||
+          previous.preFaderAuxSends !== track.preFaderAuxSends;
       })));
     this.projectMixerBuses = buses;
     this.projectTrackSnapshots = new Map(tracks.map((track) => [track.id, track]));
@@ -1428,13 +1432,18 @@ class AudioEngine {
     // snapshot here, outside the note scheduler, so EQ, sends, piece settings,
     // FX and sound parameters cannot remain stale behind a correct selector.
     for (const track of tracks) {
-      if (track.sampleInstrument || previousSnapshots.get(track.id)?.sampleInstrument) {
+      const previous = previousSnapshots.get(track.id);
+      if (track.sampleInstrument || previous?.sampleInstrument) {
         this.reconcileExistingSoundSelector(track);
+      }
+      if (previous?.trimDb !== track.trimDb || previous?.polarityInverted !== track.polarityInverted) {
+        const audible = !track.muted && (this.soloSet.size === 0 || track.solo);
+        this.voices.get(track.id)?.preFader.gain.rampTo(audible ? trackTrimGain(track) : 0, 0.025);
       }
       const lean = this.leanDrumVoices.get(track.id);
       if (!lean) continue;
       this.leanTrackSnapshots.set(track.id, track);
-      if (previousSnapshots.get(track.id) !== track) {
+      if (previous !== track) {
         lean.applyTrack(track);
         lean.setAudible(
           !track.muted && (this.soloSet.size === 0 || track.solo),
@@ -1676,7 +1685,7 @@ class AudioEngine {
     if (!lean || shell) {
       let replacement: LeanDrumVoice;
       try {
-        replacement = createLeanDrumVoice(track, (output) => this.liveMixer.attach(track, output), {
+        replacement = createLeanDrumVoice(track, (output, preFader) => this.liveMixer.attach(track, output, preFader), {
           roomReverb: this.masterChain.getBus("roomReverb")?.input,
           neonHall: this.masterChain.getBus("neonHall")?.input,
           tapeDelay: this.masterChain.getBus("tapeDelay")?.input,
@@ -1942,10 +1951,9 @@ class AudioEngine {
     }
     const v = this.voices.get(track.id);
     if (!v) return;
+    v.preFader.gain.rampTo(audible ? trackTrimGain(track) : 0, 0.025);
     const db = audible
-      ? track.volume <= 0.005
-        ? -60
-        : 20 * Math.log10(track.volume)
+      ? track.volume <= 0 ? -Infinity : 20 * Math.log10(track.volume)
       : -Infinity;
     v.channel.volume.rampTo(db, 0.05);
     v.channel.pan.rampTo(track.pan, 0.05);
@@ -1969,7 +1977,7 @@ class AudioEngine {
     const v = this.voices.get(trackId);
     if (!v) return;
     const audible = !track?.muted && (this.soloSet.size === 0 || Boolean(track?.solo));
-    const db = audible ? (bounded <= 0.005 ? -60 : 20 * Math.log10(bounded)) : -Infinity;
+    const db = audible && bounded > 0 ? 20 * Math.log10(bounded) : -Infinity;
     v.channel.volume.rampTo(db, 0.02);
   }
 
@@ -3226,6 +3234,10 @@ class AudioEngine {
     return this.voices.get(trackId)?.meter ?? this.leanDrumVoices.get(trackId)?.meter;
   }
 
+  getTrackLevels(trackId: string) {
+    return (this.voices.get(trackId)?.signalMeter ?? this.leanDrumVoices.get(trackId)?.signalMeter)?.getLevels();
+  }
+
   // ---- clip scheduling ----
 
   /** Schedule notes from a clip on Tone.Transport. Returns event ids for cleanup.
@@ -3547,7 +3559,7 @@ class AudioEngine {
     });
     const player = new Tone.Player({
       autostart: false,
-    }).connect(v.channel);
+    }).connect(v.filter);
     trackToneCreate("scheduledPlayer", track.id);
     this.activeAudioPlayers.add(player);
     const origDispose = player.dispose.bind(player);
@@ -3713,7 +3725,7 @@ class AudioEngine {
     for (let i = 0; i < chain.length - 1; i++) {
       chain[i].connect(chain[i + 1]);
     }
-    chain[chain.length - 1]?.connect(v.channel);
+    chain[chain.length - 1]?.connect(v.preFader);
   }
 
   private ensureEqNodes(v: TrackVoice) {
@@ -3789,6 +3801,7 @@ class AudioEngine {
     trackToneCreate("trackVoice", `${track.kind}:${track.id}`);
     firstPlayMark("audio-node:create", { kind: "channel", trackId: track.id });
     const channel = new Tone.Channel({ volume: 0 });
+    const preFader = new Tone.Gain(!track.muted && (this.soloSet.size === 0 || track.solo) ? trackTrimGain(track) : 0);
     // Freeverb is an algorithmic reverb (Schroeder/Moorer) — instantaneous
     // to create unlike Tone.Reverb which generates a convolution IR buffer
     // via OfflineAudioContext and blocks the main thread for ~6-8 s per
@@ -3807,12 +3820,13 @@ class AudioEngine {
     });
     firstPlayMark("analyser-node:create", { kind: "meter", trackId: track.id });
     const meter = new Tone.Meter({ smoothing: 0.7 });
+    const signalMeter = createStereoSignalMeter(() => resolveToneContextOutput(channel));
     // Default chain is intentionally lean. Optional mixer/effect nodes are
     // inserted lazily by the setters above when a real non-default setting
     // needs them; eager creation was the largest runtime click/load stall.
     filter.connect(delay);
-    delay.connect(channel);
-    // post-fader meter tap
+    delay.connect(preFader);
+    preFader.connect(channel);
     channel.connect(meter);
     // v2 sends — one gain per named bus, tapped post-fader off the channel.
     const sends = new Map<SendBusId, Tone.Gain>();
@@ -3828,7 +3842,9 @@ class AudioEngine {
     const voice: TrackVoice = {
       trackId: track.id,
       channel,
+      preFader,
       meter,
+      signalMeter,
       delay,
       filter,
       sends,
@@ -3896,13 +3912,15 @@ class AudioEngine {
           try { g.dispose(); } catch { /* ignore */ }
         }
         meter.dispose();
+        signalMeter.dispose();
+        preFader.dispose();
         channel.dispose();
         trackToneDispose("trackVoice", `${track.kind}:${track.id}`);
         untrackVoice();
       },
     };
     try {
-      releaseOutput = this.liveMixer.attach(track, resolveToneContextOutput(channel));
+      releaseOutput = this.liveMixer.attach(track, resolveToneContextOutput(channel), resolveToneContextOutput(preFader));
       if (options.attachInstrument !== false) this.attachInstrument(voice, track);
     } catch (error) {
       // Constructors and cross-context connections can fail independently.

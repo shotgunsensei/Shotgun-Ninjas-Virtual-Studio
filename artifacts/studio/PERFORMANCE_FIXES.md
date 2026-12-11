@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Mixing and production
+
+The dry compressor branch uses the same lookahead length as the compensation plan. Mixer changes reuse the existing route fades. The reference audition retains at most 12 seconds per source. See the [production measurements](../../docs/PERFORMANCE_BENCHMARKS.md#mixing-and-production-measurements) for generated signal and worker evidence.
+
 ## Previous-release static assets
 
 The release rehearsal opened the older Settings dialog after the worker changed. The browser had never requested the panel before the switch. The new host served the retained file, and the tab kept its original document until its own update click. [Cold-panel browser result](C:/Dev/_codex-verification/studio-release-followups/cold-panel-browser-result.json)

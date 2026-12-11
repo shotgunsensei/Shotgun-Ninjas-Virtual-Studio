@@ -20,6 +20,8 @@ Ship the reliability work on the dedicated development branch in independently r
 
 ### Current milestone
 
+The mixing milestone delivers reusable native bus effects and automation, per-track signal controls, offline vocal editing, input tuning, mastering measurement, high-resolution WAV, and separate dry-source and processed stem exports. Finish signal-driven sidechains and track insert parity before expanding the effects catalog. Qualify vocal correction on real recordings and reference devices before routing it into live monitoring. Mastering DSP expansion follows validated loudness and peak measurement. FLAC needs a compatible encoder and decoded fixture checks. [Feature matrix](FEATURE_MATRIX.md#mixing-and-production-milestone)
+
 P0 starts with a checked-in baseline, issue review, local production fixture, source-confirmed audio ownership or scheduling defects, targeted regressions, and the release gate. Source evidence and current measured evidence are recorded separately in [Audio engine](AUDIO_ENGINE.md), [Performance benchmarks](PERFORMANCE_BENCHMARKS.md), and [Release checklist](RELEASE_CHECKLIST.md).
 
 The existing recording, editing, mixing, persistence, and export paths stay in use while later milestones qualify improvements. Keep features that have no working audio implementation out of normal selection paths, or provide accurate unavailable states. Preserve imported legacy data when a currently unavailable setting is encountered.
@@ -48,6 +50,8 @@ Reference exclusion depends on the new renderer. When rolling a project back to 
 | Desktop, tablet, mobile, sync and collaboration | Qualify actual devices and browser capabilities. Verify local recovery and cloud reconciliation with network interruption, stale revisions, and revoked access. |
 
 ## Reversible rollout
+
+Project writers emit v12 only for the new mixer fields, effect kinds or curves. Clearing the v12 controls from a disposable copy restores compatibility with the previous writer. An older Studio rejects a v12 project at import before decoding media. Preserve the original portable project and audio assets for rollback.
 
 Mixer routing uses optional project fields. Projects with custom buses use project format v9 to protect routing from older readers that would otherwise discard it. Projects with no custom routing retain their existing v7 or v8 writer format. The IndexedDB database version and media keys stay the same. Before rolling back, retain a v9 project backup. For an older build, use the current Studio to save a separate copy with custom buses removed, or transfer a routed mix and WAV stems. The compatibility copy plays its tracks directly through the master and preserves their source media.
 

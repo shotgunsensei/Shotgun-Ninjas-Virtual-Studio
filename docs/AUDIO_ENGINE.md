@@ -52,6 +52,18 @@ Mixdown follows the active solo selection. A track stem isolates one source and 
 
 Custom routing and bus controls persist and participate in undo and redo. Removing a group sends its dry children to master. Removing an aux deletes its incoming track and bus sends and send automation. Import rejects feedback across all dry and send edges before decoding media, and both graphs normalize invalid local data. During playback, changed routes and insert chains fade between graphs. When the old and new routes would form a temporary cycle, the old edge fades out and disconnects before the new edge fades in.
 
+## Mixing and production processors
+
+Track trim and polarity apply after existing inserts and before the channel fader. A custom track send can tap that point before pan and volume, or the post-fader output. Track mute and solo gate both taps. Live routing fades changes between taps and retains compensation at downstream summing points. The offline graph uses the same tap settings. Fixed effects returns remain post-fader. Track meters measure recent windows of the two output channels. RMS draws the bars, sample peak drives the hold and clip latch, and brief transients between observations can be missed.
+
+Native bus slots store a stable processor kind, slot ID and parameter schema version. The registry supplies parameter ranges and initial values. The serial live and offline graph schedules wet/dry, EQ, dynamics and amp parameters against the same beat-to-seconds mapping. Compressor dry paths are delayed by the same native lookahead used in the bus compensation plan. Smooth curves use bounded AudioParam ramp segments. The guitar and bass panels can route their track through an amp group while retaining its previous downstream output. The amp uses a native waveshaper, bass and presence filters, a DC blocker and speaker tone filtering. [Web Audio filter specification](https://www.w3.org/TR/webaudio/#BiquadFilterNode)
+
+Vocal processing decodes the selected clip locally and uses a worker for voiced-pitch detection and offline pitch-synchronous overlap-add. Correction preserves duration. Fixed-interval harmony uses the same shifter, and doubling adds a configurable delay and detune. Each saved layer uses a separate audio blob and starts muted for comparison or comping beside the original clip. The tuner uses a separate, unmonitored input analyser and releases the capture stream on Stop or panel teardown.
+
+Mastering runs on the shared offline PCM renderer. The worker computes K-weighted gated integrated loudness, complete three-second short-term windows, loudness range, stereo correlation and relative spectrum. True peak is estimated with an original four-times interpolator. A target export applies a constant gain capped by the measured peak headroom, and reports when that cap prevents the selected loudness from being reached. [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770-5-202311-I/en) · [EBU Tech 3342](https://tech.ebu.ch/docs/tech/tech3342.pdf)
+
+WAV output supports stereo 16-bit PCM, 24-bit PCM and 32-bit float at four native render rates. Optional dither applies to integer quantization. MP3 retains its existing encoder. Dry source stems preserve arrangement timing, sample orientation and authored instrument behavior, including muted production sources with material. They bypass channel controls, sends, group and master processing. Processed stems follow the mixer and retain their relative levels. User cancellation discards output if a browser-native offline render has already started.
+
 ## Verification boundaries
 
 - `tests/audio-continuity.spec.ts` covers transport invalidation, Panic, drum/preset changes, and live output continuity in browser fixtures.

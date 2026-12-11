@@ -399,16 +399,20 @@ export interface Section {
   color?: string;
 }
 
-export type MixerBusInsert =
-  | { id: string; kind: "highpass" | "lowpass"; enabled: boolean; frequency: number }
-  | { id: string; kind: "compressor"; enabled: boolean; threshold: number; ratio: number };
+export type MixerFilterKind = "highpass" | "lowpass" | "bandpass" | "notch" | "peaking" | "lowshelf" | "highshelf";
+
+export type MixerBusInsert = { id: string; enabled: boolean; parameterVersion?: 1; mix?: number } & (
+  | { kind: MixerFilterKind; frequency: number; q?: number; gain?: number }
+  | { kind: "compressor"; threshold: number; ratio: number }
+  | { kind: "amp"; drive: number; bass: number; presence: number; frequency: number; gain?: number }
+);
 
 export type MixerBusAutomationTarget =
   | { param: "volume" | "pan" }
-  | { param: "send" | "frequency" | "threshold" | "ratio"; targetId: string };
+  | { param: "send" | "frequency" | "q" | "gain" | "threshold" | "ratio" | "mix" | "drive" | "bass" | "presence"; targetId: string };
 
 export type MixerBusAutomationLane = MixerBusAutomationTarget & {
-  interpolation: "linear" | "step";
+  interpolation: "linear" | "step" | "smooth";
   breakpoints: { beat: number; value: number }[];
 };
 
@@ -469,8 +473,13 @@ export interface Track {
   sends?: Partial<TrackSends>;
   /** A custom group receives the dry output; omission routes to master. */
   outputBusId?: string;
-  /** Post-fader, post-pan sends to custom auxiliary buses. */
+  /** Sends to custom auxiliary buses. Post-fader and post-pan by default. */
   auxSends?: Record<string, number>;
+  /** Custom auxiliary sends tapped before channel pan and volume. */
+  preFaderAuxSends?: string[];
+  /** Channel trim after inserts and before the fader and sends. */
+  trimDb?: number;
+  polarityInverted?: boolean;
   /** Per-track effect rack (modules + params). */
   fxRack?: FxRack;
   /** Channel-strip metadata (color, icon, source label). */

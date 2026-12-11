@@ -5,6 +5,8 @@ import { useMidiEvents, midiNoteToName } from "../../lib/midi/midi";
 import { useStore } from "../../store";
 import { getSettings } from "../../lib/settings";
 import type { Track } from "../../types";
+import { InputTuner } from "./InputTuner";
+import { InstrumentAmp } from "./InstrumentAmp";
 
 type ChordDef = {
   name: string;
@@ -147,6 +149,8 @@ export function GuitarPanel({ track }: { track: Track }) {
         Press 1–8 to strum chords, "/" toggles direction. Pluck mode arpeggiates
         slower. Arm + Record to capture a take.
       </p>
+      <InputTuner trackId={track.id} />
+      <InstrumentAmp key={track.id} track={track} />
     </div>
   );
 }

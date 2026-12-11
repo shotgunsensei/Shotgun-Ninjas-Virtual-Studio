@@ -16,8 +16,7 @@ export async function decodeBlob(blob: Blob): Promise<AudioBuffer> {
       (window as unknown as { webkitAudioContext: typeof AudioContext })
         .webkitAudioContext)();
     try {
-      const arr = await blob.arrayBuffer();
-      return await ac.decodeAudioData(arr.slice(0));
+      return await ac.decodeAudioData(await blob.arrayBuffer());
     } finally {
       await ac.close();
     }
@@ -140,7 +139,9 @@ export function trimSilence(
  * Encode an AudioBuffer to a 16-bit PCM WAV Blob — used to persist
  * edited samples back into IndexedDB.
  */
-export function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
+export function audioBufferToWavBlob(buffer: Pick<AudioBuffer, "numberOfChannels" | "sampleRate" | "length"> & {
+  getChannelData(index: number): Float32Array;
+}): Blob {
   const numChannels = buffer.numberOfChannels;
   const sampleRate = buffer.sampleRate;
   const numFrames = buffer.length;

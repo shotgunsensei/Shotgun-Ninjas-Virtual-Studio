@@ -15,6 +15,7 @@ import {
 import { StereoMeter } from "./Meter";
 import { MasterStrip } from "./MasterStrip";
 import { MixerBusActions, MixerBusStrip, TrackBusRouting } from "./MixerBuses";
+import { MixerRange } from "./MixerBusControls";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,6 +23,7 @@ import { useStore, getStore } from "../store";
 import { useSettings } from "../lib/settings";
 import { audio } from "../lib/audio/engine";
 import { findPreset } from "../lib/audio/sounds/presets";
+import { normalizeTrackTrim, TRACK_TRIM_LIMIT_DB } from "../lib/audio/trackMixControls";
 import { useMidiEvents } from "../lib/midi/midi";
 import type { AnyPreset, AutomationParamId, InstrumentKind, MidiTarget, MixerBus, SendBusId, Track, TrackEq } from "../types";
 import { SEND_BUS_IDS, SEND_BUS_LABELS } from "../types";
@@ -416,9 +418,9 @@ const ChannelStrip = memo(function ChannelStrip({
 });
 
 function TrackMeter({ trackId }: { trackId: string }) {
-  const getMeter = useCallback(() => audio.getTrackMeter(trackId), [trackId]);
+  const getLevels = useCallback(() => audio.getTrackLevels(trackId), [trackId]);
   const resetKey = useStore((s) => s.trackClipResetKey);
-  return <StereoMeter getMeter={getMeter} label="LVL" showClip resetKey={resetKey} />;
+  return <StereoMeter getLevels={getLevels} label="RMS" showRms showClip resetKey={resetKey} />;
 }
 
 function EqKnob({
@@ -462,6 +464,18 @@ function EqKnob({
 function AdvancedChannelControls({ track, eq }: { track: Track; eq: TrackEq }) {
   return (
     <>
+      <div className="border-b border-border/50 pb-1" onClick={(event) => event.stopPropagation()}>
+        <MixerRange label="Trim" accessibleName={`${track.name} mixer trim`} value={track.trimDb ?? 0}
+          min={-TRACK_TRIM_LIMIT_DB} max={TRACK_TRIM_LIMIT_DB} step={0.5}
+          format={(value) => `${value > 0 ? "+" : ""}${value} dB`}
+          onCommit={(value) => getStore().editTrack(track.id, { trimDb: normalizeTrackTrim(value) }, "Adjust channel trim")} />
+        <label className="flex items-center gap-1 text-[9px] font-mono text-muted-foreground">
+          <input type="checkbox" checked={track.polarityInverted ?? false} aria-label={`${track.name} invert polarity`}
+            onChange={(event) => getStore().editTrack(track.id,
+              { polarityInverted: event.currentTarget.checked || undefined }, "Invert channel polarity")} />
+          Invert polarity
+        </label>
+      </div>
       {/* 3-band EQ */}
       <div className="grid grid-cols-3 gap-1 mt-1">
         <EqKnob

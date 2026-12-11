@@ -73,7 +73,7 @@ test.describe("offline export audio ownership", () => {
       localStorage.setItem("studio.onboardingShown", "1");
     });
     await page.goto("/studio?offlineContextTest=1", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector("header", { timeout: 20_000 });
+    await page.getByTestId("open-export").waitFor({ timeout: 20_000 });
 
     const result = await page.evaluate(async () => {
       const [{ getStore }, { renderProject }, Tone] = await Promise.all([
@@ -156,7 +156,7 @@ test.describe("offline export audio ownership", () => {
     await page.goto("/studio?assignedPadExportTest=1", {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForSelector("header", { timeout: 20_000 });
+    await page.getByTestId("open-export").waitFor({ timeout: 20_000 });
 
     const result = await page.evaluate(async () => {
       const [{ getStore }, { renderProject }] = await Promise.all([
@@ -290,7 +290,7 @@ test.describe("offline export audio ownership", () => {
     await page.goto("/studio?snExportTrace=1&repeatedAssignedPadTest=1", {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForSelector("header", { timeout: 20_000 });
+    await page.getByTestId("open-export").waitFor({ timeout: 20_000 });
     const enableAudio = page
       .getByRole("button", { name: /Tap to Enable Audio/i })
       .first();

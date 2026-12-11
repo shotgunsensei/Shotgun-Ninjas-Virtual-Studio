@@ -5,6 +5,8 @@ import { useMidiEvents, midiNoteToName } from "../../lib/midi/midi";
 import { useStore, getStore } from "../../store";
 import { getSettings } from "../../lib/settings";
 import type { Track } from "../../types";
+import { InputTuner } from "./InputTuner";
+import { InstrumentAmp } from "./InstrumentAmp";
 
 /**
  * QWERTY → relative MIDI offset map. The base offset sits on the lower of
@@ -268,6 +270,7 @@ export function Keyboard({ track }: { track: Track }) {
           Sharps: <kbd className="text-foreground">W E T Y U O P [ ] \</kbd>
         </span>
       </div>
+      {track.kind === "bass" && <><InputTuner trackId={track.id} /><InstrumentAmp key={track.id} track={track} /></>}
     </div>
   );
 }

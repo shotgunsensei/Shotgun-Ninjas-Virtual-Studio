@@ -9,6 +9,8 @@ import { visualTicker } from "../../lib/visualTicker";
 import { setSettings, useSettings } from "../../lib/settings";
 import { useStore, getStore } from "../../store";
 import type { Track } from "../../types";
+import { VocalPitchPanel } from "./VocalPitchPanel";
+import { vocalMixPresetPatch, VOCAL_MIX_PRESETS } from "../../lib/audio/vocalMixPresets";
 import {
   deviceSelectId,
   deviceSelectValue,
@@ -34,6 +36,7 @@ function RecordingPanel({ track }: { track: Track }) {
   const setDeviceId = (id: string) =>
     getStore().set({ vocalDeviceId: id || null });
   const [monitoring, setMonitoring] = useState(false);
+  const [mixPreset, setMixPreset] = useState("Podcast");
   const recording = useStore((s) => s.isRecording);
   const channelPreference = useSettings((s) => s.recordingInputChannels);
   const panicRevision = useStore((s) => s.panicRevision);
@@ -261,6 +264,23 @@ function RecordingPanel({ track }: { track: Track }) {
           )}
         </div>
       </div>
+      <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
+        <label className="min-w-[8rem] flex-1 text-xs">Vocal mix preset
+          <select aria-label="Vocal mix preset" className="mt-1 block w-full rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground"
+            value={mixPreset} onChange={(event) => setMixPreset(event.target.value)}>
+            {VOCAL_MIX_PRESETS.map(({ name }) => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+        <Button size="sm" variant="outline" onClick={() => {
+          const store = getStore();
+          const current = store.state.project.tracks.find(({ id }) => id === track.id);
+          const preset = VOCAL_MIX_PRESETS.find(({ name }) => name === mixPreset);
+          if (current && preset && store.editTrack(track.id, vocalMixPresetPatch(current, preset), `Apply ${preset.name} vocal preset`)) {
+            store.setStatus(`${preset.name} vocal mix applied.`, "info");
+          }
+        }}>Apply</Button>
+      </div>
+      <VocalPitchPanel key={track.id} track={track} />
     </div>
   );
 }

@@ -11,7 +11,8 @@ import type {
   TrackEq,
 } from "../../types";
 import { SEND_BUS_IDS } from "../../types";
-import type { LevelMeter } from "./meterTypes";
+import { createStereoSignalMeter, measureSignalWindow, type LevelMeter } from "./meterTypes";
+import { trackTrimGain } from "./trackMixControls";
 import { DRUM_PIECES, type DrumPiece } from "./voices";
 import { cutoffNormToHz, findKit } from "./sounds/kits";
 import type { DrumPieceDef } from "./sounds/types";
@@ -37,6 +38,7 @@ export interface LeanDrumVoice {
   /** Apply modeled choke ownership when an external assigned sample fires. */
   chokeExternal: (piece: DrumPiece, time: number) => void;
   readonly meter: LevelMeter;
+  readonly signalMeter: ReturnType<typeof createStereoSignalMeter>;
   isReady: () => boolean;
   trigger: (piece: DrumPiece, time: number, velocity: number) => void;
   applyTrack: (track: Track) => void;
@@ -218,7 +220,7 @@ interface PieceBus {
  */
 export function createLeanDrumVoice(
   track: Track,
-  destination: Tone.InputNode | ((node: AudioNode) => () => void),
+  destination: Tone.InputNode | ((node: AudioNode, preFader: AudioNode) => () => void),
   sendDestinations: SendDestinations = {},
 ): LeanDrumVoice {
   const started = performance.now();
@@ -253,14 +255,15 @@ export function createLeanDrumVoice(
   const rightToLeft = ownConstructionNode(ctx.createGain());
   const trackPan = ownConstructionNode(ctx.createStereoPanner());
   const trackFader = ownConstructionNode(ctx.createGain());
+  const preFader = ownConstructionNode(ctx.createGain());
   const pieceReverbSum = ownConstructionNode(ctx.createGain());
   const pieceDelaySum = ownConstructionNode(ctx.createGain());
   const pieceReverbGate = ownConstructionNode(ctx.createGain());
   const pieceDelayGate = ownConstructionNode(ctx.createGain());
+  const signalMeter = createStereoSignalMeter(() => trackFader);
   const meterAnalyser = ownConstructionNode(ctx.createAnalyser());
-  const meterData = new Float32Array(
-    new ArrayBuffer(256 * Float32Array.BYTES_PER_ELEMENT),
-  );
+  const meterData = new Float32Array(256);
+  meterAnalyser.fftSize = meterData.length;
   const noiseBuffer = makeNoiseBuffer(ctx);
   const activeHits = new Set<ActiveHit>();
   const pieceSettings = new Map<DrumPiece, Partial<DrumPieceSettings>>();
@@ -274,8 +277,9 @@ export function createLeanDrumVoice(
   let anyPieceSolo = false;
   let disposed = false;
   let routingAvailable = false;
-  let audible = true;
+  let audible = !track.muted;
   let trackVolume = clamp(track.volume, 0, 1);
+  let trackTrim = trackTrimGain(track);
   let trackEq: TrackEq = { ...FLAT_EQ, ...(track.eq ?? {}) };
   let eqEnabled = true;
   let compressorEnabled = false;
@@ -307,8 +311,7 @@ export function createLeanDrumVoice(
   drive.oversample = "none";
   driveDry.gain.value = 1;
   driveWet.gain.value = 0;
-  meterAnalyser.fftSize = 256;
-  meterAnalyser.smoothingTimeConstant = 0.7;
+  preFader.gain.value = audible ? trackTrim : 0;
 
   // A fixed mid/side-like matrix provides mono-to-wide control without a
   // permanent Tone.StereoWidener graph. At 0.5 it is bit-for-bit natural;
@@ -333,7 +336,8 @@ export function createLeanDrumVoice(
   rightToLeft.connect(widthMerger, 0, 0);
   rightToRight.connect(widthMerger, 0, 1);
   leftToRight.connect(widthMerger, 0, 1);
-  widthMerger.connect(trackPan);
+  widthMerger.connect(preFader);
+  preFader.connect(trackPan);
   trackPan.connect(trackFader);
   trackFader.connect(meterAnalyser);
   pieceReverbSum.connect(pieceReverbGate);
@@ -372,7 +376,7 @@ export function createLeanDrumVoice(
   }
 
   try {
-    if (typeof destination === "function") releaseOutput = destination(trackFader);
+    if (typeof destination === "function") releaseOutput = destination(trackFader, preFader);
     else {
       connectToneCompatible(trackFader, destination);
       releaseOutput = () => disconnectToneCompatible(trackFader, destination);
@@ -409,9 +413,10 @@ export function createLeanDrumVoice(
 
   const applyFader = () => {
     const target = audible ? trackVolume : 0;
+    setLatestTarget(preFader.gain, audible ? trackTrim : 0, ctx.currentTime, 0.008);
     setLatestTarget(trackFader.gain, target, ctx.currentTime, 0.008);
-    setLatestTarget(pieceReverbGate.gain, target, ctx.currentTime, 0.008);
-    setLatestTarget(pieceDelayGate.gain, target, ctx.currentTime, 0.008);
+    setLatestTarget(pieceReverbGate.gain, target * trackTrim, ctx.currentTime, 0.008);
+    setLatestTarget(pieceDelayGate.gain, target * trackTrim, ctx.currentTime, 0.008);
   };
 
   const applyEq = () => {
@@ -635,18 +640,6 @@ export function createLeanDrumVoice(
     }
   };
 
-  const meter: LevelMeter = {
-    getValue: () => {
-      if (disposed || !routingAvailable) return -Infinity;
-      meterAnalyser.getFloatTimeDomainData(meterData);
-      let peak = 0;
-      for (let index = 0; index < meterData.length; index += 1) {
-        peak = Math.max(peak, Math.abs(meterData[index] ?? 0));
-      }
-      return peak <= 0.000_001 ? -Infinity : 20 * Math.log10(peak);
-    },
-  };
-
   const cleanup = (hit: ActiveHit, forced = false) => {
     if (hit.cleaned) return;
     hit.cleaned = true;
@@ -757,6 +750,7 @@ export function createLeanDrumVoice(
     const now = ctx.currentTime;
     currentKitId = legacyKitId(nextTrack);
     trackVolume = clamp(nextTrack.volume, 0, 1);
+    trackTrim = trackTrimGain(nextTrack);
     setLatestTarget(trackPan.pan, clamp(nextTrack.pan, -1, 1), now, 0.008);
     trackEq = { ...FLAT_EQ, ...(nextTrack.eq ?? {}) };
     eqEnabled = true;
@@ -849,7 +843,13 @@ export function createLeanDrumVoice(
       if (settings?.muted || (anyPieceSolo && !settings?.solo)) return;
       chokePieceGroup(piece, time);
     },
-    meter,
+    meter: { getValue: () => {
+      if (disposed || !routingAvailable) return -Infinity;
+      meterAnalyser.getFloatTimeDomainData(meterData);
+      const { peakDb } = measureSignalWindow(meterData);
+      return peakDb <= -120 ? -Infinity : peakDb;
+    } },
+    signalMeter,
     isReady: () => !disposed && routingAvailable,
     trigger: (piece, requestedTime, velocity) => {
       if (disposed || !routingAvailable || !audible || velocity <= 0.001) return;
@@ -1063,6 +1063,7 @@ export function createLeanDrumVoice(
         disconnectQuietly(bus.delaySend);
       }
       pieceBuses.clear();
+      signalMeter.dispose();
       for (const node of [
         mixInput,
         hpf,
@@ -1081,6 +1082,7 @@ export function createLeanDrumVoice(
         rightToRight,
         rightToLeft,
         widthMerger,
+        preFader,
         trackPan,
         trackFader,
         pieceReverbSum,

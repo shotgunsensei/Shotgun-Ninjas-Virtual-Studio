@@ -67,16 +67,24 @@ export function TrackBusRouting({ track, buses }: { track: Track; buses: readonl
         <details className="rounded border border-border/60 px-1.5">
           <summary className={SUMMARY_CLASS}>Aux sends</summary>
           <div className="max-h-32 overflow-y-auto" data-vaul-no-drag>
-            {returns.map((bus) => (
-              <MixerRange
-                key={bus.id}
-                label={bus.name}
-                accessibleName={`${track.name} send to ${bus.name}`}
-                value={Object.hasOwn(sends, bus.id) ? sends[bus.id] : 0}
-                format={formatLevel}
-                onCommit={(value) => getStore().setTrackAuxSend(track.id, bus.id, value)}
-              />
-            ))}
+            {returns.map((bus) => {
+              const amount = Object.hasOwn(sends, bus.id) ? sends[bus.id] : 0;
+              return (
+                <div key={bus.id}>
+                  <MixerRange label={bus.name} accessibleName={`${track.name} send to ${bus.name}`}
+                    value={amount} format={formatLevel}
+                    onCommit={(value) => getStore().setTrackAuxSend(track.id, bus.id, value)} />
+                  {amount > 0 && (
+                    <label className="flex items-center gap-1 py-1 font-mono text-[9px] text-muted-foreground">
+                      <input type="checkbox" aria-label={`${track.name} pre-fader send to ${bus.name}`}
+                        checked={track.preFaderAuxSends?.includes(bus.id) ?? false}
+                        onChange={(event) => getStore().setTrackAuxPreFader(track.id, bus.id, event.currentTarget.checked)} />
+                      Pre-fader
+                    </label>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </details>
       )}

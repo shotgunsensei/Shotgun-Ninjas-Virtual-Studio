@@ -54,7 +54,9 @@ test("production Basic makes, saves, downloads, and reloads a song", async ({ pa
   const exportDialog = page.getByRole("dialog", { name: "Export song", exact: true });
   await expect(exportDialog).toBeVisible();
   await expect(exportDialog.getByRole("radio", { name: /Whole song/ })).toBeChecked();
-  await expect(exportDialog.locator("details")).not.toHaveAttribute("open", "");
+  const collapsedExportGroups = exportDialog.locator("details");
+  await expect(collapsedExportGroups).toHaveCount(2);
+  await expect(exportDialog.locator("details[open]")).toHaveCount(0);
   const jsonDownloadPromise = page.waitForEvent("download");
   await page.getByTestId("export-project-with-samples").click();
   const jsonDownload = await jsonDownloadPromise;

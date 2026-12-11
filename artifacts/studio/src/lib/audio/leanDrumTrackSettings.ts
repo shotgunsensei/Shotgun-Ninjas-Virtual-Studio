@@ -4,6 +4,8 @@ export interface LeanDrumTrackSettingsSnapshot {
   volume: number;
   pan: number;
   muted: boolean;
+  trimDb: Track["trimDb"];
+  polarityInverted: Track["polarityInverted"];
   cutoff: number | undefined;
   resonance: number | undefined;
 }
@@ -13,6 +15,8 @@ function snapshotTrack(track: Track): LeanDrumTrackSettingsSnapshot {
     volume: track.volume,
     pan: track.pan,
     muted: track.muted,
+    trimDb: track.trimDb,
+    polarityInverted: track.polarityInverted,
     cutoff: track.sound?.cutoff,
     resonance: track.sound?.resonance,
   };
@@ -26,6 +30,8 @@ function settingsMatch(
     Object.is(previous.volume, track.volume) &&
     Object.is(previous.pan, track.pan) &&
     previous.muted === track.muted &&
+    Object.is(previous.trimDb, track.trimDb) &&
+    previous.polarityInverted === track.polarityInverted &&
     Object.is(previous.cutoff, track.sound?.cutoff) &&
     Object.is(previous.resonance, track.sound?.resonance)
   );

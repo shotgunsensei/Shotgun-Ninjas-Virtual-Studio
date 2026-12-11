@@ -118,14 +118,19 @@ async function storageFixture(beforeFingerprint = async () => {}) {
       markSampleImport: () => {}, timeSampleImport: (_name, operation) => operation(),
     },
   };
-  async function load(filename) {
-    if (modules.has(filename)) return modules.get(filename);
+  async function createModule(filename) {
     const source = await stripSource(await readFile(filename, "utf8"), filename);
-    const module = new vm.SourceTextModule(source, {
+    return new vm.SourceTextModule(source, {
       context, identifier: filename,
       initializeImportMeta(meta) { meta.env = { DEV: false }; },
     });
-    modules.set(filename, module);
+  }
+  function moduleFor(filename) {
+    if (!modules.has(filename)) modules.set(filename, createModule(filename));
+    return modules.get(filename);
+  }
+  async function load(filename) {
+    const module = await moduleFor(filename);
     await module.link(async (specifier, referrer) => {
       if (stubs[specifier]) {
         const values = stubs[specifier];
@@ -135,7 +140,7 @@ async function storageFixture(beforeFingerprint = async () => {}) {
       }
       assert.ok(specifier.startsWith("."), `Unexpected dependency: ${specifier}`);
       const extension = path.extname(specifier) ? "" : ".ts";
-      return load(path.resolve(path.dirname(referrer.identifier), specifier + extension));
+      return moduleFor(path.resolve(path.dirname(referrer.identifier), specifier + extension));
     });
     return module;
   }
@@ -211,7 +216,7 @@ test("routed projects keep buses and original media across saves, draft recovery
   assert.notEqual(copy.id, project.id);
   assert.notEqual(copy.tracks[0].audioClips[0].blobKey, project.tracks[0].audioClips[0].blobKey);
   for (const restored of [saved, draft, await storage.loadProject(copy.id)]) {
-    assert.equal(restored.schemaVersion, 11);
+    assert.equal(restored.schemaVersion, 12);
     assert.equal(restored.mixerBuses[1].outputBusId, "group");
     assert.equal(restored.tracks[0].outputBusId, "group");
     assert.equal(restored.tracks[0].auxSends.aux, 0.25);

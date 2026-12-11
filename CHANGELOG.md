@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Added channel trim, polarity, pre-fader auxiliary sends, stereo RMS and peak metering, and a resizable mixer.
+- Added versioned native bus EQ and filter inserts, compensated wet/dry mixing, insert presets, and smooth parameter automation shared by playback and export.
+- Added offline vocal correction, fixed-interval harmony and doubling with local pitch analysis and separate editable takes.
+- Added guitar and bass input tuning and a native amplifier with four editable voicings.
+- Added offline loudness, true-peak estimation, stereo analysis and reference comparison to the master channel.
+- Added 24-bit PCM and 32-bit float WAV, four sample rates, optional integer dither, peak normalization, export-tail selection and opt-in mix title and creator tags.
+- Added a separate dry-source stem ZIP that preserves the arrangement and sampler performance before mixer processing.
+- Fixed WAV rendering for imported projects with the same clip ID on separate tracks.
 - Preserve the preceding static build's fingerprinted scripts and styles so open Studio tabs can load panels they have never cached.
 - Retain those files during Replit's final artifact build and preserve the preceding release across same-build republications.
 - Wait for service-worker activation to finish before reloading an update, so WebKit tabs can complete the switch.

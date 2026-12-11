@@ -296,3 +296,30 @@ test("targeted automation writes v11, round-trips with media and supports an edi
   assert.deepEqual(prior.mixerBuses?.[0].inserts, project.mixerBuses[0].inserts);
   assert.equal(await prior.tracks[0].audioClips[0].blob?.text(), await project.tracks[0].audioClips[0].blob?.text());
 });
+
+test("channel trim, pre-fader taps and versioned mixer effects keep their state in a portable project", async () => {
+  const project = projectFixture();
+  const track = project.tracks[0];
+  track.auxSends = { ret: 0.35 };
+  track.preFaderAuxSends = ["ret"];
+  track.trimDb = -3.5;
+  track.polarityInverted = true;
+  project.mixerBuses = [{ id: "ret", kind: "aux", name: "Return", volume: 1, pan: 0, muted: false,
+    inserts: [{ id: "eq", kind: "peaking", frequency: 2_000, gain: -3, q: 2, mix: 0.7, enabled: true, parameterVersion: 1 }],
+    automationLanes: [{ param: "mix", targetId: "eq", interpolation: "smooth",
+      breakpoints: [{ beat: 0, value: 0.7 }, { beat: 3, value: 1 }] }],
+  }];
+  const json = await projectToJson(project);
+  assert.equal(JSON.parse(json).project.schemaVersion, 12);
+  const restored = parseProjectJson(json);
+  const roundTripTrack = restored.tracks[0];
+  assert.equal(roundTripTrack.trimDb, -3.5);
+  assert.equal(roundTripTrack.polarityInverted, true);
+  assert.deepEqual(roundTripTrack.auxSends, { ret: 0.35 });
+  assert.deepEqual(roundTripTrack.preFaderAuxSends, ["ret"]);
+  assert.deepEqual(restored.mixerBuses?.[0].inserts, project.mixerBuses[0].inserts);
+  assert.deepEqual(restored.mixerBuses?.[0].automationLanes, project.mixerBuses[0].automationLanes);
+  const unsupported = JSON.parse(json);
+  unsupported.project.mixerBuses[0].inserts[0].parameterVersion = 2;
+  assert.throws(() => parseProjectJson(JSON.stringify(unsupported)), /parameterVersion.*unsupported/);
+});

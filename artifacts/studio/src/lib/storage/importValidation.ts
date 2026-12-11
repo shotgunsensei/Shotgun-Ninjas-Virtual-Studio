@@ -1,6 +1,7 @@
 import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../types";
-import { BUS_AUTOMATION_RANGES, busAutomationTarget, mixerBusAutomationKey, supportsBusAutomationTarget } from "../audio/mixerBusAutomation";
+import { busAutomationTarget, mixerBusAutomationBounds, mixerBusAutomationKey, supportsBusAutomationTarget } from "../audio/mixerBusAutomation";
 import { busSendDestinations, normalizeMixerRouting } from "../audio/mixerRouting";
+import { isMixerInsertKind, MIXER_INSERTS } from "../plugins/mixerInserts";
 
 /** Import-only checks run before migration, media decoding, or persistence.
  * Missing legacy optional fields keep the migrator's defaults. Explicitly
@@ -128,14 +129,15 @@ function validateMixerBuses(value: unknown): Map<string, MixerBus> {
       const insert = object(item, insertPath);
       const id = unique(insert.id, `${insertPath}.id`, insertIds);
       if (typeof insert.enabled !== "boolean") invalid(`${insertPath}.enabled`, "must be a boolean");
-      if (insert.kind === "highpass" || insert.kind === "lowpass") {
-        const frequency = boundedNumber(insert.frequency, `${insertPath}.frequency`, ...BUS_AUTOMATION_RANGES.frequency);
-        inserts.set(id, { id, kind: insert.kind, enabled: insert.enabled, frequency });
-      } else if (insert.kind === "compressor") {
-        const threshold = boundedNumber(insert.threshold, `${insertPath}.threshold`, ...BUS_AUTOMATION_RANGES.threshold);
-        const ratio = boundedNumber(insert.ratio, `${insertPath}.ratio`, ...BUS_AUTOMATION_RANGES.ratio);
-        inserts.set(id, { id, kind: insert.kind, enabled: insert.enabled, threshold, ratio });
-      } else invalid(`${insertPath}.kind`, "is unsupported");
+      if (!isMixerInsertKind(insert.kind)) invalid(`${insertPath}.kind`, "is unsupported");
+      if (insert.parameterVersion !== undefined && insert.parameterVersion !== MIXER_INSERTS[insert.kind].version) {
+        invalid(`${insertPath}.parameterVersion`, "is unsupported");
+      }
+      const values = Object.fromEntries(MIXER_INSERTS[insert.kind].parameters.flatMap(({ id: param, min, max }) => {
+        const optional = param === "q" || param === "gain" || param === "mix";
+        return optional && insert[param] === undefined ? [] : [[param, boundedNumber(insert[param], `${insertPath}.${param}`, min, max)]];
+      }));
+      inserts.set(id, { id, kind: insert.kind, enabled: insert.enabled, parameterVersion: insert.parameterVersion, ...values } as MixerBusInsert);
     }
     const params = new Set<string>();
     const automationLanes: MixerBusAutomationLane[] = [];
@@ -146,10 +148,12 @@ function validateMixerBuses(value: unknown): Map<string, MixerBus> {
       if (!target || (!("targetId" in target) && lane.targetId !== undefined)) invalid(`${lanePath}.param`, "must specify a supported automation target");
       if (!supportsBusAutomationTarget(target, inserts)) invalid(`${lanePath}.targetId`, "must reference a compatible insert");
       unique(mixerBusAutomationKey(target), `${lanePath}.param`, params);
-      if (lane.interpolation !== "linear" && lane.interpolation !== "step") invalid(`${lanePath}.interpolation`, "must be linear or step");
+      if (lane.interpolation !== "linear" && lane.interpolation !== "step" && lane.interpolation !== "smooth") {
+        invalid(`${lanePath}.interpolation`, "must be linear, stepped or smooth");
+      }
       const beats = new Set<number>();
       const breakpoints: MixerBusAutomationLane["breakpoints"] = [];
-      const [min, max] = BUS_AUTOMATION_RANGES[target.param];
+      const [min, max] = mixerBusAutomationBounds(target, inserts);
       for (const [pointIndex, item] of array(lane.breakpoints, `${lanePath}.breakpoints`, false).entries()) {
         const pointPath = `${lanePath}.breakpoints[${pointIndex}]`;
         const point = object(item, pointPath);
@@ -216,7 +220,8 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
     // on different tracks; only ambiguity within the same owner is rejected.
     const clipIds = new Set<string>();
     unique(track.id, `${path}.id`, trackIds);
-    optionalFields(track, path, ["name", "preset", "presetId", "kitId"], ["volume", "pan"], ["muted", "solo", "armed"]);
+    optionalFields(track, path, ["name", "preset", "presetId", "kitId"], ["volume", "pan"], ["muted", "solo", "armed", "polarityInverted"]);
+    if (track.trimDb !== undefined) boundedNumber(track.trimDb, `${path}.trimDb`, -24, 24);
     if (track.kind !== undefined && !["piano", "guitar", "drums", "bass", "vocals"].includes(track.kind as string)) invalid(`${path}.kind`, "is unsupported");
     if (track.reference !== undefined && typeof track.reference !== "boolean") invalid(`${path}.reference`, "must be a boolean");
     if (track.reference === true && track.kind !== "vocals") invalid(`${path}.reference`, "requires an audio track");
@@ -229,6 +234,14 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
         if (mixerBuses.get(id)?.kind !== "aux") invalid(sendPath, "must target an auxiliary bus");
         if (number(amount, sendPath, 0) > 1) invalid(sendPath, "must be at most 1");
       }
+    }
+    const preFader = new Set<string>();
+    for (const [index, target] of array(track.preFaderAuxSends, `${path}.preFaderAuxSends`).entries()) {
+      const targetPath = `${path}.preFaderAuxSends[${index}]`;
+      const busId = string(target, targetPath);
+      unique(busId, targetPath, preFader);
+      if (mixerBuses.get(busId)?.kind !== "aux" || !Object.hasOwn((track.auxSends ?? {}) as object, busId) ||
+          !((track.auxSends as Record<string, number>)[busId] > 0)) invalid(targetPath, "must name an active auxiliary send");
     }
     for (const [clipIndex, item] of array(track.noteClips, `${path}.noteClips`).entries()) {
       const clipPath = `${path}.noteClips[${clipIndex}]`;

@@ -9,6 +9,7 @@ import type {
 import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
 import { instrumentSampleKeys, normalizeInstrumentDefinition } from "../audio/multisampleDefinition";
 import { normalizeMixerRouting } from "../audio/mixerRouting";
+import { normalizeTrackTrim } from "../audio/trackMixControls";
 
 /**
  * Current project schema version. Bumped whenever we add or rename a
@@ -32,11 +33,17 @@ import { normalizeMixerRouting } from "../audio/mixerRouting";
  *   v9 — Preserve track outputs and custom group and auxiliary buses.
  *   v10 — Preserve bus inserts, solo, automation and bus auxiliary sends.
  *   v11 — Preserve automation targets for individual bus inserts and sends.
+ *   v12 — Preserve track trim, polarity, pre-fader sends and versioned native mixer inserts.
  */
-export const CURRENT_SCHEMA_VERSION = 11;
+export const CURRENT_SCHEMA_VERSION = 12;
 
 /** Emit the lowest writer version that preserves the project's behavior. */
 export function projectWriteSchemaVersion({ tracks, mixerBuses }: Pick<Project, "tracks" | "mixerBuses">): number {
+  if (tracks.some((track) => normalizeTrackTrim(track.trimDb) !== undefined || track.polarityInverted === true ||
+      track.preFaderAuxSends?.length)) return 12;
+  if (mixerBuses?.some((bus) => bus.inserts?.some((insert) => insert.parameterVersion !== undefined || insert.mix !== undefined ||
+      (insert.kind !== "compressor" && (("q" in insert && insert.q !== undefined) || insert.gain !== undefined || !["highpass", "lowpass"].includes(insert.kind)))) ||
+      bus.automationLanes?.some((lane) => lane.interpolation === "smooth" || ["gain", "q", "mix"].includes(lane.param)))) return 12;
   if (mixerBuses?.some((bus) => bus.automationLanes?.some((lane) => "targetId" in lane && lane.breakpoints.length > 0))) return 11;
   if (mixerBuses?.some((bus) => bus.solo || bus.inserts?.length || bus.automationLanes?.length ||
       Object.values(bus.auxSends ?? {}).some((value) => value > 0))) return 10;
@@ -213,6 +220,9 @@ function migrateTrack(t: unknown): Track {
     sends: { ...ZERO_SENDS, ...(raw.sends ?? {}) },
     outputBusId: raw.outputBusId,
     auxSends: raw.auxSends,
+    preFaderAuxSends: Array.isArray(raw.preFaderAuxSends) ? raw.preFaderAuxSends : undefined,
+    trimDb: normalizeTrackTrim(raw.trimDb),
+    polarityInverted: raw.polarityInverted === true ? true : undefined,
     fxRack: raw.fxRack ?? {},
     meta: raw.meta ?? {},
     // v4: automation lanes default to empty array for older projects
@@ -251,13 +261,14 @@ export function migrateProject(input: unknown): MigrationResult {
   // optional fields on every render.
   const tracks = (raw.tracks ?? []).map(migrateTrack);
   let mixerBuses: Project["mixerBuses"];
-  if (raw.mixerBuses !== undefined || tracks.some((track) => track.outputBusId || track.auxSends)) {
+  if (raw.mixerBuses !== undefined || tracks.some((track) => track.outputBusId || track.auxSends || track.preFaderAuxSends)) {
     const routing = normalizeMixerRouting(raw.mixerBuses, tracks);
     mixerBuses = routing.buses.length ? routing.buses : undefined;
     for (const track of tracks) {
       const route = routing.tracks.get(track.id);
       track.outputBusId = route?.outputBusId;
       track.auxSends = route && Object.keys(route.auxSends).length ? route.auxSends : undefined;
+      track.preFaderAuxSends = route?.preFaderAuxSends;
     }
   }
   const samples = Array.isArray(raw.samples) ? raw.samples : [];

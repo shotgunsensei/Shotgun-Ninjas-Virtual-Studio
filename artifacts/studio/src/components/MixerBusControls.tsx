@@ -9,13 +9,14 @@ export const SUMMARY_CLASS = `cursor-pointer py-1 ${LABEL_CLASS} hover:text-fore
 
 /** Keep a slider drag local and write one undo entry when it finishes. */
 export function MixerRange({
-  label, accessibleName, value, min = 0, max = 1, format, onCommit,
+  label, accessibleName, value, min = 0, max = 1, step = 0.01, format, onCommit,
 }: {
   label: string;
   accessibleName: string;
   value: number;
   min?: number;
   max?: number;
+  step?: number;
   format: (value: number) => string;
   onCommit: (value: number) => void;
 }) {
@@ -39,7 +40,7 @@ export function MixerRange({
         aria-valuetext={format(displayed)}
         min={min}
         max={max}
-        step={0.01}
+        step={step}
         value={displayed}
         data-vaul-no-drag
         className="min-w-0 flex-1 touch-none accent-primary"

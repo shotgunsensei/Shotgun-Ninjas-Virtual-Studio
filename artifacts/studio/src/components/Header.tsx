@@ -55,7 +55,6 @@ import {
 import { usePwaInstallAction } from "./PwaInstallControls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { useStore, getStore, resetStore, defaultProject, flushMixToEngine } from "../store";
 import { audio } from "../lib/audio/engine";
 import { DEMOS, loadDemo, remixDemo } from "../lib/demos";
@@ -64,6 +63,7 @@ import type {
   RenderOptions,
   RenderProgress,
   StemProgress,
+  StemRenderOptions,
 } from "../lib/audio/export";
 import {
   downloadBlob,
@@ -71,6 +71,17 @@ import {
   studioProjectFilename,
 } from "../lib/export/download";
 import { formatExportWarnings } from "../lib/export/warnings";
+import {
+  DEFAULT_EXPORT_SAMPLE_RATE,
+  DEFAULT_EXPORT_TAIL_SECONDS,
+  WAV_BIT_DEPTHS,
+  WAV_METADATA_MAX_LENGTH,
+  WAV_SAMPLE_RATES,
+  wavFileSize,
+  type WavBitDepth,
+  type WavMetadata,
+  type WavSampleRate,
+} from "../lib/export/wav";
 import { encodeMidiFile, encodeSingleTrackMidi } from "../lib/export/midi";
 import { encodeMusicXml, hasMelodicTracks } from "../lib/export/musicxml";
 import { parseMidiFile, midiToTrackPartials } from "../lib/import/midi";
@@ -180,6 +191,30 @@ export function StudioModeControls() {
   );
 }
 
+function ArchiveExportProgress({ label, progress, cancelling, onCancel }: {
+  label: string;
+  progress: StemProgress | null;
+  cancelling: boolean;
+  onCancel: () => void;
+}) {
+  const completed = progress?.phase === "rendering" && progress.trackCount > 1
+    ? progress.trackIndex
+    : undefined;
+  return (
+    <div className="fixed bottom-4 right-4 z-50 min-w-56 rounded-lg border border-border bg-graphite p-3 shadow-xl">
+      <div role="status" className="font-mono text-xs">
+        <div className="mb-1 uppercase tracking-wider text-muted-foreground">{cancelling ? "Cancelling export…" : label}</div>
+        {progress && !cancelling && <div className="truncate text-foreground/80">
+          {progress.trackName}
+          {completed !== undefined && ` (${completed + 1}/${progress.trackCount})`}
+        </div>}
+      </div>
+      {!cancelling && <progress aria-label="Archive export progress" className="mt-2 block h-2 w-full accent-primary" value={completed} max={progress?.trackCount || 1} />}
+      <Button size="sm" variant="outline" className="mt-2" disabled={cancelling} onClick={onCancel}>Cancel</Button>
+    </div>
+  );
+}
+
 export function Header() {
   const project = useStore((s) => s.project);
   const basicMode = useSettings((s) => s.uiMode === "beginner");
@@ -210,7 +245,9 @@ export function Header() {
   // other shortcut wiring without prop-drilling state)
   useEffect(() => {
     const onOpen = () => setShortcutsOpen(true);
-    const onExport = () => setExportModalOpen(true);
+    const onExport = () => {
+      if (!exportAbortRef.current) setExportModalOpen(true);
+    };
     const onSettings = () => setSettingsOpen(true);
     const onAbout = () => setAboutOpen(true);
     const onNewProj = () => { void onNew(); };
@@ -290,6 +327,15 @@ export function Header() {
   }, [requestOpenLoadDialog]);
   const [exporting, setExporting] = useState(false);
   const [exportFormat, setExportFormat] = useState<ExportFormat>("wav");
+  const [wavSampleRate, setWavSampleRate] = useState<WavSampleRate>(DEFAULT_EXPORT_SAMPLE_RATE);
+  const [wavBitDepth, setWavBitDepth] = useState<WavBitDepth>(16);
+  const [normalizeWav, setNormalizeWav] = useState(false);
+  const [ditherWav, setDitherWav] = useState(false);
+  const [wavMetadataDraft, setWavMetadataDraft] = useState<(WavMetadata & { projectId: string })>();
+  const includeWavMetadata = wavMetadataDraft?.projectId === project.id;
+  const wavTitle = includeWavMetadata ? wavMetadataDraft.title ?? project.name : undefined;
+  const wavCreator = includeWavMetadata ? wavMetadataDraft.creator : undefined;
+  const [exportTail, setExportTail] = useState(DEFAULT_EXPORT_TAIL_SECONDS);
   const [exportProgress, setExportProgress] = useState<RenderProgress>({
     phase: "decoding",
     progress: null,
@@ -310,11 +356,24 @@ export function Header() {
   const exportRangeMode = useStore((s) => s.exportRangeMode);
   const customStartBar = useStore((s) => s.exportStartBar);
   const customEndBar = useStore((s) => s.exportEndBar);
+  const selectedExportRange: RenderOptions = exportRangeMode === "loop"
+    ? { loopOnly: true }
+    : exportRangeMode === "custom"
+      ? { customStartBeat: (customStartBar - 1) * 4, customEndBeat: customEndBar * 4 }
+      : {};
+  const audioExportOptions: RenderOptions = {
+    ...selectedExportRange,
+    tailSeconds: exportTail,
+    wav: {
+      sampleRate: wavSampleRate,
+      bitDepth: wavBitDepth,
+      normalize: normalizeWav,
+      dither: wavBitDepth !== 32 && ditherWav,
+      metadata: includeWavMetadata ? { title: wavTitle, creator: wavCreator } : undefined,
+    },
+  };
 
   const exportEstimate = useMemo(() => {
-    const SAMPLE_RATE = 44100;
-    const CHANNELS = 2;
-    const BYTES_PER_SAMPLE = 2;
     const MP3_BYTES_PER_SEC = 192000 / 8;
 
     let beats: number;
@@ -326,8 +385,8 @@ export function Header() {
       beats = project.bars * 4;
     }
 
-    const durationSec = Math.max(0, beats * 60 / project.bpm);
-    const wavBytes = durationSec * SAMPLE_RATE * CHANNELS * BYTES_PER_SAMPLE + 44;
+    const durationSec = beats > 0 ? beats * 60 / project.bpm + exportTail : 0;
+    const wavBytes = wavFileSize(Math.ceil(durationSec * wavSampleRate), 2, wavBitDepth, { title: wavTitle, creator: wavCreator });
     const mp3Bytes = durationSec * MP3_BYTES_PER_SEC;
 
     const fmtSize = (bytes: number) => {
@@ -336,8 +395,9 @@ export function Header() {
     };
     const fmtDur = (sec: number) => {
       if (sec < 60) return `${sec.toFixed(1)} s`;
-      const m = Math.floor(sec / 60);
-      const s = Math.round(sec % 60);
+      const rounded = Math.round(sec);
+      const m = Math.floor(rounded / 60);
+      const s = rounded % 60;
       return `${m}:${String(s).padStart(2, "0")}`;
     };
 
@@ -345,7 +405,8 @@ export function Header() {
       durationSec,
       label: `~${fmtDur(durationSec)} · WAV ~${fmtSize(wavBytes)} · MP3 ~${fmtSize(mp3Bytes)}`,
     };
-  }, [exportRangeMode, customStartBar, customEndBar, project.bars, project.bpm, project.loopEnabled, project.loopStartBeat, project.loopEndBeat]);
+  }, [exportRangeMode, customStartBar, customEndBar, project.bars, project.bpm, project.loopEnabled, project.loopStartBeat,
+    project.loopEndBeat, exportTail, wavSampleRate, wavBitDepth, wavTitle, wavCreator]);
 
   const [projectInfoOpen, setProjectInfoOpen] = useState(false);
   const [importSummary, setImportSummary] =
@@ -354,6 +415,7 @@ export function Header() {
     null,
   );
   const exportAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => exportAbortRef.current?.abort(), []);
   const jsonImportRef = useRef<HTMLInputElement>(null);
   const midiImportRef = useRef<HTMLInputElement>(null);
   const [stemsExporting, setStemsExporting] = useState(false);
@@ -397,8 +459,7 @@ export function Header() {
     }
   };
 
-  const startExport = async (format: ExportFormat, options: { loopOnly?: boolean } = {}) => {
-    const { loopOnly = false } = options;
+  const startExport = async (format: ExportFormat) => {
     if (exportAbortRef.current) return;
     audio.stop();
     const controller = new AbortController();
@@ -410,24 +471,15 @@ export function Header() {
     const endCriticalOperation = beginStorageCriticalOperation();
     try {
       const proj = getStore().state.project;
-      const renderOptions =
-        exportRangeMode === "loop"
-          ? { loopOnly: true }
-          : exportRangeMode === "custom"
-          ? {
-              customStartBeat: (customStartBar - 1) * 4,
-              customEndBeat: customEndBar * 4,
-            }
-          : {};
       const { renderProject } = await loadAudioExporter();
       const result = await renderProject(
         proj,
         format,
         setExportProgress,
-        { ...renderOptions, signal: controller.signal },
+        { ...audioExportOptions, signal: controller.signal },
       );
       controller.signal.throwIfAborted();
-      if (result.clipping?.clipped) {
+      if (result.clipping?.clipped && (format !== "wav" || !normalizeWav)) {
         getStore().setStatus(
           `Master clipped (${result.clipping.peakDb.toFixed(1)} dBFS) — consider lowering master.`,
           "warn",
@@ -485,6 +537,11 @@ export function Header() {
       setExportCancelling(false);
       setExporting(false);
     }
+  };
+
+  const cancelExport = () => {
+    exportAbortRef.current?.abort();
+    setExportCancelling(true);
   };
 
   const onJsonExport = async (mode: ProjectExportMode) => {
@@ -773,8 +830,12 @@ export function Header() {
     }
   };
 
-  const onStemsExport = async (options: RenderOptions = {}) => {
-    if (stemsExporting || dawPackExporting) return;
+  const onStemsExport = async (options: StemRenderOptions = {}) => {
+    if (exportAbortRef.current) return;
+    const dry = options.stemMode === "dry-source";
+    const label = dry ? "Dry source stems" : "Processed stems";
+    const controller = new AbortController();
+    exportAbortRef.current = controller;
     audio.stop();
     setStemsExporting(true);
     setStemProgress(null);
@@ -783,21 +844,27 @@ export function Header() {
     try {
       const proj = getStore().state.project;
       const { exportStemsZip } = await loadAudioExporter();
-      const blob = await exportStemsZip(proj, options, (p) => setStemProgress(p));
+      const blob = await exportStemsZip(proj, { ...options, signal: controller.signal }, setStemProgress);
+      controller.signal.throwIfAborted();
       const safe = proj.name.replace(/[^a-z0-9._-]+/gi, "_").replace(/^_+|_+$/g, "") || "song";
-      downloadBlob(blob, `${safe}_stems.zip`);
-      getStore().setStatus("Stems exported", "info");
+      downloadBlob(blob, `${safe}${dry ? "_dry_source" : ""}_stems.zip`);
+      getStore().setStatus(`${label} exported`, "info");
     } catch (err) {
-      getStore().setStatus(`Stems export failed: ${(err as Error).message}`, "error");
+      if (controller.signal.aborted) getStore().setStatus(`${label} export cancelled`, "warn");
+      else getStore().setStatus(`${label} export failed. ${(err as Error).message}`, "error");
     } finally {
       endCriticalOperation();
+      exportAbortRef.current = null;
+      setExportCancelling(false);
       setStemsExporting(false);
       setStemProgress(null);
     }
   };
 
   const onDawPackExport = async (options: RenderOptions = {}) => {
-    if (stemsExporting || dawPackExporting) return;
+    if (exportAbortRef.current) return;
+    const controller = new AbortController();
+    exportAbortRef.current = controller;
     audio.stop();
     setDawPackExporting(true);
     setDawPackProgress(null);
@@ -829,6 +896,7 @@ export function Header() {
 
 
       const projectJson = await projectToJson(proj, "project-only");
+      controller.signal.throwIfAborted();
       const melodicTracks = proj.tracks.filter(
         (t) => t.kind !== "vocals" && t.noteClips.some((c) => c.notes.length > 0),
       );
@@ -837,16 +905,18 @@ export function Header() {
         bytes: encodeSingleTrackMidi(proj, t, { startBeat, endBeat }),
       }));
       const { exportDawPack } = await loadAudioExporter();
-      const blob = await exportDawPack(proj, projectJson, midiFiles, { loopOnly: options.loopOnly }, (p) =>
-        setDawPackProgress(p),
-      );
+      const blob = await exportDawPack(proj, projectJson, midiFiles, { ...options, signal: controller.signal }, setDawPackProgress);
+      controller.signal.throwIfAborted();
       const safe = proj.name.replace(/[^a-z0-9._-]+/gi, "_").replace(/^_+|_+$/g, "") || "song";
       downloadBlob(blob, `${safe}_dawpack.zip`);
       getStore().setStatus("DAW Pack exported", "info");
     } catch (err) {
-      getStore().setStatus(`DAW Pack export failed: ${(err as Error).message}`, "error");
+      if (controller.signal.aborted) getStore().setStatus("DAW Pack export cancelled", "warn");
+      else getStore().setStatus(`DAW Pack export failed: ${(err as Error).message}`, "error");
     } finally {
       endCriticalOperation();
+      exportAbortRef.current = null;
+      setExportCancelling(false);
       setDawPackExporting(false);
       setDawPackProgress(null);
     }
@@ -1153,7 +1223,7 @@ export function Header() {
           variant="outline"
           size="sm"
           onClick={() => setExportModalOpen(true)}
-          disabled={exporting}
+          disabled={exporting || stemsExporting || dawPackExporting}
           className="h-8 gap-1.5 px-2 font-mono text-xs"
           aria-label="Export project"
           data-testid="open-export"
@@ -1334,45 +1404,14 @@ export function Header() {
         />
       </div>
 
-      {/* Stems export progress banner */}
-      {stemsExporting && (
-        <div className="fixed bottom-4 right-4 z-50 bg-graphite border border-border rounded-lg p-3 shadow-xl min-w-56">
-          <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1">
-            Rendering stems…
-          </div>
-          {stemProgress && (
-            <div className="text-xs font-mono truncate text-foreground/80">
-              {stemProgress.trackName}
-              {stemProgress.trackCount > 1 &&
-                ` (${stemProgress.trackIndex + 1}/${stemProgress.trackCount})`}
-            </div>
-          )}
-          <Progress value={
-            stemProgress
-              ? Math.round(((stemProgress.trackIndex) / stemProgress.trackCount) * 100)
-              : 10
-          } className="mt-2 h-1.5" />
-        </div>
-      )}
-
-      {/* DAW Pack export progress banner */}
-      {dawPackExporting && (
-        <div className="fixed bottom-4 right-4 z-50 bg-graphite border border-border rounded-lg p-3 shadow-xl min-w-56">
-          <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1">
-            Building DAW Pack…
-          </div>
-          {dawPackProgress && (
-            <div className="text-xs font-mono truncate text-foreground/80">
-              {dawPackProgress.phase === "packaging" ? "Packaging…" : dawPackProgress.trackName}
-            </div>
-          )}
-          <Progress value={
-            dawPackProgress
-              ? Math.round(((dawPackProgress.trackIndex) / Math.max(1, dawPackProgress.trackCount)) * 100)
-              : 10
-          } className="mt-2 h-1.5" />
-        </div>
-      )}
+      {stemsExporting || dawPackExporting ? (
+        <ArchiveExportProgress
+          label={stemsExporting ? "Rendering stems…" : "Building DAW Pack…"}
+          progress={stemsExporting ? stemProgress : dawPackProgress}
+          cancelling={exportCancelling}
+          onCancel={cancelExport}
+        />
+      ) : null}
 
       {/* Export modal — opens chooser, kicks off render, shows progress, cancel, errors */}
       <Dialog
@@ -1454,7 +1493,7 @@ export function Header() {
                       value={customStartBar}
                       onChange={(e) => {
                         const v = Math.max(1, Math.min(project.bars, Number(e.target.value)));
-                        const end = v >= customEndBar ? Math.min(project.bars, v + 1) : customEndBar;
+                        const end = Math.max(v, customEndBar);
                         getStore().setExportRangeBars(v, end);
                       }}
                       className="w-16 h-7 rounded border border-border bg-background px-2 text-xs font-mono text-center"
@@ -1469,7 +1508,7 @@ export function Header() {
                       value={customEndBar}
                       onChange={(e) => {
                         const v = Math.max(1, Math.min(project.bars, Number(e.target.value)));
-                        const start = v <= customStartBar ? Math.max(1, v - 1) : customStartBar;
+                        const start = Math.min(v, customStartBar);
                         getStore().setExportRangeBars(start, v);
                       }}
                       className="w-16 h-7 rounded border border-border bg-background px-2 text-xs font-mono text-center"
@@ -1496,22 +1535,80 @@ export function Header() {
 
               <ExportSamplesWarning />
 
+              <details key={basicMode ? "basic-audio-export" : "studio-audio-export"} open={!basicMode} className="rounded-md border border-border">
+                <summary className="cursor-pointer px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Audio export settings</summary>
+                <div className="grid grid-cols-2 gap-3 px-3 pb-3">
+                  <label className="grid gap-1 text-xs">
+                    WAV bit depth
+                    <select value={wavBitDepth} onChange={(event) => setWavBitDepth(Number(event.target.value) as WavBitDepth)} className="h-8 rounded border border-border bg-background px-2 text-foreground">
+                      {WAV_BIT_DEPTHS.map((depth) => <option key={depth} value={depth}>{depth}-bit {depth === 32 ? "float" : "PCM"}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-xs">
+                    WAV sample rate
+                    <select value={wavSampleRate} onChange={(event) => setWavSampleRate(Number(event.target.value) as WavSampleRate)} className="h-8 rounded border border-border bg-background px-2 text-foreground">
+                      {WAV_SAMPLE_RATES.map((rate) => <option key={rate} value={rate}>{rate / 1000} kHz</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-xs">
+                    Effect tail
+                    <select value={exportTail} onChange={(event) => setExportTail(Number(event.target.value))} className="h-8 rounded border border-border bg-background px-2 text-foreground">
+                      <option value={0}>None</option>
+                      {[1, 3, 5, 10].map((seconds) => <option key={seconds} value={seconds}>{seconds} s</option>)}
+                    </select>
+                  </label>
+                  <div className="space-y-2 text-xs" style={{ alignSelf: "flex-end" }}>
+                    <label className="flex gap-2">
+                      <input type="checkbox" checked={normalizeWav} onChange={(event) => setNormalizeWav(event.target.checked)} className="accent-primary" />
+                      Normalize WAV mix to −1 dBFS peak
+                    </label>
+                    <label className="flex gap-2">
+                      <input type="checkbox" checked={wavBitDepth !== 32 && ditherWav} disabled={wavBitDepth === 32} onChange={(event) => setDitherWav(event.target.checked)} className="accent-primary" />
+                      {wavBitDepth === 32 ? "Dither requires integer PCM" : "Dither integer PCM"}
+                    </label>
+                  </div>
+                </div>
+                <div className="space-y-2 px-3 pb-3 text-xs">
+                  <label className="flex gap-2">
+                    <input type="checkbox" checked={includeWavMetadata} className="accent-primary"
+                      onChange={(event) => setWavMetadataDraft(event.target.checked ? { projectId: project.id } : undefined)} />
+                    Include WAV mix title and creator
+                  </label>
+                  {includeWavMetadata && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="grid gap-1">
+                        WAV title
+                        <input value={wavTitle ?? ""} maxLength={WAV_METADATA_MAX_LENGTH}
+                          className="h-8 rounded border border-border bg-background px-2 text-foreground"
+                          onChange={(event) => setWavMetadataDraft({ ...wavMetadataDraft, title: event.target.value })} />
+                      </label>
+                      <label className="grid gap-1">
+                        WAV creator (optional)
+                        <input value={wavCreator ?? ""} maxLength={WAV_METADATA_MAX_LENGTH}
+                          className="h-8 rounded border border-border bg-background px-2 text-foreground"
+                          onChange={(event) => setWavMetadataDraft({ ...wavMetadataDraft, creator: event.target.value })} />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </details>
+
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   data-testid="export-wav"
-                  onClick={() => startExport("wav", { loopOnly: false })}
+                  onClick={() => startExport("wav")}
                   className="w-full text-left border border-primary/50 rounded-md p-3 bg-primary/5 hover:bg-primary/10 transition-colors"
                 >
                   <div className="font-mono text-sm">{basicMode ? "Download song (WAV) · recommended" : "Export audio (WAV)"}</div>
                   <div className="text-xs text-muted-foreground">
-                    {basicMode ? "A high-quality audio file you can play and share." : "Uncompressed PCM, 44.1 kHz, 16-bit stereo."}
+                    {basicMode ? "An uncompressed audio file you can play and share." : `${wavSampleRate / 1000} kHz · ${wavBitDepth}-bit ${wavBitDepth === 32 ? "float" : "PCM"} · stereo`}
                     {fsSaveSupported && " Pick a save location."}
                   </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => startExport("mp3", { loopOnly: false })}
+                  onClick={() => startExport("mp3")}
                   className="w-full text-left border border-border rounded-md p-3 bg-background hover:bg-accent/40 transition-colors"
                 >
                   <div className="font-mono text-sm">{basicMode ? "Download smaller song (MP3)" : "Export MP3"}</div>
@@ -1561,7 +1658,7 @@ export function Header() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => onDawPackExport({ loopOnly: false })}
+                  onClick={() => onDawPackExport(audioExportOptions)}
                   className="w-full text-left border border-primary/50 rounded-md p-3 bg-primary/5 hover:bg-primary/10 transition-colors"
                 >
                   <div className="font-mono text-sm flex items-center gap-1 text-primary">
@@ -1574,7 +1671,7 @@ export function Header() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => onMidiExport({ loopOnly: false })}
+                    onClick={() => onMidiExport(selectedExportRange)}
                     className="text-left border border-border rounded-md p-3 bg-background hover:bg-accent/40 transition-colors"
                   >
                     <div className="font-mono text-sm">Export MIDI</div>
@@ -1584,18 +1681,28 @@ export function Header() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => onStemsExport({ loopOnly: false })}
+                    onClick={() => onStemsExport(audioExportOptions)}
                     className="text-left border border-border rounded-md p-3 bg-background hover:bg-accent/40 transition-colors"
                   >
-                    <div className="font-mono text-sm">Export Stems (ZIP)</div>
+                    <div className="font-mono text-sm">Export Processed Stems (ZIP)</div>
                     <div className="text-xs text-muted-foreground">
-                      One WAV per track. Re-mix in any DAW.
+                      WAVs for tracks and routed buses at the selected bit depth and sample rate.
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onStemsExport({ ...audioExportOptions, stemMode: "dry-source" })}
+                    className="text-left border border-border rounded-md p-3 bg-background hover:bg-accent/40 transition-colors"
+                  >
+                    <div className="font-mono text-sm">Export Dry Source Stems (ZIP)</div>
+                    <div className="text-xs text-muted-foreground">
+                      Track WAVs before mixer processing. Includes muted tracks with source clips.
                     </div>
                   </button>
                   {hasMelodicTracks(project) && (
                     <button
                       type="button"
-                      onClick={() => onMusicXmlExport({ loopOnly: false })}
+                      onClick={() => onMusicXmlExport(selectedExportRange)}
                       className="text-left border border-border rounded-md p-3 bg-background hover:bg-accent/40 transition-colors"
                     >
                       <div className="font-mono text-sm">Export MusicXML</div>
@@ -1708,10 +1815,7 @@ export function Header() {
                   size="sm"
                   variant="outline"
                   disabled={exportCancelling}
-                  onClick={() => {
-                    exportAbortRef.current?.abort();
-                    setExportCancelling(true);
-                  }}
+                  onClick={cancelExport}
                 >
                   Cancel
                 </Button>

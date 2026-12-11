@@ -44,8 +44,7 @@ async function fixture() {
       for (const [key, value] of Object.entries(values)) this.setExport(key, value);
     }, { context });
   }
-  async function load(filename) {
-    if (modules.has(filename)) return modules.get(filename);
+  async function createModule(filename) {
     let rawSource = await readFile(filename, "utf8");
     if (filename.replaceAll("\\", "/").endsWith("/src/store.ts")) {
       // Execute the actual pure factory tail without importing React/Tone.
@@ -58,16 +57,24 @@ async function fixture() {
         'export function resetStore() { throw new Error("Unexpected runtime store reset"); }\n';
     }
     const source = await stripSource(rawSource, filename);
-    const module = new vm.SourceTextModule(source, {
+    return new vm.SourceTextModule(source, {
       context, identifier: filename,
       initializeImportMeta(meta) { meta.env = { DEV: false }; meta.url = new URL(`file:///${filename.replaceAll("\\", "/")}`).href; },
     });
-    modules.set(filename, module);
-    await module.link(async (specifier, referrer) => {
+  }
+  function moduleFor(filename) {
+    if (!modules.has(filename)) modules.set(filename, createModule(filename));
+    return modules.get(filename);
+  }
+  async function load(filename) {
+    const module = await moduleFor(filename);
+    // Let the VM link the shared dependency graph once. Linker callbacks
+    // supply module objects even when parallel paths use the same dependency.
+    if (module.status === "unlinked") await module.link(async (specifier, referrer) => {
       if (stubs[specifier]) return synthetic(stubs[specifier]);
       if (specifier.startsWith("node:")) return synthetic(await import(specifier));
       assert.ok(specifier.startsWith("."), `Unexpected dependency: ${specifier}`);
-      return load(path.resolve(path.dirname(referrer.identifier), specifier + (path.extname(specifier) ? "" : ".ts")));
+      return moduleFor(path.resolve(path.dirname(referrer.identifier), specifier + (path.extname(specifier) ? "" : ".ts")));
     });
     return module;
   }

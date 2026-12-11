@@ -100,13 +100,17 @@ export function StereoMeter({
   getMeter,
   getLevels,
   label,
+  accessibleLabel = "Level meter",
+  showRms = false,
   showClip = false,
   resetKey,
   onClip,
 }: {
   getMeter?: () => LevelMeter | undefined;
-  getLevels?: () => { peakDb: [number, number]; rmsDb: [number, number] };
+  getLevels?: () => { peakDb: [number, number]; rmsDb: [number, number] } | undefined;
   label?: string;
+  accessibleLabel?: string;
+  showRms?: boolean;
   showClip?: boolean;
   resetKey?: number;
   onClip?: () => void;
@@ -144,11 +148,14 @@ export function StereoMeter({
       // ── sample levels ──────────────────────────────────────────────────
       let dbL: number | null = null;
       let dbR: number | null = null;
+      let rms: [number, number] | undefined;
 
       if (getLevels) {
         const lv = getLevels();
+        if (!lv) return;
         dbL = lv.peakDb[0];
         dbR = lv.peakDb[1];
+        rms = lv.rmsDb;
       } else {
         const meter = getMeter?.();
         if (meter) {
@@ -160,8 +167,8 @@ export function StereoMeter({
       if (dbL === null || dbR === null) return;
 
       // ── normalise + peak hold ──────────────────────────────────────────
-      const normL = Math.max(0, Math.min(1, (dbL + 60) / 60));
-      const normR = Math.max(0, Math.min(1, (dbR + 60) / 60));
+      const normL = Math.max(0, Math.min(1, ((showRms && rms ? rms[0] : dbL) + 60) / 60));
+      const normR = Math.max(0, Math.min(1, ((showRms && rms ? rms[1] : dbR) + 60) / 60));
 
       const now  = performance.now();
       const hold = peakHoldRef.current;
@@ -198,7 +205,10 @@ export function StereoMeter({
 
       // ── aria-valuenow (direct DOM write) ──────────────────────────────
       if (outerRef.current) {
-        outerRef.current.setAttribute("aria-valuenow", String(Math.round(peakDb)));
+        outerRef.current.setAttribute("aria-valuenow", String(Math.max(-60, Math.min(0, Math.round(peakDb)))));
+        outerRef.current.setAttribute("aria-valuetext", Number.isFinite(peakDb)
+          ? `Peak ${peakDb.toFixed(0)} dBFS${showRms && rms ? `, RMS ${Math.max(...rms).toFixed(0)} dBFS` : ""}`
+          : "Silence");
       }
 
       // ── clip latch (React state — only when it changes) ────────────────
@@ -215,7 +225,7 @@ export function StereoMeter({
     };
 
     return visualTicker.subscribe(tick);
-  }, [getMeter, getLevels]);
+  }, [getMeter, getLevels, showRms]);
 
   const resetClip = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -235,8 +245,8 @@ export function StereoMeter({
         ref={outerRef}
         className="flex-1 flex flex-col gap-[2px] min-w-[40px]"
         role="meter"
-        aria-label={`Level meter${anyClipped ? " — clipping" : ""}`}
-        aria-valuenow={Math.round(peakDb)}
+        aria-label={`${accessibleLabel}${anyClipped ? " — clipping" : ""}`}
+        aria-valuenow={Math.max(-60, Math.min(0, Math.round(peakDb)))}
         aria-valuemin={-60}
         aria-valuemax={0}
       >
