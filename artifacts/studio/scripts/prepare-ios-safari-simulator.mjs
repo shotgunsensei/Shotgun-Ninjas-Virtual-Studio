@@ -17,11 +17,9 @@ const selection = Object.entries(devices)
 if (!selection) throw new Error("The selected Xcode has no available iPhone simulator");
 
 const { iphone, runtime } = selection;
-console.log(`Preparing ${iphone.name} (${iphone.udid}) on ${runtime}`);
-execFileSync("xcrun", ["simctl", "bootstatus", iphone.udid, "-b"], {
-  stdio: "inherit",
-  timeout: 240_000,
-});
+// SafariDriver boots the selected simulator during session creation. Let its
+// local HTTP service start before the simulator begins competing for resources.
+console.log(`Selected ${iphone.name} (${iphone.udid}) on ${runtime}`);
 
 const capabilities = JSON.stringify({
   platformName: "iOS",

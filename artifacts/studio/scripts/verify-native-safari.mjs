@@ -16,6 +16,7 @@ const elementKey = "element-6066-11e4-a52e-4f735466cecf";
 const testId = (name) => `[data-testid="${name}"]`;
 const previousMarker = 'meta[name="studio-safari-predecessor"]';
 const result = { passed: false, phase: "runner setup" };
+const driverStopped = new AbortController();
 let server;
 let driver;
 let driverOrigin;
@@ -35,14 +36,14 @@ function close(httpServer) {
   });
 }
 
-async function request(method, endpoint, body) {
+async function request(method, endpoint, body, timeout = 90_000) {
   const reply = await fetch(driverOrigin + endpoint, {
     method,
     ...(body === undefined ? {} : {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     }),
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.any([driverStopped.signal, AbortSignal.timeout(timeout)]),
   });
   const { value } = await reply.json();
   if (!reply.ok || value?.error) {
@@ -59,10 +60,11 @@ const executeAsync = (script, ...args) => command("POST", "/execute/async", { sc
 const go = (url) => command("POST", "/url", { url });
 const switchTab = (handle) => command("POST", "/window", { handle });
 
-async function until(label, check, timeout = 30_000) {
+async function until(label, check, timeout = 30_000, signal) {
   const expires = Date.now() + timeout;
   let last;
   while (Date.now() < expires) {
+    signal?.throwIfAborted();
     try {
       const value = await check();
       if (value) return value;
@@ -71,7 +73,8 @@ async function until(label, check, timeout = 30_000) {
     }
     await delay(200);
   }
-  throw new Error(`Timed out waiting for ${label}${last ? `: ${last.message}` : ""}`);
+  signal?.throwIfAborted();
+  throw new Error(`Timed out waiting for ${label}${last ? `: ${last.message}` : ""}`, { cause: last });
 }
 
 function find(selector, text = null) {
@@ -193,25 +196,44 @@ try {
     version,
   };
 
+  const capabilities = JSON.parse(process.env.STUDIO_SAFARI_CAPABILITIES ?? "{}");
+  const usesSimulator = capabilities["safari:useSimulator"] === true;
+  const readinessTimeoutMs = usesSimulator ? 90_000 : 20_000;
+  const statusTimeoutMs = 2_000;
+  result.phase = "SafariDriver readiness";
   const socket = createServer();
   const driverPort = await listen(socket);
   await close(socket);
   driverOrigin = `http://127.0.0.1:${driverPort}`;
+  result.driver = { port: driverPort, readinessTimeoutMs, statusTimeoutMs };
+  const launchStarted = performance.now();
   driver = spawn("/usr/bin/safaridriver", ["--port", String(driverPort)], { stdio: "inherit" });
-  let driverError;
-  driver.on("error", (error) => { driverError = error; });
-  await until("SafariDriver", async () => {
-    if (driverError) throw driverError;
-    return (await request("GET", "/status")).ready;
-  }, 20_000);
+  driver.once("error", (error) => {
+    driverStopped.abort(new Error("Could not start SafariDriver", { cause: error }));
+  });
+  driver.once("exit", (code, signal) => {
+    driverStopped.abort(new Error(`SafariDriver exited (${signal ? `signal ${signal}` : `code ${code}`})`));
+  });
+  await until("SafariDriver readiness", async () => {
+    const status = await request("GET", "/status", undefined, statusTimeoutMs);
+    if (status?.ready) return true;
+    throw new Error(status?.message || "SafariDriver reported it was not ready");
+  }, readinessTimeoutMs, driverStopped.signal);
+  result.driver.readyAfterMs = Math.round(performance.now() - launchStarted);
+
+  result.phase = "SafariDriver session creation";
   const opened = await request("POST", "/session", {
     capabilities: { alwaysMatch: {
       browserName: "safari",
-      ...JSON.parse(process.env.STUDIO_SAFARI_CAPABILITIES ?? "{}"),
+      ...capabilities,
     } },
-  });
+  }, usesSimulator ? 240_000 : 90_000);
   session = opened.sessionId;
   result.safari = opened.capabilities;
+  if (usesSimulator) {
+    assert.equal(result.safari.platformName?.toLowerCase(), "ios", "SafariDriver must use iOS");
+    assert.equal(result.safari["safari:useSimulator"], true, "SafariDriver must use the simulator");
+  }
   await command("POST", "/timeouts", { script: 8_000, pageLoad: 35_000 });
 
   result.phase = "Studio startup and playback";
@@ -281,7 +303,13 @@ try {
   result.passed = true;
 } catch (error) {
   result.error = error.stack ?? String(error);
-  console.error(result.error);
+  console.error(error);
+  if (error.cause instanceof Error) {
+    result.errorCauses = [];
+    for (let cause = error.cause; cause instanceof Error; cause = cause.cause) {
+      result.errorCauses.push({ name: cause.name, message: cause.message, code: cause.code });
+    }
+  }
   process.exitCode = 1;
   if (session) {
     result.page = await execute(`
