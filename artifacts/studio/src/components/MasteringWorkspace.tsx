@@ -302,7 +302,7 @@ function MasteringControls() {
 const meters = [
   ["Integrated", "integratedLufs", "LUFS"],
   ["Max short-term (3 s)", "maxShortTermLufs", "LUFS"],
-  ["Estimated true peak (4×)", "truePeakDbtp", "dBTP"],
+  ["Estimated true peak (8×)", "truePeakDbtp", "dBTP"],
   ["Sample peak", "samplePeakDbfs", "dBFS"],
   ["Loudness range", "loudnessRangeLu", "LU"],
   ["Crest factor", "crestFactorDb", "dB"],

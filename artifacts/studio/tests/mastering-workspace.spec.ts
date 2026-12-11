@@ -105,7 +105,7 @@ test("the mastering workspace measures real master PCM and a reference WAV", asy
   expect((targeted.length - 44) / (6 * 44100)).toBeCloseTo(9, 1);
   await dialog.getByLabel("Reference WAV").setInputFiles({ name: "targeted.wav", mimeType: "audio/wav", buffer: targeted });
   await expect(dialog.getByRole("columnheader", { name: "Reference · targeted.wav" })).toBeVisible();
-  await expect(dialog.getByRole("row", { name: /^Estimated true peak/ }).getByRole("cell").last()).toHaveText("-18.0 dBTP");
+  await expect(dialog.getByRole("row", { name: /^Estimated true peak \(8×\)/ }).getByRole("cell").last()).toHaveText("-18.0 dBTP");
   const targetedLoudness = await dialog.getByRole("row", { name: /^Integrated / }).getByRole("cell").last().textContent();
   expect(Number.parseFloat(targetedLoudness ?? "")).toBeLessThan(-10);
 
