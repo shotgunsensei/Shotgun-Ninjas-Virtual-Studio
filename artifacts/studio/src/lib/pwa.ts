@@ -78,31 +78,43 @@ function refreshUpdateAvailable() {
   if (state.updateAvailable !== updateAvailable) patch({ updateAvailable });
 }
 
-function activate(worker: ServiceWorker): Promise<void> {
+function waitForActivatedController(waitingWorker?: ServiceWorker | null): Promise<void> {
   const workers = navigator.serviceWorker;
   return new Promise((resolve, reject) => {
+    let observedController: ServiceWorker | null = null;
     const timeout = window.setTimeout(() => {
       cleanUp();
-      if (controllerChanged()) resolve();
+      if (controllerChanged() && workers.controller?.state === "activated") resolve();
       else reject(new Error("The update is taking longer than expected. Try again."));
     }, 15_000);
     function cleanUp() {
       window.clearTimeout(timeout);
       workers.removeEventListener("controllerchange", checkController);
+      observedController?.removeEventListener("statechange", checkController);
     }
     function checkController() {
-      if (!controllerChanged()) return;
+      const controller = workers.controller;
+      if (controller !== observedController) {
+        observedController?.removeEventListener("statechange", checkController);
+        observedController = controller;
+        observedController?.addEventListener("statechange", checkController);
+      }
+      // WebKit can hand off control before the worker's activate event settles.
+      // Reloading at that point can leave the replacement stuck in activating.
+      if (!controllerChanged() || controller?.state !== "activated") return;
       cleanUp();
       resolve();
     }
     workers.addEventListener("controllerchange", checkController);
+    checkController();
     try {
-      worker.postMessage({ type: "SKIP_WAITING", reloadOnAlreadyActive: false });
-      checkController();
+      if (!controllerChanged()) waitingWorker?.postMessage({ type: "SKIP_WAITING", reloadOnAlreadyActive: false });
     } catch (error) {
-      cleanUp();
-      if (controllerChanged()) resolve();
-      else reject(error);
+      if (controllerChanged()) checkController();
+      else {
+        cleanUp();
+        reject(error);
+      }
     }
   });
 }
@@ -113,8 +125,8 @@ export async function applyUpdate(prepareReload: () => Promise<void>) {
   patch({ updateBusy: true, updateError: null });
   try {
     const worker = registration?.waiting;
-    if (!controllerChanged() && worker) await activate(worker);
-    if (!controllerChanged()) throw new Error("The update is still being prepared. Try again.");
+    if (!controllerChanged() && !worker) throw new Error("The update is still being prepared. Try again.");
+    await waitForActivatedController(worker);
     await prepareReload();
     window.location.reload();
   } catch (error) {

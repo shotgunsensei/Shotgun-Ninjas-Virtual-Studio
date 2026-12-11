@@ -1351,6 +1351,7 @@ function Studio() {
           </Suspense>
         )}
         <StatusToast />
+        <PwaUpdateToast prepareReload={prepareUpdateReload} />
         <DropZone onFiles={handleDroppedAudioFiles} />
         <PendingSampleHost />
       </div>

@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Previous-release static assets
+
+PR #10 served 71 fingerprinted JavaScript and CSS files totaling 2,322,347 bytes. Replit dropped the previous build's uncached asset URLs when it replaced the artifact. An open tab could keep playing but had to update before opening a panel whose chunk was gone.
+
 ## Firefox audio startup
 
 Firefox 150.0.2 loaded the PR #9 Studio assets but threw `param must be an AudioParam` during Tone's output initialization, before the editor opened. The browser exposed the legacy listener position and orientation methods without the nine native AudioParams expected by Tone.

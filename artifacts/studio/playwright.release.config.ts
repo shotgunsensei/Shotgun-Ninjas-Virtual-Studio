@@ -41,6 +41,11 @@ export default defineConfig({
       testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts"],
       use: { ...devices["Desktop Firefox"] },
     }] : []),
+    ...(process.env.STUDIO_TEST_WEBKIT === "1" ? [{
+      name: "webkit",
+      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts"],
+      use: { ...devices["Desktop Safari"] },
+    }] : []),
   ],
   testMatch: [
     "static-release.spec.ts",
