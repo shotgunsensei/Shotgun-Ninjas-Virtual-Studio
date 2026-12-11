@@ -1,8 +1,18 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 const ChannelStripsBar = lazy(() => import("./ChannelStrip").then((module) => ({ default: module.ChannelStripsBar })));
 
-export function MixerPanel() {
+export function MixerPanel({ embedded = false }: { embedded?: boolean } = {}) {
+  const strips = (
+    <Suspense fallback={<p role="status" className="p-2 font-mono text-[10px] text-muted-foreground">Loading mixer…</p>}>
+      <ChannelStripsBar />
+    </Suspense>
+  );
+  if (embedded) return strips;
+  return <ResizableMixer>{strips}</ResizableMixer>;
+}
+
+function ResizableMixer({ children }: { children: ReactNode }) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; height: number; y: number } | null>(null);
   const [height, setHeight] = useState<number>();
@@ -42,9 +52,7 @@ export function MixerPanel() {
       </div>
       <div ref={viewport} className="min-w-0 overflow-y-auto"
         style={{ height, maxHeight: height === undefined ? "min(340px, 42dvh)" : maxHeight }}>
-        <Suspense fallback={<p role="status" className="p-2 font-mono text-[10px] text-muted-foreground">Loading mixer…</p>}>
-          <ChannelStripsBar />
-        </Suspense>
+        {children}
       </div>
     </>
   );

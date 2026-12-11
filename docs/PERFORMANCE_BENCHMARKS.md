@@ -1,5 +1,13 @@
 # Studio Performance Benchmarks
 
+## Desktop, tablet and phone workspaces
+
+On Windows with Node 24.23.0 and pnpm 10.34.5, the initial Studio JavaScript changed from 378.29 kB to 379.07 kB gzip. Shared initial CSS changed from 159.78 kB to 159.65 kB raw. Both remain within the existing release budgets. The command palette and full mixer load when opened. Basic's animated backdrop CSS loads with that surface.
+
+Chromium desktop at 1440 × 900 verified both pointer and keyboard resizing, inspector docking, layout recall after reload, command search, and the floating insert workflow. The 1000 × 720 tablet viewport verified touch drawers, 44 px playback actions, timeline headroom, and reaching Export. Touch-enabled phone checks at 390 × 844 and 320 × 568 verified actual beat and effects controls, recording arm feedback, and the full fader range with zero horizontal overflow in the transport.
+
+These browser checks measure layout and functional reachability. Device audio latency, physical touch, iPhone Safari, and screen-reader verification require their own device runs.
+
 ## Measurement protocol
 
 Record source revision, build mode, OS and browser version, hardware, viewport, audio devices and browser sample rate. Use the same fixture, settings, origin policy, and interaction sequence for baseline and candidate. Collect cold and warm results separately. A browser meter or successful export establishes signal in that path. Physical loopback is required for input-to-output latency and real device dropouts.

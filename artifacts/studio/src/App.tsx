@@ -6,7 +6,22 @@ import { Header, StudioModeControls } from "./components/Header";
 import { StudioFooter } from "./components/Footer";
 import { TransportBar } from "./components/TransportBar";
 import { Timeline } from "./components/Timeline";
-import { MixerPanel } from "./components/MixerPanel";
+import { PaneResize } from "./components/workspace/PaneResize";
+import { CommandButton, WorkspaceBar, WORKSPACES, type WorkspaceId } from "./components/workspace/WorkspaceBar";
+import type { StudioCommand } from "./components/workspace/StudioCommandPalette";
+import { readWorkspaceLayout, writeWorkspaceLayout, type LayoutPreset, type WorkspacePane } from "./lib/workspaceLayout";
+const MixerPanel = lazy(() =>
+  import("./components/MixerPanel").then((m) => ({ default: m.MixerPanel })),
+);
+const FullscreenMixer = lazy(() =>
+  import("./components/FullscreenMixer").then((m) => ({ default: m.FullscreenMixer })),
+);
+const MasteringWorkspace = lazy(() =>
+  import("./components/MasteringWorkspace").then((m) => ({ default: m.MasteringWorkspace })),
+);
+const StudioCommandPalette = lazy(() =>
+  import("./components/workspace/StudioCommandPalette").then((m) => ({ default: m.StudioCommandPalette })),
+);
 import type { MissingSampleEntry } from "./components/MissingSamplesDialog";
 // MidiPanel is heavier than the rest of the inspector (pulls in the
 // MIDI runtime + device listing) and lives in a collapsible aside, so
@@ -75,7 +90,9 @@ const PerformancePadScreen = lazy(() =>
 );
 import { StatusToast } from "./components/StatusToast";
 import { PwaUpdateToast } from "./components/PwaUpdateToast";
-import { BackgroundFx } from "./components/BackgroundFx";
+const BackgroundFx = lazy(() =>
+  import("./components/BackgroundFx").then((m) => ({ default: m.BackgroundFx })),
+);
 import { Logo } from "./components/Logo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
@@ -120,6 +137,7 @@ import { useSettings } from "./lib/settings";
 import { useViewport } from "./hooks/use-mobile";
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
@@ -402,8 +420,11 @@ const COLLAPSE_KEYS = {
 } as const;
 
 function readCollapse(key: string): boolean {
-  if (typeof localStorage === "undefined") return false;
-  return localStorage.getItem(key) === "1";
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
 }
 function writeCollapse(key: string, v: boolean) {
   try {
@@ -430,6 +451,19 @@ function Studio() {
   const isPlaying = useStore((s) => s.isPlaying);
   const selectedClipId = useStore((s) => s.selectedClipId);
   const helpDialogOpen = useStore((s) => s.showHelp || s.showOnboarding);
+
+  const viewport = useViewport();
+  const isTablet = viewport === "tablet";
+  const [layout, setLayout] = useState(readWorkspaceLayout);
+  const [workspace, setWorkspace] = useState<WorkspaceId>("arrangement");
+  const mixOpener = useRef<HTMLElement | null>(null);
+  const [browserSelection, setBrowserSelection] = useState<{ tab: "tracks" | "library" }>();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const paletteOpener = useRef<HTMLElement | null>(null);
+  const [masterOpen, setMasterOpen] = useState(false);
+  const masterOpener = useRef<HTMLElement | null>(null);
+  const [tabletDrawer, setTabletDrawer] = useState<"left" | "right" | "mixer" | null>(null);
+  useEffect(() => writeWorkspaceLayout(layout), [layout]);
 
   const [leftCollapsed, setLeftCollapsed] = useState(() =>
     readCollapse(COLLAPSE_KEYS.left),
@@ -532,6 +566,17 @@ function Studio() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
+      if (t?.closest('[role="dialog"], [role="alertdialog"]')) return;
+      const meta = e.metaKey || e.ctrlKey;
+      const key = e.key;
+      if (meta && !e.altKey && key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (!e.repeat) {
+          paletteOpener.current = t;
+          setPaletteOpen(true);
+        }
+        return;
+      }
       const editable =
         t instanceof HTMLInputElement ||
         t instanceof HTMLTextAreaElement ||
@@ -540,11 +585,7 @@ function Studio() {
       if (editable) return;
       // Native buttons/selectors must keep their Enter/Space activation, and
       // dialogs own their shortcuts while a learner is choosing an action.
-      if (t?.closest('[role="dialog"], [role="alertdialog"]')) return;
       if ((e.code === "Space" || e.key === "Enter") && t?.closest('button, a, [role="button"], [role="switch"], [role="tab"]')) return;
-
-      const meta = e.metaKey || e.ctrlKey;
-      const key = e.key;
 
       if (meta && !e.altKey && (key.toLowerCase() === "z" || key.toLowerCase() === "y")) {
         const redo = e.shiftKey || key.toLowerCase() === "y";
@@ -1319,28 +1360,109 @@ function Studio() {
     clearBootstrapResult("draftAvailable");
   };
 
-  const viewport = useViewport();
-  const isTablet = viewport === "tablet";
+  const onShowLeft = () => {
+    if (isTablet) setTabletDrawer("left");
+    else setLeftCollapsed(false);
+  };
+  const onShowRight = () => {
+    if (isTablet) setTabletDrawer("right");
+    else setRightCollapsed(false);
+  };
+  const onShowMixer = () => {
+    if (isTablet) setTabletDrawer("mixer");
+    else setMixerCollapsed(false);
+  };
+  const openPalette = (opener: HTMLElement) => {
+    paletteOpener.current = opener;
+    setPaletteOpen(true);
+  };
+  const openWorkspace = (next: WorkspaceId, opener?: HTMLElement | null) => {
+    if (next === "master") {
+      masterOpener.current = opener ?? paletteOpener.current;
+      setMasterOpen(true);
+      return;
+    }
+    if (next === "producer") {
+      window.dispatchEvent(new CustomEvent("studio:open-creative"));
+      return;
+    }
+    if (next === "mix") mixOpener.current = opener ?? paletteOpener.current;
+    setWorkspace(next);
+    if (next === "vault") {
+      setBrowserSelection({ tab: "library" });
+      onShowLeft();
+      return;
+    }
+    if (next === "arrangement" || next === "mix") return;
 
-  // Tablet drawer state — at <1024px the side panels and mixer slide in
-  // over the timeline so the arrangement stays the focus. We never
-  // unmount the Header/TransportBar, so audio state and the user's
-  // collapse preferences keep working across resizes.
-  const [tabletDrawer, setTabletDrawer] = useState<
-    "left" | "right" | "mixer" | null
-  >(null);
+    const store = getStore();
+    const matches = (track: NonNullable<typeof selectedTrack>) =>
+      next === "beat" ? track.kind === "drums"
+        : next === "vocal" ? track.kind === "vocals"
+        : track.kind === "guitar" || track.kind === "bass";
+    const target = (selectedTrack && matches(selectedTrack) ? selectedTrack : undefined)
+      ?? store.state.project.tracks.find(matches);
+    if (!target) {
+      setBrowserSelection({ tab: "tracks" });
+      onShowLeft();
+      store.setStatus(`Add a ${next === "beat" ? "drum" : next === "vocal" ? "vocal" : "guitar or bass"} track to use this workspace.`, "info");
+      return;
+    }
+    if (target.id !== selectedTrack?.id) store.set({ selectedTrackId: target.id, selectedClipId: null });
+    if (next === "beat") store.patchChopLab({ showChopLab: false });
+    if (!isTablet) {
+      changeEditor("instrument");
+      setMixerCollapsed(false);
+    } else {
+      onShowRight();
+    }
+  };
+  const applyLayout = (preset: LayoutPreset) => {
+    setWorkspace("arrangement");
+    setTabletDrawer(preset === "mix" && isTablet ? "mixer" : null);
+    setLeftCollapsed(preset !== "compose");
+    setRightCollapsed(preset === "arrange");
+    setMixerCollapsed(preset === "arrange");
+    setLayout((current) => ({ ...current, editorView: "mixer", editor: preset === "mix" ? 360 : 260 }));
+  };
+  const changePane = (pane: WorkspacePane, pixels: number) => setLayout((current) => ({ ...current, [pane]: pixels }));
+  const changeEditor = (editorView: "mixer" | "instrument") => setLayout((current) => ({ ...current, editorView }));
+  const dialogs = (
+    <Suspense fallback={null}>
+      {paletteOpen && <StudioCommandPalette
+        open
+        onOpenChange={setPaletteOpen}
+        returnFocus={paletteOpener.current}
+        commands={[
+          ...(!basic && viewport !== "mobile" ? WORKSPACES : WORKSPACES.filter(({ id }) => id === "master" || id === "producer"))
+            .map(({ id, label }): StudioCommand => ({
+              id, label: id === "arrangement" ? "Show Arrangement" : `Open ${label}`, group: "Workspace",
+              keywords: id === "vault" ? ["library", "samples"] : undefined,
+              run: () => openWorkspace(id),
+            })),
+          { id: "play", label: isPlaying ? "Pause playback" : "Start playback", group: "Transport", shortcut: "Space", run: isPlaying ? pause : play },
+          { id: "stop", label: "Stop playback", group: "Transport", shortcut: "Enter", run: stop },
+          ...[
+            ["settings", "Settings", "Preferences"], ["shortcuts", "Keyboard shortcuts", "Preferences"],
+            ["export", "Export project", "Project"], ["load", "Load project", "Project"],
+          ].map(([id, label, group]): StudioCommand => ({ id, label, group, run: () => window.dispatchEvent(new CustomEvent(`studio:open-${id}`)) })),
+        ]}
+      />}
+      {masterOpen && <MasteringWorkspace open onOpenChange={setMasterOpen} returnFocus={masterOpener.current} />}
+    </Suspense>
+  );
 
   // Render the simplified phone shell — Header still mounts (hidden) so
   // its dialog state and event listeners (Save / Load / Export / etc.)
   // remain available to the mobile menu.
   if (viewport === "mobile" && !basic) {
     return (
-      <div className="h-full flex flex-col text-foreground overflow-hidden relative">
-        <BackgroundFx />
+      <div className="studio-workbench h-full flex flex-col text-foreground overflow-hidden relative" data-controls="comfortable">
+        <TransportAnnouncer />
         <div className="hidden" aria-hidden>
           <Header />
         </div>
-        <div className="border-b border-border p-2"><StudioModeControls /></div>
+        <div className="workbench-bar"><StudioModeControls /><CommandButton onOpen={openPalette} /></div>
         {tutorEnabled && <div className="max-h-[35vh] shrink-0 overflow-y-auto"><Suspense fallback={null}><GuidedTutor phone /></Suspense></div>}
         <Suspense fallback={<StudioPanelLoader label="Loading mobile studio…" />}>
           <MobileStudio />
@@ -1354,6 +1476,7 @@ function Studio() {
         <PwaUpdateToast prepareReload={prepareUpdateReload} />
         <DropZone onFiles={handleDroppedAudioFiles} />
         <PendingSampleHost />
+        {dialogs}
       </div>
     );
   }
@@ -1362,29 +1485,44 @@ function Studio() {
   const showInlineRight = !isTablet && !rightCollapsed;
   const showInlineMixer = !isTablet && !mixerCollapsed;
 
-  const onShowLeft = () => {
-    if (isTablet) setTabletDrawer("left");
-    else setLeftCollapsed(false);
-  };
-  const onShowRight = () => {
-    if (isTablet) setTabletDrawer("right");
-    else setRightCollapsed(false);
-  };
-  const onShowMixer = () => {
-    if (isTablet) setTabletDrawer("mixer");
-    else setMixerCollapsed(false);
-  };
+  const movedEditor = showInlineMixer && layout.editorView === "instrument";
+  const inspectorOnLeft = !isTablet && layout.inspectorSide === "left";
+  const inspector = showInlineRight ? (
+    <aside key="inspector" id="workspace-inspector" className="workbench-pane flex flex-col overflow-hidden" style={{ width: layout.inspector }}>
+      <PaneResize pane="inspector" side={layout.inspectorSide} size={layout.inspector} onResize={(pixels) => changePane("inspector", pixels)} />
+      <PanelHeader
+        title={`Selected · ${selectedTrack?.name ?? "—"}`}
+        onCollapse={() => setRightCollapsed(true)}
+        collapseIcon={layout.inspectorSide}
+      />
+      {!movedEditor && <div className="min-h-0 p-3 border-b border-border overflow-y-auto" style={{ maxHeight: "60%" }}>
+        {selectedTrack && <SelectedInstrument trackId={selectedTrack.id} />}
+      </div>}
+      <RightInspectorTabs />
+    </aside>
+  ) : (
+    <CollapsedRail key="inspector" label="Inspector" side={inspectorOnLeft ? "left" : "right"} onExpand={onShowRight} />
+  );
+  const editor = (
+    <Suspense fallback={<StudioPanelLoader label="Loading editor…" />}>
+      {layout.editorView === "mixer" ? <MixerPanel embedded={!isTablet} /> : (
+        <div className="p-3">
+          {selectedTrack ? <SelectedInstrument trackId={selectedTrack.id} /> : <p>Select a track to open its instrument editor.</p>}
+        </div>
+      )}
+    </Suspense>
+  );
 
   return (
-    <div className="h-full flex flex-col text-foreground overflow-hidden relative">
+    <div className="studio-workbench h-full flex flex-col text-foreground overflow-hidden relative" data-controls={isTablet ? "comfortable" : layout.controlSize}>
       {/* Skip-to-content link for keyboard-only users */}
       <a href="#studio-main-content" className="skip-to-content">
         Skip to main content
       </a>
       {/* ARIA live region: announces transport state changes to screen readers */}
       <TransportAnnouncer />
-      <BackgroundFx />
-      <Header />
+      {basic && <Suspense fallback={null}><BackgroundFx /></Suspense>}
+      <Header workspaceCommand={basic ? <CommandButton onOpen={openPalette} /> : undefined} />
       {draftAvailable && (
         <RecoveryBanner
           draftTs={draftAvailable.ts}
@@ -1408,6 +1546,18 @@ function Studio() {
           <Suspense fallback={<StudioPanelLoader label="Loading Basic studio…" />}><BasicStudio /></Suspense>
         </main>
       ) : <>
+      <WorkspaceBar
+        active={workspace}
+        onWorkspace={openWorkspace}
+        layout={layout}
+        onPreset={applyLayout}
+        onDock={() => {
+          setRightCollapsed(false);
+          setLayout((current) => ({ ...current, inspectorSide: current.inspectorSide === "right" ? "left" : "right" }));
+        }}
+        onSize={() => setLayout((current) => ({ ...current, controlSize: current.controlSize === "compact" ? "comfortable" : "compact" }))}
+        onCommands={openPalette}
+      />
       {tutorEnabled && <div className="max-h-[30vh] shrink-0 overflow-y-auto"><Suspense fallback={null}><GuidedTutor /></Suspense></div>}
       {/* Performance Mode overlay — rendered above everything else */}
       {performanceOpen && (
@@ -1423,23 +1573,35 @@ function Studio() {
           />
         </Suspense>
       )}
-      <div className="flex flex-1 overflow-hidden">
+      {workspace === "mix" ? (
+        <main id="studio-main-content" tabIndex={-1} className="flex flex-1 min-h-0 overflow-hidden">
+          <Suspense fallback={<StudioPanelLoader label="Loading Mix Chamber…" />}>
+            <FullscreenMixer onClose={() => {
+              setWorkspace("arrangement");
+              requestAnimationFrame(() => mixOpener.current?.focus());
+            }} />
+          </Suspense>
+        </main>
+      ) : (
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Left browser: inline on desktop, drawer trigger on tablet. */}
         {showInlineLeft ? (
-          <aside className="w-56 border-r border-border bg-graphite/70 backdrop-blur flex flex-col overflow-hidden">
+          <aside id="workspace-browser" className="workbench-pane flex flex-col overflow-hidden" style={{ width: layout.browser }}>
+            <PaneResize pane="browser" side="left" size={layout.browser} onResize={(pixels) => changePane("browser", pixels)} />
             <PanelHeader
               title="Tracks"
               onCollapse={() => setLeftCollapsed(true)}
               collapseIcon="left"
             />
-            <LeftBrowser />
+            <LeftBrowser selection={browserSelection} />
           </aside>
         ) : (
           <CollapsedRail label="Tracks" side="left" onExpand={onShowLeft} />
         )}
+        {inspectorOnLeft && inspector}
 
         {/* Center: arrangement timeline + collapsible mixer drawer */}
-        <div
+        <main
           id="studio-main-content"
           className="flex-1 flex flex-col overflow-hidden min-w-0"
           tabIndex={-1}
@@ -1448,11 +1610,13 @@ function Studio() {
             <Timeline />
           </div>
           {showInlineMixer ? (
-            <div className="border-t border-border">
-              <div className="h-6 flex items-center justify-between px-3 bg-graphite/80 border-b border-border">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Mixer
-                </span>
+            <section id="workspace-editor" aria-label="Bottom editor" className="workbench-editor" style={{ height: layout.editor }}>
+              <PaneResize pane="editor" side="bottom" size={layout.editor}
+                label={layout.editorView === "mixer" ? "Mixer height" : "Track editor height"}
+                onResize={(pixels) => changePane("editor", pixels)}
+              />
+              <div className="workbench-bar justify-between">
+                <EditorView value={layout.editorView} onChange={changeEditor} />
                 <button
                   type="button"
                   onClick={() => setMixerCollapsed(true)}
@@ -1463,8 +1627,8 @@ function Studio() {
                   <ChevronDown className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <MixerPanel />
-            </div>
+              <div className="workbench-editor-content">{editor}</div>
+            </section>
           ) : (
             <button
               type="button"
@@ -1477,25 +1641,10 @@ function Studio() {
               Mixer
             </button>
           )}
-        </div>
-
-        {/* Right inspector */}
-        {showInlineRight ? (
-          <aside className="w-80 border-l border-border bg-graphite/80 backdrop-blur flex flex-col overflow-hidden">
-            <PanelHeader
-              title={`Selected · ${selectedTrack?.name ?? "—"}`}
-              onCollapse={() => setRightCollapsed(true)}
-              collapseIcon="right"
-            />
-            <div className="min-h-0 p-3 border-b border-border overflow-y-auto" style={{ maxHeight: "60%" }}>
-              {selectedTrack && <SelectedInstrument trackId={selectedTrack.id} />}
-            </div>
-            <RightInspectorTabs />
-          </aside>
-        ) : (
-          <CollapsedRail label="Inspector" side="right" onExpand={onShowRight} />
-        )}
+        </main>
+        {!inspectorOnLeft && inspector}
       </div>
+      )}
 
       {/* Tablet drawers — overlay the timeline so the user gets the full
           studio surface without permanently sacrificing arrangement width. */}
@@ -1507,26 +1656,28 @@ function Studio() {
             direction="left"
           >
             <DrawerContent className="h-full w-[20rem] max-w-[85vw] left-0 right-auto rounded-none border-r bg-graphite flex flex-col">
-              <DrawerHeader className="text-left p-3 border-b border-border">
+              <DrawerHeader className="flex items-center justify-between text-left p-3 border-b border-border">
                 <DrawerTitle className="font-mono uppercase tracking-widest text-xs">
                   Tracks
                 </DrawerTitle>
+                <DrawerClose className="workbench-icon" aria-label="Close track browser">×</DrawerClose>
               </DrawerHeader>
               <div className="flex-1 overflow-hidden">
-                <LeftBrowser />
+                <LeftBrowser selection={browserSelection} />
               </div>
             </DrawerContent>
           </Drawer>
           <Drawer
             open={tabletDrawer === "right"}
             onOpenChange={(o) => !o && setTabletDrawer(null)}
-            direction="right"
+            direction={layout.inspectorSide}
           >
-            <DrawerContent className="h-full w-[24rem] max-w-[90vw] right-0 left-auto rounded-none border-l bg-graphite flex flex-col">
-              <DrawerHeader className="text-left p-3 border-b border-border">
+            <DrawerContent className={`h-full w-[24rem] max-w-[90vw] rounded-none bg-graphite flex flex-col ${layout.inspectorSide === "right" ? "right-0 left-auto" : "left-0 right-auto"}`}>
+              <DrawerHeader className="flex items-center justify-between text-left p-3 border-b border-border">
                 <DrawerTitle className="font-mono uppercase tracking-widest text-xs">
                   Selected · {selectedTrack?.name ?? "—"}
                 </DrawerTitle>
+                <DrawerClose className="workbench-icon" aria-label="Close inspector">×</DrawerClose>
               </DrawerHeader>
               <div className="flex-1 overflow-y-auto touch-scroll p-3 space-y-3">
                 {selectedTrack && (
@@ -1549,13 +1700,15 @@ function Studio() {
             onOpenChange={(o) => !o && setTabletDrawer(null)}
           >
             <DrawerContent className="max-h-[80vh] bg-graphite">
-              <DrawerHeader className="text-left">
+              <DrawerHeader className="flex items-center justify-between text-left">
                 <DrawerTitle className="font-mono uppercase tracking-widest text-xs">
                   Mixer
                 </DrawerTitle>
+                <DrawerClose className="workbench-icon" aria-label="Close editor">×</DrawerClose>
               </DrawerHeader>
+              <EditorView value={layout.editorView} onChange={changeEditor} />
               <div className="overflow-x-auto overflow-y-auto touch-scroll pb-4">
-                <MixerPanel />
+                {editor}
               </div>
             </DrawerContent>
           </Drawer>
@@ -1572,6 +1725,7 @@ function Studio() {
       <PwaUpdateToast prepareReload={prepareUpdateReload} />
       <DropZone onFiles={handleDroppedAudioFiles} />
       <PendingSampleHost />
+      {dialogs}
       <StudioFooter />
 
       <Suspense fallback={null}>
@@ -1603,6 +1757,15 @@ function Studio() {
           <ChangelogDialog open onOpenChange={setChangelogOpen} />
         )}
       </Suspense>
+    </div>
+  );
+}
+
+function EditorView({ value, onChange }: { value: "mixer" | "instrument"; onChange: (value: "mixer" | "instrument") => void }) {
+  return (
+    <div className="workbench-nav" role="group" aria-label="Editor view">
+      <button type="button" aria-pressed={value === "mixer"} onClick={() => onChange("mixer")}>Mixer</button>
+      <button type="button" aria-pressed={value === "instrument"} onClick={() => onChange("instrument")}>Track editor</button>
     </div>
   );
 }
@@ -1648,6 +1811,7 @@ function RightInspectorTabs() {
             key={t}
             type="button"
             onClick={() => setTab(t)}
+            aria-pressed={tab === t}
             className={`flex-1 h-7 font-mono text-[10px] uppercase tracking-widest transition-colors ${
               tab === t
                 ? "bg-neon/10 text-neon border-b-2 border-neon"

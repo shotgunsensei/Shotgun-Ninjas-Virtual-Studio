@@ -4,18 +4,13 @@ import { isValidGroupOutput } from "../lib/audio/mixerRouting";
 import { getStore } from "../store";
 import type { MixerBus, Track } from "../types";
 import {
-  ACTIVE_BUTTON_CLASS, BUTTON_CLASS, CONTROL_CLASS, LABEL_CLASS, MixerRange, NO_AUX_SENDS, SUMMARY_CLASS, formatLevel,
+  ACTIVE_BUTTON_CLASS, BUTTON_CLASS, CONTROL_CLASS, LABEL_CLASS, MixerRange, NO_AUX_SENDS, SUMMARY_CLASS, formatLevel, formatPan,
 } from "./MixerBusControls";
 
 const MixerBusSettings = lazy(() => import("./MixerBusSettings"));
 
 const MASTER_VALUE = "master";
 const BUS_VALUE_PREFIX = "bus:";
-
-function defaultPanLabel(pan: number) {
-  const amount = Math.round(pan * 100);
-  return amount === 0 ? "C" : `${Math.abs(amount)}${amount < 0 ? "L" : "R"}`;
-}
 
 function RoutingOutput({
   accessibleName, groups, outputBusId, onChange,
@@ -92,9 +87,10 @@ export function TrackBusRouting({ track, buses }: { track: Track; buses: readonl
   );
 }
 
-export function MixerBusActions({ onAdd }: { onAdd: (kind: MixerBus["kind"]) => void }) {
+export function MixerBusActions({ onAdd, horizontal }: { onAdd: (kind: MixerBus["kind"]) => void; horizontal?: boolean }) {
   return (
-    <div role="group" aria-label="Mixer buses" className="flex shrink-0 flex-col gap-1 border-r border-border/60 p-1.5">
+    <div role="group" aria-label="Mixer buses"
+      className={`flex shrink-0 gap-1 border-border/60 p-1.5 ${horizontal ? "border-b" : "flex-col border-r"}`}>
       <button type="button" aria-label="Add group bus" className={BUTTON_CLASS} onClick={() => onAdd("group")}>
         <Plus aria-hidden className="h-3 w-3" /> Group
       </button>
@@ -105,7 +101,7 @@ export function MixerBusActions({ onAdd }: { onAdd: (kind: MixerBus["kind"]) => 
   );
 }
 
-export function MixerBusStrip({ bus, buses }: { bus: MixerBus; buses: readonly MixerBus[] }) {
+export function MixerBusStrip({ bus, buses, expanded = false }: { bus: MixerBus; buses: readonly MixerBus[]; expanded?: boolean }) {
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const cancelRename = useRef(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
@@ -126,6 +122,7 @@ export function MixerBusStrip({ bus, buses }: { bus: MixerBus; buses: readonly M
   return (
     <section
       data-mixer-bus-id={bus.id}
+      data-console-channel
       data-testid={`mixer-bus-${bus.id}`}
       aria-label={`${kindLabel} ${bus.name}`}
       className="flex w-48 flex-none flex-col gap-1.5 border-r border-border bg-graphite/60 p-2"
@@ -169,12 +166,14 @@ export function MixerBusStrip({ bus, buses }: { bus: MixerBus; buses: readonly M
       ) : (
         <span className="py-1 font-mono text-[9px] text-muted-foreground">Output · Master</span>
       )}
-      <MixerRange label={volumeAutomated ? "VOL base" : "VOL"}
-        accessibleName={`${bus.name} ${volumeAutomated ? "base volume" : "volume"}`} value={bus.volume}
-        format={formatLevel} onCommit={(volume) => update({ volume })} />
-      <MixerRange label={panAutomated ? "PAN base" : "PAN"}
-        accessibleName={`${bus.name} ${panAutomated ? "base pan" : "pan"}`} value={bus.pan} min={-1}
-        format={defaultPanLabel} onCommit={(pan) => update({ pan })} />
+      <div className={expanded ? "grid grid-cols-2 items-start gap-2" : "space-y-1.5"}>
+        <MixerRange appearance={expanded ? "fader" : undefined} label={volumeAutomated ? "VOL base" : "VOL"}
+          accessibleName={`${bus.name} ${volumeAutomated ? "base volume" : "volume"}`} value={bus.volume}
+          format={formatLevel} onCommit={(volume) => update({ volume })} />
+        <MixerRange appearance={expanded ? "dial" : undefined} label={panAutomated ? "PAN base" : "PAN"}
+          accessibleName={`${bus.name} ${panAutomated ? "base pan" : "pan"}`} value={bus.pan} min={-1}
+          format={formatPan} onCommit={(pan) => update({ pan })} />
+      </div>
       <div className="grid grid-cols-2 gap-1">
         <button type="button" aria-label={`Mute ${bus.name}`} aria-pressed={bus.muted}
           className={`${BUTTON_CLASS} ${bus.muted ? ACTIVE_BUTTON_CLASS : "text-muted-foreground"}`}
@@ -196,7 +195,7 @@ export function MixerBusStrip({ bus, buses }: { bus: MixerBus; buses: readonly M
       {settingsOpen && (
         <div id={settingsId}>
           <Suspense fallback={<p role="status" className={LABEL_CLASS}>Loading bus settings…</p>}>
-            <MixerBusSettings bus={bus} buses={buses} />
+            <MixerBusSettings bus={bus} buses={buses} expanded={expanded} />
           </Suspense>
         </div>
       )}

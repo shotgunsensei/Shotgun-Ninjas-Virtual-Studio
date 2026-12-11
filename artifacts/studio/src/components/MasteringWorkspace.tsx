@@ -30,15 +30,28 @@ async function renderMasterMeasurement(project: Project, loopOnly: boolean, sign
   return { ...result, analysis };
 }
 
-export function MasteringWorkspace() {
+export function MasteringWorkspace({ open, onOpenChange, returnFocus }: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  returnFocus?: HTMLElement | null;
+} = {}) {
   return (
-    <Dialog>
-      <DialogTrigger asChild>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open === undefined && <DialogTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="w-full justify-start" data-testid="open-mastering">
           <Activity className="size-3.5" aria-hidden="true" /> Mastering
         </Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto p-4 sm:p-5" style={{ width: "calc(100% - 1rem)" }}>
+      </DialogTrigger>}
+      <DialogContent
+        className="max-h-[90dvh] max-w-3xl overflow-y-auto p-4 sm:p-5"
+        style={{ width: "calc(100% - 1rem)" }}
+        onCloseAutoFocus={(event) => {
+          if (returnFocus?.isConnected) {
+            event.preventDefault();
+            returnFocus.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Mastering</DialogTitle>
           <DialogDescription>Measure the offline master including mix processing and effect tails. Profile targets are adjustable starting points.</DialogDescription>

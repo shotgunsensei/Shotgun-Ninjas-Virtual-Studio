@@ -66,8 +66,7 @@ export function Keyboard({ track }: { track: Track }) {
   const isRecording = useStore((s) => s.isRecording);
   const midiMappings = useStore((s) => s.project.midiMappings);
   const [held, setHeld] = useState<Set<number>>(new Set());
-  const heldRef = useRef(held);
-  heldRef.current = held;
+  const qwertyHeld = useRef(new Map<string, number>());
   const [octave, setOctave] = useState(track.kind === "bass" ? 2 : 4);
 
   // One-shot session toasts: fire once the first time the user plays via
@@ -76,14 +75,28 @@ export function Keyboard({ track }: { track: Track }) {
   const shownMidiToast = useRef(false);
 
   useEffect(() => {
+    const keys = qwertyHeld.current;
+    return () => {
+      for (const midi of keys.values()) {
+        const note = midiNoteToName(midi);
+        audio.endNote(track.id, note);
+        if (getStore().state.isRecording) noteRecorder.noteOff(track.id, note);
+      }
+      keys.clear();
+    };
+  }, [track.id]);
+
+  useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
-      if (e.repeat) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
       const map = QWERTY_MAP[e.key.toLowerCase()];
       if (map === undefined) return;
       e.preventDefault();
+      const keyId = e.code || e.key.toLowerCase();
       const midi = map + (octave - 4) * 12;
-      if (heldRef.current.has(midi)) return;
+      if (qwertyHeld.current.has(keyId)) return;
+      qwertyHeld.current.set(keyId, midi);
       const note = midiNoteToName(midi);
       audio.startNote(track.id, note, 0.85, "qwerty");
       if (isRecording) noteRecorder.noteOn(track.id, note, 0.85);
@@ -94,9 +107,10 @@ export function Keyboard({ track }: { track: Track }) {
       }
     };
     const onUp = (e: KeyboardEvent) => {
-      const map = QWERTY_MAP[e.key.toLowerCase()];
-      if (map === undefined) return;
-      const midi = map + (octave - 4) * 12;
+      const keyId = e.code || e.key.toLowerCase();
+      const midi = qwertyHeld.current.get(keyId);
+      if (midi === undefined) return;
+      qwertyHeld.current.delete(keyId);
       const note = midiNoteToName(midi);
       audio.endNote(track.id, note);
       if (isRecording) noteRecorder.noteOff(track.id, note);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useMemo } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { SampleInstrumentPanel } from "./SampleInstrumentPanel";
 import {
   Play,
@@ -43,36 +43,46 @@ import {
 } from "@/components/ui/drawer";
 import { cancelAllRecorders, clearCountInTimers } from "../lib/audio/recorder";
 import { usePwaInstallAction } from "./PwaInstallControls";
+import type { Track } from "../types";
+import "./MobileStudio.css";
 
 const PianoRoll = lazy(() =>
   import("./instruments/PianoRoll").then((module) => ({ default: module.PianoRoll })),
 );
+const EffectsRack = lazy(() =>
+  import("./EffectsRack").then((module) => ({ default: module.EffectsRack })),
+);
 
-/**
- * Performance/sketch shell for phones (<600px). Prioritizes pads,
- * transport, simple sequencer, project load/save, export, and demo
- * loading. Secondary surfaces (mixer, full track browser) live behind
- * a bottom drawer so the user can stay focused on the instrument they
- * are currently playing.
- *
- * No audio state is owned here — every store + engine call mirrors what
- * the desktop Studio does, so switching between layouts on a window
- * resize doesn't restart playback or lose project state.
- */
+const PHONE_TASKS = [
+  ["instrument", "Instrument"],
+  ["beat", "Beat Forge"],
+  ["record", "Recording"],
+  ["effects", "Effects"],
+] as const;
+type PhoneTask = (typeof PHONE_TASKS)[number][0];
+
+const safeSides = {
+  paddingLeft: "env(safe-area-inset-left)",
+  paddingRight: "env(safe-area-inset-right)",
+};
+const drawerInsets = {
+  ...safeSides,
+  paddingBottom: "env(safe-area-inset-bottom)",
+};
+
 export function MobileStudio() {
   const project = useStore((s) => s.project);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
   const loadRevision = useStore((s) => s.projectLoadRevision);
   const undoLabel = useStore((s) => s.undoTrackLabel);
   const redoLabel = useStore((s) => s.redoTrackLabel);
-  const selectedTrack = useMemo(
-    () =>
-      project.tracks.find((t) => t.id === selectedTrackId) ?? project.tracks[0],
-    [project.tracks, selectedTrackId],
-  );
+  const selectedTrack = project.tracks.find((track) => track.id === selectedTrackId) ?? project.tracks[0];
+  const drumTrack = selectedTrack?.kind === "drums" ? selectedTrack : project.tracks.find((track) => track.kind === "drums");
+  const armedTrack = project.tracks.find((track) => track.armed && !track.reference);
 
   const isPlaying = useStore((s) => s.isPlaying);
   const isRecording = useStore((s) => s.isRecording);
+  const countingIn = useStore((s) => s.countingIn);
   const audioUnlocked = useStore((s) => s.audioUnlocked);
   const { play, pause, stop, record } = useTransport();
   const pwaInstall = usePwaInstallAction();
@@ -80,14 +90,28 @@ export function MobileStudio() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [tracksOpen, setTracksOpen] = useState(false);
+  const [task, setTask] = useState<PhoneTask>("instrument");
+  const content = useRef<HTMLElement>(null);
   const [pianoEditor, setPianoEditor] = useState<{ trackId: string; loadRevision: number } | null>(null);
   const keyboardTrack = selectedTrack?.kind === "piano" || selectedTrack?.kind === "bass" || selectedTrack?.kind === "guitar";
   const pianoTrack = pianoEditor?.loadRevision === loadRevision
     ? project.tracks.find((track) => track.id === pianoEditor.trackId)
     : undefined;
 
+  useEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+  }, [task, selectedTrack?.id, loadRevision]);
+
+  function openTask(next: PhoneTask) {
+    setTask(next);
+    const track = next === "beat" ? drumTrack : next === "record"
+      ? armedTrack ?? project.tracks.find((candidate) => candidate.kind === "vocals" && !candidate.reference)
+      : undefined;
+    if (track) getStore().set({ selectedTrackId: track.id });
+  }
+
   return (
-    <div className="h-full flex flex-col text-foreground overflow-hidden bg-background">
+    <div className="min-h-0 flex-1 flex flex-col text-foreground overflow-hidden bg-background" style={safeSides}>
       {/* Compact header */}
       <header className="h-12 flex items-center px-3 gap-2 border-b border-border bg-graphite shrink-0">
         <Logo className="w-7 h-7" />
@@ -100,15 +124,16 @@ export function MobileStudio() {
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
-          className="h-9 w-9 rounded-md border border-border flex items-center justify-center hover-elevate active-elevate"
+          className="touch-pad h-11 w-11 shrink-0 rounded-md border border-border flex items-center justify-center hover-elevate active-elevate"
           aria-label="Menu"
+          aria-haspopup="dialog"
         >
           <Menu className="w-5 h-5" />
         </button>
       </header>
 
       {/* Compact transport */}
-      <div className="h-14 px-3 flex items-center gap-2 border-b border-border bg-graphite/60 shrink-0 touch-scroll-x overflow-x-auto">
+      <div role="group" aria-label="Phone transport" className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-border bg-graphite/60 shrink-0">
         <button
           type="button"
           onClick={isPlaying ? pause : play}
@@ -132,12 +157,15 @@ export function MobileStudio() {
         <button
           type="button"
           onClick={record}
+          disabled={isRecording || countingIn}
           className={`touch-pad h-11 w-11 shrink-0 rounded-md border flex items-center justify-center hover-elevate active-elevate ${
-            isRecording
-              ? "bg-primary/80 border-primary text-primary-foreground glow-red animate-pulse"
+            isRecording || countingIn
+              ? "bg-primary/80 border-primary text-primary-foreground glow-red"
               : "bg-background border-border"
           }`}
           aria-label="Record"
+          aria-pressed={isRecording || countingIn}
+          title={countingIn ? "Counting in" : isRecording ? "Recording" : "Record"}
         >
           <Circle className="w-4 h-4 fill-current" />
         </button>
@@ -189,8 +217,8 @@ export function MobileStudio() {
             className="bg-background border border-border rounded-md w-14 h-7 text-center font-mono text-xs"
           />
         </div>
-        <div className="flex items-center gap-1.5 shrink-0 min-w-[130px]">
-          <Volume2 className="w-4 h-4 text-muted-foreground" />
+        <div className="phone-master-volume flex flex-1 items-center gap-1.5">
+          <Volume2 className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <Slider
             value={[project.masterVolume * 100]}
             max={100}
@@ -220,8 +248,23 @@ export function MobileStudio() {
         </div>
       )}
 
-      {/* Track tabs — horizontal scroll to switch the focused instrument */}
-      <div className="border-b border-border bg-graphite/40 shrink-0">
+      <nav className="grid grid-cols-4 border-b border-border bg-graphite shrink-0" aria-label="Phone workspaces">
+        {PHONE_TASKS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => openTask(id)}
+            aria-pressed={task === id}
+            className={`touch-pad h-11 border-b-2 font-mono text-[11px] ${task === id
+              ? "border-primary text-foreground bg-primary/10"
+              : "border-transparent text-muted-foreground"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="border-b border-border bg-graphite/40 shrink-0" role="group" aria-label="Project tracks">
         <div className="flex overflow-x-auto touch-scroll-x">
           {project.tracks.map((t) => {
             const active = t.id === selectedTrack?.id;
@@ -229,8 +272,12 @@ export function MobileStudio() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => getStore().set({ selectedTrackId: t.id })}
-                className={`px-3 py-2 font-mono text-[11px] uppercase tracking-widest whitespace-nowrap border-b-2 transition-colors ${
+                onClick={() => {
+                  getStore().set({ selectedTrackId: t.id });
+                  if (task === "beat" && t.kind !== "drums") setTask("instrument");
+                }}
+                aria-pressed={active}
+                className={`touch-pad h-11 px-3 font-mono text-[11px] uppercase tracking-widest whitespace-nowrap border-b-2 transition-colors ${
                   active
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground"
@@ -243,24 +290,38 @@ export function MobileStudio() {
         </div>
       </div>
 
-      {/* Main instrument area */}
-      <main className="flex-1 overflow-y-auto touch-scroll p-3">
-        {selectedTrack && keyboardTrack && (
+      <main ref={content} className="min-h-0 flex-1 overflow-y-auto touch-scroll p-3" aria-label={PHONE_TASKS.find(([id]) => id === task)?.[1]}>
+        {task === "record" && <MobileRecordingControls selectedTrack={selectedTrack} armedTrack={armedTrack} />}
+        {task === "beat" && !drumTrack && (
+          <button type="button" className="touch-pad h-11 rounded-md border border-border px-3 font-mono text-xs" onClick={() => getStore().addArrangementTrack("drums")}>
+            Add drum track
+          </button>
+        )}
+        {selectedTrack && keyboardTrack && (task === "instrument" || task === "record") && (
           <button
             type="button"
-            className="mb-2 min-h-10 rounded-md border border-border px-3 font-mono text-[10px] uppercase tracking-wider hover:border-primary/60"
+            className="touch-pad mb-2 h-11 rounded-md border border-border px-3 font-mono text-[10px] uppercase tracking-wider hover:border-primary/60"
             onClick={() => setPianoEditor({ trackId: selectedTrack.id, loadRevision })}
+            aria-haspopup="dialog"
           >
             Edit MIDI notes
           </button>
         )}
-        {selectedTrack && (
-          <MobileInstrumentPanel trackId={selectedTrack.id} kind={selectedTrack.kind} />
-        )}
+        {task === "beat" && drumTrack && <DrumPads key={drumTrack.id} track={drumTrack} />}
+        {(task === "instrument" || task === "record") && selectedTrack &&
+          <MobileInstrumentPanel key={selectedTrack.id} track={selectedTrack} />}
+        {task === "effects" && (selectedTrack
+          ? <Suspense fallback={<p className="font-mono text-xs" role="status">Loading effects…</p>}>
+              <div className="phone-effects"><EffectsRack track={selectedTrack} /></div>
+            </Suspense>
+          : <p className="font-mono text-xs text-muted-foreground">Add a track in Tracks to edit its effects.</p>)}
+        {task === "instrument" && !selectedTrack &&
+          <p className="font-mono text-xs text-muted-foreground">Add a track in Tracks to start playing.</p>}
       </main>
 
       {/* Bottom action bar */}
-      <div className="h-14 px-2 grid grid-cols-4 gap-1 border-t border-border bg-graphite shrink-0">
+      <nav className="h-14 px-2 grid grid-cols-4 gap-1 border-t border-border bg-graphite shrink-0" aria-label="Project actions"
+        style={{ height: "calc(3.5rem + env(safe-area-inset-bottom))", paddingBottom: "env(safe-area-inset-bottom)" }}>
         <ActionButton
           icon={<Layers className="w-4 h-4" />}
           label="Tracks"
@@ -282,11 +343,11 @@ export function MobileStudio() {
           label="Export"
           onClick={() => window.dispatchEvent(new CustomEvent("studio:open-export"))}
         />
-      </div>
+      </nav>
 
       {/* Menu drawer */}
       <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
-        <DrawerContent className="max-h-[85vh] bg-graphite">
+        <DrawerContent className="max-h-[85vh] bg-graphite" style={drawerInsets}>
           <DrawerHeader className="text-left">
             <DrawerTitle className="font-mono uppercase tracking-widest text-sm">
               Menu
@@ -428,7 +489,7 @@ export function MobileStudio() {
 
       {/* Mixer drawer */}
       <Drawer open={mixerOpen} onOpenChange={setMixerOpen}>
-        <DrawerContent className="max-h-[85vh] bg-graphite">
+        <DrawerContent className="max-h-[85vh] bg-graphite" style={drawerInsets}>
           <DrawerHeader className="text-left">
             <DrawerTitle className="font-mono uppercase tracking-widest text-sm">
               Mixer
@@ -442,7 +503,7 @@ export function MobileStudio() {
 
       {/* Tracks / browser drawer */}
       <Drawer open={tracksOpen} onOpenChange={setTracksOpen}>
-        <DrawerContent className="max-h-[85vh] bg-graphite">
+        <DrawerContent className="max-h-[85vh] bg-graphite" style={drawerInsets}>
           <DrawerHeader className="text-left">
             <DrawerTitle className="font-mono uppercase tracking-widest text-sm">
               Tracks &amp; Browser
@@ -454,7 +515,7 @@ export function MobileStudio() {
         </DrawerContent>
       </Drawer>
       <Drawer open={Boolean(pianoTrack)} onOpenChange={(open) => { if (!open) setPianoEditor(null); }}>
-        <DrawerContent className="max-h-[85vh] bg-graphite">
+        <DrawerContent className="max-h-[85vh] bg-graphite" style={drawerInsets}>
           <DrawerHeader className="text-left">
             <DrawerTitle className="font-mono uppercase tracking-widest text-sm">
               {pianoTrack?.name ?? "MIDI notes"}
@@ -486,15 +547,49 @@ export function MobileStudio() {
   );
 }
 
-function MobileInstrumentPanel({
-  trackId,
-  kind,
-}: {
-  trackId: string;
-  kind: string;
-}) {
-  const track = useStore((s) => s.project.tracks.find((t) => t.id === trackId));
-  if (!track) return null;
+function MobileRecordingControls({ selectedTrack, armedTrack }: { selectedTrack?: Track; armedTrack?: Track }) {
+  const countingIn = useStore((state) => state.countingIn);
+  const countInBeat = useStore((state) => state.countInBeat);
+  const isRecording = useStore((state) => state.isRecording);
+  const armed = Boolean(selectedTrack && selectedTrack.id === armedTrack?.id);
+  const name = armedTrack?.name;
+
+  function toggleArm() {
+    const store = getStore();
+    if (!selectedTrack || selectedTrack.reference || store.state.countingIn || store.state.isRecording) return;
+    store.patchProject({ tracks: store.state.project.tracks.map((track) => {
+      const nextArmed = track.id === selectedTrack.id ? !armed : armed && track.armed;
+      return track.armed === nextArmed ? track : { ...track, armed: nextArmed };
+    }) });
+  }
+
+  return (
+    <section aria-label="Recording controls" className="panel mb-2 space-y-2 p-2">
+      <p className="font-mono text-xs" role="status">
+        {countingIn ? `Count-in · beat ${countInBeat + 1}` : isRecording ? `Recording ${name ?? "take"}` : name ? `Armed · ${name}` : "No track armed"}
+      </p>
+      {selectedTrack && !selectedTrack.reference ? (
+        <button type="button" className={`touch-pad h-11 rounded-md border px-3 font-mono text-xs disabled:opacity-50 ${armed ? "border-primary bg-primary/10" : "border-border"}`}
+          disabled={countingIn || isRecording} aria-pressed={armed} onClick={toggleArm}>
+          Arm {selectedTrack.name}
+        </button>
+      ) : (
+        <button type="button" className="touch-pad h-11 rounded-md border border-border px-3 font-mono text-xs" onClick={() => getStore().addArrangementTrack("vocals")}>
+          Add audio track
+        </button>
+      )}
+    </section>
+  );
+}
+
+function MobileInstrumentPanel({ track }: { track: Track }) {
+  const { id, kind } = track;
+  useEffect(() => {
+    if (kind !== "vocals" || track.reference) return undefined;
+    return () => audio.stopVocalMonitor(id);
+  }, [id, kind, track.reference]);
+
+  if (track.reference) return <p className="font-mono text-xs text-muted-foreground">Reference audio plays through the project transport.</p>;
   switch (kind) {
     case "drums":
       return <DrumPads track={track} />;
@@ -526,6 +621,7 @@ function ActionButton({
       type="button"
       onClick={onClick}
       data-testid={testId}
+      aria-haspopup="dialog"
       className="touch-pad rounded-md border border-border bg-background hover-elevate active-elevate flex flex-col items-center justify-center gap-0.5"
     >
       {icon}

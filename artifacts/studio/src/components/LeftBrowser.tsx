@@ -67,12 +67,19 @@ const TABS: { id: TabId; label: string }[] = [
 const STORAGE_KEY = "studio.browser.tab";
 const EMPTY_SAMPLES: SampleLibraryItem[] = [];
 
-export function LeftBrowser() {
+export function LeftBrowser({ selection }: { selection?: { tab: TabId } } = {}) {
   const [tab, setTab] = useState<TabId>(() => {
-    if (typeof localStorage === "undefined") return "tracks";
-    const v = localStorage.getItem(STORAGE_KEY);
-    return (TABS.find((t) => t.id === v)?.id ?? "tracks") as TabId;
+    if (selection) return selection.tab;
+    try {
+      const v = localStorage.getItem(STORAGE_KEY);
+      return TABS.find((t) => t.id === v)?.id ?? "tracks";
+    } catch {
+      return "tracks";
+    }
   });
+  useEffect(() => {
+    if (selection) setTab(selection.tab);
+  }, [selection]);
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, tab);

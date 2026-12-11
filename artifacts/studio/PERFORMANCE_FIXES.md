@@ -1,5 +1,11 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Studio workspace interaction and payload
+
+Desktop split handles update panel dimensions during pointer input and persist a single preference change on release. Keyboard steps update the same bounded values. Mix Chamber replaces the inline mixer while open and reuses its controls and existing audio graph. The command palette, mixer, mastering, and phone task controls are split into demand-loaded chunks. Timeline colors use track color where a clip has no explicit color, with the existing waveform peak cache.
+
+Phone task controls keep the transport in reach throughout the focused recording, instrument, beat, effects, MIDI, mixing, and export flows. The 320 px test checks 44 px task targets and native scrolling into the Effects Rack.
+
 ## Trap Starter gain staging
 
 The demo now starts with separate drum, bass, keys and lead fader levels and uses the Clean preset. Its master makeup is 0 dB and master soft clipping is off. The demo changes apply when a new copy is loaded. [Audio measurements](../../docs/PERFORMANCE_BENCHMARKS.md#trap-starter-and-true-peak-validation)

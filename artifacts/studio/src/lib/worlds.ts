@@ -1,4 +1,4 @@
-import type { ThemeDef } from "./themes";
+import { THEMES, type ThemeDef } from "./themes";
 
 export type VisualizerVariant =
   | "shuriken"
@@ -46,38 +46,14 @@ export const WORLDS: StudioWorld[] = [
     id: "dojo-dark",
     name: "Dojo Dark",
     tagline: "Where ninjas make beats.",
-    description: "Default cyber-ninja control-room. Black, red, electric blue.",
+    description: "Obsidian and graphite with cyan controls and red recording indicators.",
     lore: "The original. A shadow dojo buried beneath the neon city — forged in silence, tempered in fire. Every beat here is a weapon.",
     kitId: "cyberpunk",
     demoId: "cyber-ninja",
     visualizerVariant: "shuriken",
     welcomeSynth: { type: "percussive-strike", freq: 180, duration: 1.2 },
     swatchColors: ["#0d0d0d", "#c0392b", "#00b4d8"],
-    vars: {
-      "--background": "0 0% 5%",
-      "--foreground": "0 0% 96%",
-      "--graphite": "0 0% 9%",
-      "--graphite-2": "0 0% 13%",
-      "--blood": "0 78% 48%",
-      "--neon": "195 100% 55%",
-      "--card": "0 0% 8%",
-      "--card-foreground": "0 0% 96%",
-      "--popover": "0 0% 7%",
-      "--popover-foreground": "0 0% 96%",
-      "--primary": "0 78% 48%",
-      "--primary-foreground": "0 0% 100%",
-      "--secondary": "0 0% 14%",
-      "--secondary-foreground": "0 0% 96%",
-      "--muted": "0 0% 12%",
-      "--muted-foreground": "0 0% 62%",
-      "--accent": "0 0% 16%",
-      "--accent-foreground": "0 0% 96%",
-      "--destructive": "0 78% 48%",
-      "--destructive-foreground": "0 0% 100%",
-      "--border": "0 0% 16%",
-      "--input": "0 0% 16%",
-      "--ring": "0 78% 48%",
-    },
+    vars: THEMES[0].vars,
   },
   {
     id: "demon-truck-garage",

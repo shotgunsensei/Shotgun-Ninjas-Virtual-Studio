@@ -50,8 +50,8 @@ export function TransportBar() {
 
   return (
     <div className="relative">
-    <div className="h-16 border-b border-border flex items-center px-4 gap-3 bg-graphite/60 backdrop-blur">
-      <div className="flex items-center gap-1.5">
+    <div className="workbench-transport" aria-label="Playback controls" role="group">
+      <div className="workbench-playback flex items-center gap-1.5">
         <Button
           size="icon"
           variant="outline"
@@ -207,6 +207,7 @@ export function TransportBar() {
           Metronome
         </label>
         <Switch
+          aria-label="Metronome"
           checked={metronome}
           onCheckedChange={(v) => getStore().patchProject({ metronome: v })}
         />
@@ -218,6 +219,7 @@ export function TransportBar() {
           Count-in
         </label>
         <select
+          aria-label="Count-in"
           value={countIn ? `${countInBars ?? 1}` : "0"}
           onChange={(e) => {
             const v = e.target.value;
@@ -243,6 +245,7 @@ export function TransportBar() {
           Loop
         </label>
         <Switch
+          aria-label="Loop playback"
           checked={loopEnabled}
           onCheckedChange={(v) => getStore().patchProject({ loopEnabled: v })}
         />
@@ -259,7 +262,7 @@ export function TransportBar() {
         <WorldPickerButton />
       </Suspense>
 
-      <div className="flex-1" />
+      <div className="workbench-spacer" aria-hidden="true" />
 
       {!audioUnlocked && (
         <button
@@ -284,6 +287,7 @@ export function TransportBar() {
       <div className="flex items-center gap-2 min-w-[180px]">
         <Volume2 className="w-4 h-4 text-muted-foreground" />
         <Slider
+          aria-label="Master volume"
           value={[masterVolume * 100]}
           max={100}
           step={1}

@@ -1,0 +1,9 @@
+.phone-effects button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  touch-action: manipulation;
+}
+
+.phone-master-volume {
+  min-width: 76px;
+}

@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Studio workspace baseline
+
+The predecessor `0d379a9` used a fixed-height, single-row transport, fixed desktop browser and inspector widths, and desktop collapse toggles. The phone interface selected a track to show its controls. Those routes and the existing project fixtures provide the comparison for the workspace redesign. The baseline bundle guard reported 378.29 kB gzip initial Studio JavaScript and 159.78 kB raw shared CSS.
+
 ## Trap Starter mix headroom and true-peak baseline
 
 Trap Starter loaded every channel at 0.78 linear fader gain and applied Loud Demo, including track saturation, master soft clipping and 2 dB of makeup gain. A full unnormalized float WAV measured +0.25 dBFS at 44.1 kHz. Independent 4× resampling measured +5.81 dB on the archived raw mix. [Whole-song baseline](C:/Dev/_codex-verification/studio-mixing-built-smoke/whole-song-measured-validation.json)

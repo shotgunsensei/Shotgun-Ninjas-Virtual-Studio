@@ -1,5 +1,11 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Studio workspace audit
+
+The QWERTY handler consumed Ctrl/⌘+K while a piano or bass was selected, and key-up could release a matching MIDI note. The new shortcut needs distinct QWERTY key ownership. The existing fixed transport fit its complete controls on a wide viewport but did not wrap for tablet widths. The redesigned shell checks focused action reachability, document width, timeline space, and layout recall in Chromium at 1440 × 900 and 1000 × 720. Phone task coverage uses touch input at 390 × 844 and 320 × 568.
+
+An early candidate exceeded both initial JavaScript and shared CSS budgets. The existing decorative backdrop implementation and its styles now load with Basic. The main editing surface retains the current project's transport and active signal meters while opening only the requested inspector, dialog, track editor, or console.
+
 ## Trap Starter mix headroom and true-peak checks
 
 The live mixer and offline export both use the demo's authored faders and master settings. The raw export check decodes the delivered WAV, checks for finite samples and measures the loudest sample and intersample peak. Reference signals isolate estimation error from the demo's varying modeled drum noise.

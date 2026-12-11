@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorld } from "../contexts/WorldContext";
 import { useSettings } from "../lib/settings";
+import "./BackgroundFx.css";
 
 /**
  * Atmospheric backdrop layer. Branches on the active Studio World's

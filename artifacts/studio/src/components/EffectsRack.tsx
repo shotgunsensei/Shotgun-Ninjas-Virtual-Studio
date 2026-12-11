@@ -124,6 +124,7 @@ function ModuleRow({ module, track }: { module: ModuleDef; track: Track }) {
   const enabled = stored?.enabled ?? false;
   const amount = stored?.amount ?? 0.5;
   const presetId = stored?.preset ?? "";
+  const selectedPreset = module.presets.find((preset) => preset.id === presetId);
 
   const patch = (p: Partial<FxModuleSettings>) =>
     getStore().setFxModule(track.id, module.id, p);
@@ -148,9 +149,8 @@ function ModuleRow({ module, track }: { module: ModuleDef; track: Track }) {
         </button>
         <div className="flex items-center gap-1">
           <Select
-            value={presetId || "_"}
+            value={selectedPreset?.id ?? ""}
             onValueChange={(v) => {
-              if (v === "_") return;
               const p = module.presets.find((x) => x.id === v);
               if (!p) return;
               patch({
@@ -161,8 +161,8 @@ function ModuleRow({ module, track }: { module: ModuleDef; track: Track }) {
               });
             }}
           >
-            <SelectTrigger className="h-5 text-[10px] bg-background w-20">
-              <SelectValue placeholder="Preset" />
+            <SelectTrigger className="h-5 text-[10px] bg-background w-20" aria-label={`${module.label} preset`}>
+              <SelectValue placeholder={presetId === "custom" ? "Custom" : "Preset"} />
             </SelectTrigger>
             <SelectContent>
               {module.presets.map((p) => (
@@ -174,8 +174,9 @@ function ModuleRow({ module, track }: { module: ModuleDef; track: Track }) {
           </Select>
           <button
             onClick={() => getStore().resetFxModule(track.id, module.id)}
-            className="text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground"
             title="Reset"
+            aria-label={`Reset ${module.label}`}
           >
             <RotateCcw className="w-3 h-3" />
           </button>
@@ -188,6 +189,7 @@ function ModuleRow({ module, track }: { module: ModuleDef; track: Track }) {
             value={[amount * 100]}
             max={100}
             step={1}
+            aria-label={`${module.label} ${module.amountLabel.toLowerCase()}`}
             onValueChange={([v]) => patch({ amount: (v ?? 0) / 100, preset: "custom" })}
           />
           <MidiLearnButton

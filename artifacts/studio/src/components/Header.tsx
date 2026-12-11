@@ -215,7 +215,7 @@ function ArchiveExportProgress({ label, progress, cancelling, onCancel }: {
   );
 }
 
-export function Header() {
+export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNode } = {}) {
   const project = useStore((s) => s.project);
   const basicMode = useSettings((s) => s.uiMode === "beginner");
   const [, setLocation] = useLocation();
@@ -1153,6 +1153,7 @@ export function Header() {
       </div>
 
       <StudioModeControls />
+      {workspaceCommand}
 
       <div className="flex shrink-0 items-center gap-1">
         <Tip label="Save project (S)">

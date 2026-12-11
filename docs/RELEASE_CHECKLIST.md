@@ -2,6 +2,16 @@
 
 Use this checklist for the static Studio artifact. Its project and sample data belong to the browser origin. Keep the origin and project compatibility intact across deploys.
 
+## Studio workspace candidate
+
+`pnpm verify:release` passed with Node 24.23.0 and pnpm 10.34.5 on Windows. The result includes workspace type checks and builds, 246 Studio unit and storage cases, eight API and post-merge cases, the Select guard, and bundle budgets. The reporter passed 16 cases with its Windows signal skip. Chromium passed 170 source browser cases, and Chromium and Firefox passed 11 built browser cases, including local two-tab upgrades. Both dependency audits reported zero advisories. [Release gate](C:/Dev/_codex-verification/studio-workspaces/release-final.log)
+
+Seven additional built Chromium cases checked the workspaces, palette and focus handling. The built phone transport kept the full volume range reachable at both 320 px and 390 px. The separate AudioWorklet metronome check measured audible master output. [Workspace checks](C:/Dev/_codex-verification/studio-workspaces/static-workspaces-final.log) · [Phone checks](C:/Dev/_codex-verification/studio-workspaces/static-phone-final.log) · [AudioWorklet](C:/Dev/_codex-verification/studio-workspaces/worklet.log)
+
+The built playback soak passed 20 responsiveness checks over 601 seconds. Playback advanced while switching Basic and Advanced and operating the mixer. A separate rebuild matched all 87 fingerprinted asset files by SHA-256. [Playback soak](C:/Dev/_codex-verification/studio-workspaces/playback-soak-final.log)
+
+The candidate is local. Physical iPhone Safari, assistive technology, and microphone interface acceptance remain open. The collaboration milestone still requires authenticated shared project infrastructure.
+
 ## Candidate verification
 
 - Check pre/post-fader routing, bus wet/dry timing and meter values with known signals. Reopen a v12 portable project with its recordings and new mixer controls. Decode representative WAV rate and depth combinations, and audition the original and processed vocal takes before making a sound-quality claim.
