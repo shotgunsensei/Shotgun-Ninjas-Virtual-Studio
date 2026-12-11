@@ -52,6 +52,7 @@ export const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
   {
     category: "Navigation",
     shortcuts: [
+      { keys: ["Ctrl/⌘", "K"], label: "Open command palette" },
       { keys: ["1", "…", "8"], label: "Focus track 1–8" },
       { keys: ["Tab"], label: "Move focus to next control" },
       { keys: ["Shift", "Tab"], label: "Move focus to previous control" },

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added Dojo Sessions project review files with embedded audio, beat-linked comments, and mergeable feedback.
+- Added simultaneous desktop plugin windows and post-fader stereo meters for group and auxiliary buses.
+- Added a graphite Studio workspace with dockable inspection, resizable panels, saved layouts, and a searchable keyboard command palette.
+- Added focused entry points for the sound library, beats, vocals, amp controls, full-screen mixing, mastering, and local composition tools.
+- Added movable track effect and bus insert windows in Mix Chamber and touch-first phone views for instruments, beats, vocal capture, MIDI, effects, mixing, and export.
 - Rebalanced the Trap Starter demo and removed its hot master preset so unnormalized WAV mixes have headroom.
 - Improved mastering true-peak estimates with an eight-times streaming interpolator and added tone, transient, and render-boundary reference tests.
 - Added channel trim, polarity, pre-fader auxiliary sends, stereo RMS and peak metering, and a resizable mixer.

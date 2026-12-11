@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import {
   AudioWaveform,
@@ -14,8 +14,9 @@ import {
 } from "lucide-react";
 import { StereoMeter } from "./Meter";
 import { MasterStrip } from "./MasterStrip";
+import { FloatingMixerWindow, MixerWindowLayer } from "./FloatingMixerWindow";
 import { MixerBusActions, MixerBusStrip, TrackBusRouting } from "./MixerBuses";
-import { MixerRange } from "./MixerBusControls";
+import { MixerRange, formatLevel, formatPan } from "./MixerBusControls";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -28,6 +29,8 @@ import { useMidiEvents } from "../lib/midi/midi";
 import type { AnyPreset, AutomationParamId, InstrumentKind, MidiTarget, MixerBus, SendBusId, Track, TrackEq } from "../types";
 import { SEND_BUS_IDS, SEND_BUS_LABELS } from "../types";
 import { MidiLearnButton } from "./MidiLearnButton";
+
+const EffectsRack = lazy(() => import("./EffectsRack").then(({ EffectsRack }) => ({ default: EffectsRack })));
 
 /** Returns true when any automation lane or modulation routing currently controls
  *  the given param on the given track. Used to render the automation indicator dot. */
@@ -115,7 +118,7 @@ function fxRackEnabledCount(track: Track): number {
   return n;
 }
 
-export function ChannelStripsBar() {
+export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
   const tracks = useStore((s) => s.project.tracks);
   const buses = useStore((s) => s.project.mixerBuses ?? EMPTY_MIXER_BUSES);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
@@ -151,9 +154,13 @@ export function ChannelStripsBar() {
   }, [buses, newBusId]);
 
   return (
-    <div className="flex min-w-0 border-t border-border bg-graphite">
-      <MixerBusActions onAdd={(kind) => setNewBusId(getStore().addMixerBus(kind) ?? null)} />
-      <div ref={stripsRef} className="flex min-w-0 flex-1 overflow-x-auto">
+    <MixerWindowLayer>
+    <div className={`flex min-w-0 border-t border-border bg-graphite ${expanded ? "min-h-0 flex-1 flex-col" : ""}`}>
+      <MixerBusActions horizontal={expanded} onAdd={(kind) => setNewBusId(getStore().addMixerBus(kind) ?? null)} />
+      <div ref={stripsRef} data-console-strips
+        role={expanded ? "region" : undefined} aria-label={expanded ? "Channel strips" : undefined}
+        tabIndex={expanded ? 0 : undefined}
+        className={`flex min-w-0 flex-1 ${expanded ? "min-h-0 items-start overflow-auto" : "overflow-x-auto"}`}>
         {tracks.map((t) => (
           <ChannelStrip
             key={t.id}
@@ -161,12 +168,14 @@ export function ChannelStripsBar() {
             buses={buses}
             selected={selectedTrackId === t.id}
             midiFlash={midiFlashId === t.id}
+            expanded={expanded}
           />
         ))}
-        {buses.map((bus) => <MixerBusStrip key={bus.id} bus={bus} buses={buses} />)}
-        <MasterStrip />
+        {buses.map((bus) => <MixerBusStrip key={bus.id} bus={bus} buses={buses} expanded={expanded} />)}
+        <MasterStrip expanded={expanded} />
       </div>
     </div>
+    </MixerWindowLayer>
   );
 }
 
@@ -179,11 +188,13 @@ const ChannelStrip = memo(function ChannelStrip({
   buses,
   selected,
   midiFlash,
+  expanded,
 }: {
   track: Track;
   buses: readonly MixerBus[];
   selected: boolean;
   midiFlash?: boolean;
+  expanded: boolean;
 }) {
   const uiMode = useSettings((s) => s.uiMode);
   const isBeginnerMode = uiMode === "beginner";
@@ -214,6 +225,7 @@ const ChannelStrip = memo(function ChannelStrip({
     <div
       onClick={() => getStore().set({ selectedTrackId: track.id })}
       data-testid={`channel-strip-${track.id}`}
+      data-console-channel
       className={`flex-none w-48 border-r border-border p-2 flex flex-col gap-1.5 cursor-pointer transition-colors duration-75 ${
         midiFlash
           ? "bg-primary/15 ring-1 ring-inset ring-primary/40"
@@ -226,6 +238,7 @@ const ChannelStrip = memo(function ChannelStrip({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
+            data-record-armed={track.armed ? "" : undefined}
             className={`led inline-block w-2 h-2 rounded-full flex-none ${
               track.armed ? "text-primary bg-primary" : "bg-muted-foreground/20"
             }`}
@@ -233,7 +246,7 @@ const ChannelStrip = memo(function ChannelStrip({
           <span className="flex-none" style={{ color }}>
             <Icon className="w-3 h-3" />
           </span>
-          <span className="font-mono text-xs uppercase tracking-wider truncate">
+          <span className="font-mono text-xs uppercase tracking-wider truncate" title={track.name}>
             {track.name}
           </span>
         </div>
@@ -253,6 +266,7 @@ const ChannelStrip = memo(function ChannelStrip({
         <SelectTrigger
           className="h-6 text-[10px] bg-background"
           data-testid={`legacy-preset-${track.id}`}
+          aria-label={`Instrument preset for ${track.name}`}
         >
           <SelectValue />
         </SelectTrigger>
@@ -267,42 +281,77 @@ const ChannelStrip = memo(function ChannelStrip({
         </SelectContent>
       </Select>
 
-      <div className="flex items-center gap-1">
-        <Volume2 className="w-3 h-3 text-muted-foreground" />
-        <AutoDot trackId={track.id} param="volume" />
-        <Slider
-          value={[track.volume * 100]}
-          max={100}
-          step={1}
-          onValueChange={([v]) => getStore().setTrackVolume(track.id, (v ?? 0) / 100)}
-          onMouseDown={(e) => {
-            if (e.shiftKey) audio.setParamOverride(track.id, "volume", true);
-          }}
-          onMouseUp={() => audio.setParamOverride(track.id, "volume", false)}
-        />
-        <MidiLearnButton target={{ kind: "track-volume", trackId: track.id }} small />
-      </div>
+      {expanded ? (
+        <>
+          <TrackMeter track={track} />
+          <div className="grid grid-cols-2 gap-2">
+            <MixerRange appearance="fader" label="LEVEL" accessibleName={`${track.name} volume`}
+              value={track.volume} format={formatLevel} live
+              onCommit={(volume) => getStore().setTrackVolume(track.id, volume)}
+              onShiftOverride={(hold) => audio.setParamOverride(track.id, "volume", hold)} />
+            <div className="space-y-1">
+              <MixerRange appearance="dial" label="PAN" accessibleName={`${track.name} pan`}
+                min={-1} value={track.pan} format={formatPan} live
+                onCommit={(pan) => getStore().setTrackPan(track.id, pan)}
+                onShiftOverride={(hold) => audio.setParamOverride(track.id, "pan", hold)} />
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-muted-foreground">Level</span>
+                <AutoDot trackId={track.id} param="volume" />
+                <MidiLearnButton target={{ kind: "track-volume", trackId: track.id }} small />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] text-muted-foreground">Pan</span>
+                <AutoDot trackId={track.id} param="pan" />
+                <MidiLearnButton target={{ kind: "track-pan", trackId: track.id }} small />
+              </div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-1">
+            <Volume2 className="w-3 h-3 text-muted-foreground" />
+            <AutoDot trackId={track.id} param="volume" />
+            <Slider
+              value={[track.volume * 100]}
+              max={100}
+              step={1}
+              aria-label={`${track.name} volume`}
+              onValueChange={([v]) => getStore().setTrackVolume(track.id, (v ?? 0) / 100)}
+              onMouseDown={(e) => {
+                if (e.shiftKey) audio.setParamOverride(track.id, "volume", true);
+              }}
+              onMouseUp={() => audio.setParamOverride(track.id, "volume", false)}
+            />
+            <MidiLearnButton target={{ kind: "track-volume", trackId: track.id }} small />
+          </div>
 
-      <TrackMeter trackId={track.id} />
+          <TrackMeter track={track} />
 
-      <div className="flex items-center gap-1">
-        <span className="text-[9px] text-muted-foreground w-6">PAN</span>
-        <AutoDot trackId={track.id} param="pan" />
-        <Slider
-          value={[(track.pan + 1) * 50]}
-          max={100}
-          step={1}
-          onValueChange={([v]) => getStore().setTrackPan(track.id, ((v ?? 50) / 50) - 1)}
-          onMouseDown={(e) => {
-            if (e.shiftKey) audio.setParamOverride(track.id, "pan", true);
-          }}
-          onMouseUp={() => audio.setParamOverride(track.id, "pan", false)}
-        />
-        <MidiLearnButton target={{ kind: "track-pan", trackId: track.id }} small />
-      </div>
+          <div className="flex items-center gap-1">
+            <span className="text-[9px] text-muted-foreground w-6">PAN</span>
+            <AutoDot trackId={track.id} param="pan" />
+            <Slider
+              value={[(track.pan + 1) * 50]}
+              max={100}
+              step={1}
+              aria-label={`${track.name} pan`}
+              onValueChange={([v]) => getStore().setTrackPan(track.id, ((v ?? 50) / 50) - 1)}
+              onMouseDown={(e) => {
+                if (e.shiftKey) audio.setParamOverride(track.id, "pan", true);
+              }}
+              onMouseUp={() => audio.setParamOverride(track.id, "pan", false)}
+            />
+            <MidiLearnButton target={{ kind: "track-pan", trackId: track.id }} small />
+          </div>
+        </>
+      )}
 
       <div className="grid grid-cols-3 gap-1">
         <button
+          type="button"
+          aria-label={`Mute ${track.name}`}
+          aria-pressed={track.muted}
           onClick={(e) => {
             e.stopPropagation();
             getStore().patchTrack(track.id, { muted: !track.muted, solo: track.muted ? track.solo : false });
@@ -316,6 +365,9 @@ const ChannelStrip = memo(function ChannelStrip({
           M
         </button>
         <button
+          type="button"
+          aria-label={`Solo ${track.name}`}
+          aria-pressed={track.solo}
           onClick={(e) => {
             e.stopPropagation();
             getStore().patchTrack(track.id, { solo: !track.solo });
@@ -329,6 +381,10 @@ const ChannelStrip = memo(function ChannelStrip({
           S
         </button>
         <button
+          type="button"
+          data-record-arm
+          aria-label={`Arm ${track.name} for recording`}
+          aria-pressed={track.armed}
           disabled={track.reference}
           title={track.reference ? "Reference tracks are for playback" : undefined}
           onClick={(e) => {
@@ -370,22 +426,29 @@ const ChannelStrip = memo(function ChannelStrip({
         <AdvancedChannelControls track={track} eq={eq} />
       )}
 
-      {/* FX toggle (rack inspector lives in side panel) */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          getStore().set({ selectedTrackId: track.id });
-        }}
-        data-testid={`fx-open-${track.id}`}
-        className={`flex items-center justify-center gap-1 text-[10px] font-mono py-1 rounded border ${
-          fxCount > 0
-            ? "bg-primary/15 border-primary/40 text-primary"
-            : "border-border text-muted-foreground hover:text-foreground"
-        }`}
-      >
-        <Sliders className="w-3 h-3" />
-        FX {fxCount > 0 ? `(${fxCount})` : ""}
-      </button>
+      <FloatingMixerWindow title={`${track.name} effects`} description="Track processing"
+        trigger={
+          <button type="button"
+            aria-label={`Edit effects for ${track.name}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              getStore().set({ selectedTrackId: track.id });
+            }}
+            data-testid={`fx-open-${track.id}`}
+            className={`flex items-center justify-center gap-1 text-[10px] font-mono py-1 rounded border ${
+              fxCount > 0
+                ? "bg-primary/15 border-primary/40 text-primary"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Sliders aria-hidden className="w-3 h-3" />
+            FX {fxCount > 0 ? `(${fxCount})` : ""}
+          </button>
+        }>
+        <Suspense fallback={<p role="status" className="text-xs text-muted-foreground">Loading effects…</p>}>
+          <EffectsRack track={track} />
+        </Suspense>
+      </FloatingMixerWindow>
 
       <div className="flex gap-1">
         <Button
@@ -417,19 +480,21 @@ const ChannelStrip = memo(function ChannelStrip({
   );
 });
 
-function TrackMeter({ trackId }: { trackId: string }) {
-  const getLevels = useCallback(() => audio.getTrackLevels(trackId), [trackId]);
+function TrackMeter({ track: { id, name } }: { track: Track }) {
+  const getLevels = useCallback(() => audio.getTrackLevels(id), [id]);
   const resetKey = useStore((s) => s.trackClipResetKey);
-  return <StereoMeter getLevels={getLevels} label="RMS" showRms showClip resetKey={resetKey} />;
+  return <StereoMeter getLevels={getLevels} label="RMS" accessibleLabel={`${name} level`} showRms showClip resetKey={resetKey} />;
 }
 
 function EqKnob({
   label,
+  accessibleName,
   value,
   onChange,
   learnTarget,
 }: {
   label: string;
+  accessibleName: string;
   value: number;
   onChange: (v: number) => void;
   learnTarget?: MidiTarget;
@@ -439,6 +504,7 @@ function EqKnob({
       <div className="flex items-center gap-0.5 w-full">
         <input
           type="range"
+          aria-label={accessibleName}
           min={-12}
           max={12}
           step={0.5}
@@ -480,18 +546,21 @@ function AdvancedChannelControls({ track, eq }: { track: Track; eq: TrackEq }) {
       <div className="grid grid-cols-3 gap-1 mt-1">
         <EqKnob
           label="LO"
+          accessibleName={`${track.name} low EQ`}
           value={eq.low}
           onChange={(v) => getStore().setTrackEq(track.id, { low: v })}
           learnTarget={{ kind: "track-eq", trackId: track.id, band: "low" }}
         />
         <EqKnob
           label="MID"
+          accessibleName={`${track.name} mid EQ`}
           value={eq.mid}
           onChange={(v) => getStore().setTrackEq(track.id, { mid: v })}
           learnTarget={{ kind: "track-eq", trackId: track.id, band: "mid" }}
         />
         <EqKnob
           label="HI"
+          accessibleName={`${track.name} high EQ`}
           value={eq.high}
           onChange={(v) => getStore().setTrackEq(track.id, { high: v })}
           learnTarget={{ kind: "track-eq", trackId: track.id, band: "high" }}
@@ -531,7 +600,7 @@ function AdvancedChannelControls({ track, eq }: { track: Track; eq: TrackEq }) {
       {/* 4 sends */}
       <div className="space-y-0.5">
         {SEND_BUS_IDS.map((id) => (
-          <SendRow key={id} trackId={track.id} busId={id} amount={track.sends?.[id] ?? 0} />
+          <SendRow key={id} track={track} busId={id} amount={track.sends?.[id] ?? 0} />
         ))}
       </div>
     </>
@@ -539,11 +608,11 @@ function AdvancedChannelControls({ track, eq }: { track: Track; eq: TrackEq }) {
 }
 
 function SendRow({
-  trackId,
+  track: { id: trackId, name },
   busId,
   amount,
 }: {
-  trackId: string;
+  track: Track;
   busId: SendBusId;
   amount: number;
 }) {
@@ -553,6 +622,7 @@ function SendRow({
       <span className="text-[8px] font-mono text-muted-foreground w-7">{short}</span>
       <input
         type="range"
+        aria-label={`${name} send to ${SEND_BUS_LABELS[busId]}`}
         min={0}
         max={1}
         step={0.01}

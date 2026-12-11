@@ -321,20 +321,6 @@
     ) !important;
   }
 
-  /* Lesson highlight pulse — outlines the target element with an animated ring */
-  .lesson-highlight {
-    outline: 3px solid hsl(var(--neon));
-    outline-offset: 3px;
-    animation: lesson-highlight-pulse 1.2s ease-in-out infinite;
-    border-radius: var(--radius);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lesson-highlight {
-      animation: none !important;
-    }
-  }
-
   /* Beginner mode badge in footer */
   .beginner-badge {
     display: inline-flex;
@@ -352,32 +338,10 @@
 }
 
 /*
- * Atmospheric backdrop animations — drifting shurikens, twinkling neon
- * points, and a tempo-synced master meter pulse. All gated on
+ * Tempo-synced master meter pulse. Gated on
  * `prefers-reduced-motion: no-preference` so users with motion sensitivity
  * see a calm, static backdrop.
  */
-@keyframes studio-shuriken-spin {
-  from {
-    transform: rotate(0deg) translate3d(0, 0, 0);
-  }
-  to {
-    transform: rotate(360deg) translate3d(20px, -10px, 0);
-  }
-}
-
-@keyframes studio-twinkle {
-  0%,
-  100% {
-    opacity: 0.15;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.15);
-  }
-}
-
 @keyframes studio-master-pulse {
   0%,
   100% {
@@ -394,34 +358,7 @@
   }
 }
 
-@keyframes lesson-highlight-pulse {
-  0%,
-  100% {
-    outline-color: hsl(var(--neon));
-    outline-offset: 3px;
-  }
-  50% {
-    outline-color: hsl(var(--neon) / 0.5);
-    outline-offset: 5px;
-  }
-}
-
-.studio-shuriken {
-  /* Static rotation-free fallback when reduced motion is requested */
-  transform: rotate(15deg);
-}
-
-.studio-twinkle {
-  opacity: 0.25;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.studio-reduce-motion) .studio-shuriken {
-    animation: studio-shuriken-spin linear infinite;
-  }
-  html:not(.studio-reduce-motion) .studio-twinkle {
-    animation: studio-twinkle ease-in-out infinite;
-  }
   html:not(.studio-reduce-motion) .master-pulse-active {
     animation: studio-master-pulse var(--master-pulse-duration, 0.6s)
       ease-in-out infinite;
@@ -490,126 +427,6 @@ html.studio-reduce-motion .studio-clip-led {
 }
 .studio-loading-pulse {
   animation: studio-loading-fade 1.4s ease-in-out infinite;
-}
-
-/*
- * Studio Worlds — visualizer animations. All gated on the same
- * prefers-reduced-motion / studio-reduce-motion guards as the shuriken.
- */
-
-/* Sparks: particles fly upward with a random horizontal drift */
-@keyframes studio-spark-rise {
-  0% {
-    transform: translateY(0) translateX(0);
-    opacity: 0.8;
-  }
-  80% {
-    opacity: 0.4;
-  }
-  100% {
-    transform: translateY(-100vh) translateX(var(--spark-drift, 0px));
-    opacity: 0;
-  }
-}
-
-/* Rain: drops fall from top to bottom */
-@keyframes studio-rain-fall {
-  0% {
-    transform: translateY(-30px) rotate(-8deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 0.6;
-  }
-  100% {
-    transform: translateY(100vh) rotate(-8deg);
-    opacity: 0;
-  }
-}
-
-/* Smoke: slow drift and subtle scale pulse */
-@keyframes studio-smoke-drift {
-  0% {
-    transform: translate(0, 0) scale(1);
-    opacity: 0.04;
-  }
-  33% {
-    transform: translate(15px, -20px) scale(1.08);
-    opacity: 0.07;
-  }
-  66% {
-    transform: translate(-10px, -35px) scale(1.15);
-    opacity: 0.05;
-  }
-  100% {
-    transform: translate(0, -50px) scale(1.2);
-    opacity: 0;
-  }
-}
-
-/* Circuit node pulse */
-@keyframes studio-circuit-pulse {
-  0%,
-  100% {
-    opacity: 0.2;
-    r: 2;
-  }
-  50% {
-    opacity: 0.9;
-    r: 4;
-  }
-}
-
-/* Pixel blink for arcade */
-@keyframes studio-pixel-blink {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  10%,
-  30% {
-    opacity: 0.7;
-  }
-  20% {
-    opacity: 0.2;
-  }
-}
-
-/* CRT flicker */
-@keyframes studio-crt-flicker {
-  0%,
-  97%,
-  100% {
-    opacity: 0;
-  }
-  98%,
-  99% {
-    opacity: 0.04;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.studio-reduce-motion) .studio-spark {
-    animation: studio-spark-rise linear infinite;
-  }
-  html:not(.studio-reduce-motion) .studio-rain-drop {
-    animation: studio-rain-fall linear infinite;
-  }
-  html:not(.studio-reduce-motion) .studio-smoke-drift {
-    animation: studio-smoke-drift ease-in-out infinite;
-  }
-  html:not(.studio-reduce-motion) .studio-circuit-node {
-    animation: studio-circuit-pulse ease-in-out infinite;
-  }
-  html:not(.studio-reduce-motion) .studio-pixel-blink {
-    animation: studio-pixel-blink ease-in-out infinite;
-  }
-  html:not(.studio-reduce-motion) .studio-crt-flicker {
-    animation: studio-crt-flicker 7s ease-in-out infinite;
-  }
 }
 
 /*
@@ -689,23 +506,9 @@ body[data-perf="true"] .studio-clip-led {
   animation: none;
 }
 
-body[data-perf="true"] .lesson-highlight,
 body[data-perf="true"] .animate-pulse,
 body[data-perf="true"] .studio-loading-pulse {
   animation: none !important;
-}
-
-/* Suppress all CSS particle / FX animations in performance mode */
-body[data-perf="true"] .studio-spark,
-body[data-perf="true"] .studio-rain-drop,
-body[data-perf="true"] .studio-smoke-drift,
-body[data-perf="true"] .studio-circuit-node,
-body[data-perf="true"] .studio-pixel-blink,
-body[data-perf="true"] .studio-crt-flicker,
-body[data-perf="true"] .studio-shuriken,
-body[data-perf="true"] .studio-twinkle {
-  animation: none;
-  opacity: 0;
 }
 
 /* Suppress the master bus pulse LED in performance mode */

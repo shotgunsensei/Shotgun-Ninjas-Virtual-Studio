@@ -20,6 +20,8 @@ Ship the reliability work on the dedicated development branch in independently r
 
 ### Current milestone
 
+Dojo Sessions now supports local project reviews and file-based feedback between independent browser profiles. Hosted invitations and live co-editing still require project identity, versioned edits, access-controlled media storage, and multi-client acceptance under P8. The mixer milestone adds simultaneous desktop editors and dedicated group and auxiliary readouts. [Workspace feature matrix](FEATURE_MATRIX.md#studio-workspace-milestone)
+
 The mixing milestone delivers reusable native bus effects and automation, per-track signal controls, offline vocal editing, input tuning, mastering measurement, high-resolution WAV, and separate dry-source and processed stem exports. Finish signal-driven sidechains and track insert parity before expanding the effects catalog. Qualify vocal correction on real recordings and reference devices before routing it into live monitoring. Mastering DSP expansion follows validated loudness and peak measurement. FLAC needs a compatible encoder and decoded fixture checks. [Feature matrix](FEATURE_MATRIX.md#mixing-and-production-milestone)
 
 P0 starts with a checked-in baseline, issue review, local production fixture, source-confirmed audio ownership or scheduling defects, targeted regressions, and the release gate. Source evidence and current measured evidence are recorded separately in [Audio engine](AUDIO_ENGINE.md), [Performance benchmarks](PERFORMANCE_BENCHMARKS.md), and [Release checklist](RELEASE_CHECKLIST.md).

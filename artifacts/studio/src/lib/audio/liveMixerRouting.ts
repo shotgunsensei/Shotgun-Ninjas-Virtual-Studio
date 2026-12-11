@@ -4,10 +4,12 @@ import { normalizeMixerRouting, soloMixerRouting, type MixerRouting } from "./mi
 import { createMixerBusProcessing } from "./mixerBusProcessing";
 import { planMixerDelayCompensation } from "./mixerDelayCompensation";
 import { createMixerFade, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
+import { createStereoSignalMeter } from "./meterTypes";
 
 interface LiveOutput { output: AudioNode; edges: Set<LiveEdge>; }
 interface LiveBus extends LiveOutput {
   processing: ReturnType<typeof createMixerBusProcessing>;
+  meter?: ReturnType<typeof createStereoSignalMeter>;
   untrack: () => void;
 }
 interface LiveTrack extends LiveOutput { id: string; preFader?: AudioNode; }
@@ -48,6 +50,7 @@ function edgeInput(edge: LiveEdge): AudioNode {
 export class LiveMixerRouting {
   private readonly buses = new Map<string, LiveBus>();
   private readonly retiringBuses = new Set<LiveBus>();
+  private readonly meterReaders = new Map<string, number>();
   private readonly tracks = new Set<LiveTrack>();
   private baseRouting = normalizeMixerRouting([], []);
   private routing = this.baseRouting;
@@ -64,6 +67,31 @@ export class LiveMixerRouting {
   ) {}
 
   get hasAutomation(): boolean { return this.automation.size > 0; }
+
+  observeBusLevels(id: string) {
+    this.meterReaders.set(id, (this.meterReaders.get(id) ?? 0) + 1);
+    let active = true;
+    return {
+      read: () => {
+        const bus = active ? this.buses.get(id) : undefined;
+        if (!bus || bus.output.context.state !== "running") return undefined;
+        return (bus.meter ??= createStereoSignalMeter(() => bus.output)).getLevels();
+      },
+      dispose: () => {
+        if (!active) return;
+        active = false;
+        const count = this.meterReaders.get(id) ?? 1;
+        if (count > 1) {
+          this.meterReaders.set(id, count - 1);
+        } else {
+          this.meterReaders.delete(id);
+          const bus = this.buses.get(id);
+          bus?.meter?.dispose();
+          if (bus) bus.meter = undefined;
+        }
+      },
+    };
+  }
 
   scheduleAutomation(beat: number, endBeat: number, time: number, secondsPerBeat: number | ((beats: number) => number)): void {
     for (const bus of this.automation) bus.schedule(beat, endBeat, time, secondsPerBeat);
@@ -109,6 +137,8 @@ export class LiveMixerRouting {
       if (keep.has(id)) continue;
       if (this.automation.delete(node.processing)) automationChanged = true;
       this.buses.delete(id);
+      node.meter?.dispose();
+      node.meter = undefined;
       this.retiringBuses.add(node);
       this.setRoutes(node, [], false);
     }
@@ -337,6 +367,7 @@ export class LiveMixerRouting {
   }
 
   private disposeBus(bus: LiveBus): void {
+    bus.meter?.dispose();
     this.disposeOutput(bus);
     bus.processing.dispose();
     bus.untrack();

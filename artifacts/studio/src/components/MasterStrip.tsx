@@ -9,10 +9,11 @@ import { visualTicker } from "../lib/visualTicker";
 import { getStore, useStore } from "../store";
 import { MasteringWorkspace } from "./MasteringWorkspace";
 import { StereoMeter } from "./Meter";
+import { formatLevel, MixerRange } from "./MixerBusControls";
 
 const getMasterLevels = () => audio.getMasterLevels();
 
-export function MasterStrip() {
+export function MasterStrip({ expanded = false }: { expanded?: boolean }) {
   const storedBus = useStore((s) => s.project.masterBus);
   const masterBus = storedBus ?? DEFAULT_MASTER_BUS;
   const masterVolume = useStore((s) => s.project.masterVolume);
@@ -21,9 +22,13 @@ export function MasterStrip() {
 
   const setBus = (patch: Partial<typeof masterBus>) =>
     getStore().setMasterBus(patch);
+  const setVolume = (masterVolume: number) => {
+    getStore().patchProject({ masterVolume });
+    audio.setMaster(masterVolume);
+  };
 
   return (
-    <div className="flex-none w-56 border-l-2 border-primary/40 bg-graphite/80 p-3 flex flex-col gap-2">
+    <div data-console-channel className="flex-none w-56 border-l-2 border-primary/40 bg-graphite/80 p-3 flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <span className="font-mono text-xs uppercase tracking-wider text-primary">
           Master
@@ -45,23 +50,21 @@ export function MasterStrip() {
 
       <StereoMeter accessibleLabel="Master output level" getLevels={getMasterLevels} showRms />
 
-      <div className="flex items-center gap-1">
-        <span className="text-[9px] text-muted-foreground w-6">VOL</span>
-        <Slider
-          value={[masterVolume * 100]}
-          max={100}
-          step={1}
-          onValueChange={([v]) => {
-            const vol = (v ?? 0) / 100;
-            getStore().patchProject({ masterVolume: vol });
-            audio.setMaster(vol);
-          }}
-        />
-      </div>
+      {expanded ? (
+        <MixerRange appearance="fader" label="OUTPUT" accessibleName="Master output volume"
+          value={masterVolume} format={formatLevel} live onCommit={setVolume} />
+      ) : (
+        <div className="flex items-center gap-1">
+          <span className="text-[9px] text-muted-foreground w-6">VOL</span>
+          <Slider aria-label="Master output volume" value={[masterVolume * 100]} max={100} step={1}
+            onValueChange={([v]) => setVolume((v ?? 0) / 100)} />
+        </div>
+      )}
 
       <div className="flex items-center gap-1">
         <span className="text-[9px] text-muted-foreground w-10">WIDTH</span>
         <Slider
+          aria-label="Master stereo width"
           value={[masterBus.width * 50]}
           max={100}
           step={1}
@@ -85,6 +88,7 @@ export function MasterStrip() {
       <div className="flex items-center gap-1">
         <span className="text-[9px] text-muted-foreground w-10">LIMIT</span>
         <Slider
+          aria-label="Master limiter threshold"
           value={[(masterBus.limiterThresholdDb + 24) * (100 / 24)]}
           max={100}
           step={1}
@@ -139,6 +143,8 @@ function BusToggle({
 }) {
   return (
     <button
+      type="button"
+      aria-pressed={on}
       onClick={() => onChange(!on)}
       className={`text-[10px] font-mono py-1 rounded border ${
         on

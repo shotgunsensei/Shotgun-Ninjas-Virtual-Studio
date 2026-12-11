@@ -1280,7 +1280,7 @@ function NoteClipView({
   const left = previewStart * pixelsPerBeat;
   const width = Math.max(20, previewLength * pixelsPerBeat);
   const isDrums = track.kind === "drums";
-  const tint = clip.color;
+  const tint = clip.color ?? track.meta?.color;
   const containerStyle: React.CSSProperties = tint
     ? {
         left,
@@ -1291,7 +1291,7 @@ function NoteClipView({
       }
     : { left, width };
   const headerStyle: React.CSSProperties = tint
-    ? { background: `${tint}33`, color: tint }
+    ? { background: `${tint}33`, color: "hsl(var(--foreground))" }
     : {};
   return (
     <ContextMenu>
@@ -1349,7 +1349,7 @@ function NoteClipView({
             <div
               key={i}
               className="absolute h-1 bg-primary rounded-sm"
-              style={{ left: `${x}%`, width: `${w}%`, top: `${y}%`, opacity: 0.4 + n.velocity * 0.6 }}
+              style={{ left: `${x}%`, width: `${w}%`, top: `${y}%`, opacity: 0.4 + n.velocity * 0.6, backgroundColor: tint }}
             />
           );
         })}
@@ -1438,7 +1438,7 @@ function AudioClipView({
     };
   }, [clip.blob, clip.reversed, offsetSec, durationSec, canvasWidth]);
 
-  const tint = isMissing ? "#f59e0b" : clip.color;
+  const tint = isMissing ? "#f59e0b" : clip.color ?? track.meta?.color;
   const containerStyle: React.CSSProperties = tint
     ? {
         left,
@@ -1449,7 +1449,7 @@ function AudioClipView({
       }
     : { left, width };
   const headerStyle: React.CSSProperties = tint
-    ? { background: `${tint}33`, color: tint }
+    ? { background: `${tint}33`, color: "hsl(var(--foreground))" }
     : {};
   return (
     <ContextMenu>

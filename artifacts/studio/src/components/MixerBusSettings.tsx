@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Sliders, Trash2 } from "lucide-react";
 import { BUS_AUTOMATION_RANGES, mixerBusAutomationKey } from "../lib/audio/mixerBusAutomation";
 import { isValidAuxSend } from "../lib/audio/mixerRouting";
 import { MIXER_INSERTS, createMixerInsert, getMixerInsertValue } from "../lib/plugins/mixerInserts";
 import { getStore, makeId } from "../store";
 import type { MixerBus, MixerBusAutomationLane, MixerBusAutomationTarget, MixerBusInsert } from "../types";
+import { FloatingMixerWindow } from "./FloatingMixerWindow";
 import {
   ACTIVE_BUTTON_CLASS, BUTTON_CLASS, CONTROL_CLASS, LABEL_CLASS, MixerRange, NO_AUX_SENDS, SUMMARY_CLASS, formatLevel,
 } from "./MixerBusControls";
@@ -54,6 +55,48 @@ function BusNumberField({ label, accessibleName, value, min, max, onCommit }: {
 let insertClipboard: MixerBusInsert | undefined;
 let automationClipboard: Pick<MixerBusAutomationLane, "interpolation" | "breakpoints"> & { param: MixerBusAutomationTarget["param"]; unit: string } | undefined;
 
+function InsertParameters({ insert, label, replace, applyPreset }: {
+  insert: MixerBusInsert;
+  label: string;
+  replace: (next: MixerBusInsert) => void;
+  applyPreset: (preset?: string) => void;
+}) {
+  const { parameters, presets } = MIXER_INSERTS[insert.kind];
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-1">
+        {parameters.map((param) => {
+          const scale = param.unit === "%" ? 100 : 1;
+          const fieldLabel = param.unit && param.unit !== ":1" ? `${param.label} (${param.unit})` : param.label;
+          return <BusNumberField key={param.id} label={fieldLabel} accessibleName={`${label} ${param.label.toLowerCase()}`}
+            value={Math.round(getMixerInsertValue(insert, param) * scale * 1000) / 1000}
+            min={param.min * scale} max={param.max * scale}
+            onCommit={(value) => replace({ ...insert, [param.id]: value / scale })} />;
+        })}
+      </div>
+      <select aria-label={`Preset for ${label}`} className={`${CONTROL_CLASS} w-full`} value=""
+        onChange={(event) => applyPreset(event.currentTarget.value)}>
+        <option value="" disabled>Choose preset</option>
+        {Object.keys(presets).map((preset) => <option key={preset} value={preset}>{preset}</option>)}
+      </select>
+    </>
+  );
+}
+
+function InsertBypass({ insert, label, replace }: {
+  insert: MixerBusInsert;
+  label: string;
+  replace: (next: MixerBusInsert) => void;
+}) {
+  return (
+    <button type="button" aria-label={`Bypass ${label}`} aria-pressed={!insert.enabled}
+      className={`${BUTTON_CLASS} min-w-0 flex-1 ${insert.enabled ? "" : ACTIVE_BUTTON_CLASS}`}
+      onClick={() => replace({ ...insert, enabled: !insert.enabled })}>
+      {insert.enabled ? "Enabled" : "Bypassed"}
+    </button>
+  );
+}
+
 function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: MixerBusInsert[]) => void }) {
   const inserts = bus.inserts ?? [];
   const [kind, setKind] = useState<MixerBusInsert["kind"]>("highpass");
@@ -79,33 +122,33 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
       {message && <p role="status" className={LABEL_CLASS}>{message}</p>}
       <ol className="space-y-1">
         {inserts.map((insert, index) => {
-          const { name, parameters, presets } = MIXER_INSERTS[insert.kind];
+          const { name } = MIXER_INSERTS[insert.kind];
           const label = `${name} insert ${index + 1}`;
           const applyPreset = (preset?: string) => replace({ ...createMixerInsert(insert.kind, insert.id, preset), enabled: insert.enabled });
+          const latencyDescription = insert.kind === "compressor" ? "6 ms compensated" : "";
           return (
             <li key={insert.id} className="space-y-1 rounded border border-border/60 p-1.5">
-              <div className={LABEL_CLASS}>{index + 1}. {name}{insert.kind === "compressor" ? " · 6 ms compensated" : ""}</div>
-              <div className="grid grid-cols-2 gap-1">
-                {parameters.map((param) => {
-                  const scale = param.unit === "%" ? 100 : 1;
-                  const fieldLabel = param.unit && param.unit !== ":1" ? `${param.label} (${param.unit})` : param.label;
-                  return <BusNumberField key={param.id} label={fieldLabel} accessibleName={`${label} ${param.label.toLowerCase()}`}
-                    value={Math.round(getMixerInsertValue(insert, param) * scale * 1000) / 1000}
-                    min={param.min * scale} max={param.max * scale}
-                    onCommit={(value) => replace({ ...insert, [param.id]: value / scale })} />;
-                })}
+              <div className="flex items-center justify-between gap-1">
+                <div className={LABEL_CLASS}>{index + 1}. {name}{latencyDescription && ` · ${latencyDescription}`}</div>
+                <FloatingMixerWindow title={`${label} on ${bus.name}`}
+                  description={latencyDescription ? `Bus insert · ${latencyDescription}` : "Bus insert"}
+                  trigger={
+                    <button type="button" aria-label={`Edit ${label} in a floating window`} className={BUTTON_CLASS}>
+                      <Sliders aria-hidden className="h-3 w-3" />
+                    </button>
+                  }>
+                  <div className="space-y-2">
+                    <InsertParameters insert={insert} label={label} replace={replace} applyPreset={applyPreset} />
+                    <div className="flex items-center gap-1">
+                      <InsertBypass insert={insert} label={label} replace={replace} />
+                      <button type="button" aria-label={`Reset ${label}`} className={BUTTON_CLASS} onClick={() => applyPreset()}>Reset</button>
+                    </div>
+                  </div>
+                </FloatingMixerWindow>
               </div>
-              <select aria-label={`Preset for ${label}`} className={`${CONTROL_CLASS} w-full`} value=""
-                onChange={(event) => applyPreset(event.currentTarget.value)}>
-                <option value="" disabled>Choose preset</option>
-                {Object.keys(presets).map((preset) => <option key={preset} value={preset}>{preset}</option>)}
-              </select>
+              <InsertParameters insert={insert} label={label} replace={replace} applyPreset={applyPreset} />
               <div className="flex items-center gap-1">
-                <button type="button" aria-label={`Bypass ${label}`} aria-pressed={!insert.enabled}
-                  className={`${BUTTON_CLASS} min-w-0 flex-1 ${insert.enabled ? "" : ACTIVE_BUTTON_CLASS}`}
-                  onClick={() => replace({ ...insert, enabled: !insert.enabled })}>
-                  {insert.enabled ? "Enabled" : "Bypassed"}
-                </button>
+                <InsertBypass insert={insert} label={label} replace={replace} />
                 <button type="button" aria-label={`Move ${label} up`} disabled={index === 0} className={`${BUTTON_CLASS} disabled:opacity-50`}
                   onClick={() => move(index, -1)}><ChevronUp aria-hidden className="h-3 w-3" /></button>
                 <button type="button" aria-label={`Move ${label} down`} disabled={index === inserts.length - 1} className={`${BUTTON_CLASS} disabled:opacity-50`}
@@ -256,11 +299,15 @@ function BusAutomation({ bus, returns, onChange }: {
   );
 }
 
-export default function MixerBusSettings({ bus, buses }: { bus: MixerBus; buses: readonly MixerBus[] }) {
+export default function MixerBusSettings({ bus, buses, expanded = false }: {
+  bus: MixerBus;
+  buses: readonly MixerBus[];
+  expanded?: boolean;
+}) {
   const returns = buses.filter((destination) => destination.kind === "aux" && isValidAuxSend(buses, bus.id, destination.id));
   const sends = bus.auxSends ?? NO_AUX_SENDS;
   return (
-    <div className="max-h-40 space-y-1 overflow-y-auto" data-vaul-no-drag>
+    <div className={`space-y-1 ${expanded ? "" : "max-h-40 overflow-y-auto"}`} data-vaul-no-drag>
       <details className="rounded border border-border/60 px-1.5">
         <summary className={SUMMARY_CLASS}>Inserts{bus.inserts?.length ? ` (${bus.inserts.length})` : ""}</summary>
         <BusInserts bus={bus} onChange={(inserts) => getStore().updateMixerBus(bus.id, { inserts })} />
