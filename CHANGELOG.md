@@ -4,6 +4,7 @@
 
 - Preserve the preceding static build's fingerprinted scripts and styles so open Studio tabs can load panels they have never cached.
 - Wait for service-worker activation to finish before reloading an update, so WebKit tabs can complete the switch.
+- Show the save-and-reload update prompt in Advanced Studio on phones.
 
 - Restored Firefox Studio startup and playback through Tone's compatibility context while preserving the native instrument and mixer paths.
 

@@ -130,7 +130,7 @@ async function acceptUpdate(
   page: Page,
   release: Awaited<ReturnType<typeof readRelease>>,
   isChromium: boolean,
-  allowActivating = false,
+  options: { allowActivating?: boolean; phoneAdvanced?: boolean } = {},
 ) {
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -146,8 +146,11 @@ async function acceptUpdate(
   expect(response.status()).toBe(200);
   // Playwright reports worker-backed responses through Chromium's transport.
   if (isChromium) expect(response.fromServiceWorker()).toBe(true);
-  await expect(page.getByTestId("basic-studio")).toBeVisible();
-  await expectControllerGeneration(page, release.version, allowActivating);
+  const studio = options.phoneAdvanced
+    ? page.getByRole("button", { name: "Menu", exact: true })
+    : page.getByTestId("basic-studio");
+  await expect(studio).toBeVisible();
+  await expectControllerGeneration(page, release.version, options.allowActivating);
   await expect(page.locator(previousReleaseMeta)).toHaveCount(0);
   await expectEntry(page, release);
   await expect(updateButton(page)).toHaveCount(0);
@@ -217,7 +220,7 @@ test("two Studio tabs update after individual consent and keep the local project
     // Older clients reload on controllerchange. In WebKit that document can
     // retain a stale "activating" state while the second tab sees "activated".
     const legacyWebKit = browserName === "webkit" && Boolean(predecessorDir);
-    await acceptUpdate(a, host.candidate, isChromium, legacyWebKit);
+    await acceptUpdate(a, host.candidate, isChromium, { allowActivating: legacyWebKit });
     const firstReloadControllerState = await a.evaluate(() => navigator.serviceWorker.controller?.state);
     await expect(a).toHaveURL(studioUrl);
     await expect(a.getByTestId("project-name-input")).toHaveValue(title);
@@ -263,6 +266,53 @@ test("two Studio tabs update after individual consent and keep the local project
         legacyPrecacheThrottleDisabled: process.env.STUDIO_ALLOW_LEGACY_PRECACHE_BURST === "1",
       }, null, 2),
     });
+  } finally {
+    await host.close();
+  }
+});
+
+test("Advanced phone tabs can save and accept an update independently", async ({ context, browserName }) => {
+  test.skip(Boolean(predecessorDir), "Archived releases may predate the update prompt in Advanced phone mode");
+  test.setTimeout(120_000);
+  const host = await startVersionedHost();
+  const isChromium = browserName === "chromium";
+  const studioUrl = `${host.origin}/studio${isChromium ? "?disableAudio=1" : ""}`;
+  const projectName = (page: Page) => page.getByRole("textbox", { name: "Project name", exact: true });
+  try {
+    await context.addInitScript(() => {
+      if (!localStorage.getItem("studio.settings.v1")) {
+        localStorage.setItem("studio.settings.v1", JSON.stringify({
+          uiMode: "expert", tutorEnabled: false, autosaveEnabled: false,
+        }));
+      }
+    });
+    const a = await context.newPage();
+    const b = await context.newPage();
+    await a.setViewportSize({ width: 390, height: 844 });
+    await b.setViewportSize({ width: 390, height: 844 });
+    await a.goto(studioUrl);
+    await a.getByTestId("onboarding-version-expert").click();
+    await a.getByTestId("starting-mode-blank-project").click();
+    await a.getByRole("button", { name: /let.?s go/i }).click();
+    await expect(projectName(a)).toBeEditable();
+    await expectControllerGeneration(a, host.predecessor.version);
+    await b.goto(studioUrl);
+    await expect(projectName(b)).toBeEditable();
+    await expectControllerGeneration(b, host.predecessor.version);
+
+    const documentB = await b.evaluate(() => performance.timeOrigin);
+    const title = `Advanced phone ${randomUUID()}`;
+    await projectName(b).fill(title);
+    host.publish();
+    await a.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
+    await expect(updateButton(a)).toBeVisible();
+    await expect(updateButton(b)).toBeVisible();
+    await acceptUpdate(a, host.candidate, isChromium, { phoneAdvanced: true });
+    await expectControllerGeneration(b, host.candidate.version);
+    expect(await b.evaluate(() => performance.timeOrigin)).toBe(documentB);
+    await expect(projectName(b)).toHaveValue(title);
+    await acceptUpdate(b, host.candidate, isChromium, { phoneAdvanced: true });
+    await expect(projectName(b)).toHaveValue(title);
   } finally {
     await host.close();
   }

@@ -1,0 +1,301 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { createStaticReleaseHandler, readDeployment } from "./static-release-server.mjs";
+
+const repository = fileURLToPath(new URL("../../../", import.meta.url));
+const reportFile = process.env.STUDIO_SAFARI_RESULT ?? path.join(
+  repository, "artifacts/studio/test-results-native-safari/result.json",
+);
+const elementKey = "element-6066-11e4-a52e-4f735466cecf";
+const testId = (name) => `[data-testid="${name}"]`;
+const previousMarker = 'meta[name="studio-safari-predecessor"]';
+const result = { passed: false, phase: "runner setup" };
+let server;
+let driver;
+let driverOrigin;
+let session;
+
+async function listen(httpServer) {
+  await new Promise((resolve, reject) => {
+    httpServer.once("error", reject).listen(0, "127.0.0.1", resolve);
+  });
+  return httpServer.address().port;
+}
+
+function close(httpServer) {
+  return new Promise((resolve) => {
+    httpServer.close(resolve);
+    httpServer.closeAllConnections();
+  });
+}
+
+async function request(method, endpoint, body) {
+  const reply = await fetch(driverOrigin + endpoint, {
+    method,
+    ...(body === undefined ? {} : {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    signal: AbortSignal.timeout(90_000),
+  });
+  const { value } = await reply.json();
+  if (!reply.ok || value?.error) {
+    const error = new Error(value?.message ?? `SafariDriver HTTP ${reply.status}`);
+    error.driverCode = value?.error;
+    throw error;
+  }
+  return value;
+}
+
+const command = (method, endpoint, body) => request(method, `/session/${session}${endpoint}`, body);
+const execute = (script, ...args) => command("POST", "/execute/sync", { script, args });
+const executeAsync = (script, ...args) => command("POST", "/execute/async", { script, args });
+const go = (url) => command("POST", "/url", { url });
+const switchTab = (handle) => command("POST", "/window", { handle });
+
+async function until(label, check, timeout = 30_000) {
+  const expires = Date.now() + timeout;
+  let last;
+  while (Date.now() < expires) {
+    try {
+      const value = await check();
+      if (value) return value;
+    } catch (error) {
+      last = error;
+    }
+    await delay(200);
+  }
+  throw new Error(`Timed out waiting for ${label}${last ? `: ${last.message}` : ""}`);
+}
+
+function find(selector, text = null) {
+  return until(text ?? selector, () => execute(`
+    const [selector, text] = arguments;
+    return Array.from(document.querySelectorAll(selector)).find((element) => {
+      if (!element.getClientRects().length || element.disabled) return false;
+      if (text === null) return true;
+      return [element.getAttribute('aria-label'), element.textContent.trim()]
+        .some((value) => value && value.replace(/\\s+/g, ' ') === text);
+    }) || null;
+  `, selector, text));
+}
+
+async function click(selector, text) {
+  const element = await find(selector, text);
+  await command("POST", `/element/${element[elementKey]}/click`, {});
+}
+
+async function setProjectName(name) {
+  const { [elementKey]: input } = await find(testId("project-name-input"));
+  await command("POST", `/element/${input}/clear`, {});
+  await command("POST", `/element/${input}/value`, { text: name });
+  await expectProjectName(name);
+}
+
+const expectProjectName = (name) => until(`saved project ${name}`, () => execute(
+  "return document.querySelector(arguments[0])?.value === arguments[1];",
+  testId("project-name-input"), name,
+));
+
+async function worker(version) {
+  await until(`activated service worker ${version}`, () => executeAsync(`
+    const [version, done] = arguments;
+    Promise.all([navigator.serviceWorker.getRegistration(), caches.keys()]).then(([registration, keys]) => {
+      const controller = navigator.serviceWorker.controller;
+      const shells = keys.filter((key) => key.startsWith('sn-studio-shell-'));
+      done(controller?.state === 'activated' && controller === registration?.active &&
+        shells.length === 1 && shells[0] === 'sn-studio-shell-' + version);
+    }, () => done(false));
+  `, version));
+}
+
+async function openSecondTab() {
+  const before = await command("GET", "/window/handles");
+  try {
+    const { handle } = await command("POST", "/window/new", { type: "tab" });
+    return handle;
+  } catch (error) {
+    if (!["unknown command", "unsupported operation"].includes(error.driverCode)) throw error;
+    // Older SafariDriver builds lack the New Window endpoint. A real UI click
+    // opens a test-only link and lets Safari apply its normal popup policy.
+    await execute(`
+      const link = document.createElement('a');
+      link.id = 'safari-fixture-new-tab';
+      link.href = 'about:blank';
+      link.target = '_blank';
+      link.textContent = 'Open test tab';
+      link.style = 'position:fixed;top:0;left:0;z-index:2147483647;background:white;color:black';
+      document.body.appendChild(link);
+    `);
+    await click("#safari-fixture-new-tab");
+    return until("new Safari tab", async () => {
+      const handles = await command("GET", "/window/handles");
+      return handles.find((handle) => !before.includes(handle));
+    });
+  }
+}
+
+async function acceptUpdate(oldDocument, version, entry) {
+  await click("button", "Save and reload");
+  await until("new Studio document", () => execute(`
+    return performance.timeOrigin !== arguments[0] && location.pathname === '/studio' &&
+      !document.querySelector(arguments[1]) && !!document.querySelector(arguments[2]);
+  `, oldDocument, previousMarker, testId("basic-studio")));
+  await worker(version);
+  assert.equal(await execute(`
+    return Array.from(document.querySelectorAll('script[type="module"]')).some(
+      (script) => script.getAttribute('src') === arguments[0]);
+  `, entry), true, "Updated Studio loaded the expected entry");
+}
+
+try {
+  assert.equal(process.platform, "darwin", "Native Safari verification requires macOS");
+  const deployment = readDeployment(await readFile(path.join(repository, ".replit"), "utf8"), repository);
+  const [html, script] = await Promise.all(["index.html", "sw.js"].map(
+    (file) => readFile(path.join(deployment.publicDir, file), "utf8"),
+  ));
+  const version = script.match(/^const CACHE_VERSION = "([^"\r\n]+)";/m)?.[1];
+  const entry = html.match(/<script[^>]+src="([^"?]+\/index-[^"?]+\.js)"/)?.[1];
+  assert.ok(version && entry, "Build the production Studio artifact before running Safari verification");
+  const previousVersion = `${version}-safari-predecessor`;
+  const previousHtml = html.replace("</head>", `<meta name="studio-safari-predecessor" content="${previousVersion}"></head>`);
+  const previousScript = script.replace(`"${version}"`, `"${previousVersion}"`);
+  const staticHandler = createStaticReleaseHandler(deployment);
+  const failures = [];
+  let updated = false;
+  server = createServer((req, res) => {
+    const pathname = new URL(req.url, "http://127.0.0.1").pathname;
+    res.on("finish", () => {
+      if (res.statusCode >= 400 && pathname.startsWith("/assets/")) failures.push({ pathname, status: res.statusCode });
+    });
+    if (pathname === "/__safari_setup") {
+      return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><title>Safari test setup</title>");
+    }
+    if (!updated && pathname === "/sw.js") {
+      return res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" }).end(previousScript);
+    }
+    if (!updated && ["/", "/index.html", "/studio", "/studio/"].includes(pathname)) {
+      return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }).end(previousHtml);
+    }
+    return staticHandler(req, res);
+  });
+  const origin = `http://127.0.0.1:${await listen(server)}`;
+  result.artifact = {
+    entry,
+    sha256: createHash("sha256").update(await readFile(path.join(deployment.publicDir, entry))).digest("hex"),
+    previousVersion,
+    version,
+  };
+
+  const socket = createServer();
+  const driverPort = await listen(socket);
+  await close(socket);
+  driverOrigin = `http://127.0.0.1:${driverPort}`;
+  driver = spawn("/usr/bin/safaridriver", ["--port", String(driverPort)], { stdio: "inherit" });
+  let driverError;
+  driver.on("error", (error) => { driverError = error; });
+  await until("SafariDriver", async () => {
+    if (driverError) throw driverError;
+    return (await request("GET", "/status")).ready;
+  }, 20_000);
+  const opened = await request("POST", "/session", {
+    capabilities: { alwaysMatch: {
+      browserName: "safari",
+      ...JSON.parse(process.env.STUDIO_SAFARI_CAPABILITIES ?? "{}"),
+    } },
+  });
+  session = opened.sessionId;
+  result.safari = opened.capabilities;
+  await command("POST", "/timeouts", { script: 8_000, pageLoad: 35_000 });
+
+  result.phase = "Studio startup and playback";
+  const a = await command("GET", "/window");
+  await go(origin + "/__safari_setup");
+  await execute("localStorage.setItem('studio.settings.v1', arguments[0]);", JSON.stringify({
+    uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
+  }));
+  const studioUrl = origin + "/studio";
+  await go(studioUrl);
+  await click(testId("starting-mode-blank-project"));
+  await click("button", "Let's go");
+  await find(testId("basic-studio"));
+  await worker(previousVersion);
+  assert.equal(await execute("return !!document.querySelector(arguments[0]);", previousMarker), true);
+  await click(testId("basic-starter-beat"));
+  await click("button", "Tap to Enable Audio");
+  await click("button", "Play");
+  result.masterPeakDb = await until("nonzero master output", () => execute(`
+    const playback = window.__SN_AUDIO_ENGINE_STATUS__?.playback();
+    if (playback?.contextState !== 'running') return null;
+    const peak = Math.max(...playback.masterLevels.peakDb);
+    return peak > -65 ? peak : null;
+  `));
+  await click("button", "Stop");
+
+  result.phase = "Save and open a second tab";
+  const title = `Safari upgrade ${randomUUID().slice(0, 8)}`;
+  await setProjectName(title);
+  await click(testId("basic-save"));
+  await find('[role="status"]', "Project saved");
+  const oldA = await execute("return performance.timeOrigin;");
+  const b = await openSecondTab();
+  await switchTab(b);
+  await go(studioUrl);
+  await find(testId("basic-studio"));
+  await expectProjectName(title);
+  const oldB = await execute("return performance.timeOrigin;");
+
+  result.phase = "First tab accepts";
+  updated = true;
+  await switchTab(a);
+  await executeAsync(`
+    const done = arguments[0];
+    navigator.serviceWorker.getRegistration().then((registration) => registration.update()).then(
+      () => done(true), (error) => done(String(error)));
+  `).then((outcome) => assert.equal(outcome, true));
+  await acceptUpdate(oldA, version, entry);
+  await expectProjectName(title);
+  const updatedA = await execute("return performance.timeOrigin;");
+
+  result.phase = "Second tab stays editable until consent";
+  await switchTab(b);
+  await worker(version);
+  assert.equal(await execute("return performance.timeOrigin;"), oldB, "Tab B navigated before consent");
+  assert.equal(await execute("return !!document.querySelector(arguments[0]);", previousMarker), true);
+  const edited = `${title} edited in B`;
+  await setProjectName(edited);
+  await acceptUpdate(oldB, version, entry);
+  await expectProjectName(edited);
+  const updatedB = await execute("return performance.timeOrigin;");
+  await switchTab(a);
+  assert.equal(await execute("return performance.timeOrigin;"), updatedA, "Tab A navigated during Tab B's update");
+  assert.deepEqual(failures, [], "All requested JS and CSS loaded");
+  result.documents = { oldA, updatedA, oldB, updatedB };
+  result.phase = "complete";
+  result.passed = true;
+} catch (error) {
+  result.error = error.stack ?? String(error);
+  console.error(result.error);
+  process.exitCode = 1;
+  if (session) {
+    result.page = await execute(`
+      return { url: location.href, text: document.body.innerText.slice(0, 2000),
+        buttons: Array.from(document.querySelectorAll('button')).filter((x) => x.getClientRects().length)
+          .map((x) => x.getAttribute('aria-label') || x.textContent.trim()).slice(0, 60),
+        controller: navigator.serviceWorker?.controller?.state };
+    `).catch(() => undefined);
+  }
+} finally {
+  if (session) await command("DELETE", "").catch(() => undefined);
+  driver?.kill();
+  if (server) await close(server);
+  await mkdir(path.dirname(reportFile), { recursive: true });
+  await writeFile(reportFile, JSON.stringify(result, null, 2) + "\n");
+  console.log(JSON.stringify(result, null, 2));
+}
