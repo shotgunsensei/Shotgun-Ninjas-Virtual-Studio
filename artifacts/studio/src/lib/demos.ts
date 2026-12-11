@@ -116,12 +116,17 @@ function chordStabs(
 function buildTrapStarter(): Project {
   const drums = makeTrack("drums", "Drums", "trap");
   drums.kitId = "trap";
+  // Leave room for the kick and 808 to sum before the master bus.
+  drums.volume = 0.48;
   const bass = makeTrack("bass", "808 Bass", "sub");
   bass.presetId = "bass.808";
+  bass.volume = 0.45;
   const keys = makeTrack("piano", "Synth Keys", "synth");
   keys.presetId = "keys.synth";
+  keys.volume = 0.34;
   const lead = makeTrack("guitar", "Pluck Lead", "clean");
   lead.presetId = "pluck.synth";
+  lead.volume = 0.31;
   const vocals = makeTrack("vocals", "Vocals", "warm");
 
   // Drum pattern (1 bar): trap kicks, snare on 2 & 4, fast hats
@@ -223,7 +228,7 @@ function buildTrapStarter(): Project {
     midiMappings: [],
     updatedAt: Date.now(),
   };
-  return applyMixPreset(proj, "loudDemo");
+  return applyMixPreset(proj, "clean");
 }
 
 // ---- demo #2: Boom Bap Sketch (86 BPM) ----
@@ -855,7 +860,7 @@ export const DEMOS: DemoDefinition[] = [
     description: "Sub 808s, snappy snares and rolling hats. F minor.",
     bpm: 140,
     styleTag: "Trap · 808",
-    mixPreset: "loudDemo",
+    mixPreset: "clean",
     build: buildTrapStarter,
   },
   {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rebalanced the Trap Starter demo and removed its hot master preset so unnormalized WAV mixes have headroom.
+- Improved mastering true-peak estimates with an eight-times streaming interpolator and added tone, transient, and render-boundary reference tests.
 - Added channel trim, polarity, pre-fader auxiliary sends, stereo RMS and peak metering, and a resizable mixer.
 - Added versioned native bus EQ and filter inserts, compensated wet/dry mixing, insert presets, and smooth parameter automation shared by playback and export.
 - Added offline vocal correction, fixed-interval harmony and doubling with local pitch analysis and separate editable takes.

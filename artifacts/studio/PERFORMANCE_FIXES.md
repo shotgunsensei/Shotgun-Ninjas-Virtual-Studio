@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Trap Starter gain staging
+
+The demo now starts with separate drum, bass, keys and lead fader levels and uses the Clean preset. Its master makeup is 0 dB and master soft clipping is off. The demo changes apply when a new copy is loaded. [Audio measurements](../../docs/PERFORMANCE_BENCHMARKS.md#trap-starter-and-true-peak-validation)
+
 ## Mixing and production
 
 The dry compressor branch uses the same lookahead length as the compensation plan. Mixer changes reuse the existing route fades. The reference audition retains at most 12 seconds per source. See the [production measurements](../../docs/PERFORMANCE_BENCHMARKS.md#mixing-and-production-measurements) for generated signal and worker evidence.

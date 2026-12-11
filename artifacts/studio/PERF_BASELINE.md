@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Trap Starter mix headroom and true-peak baseline
+
+Trap Starter loaded every channel at 0.78 linear fader gain and applied Loud Demo, including track saturation, master soft clipping and 2 dB of makeup gain. A full unnormalized float WAV measured +0.25 dBFS at 44.1 kHz. Independent 4× resampling measured +5.81 dB on the archived raw mix. [Whole-song baseline](C:/Dev/_codex-verification/studio-mixing-built-smoke/whole-song-measured-validation.json)
+
 ## Mixing and production
 
 The preceding production build used post-fader track sends, an RMS-only Tone meter on most tracks, three native bus insert types and 16-bit 44.1 kHz WAV. There was no rendered loudness meter or pitch-corrected take workflow. The release served 159,777 bytes of shared CSS.
