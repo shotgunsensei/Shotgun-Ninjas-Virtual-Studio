@@ -4,6 +4,8 @@
 
 The release rehearsal opened the older Settings dialog after the worker changed. The browser had never requested the panel before the switch. The new host served the retained file, and the tab kept its original document until its own update click. [Cold-panel browser result](C:/Dev/_codex-verification/studio-release-followups/cold-panel-browser-result.json)
 
+Replit now copies the previous assets after its final Vite build. The PR #10 recovery can reconstruct all 71 fingerprinted files from the pinned source. Tests cover recovery from an incomplete publication, tampered archived bytes, and retention across a same-build republication.
+
 ## Firefox audio startup
 
 Studio checks native listener and ramp capabilities before initializing Tone. The compatibility path owns one zero-valued source at the master input, with teardown alongside the other master nodes. The built playback regression checks that a playing project reaches the master.
