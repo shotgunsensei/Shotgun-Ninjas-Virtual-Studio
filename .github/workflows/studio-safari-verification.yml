@@ -42,12 +42,16 @@ jobs:
   verify-safari:
     name: Safari (${{ matrix.target }})
     needs: build-studio
-    runs-on: macos-15
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        target: [desktop, ios]
+        include:
+          - target: desktop
+            runner: macos-15
+          - target: ios
+            runner: macos-26
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:

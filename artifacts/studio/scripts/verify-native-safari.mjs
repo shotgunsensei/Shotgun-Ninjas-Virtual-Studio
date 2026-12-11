@@ -178,6 +178,13 @@ async function warmUpSimulator(deviceUDID, url, didReachSite) {
   result.simulator.bootMs = Math.round(performance.now() - bootStarted);
   if (boot.stdout.trim()) console.log(boot.stdout.trim());
 
+  result.phase = "MobileSafari launch";
+  const launchStarted = performance.now();
+  await execFileAsync("xcrun", ["simctl", "launch", deviceUDID, "com.apple.mobilesafari"], {
+    ...options, timeout: 45_000,
+  });
+  result.simulator.launchMs = Math.round(performance.now() - launchStarted);
+
   result.phase = "MobileSafari warm-up";
   console.log(`Opening the local test page in MobileSafari on ${deviceUDID}`);
   const openStarted = performance.now();
