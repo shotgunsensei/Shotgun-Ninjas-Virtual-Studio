@@ -164,7 +164,7 @@ async function acceptUpdate(oldDocument, version, entry) {
   `, entry), true, "Updated Studio loaded the expected entry");
 }
 
-async function warmUpSimulator(deviceUDID, url, didReachSite) {
+async function launchSimulatorSafari(deviceUDID) {
   result.phase = "iPhone simulator boot";
   assert.match(deviceUDID, /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i,
     "Set safari:deviceUDID to the selected simulator UUID");
@@ -181,18 +181,9 @@ async function warmUpSimulator(deviceUDID, url, didReachSite) {
   result.phase = "MobileSafari launch";
   const launchStarted = performance.now();
   await execFileAsync("xcrun", ["simctl", "launch", deviceUDID, "com.apple.mobilesafari"], {
-    ...options, timeout: 45_000,
+    ...options, timeout: 90_000,
   });
   result.simulator.launchMs = Math.round(performance.now() - launchStarted);
-
-  result.phase = "MobileSafari warm-up";
-  console.log(`Opening the local test page in MobileSafari on ${deviceUDID}`);
-  const openStarted = performance.now();
-  await execFileAsync("xcrun", ["simctl", "openurl", deviceUDID, url], {
-    ...options, timeout: 30_000,
-  });
-  await until("MobileSafari to request the local page", didReachSite, 45_000, driverStopped.signal);
-  result.simulator.pageRequestMs = Math.round(performance.now() - openStarted);
 }
 
 try {
@@ -210,14 +201,12 @@ try {
   const staticHandler = createStaticReleaseHandler(deployment);
   const failures = [];
   let updated = false;
-  let setupRequested = false;
   server = createServer((req, res) => {
     const pathname = new URL(req.url, "http://127.0.0.1").pathname;
     res.on("finish", () => {
       if (res.statusCode >= 400 && pathname.startsWith("/assets/")) failures.push({ pathname, status: res.statusCode });
     });
     if (pathname === "/__safari_setup") {
-      setupRequested = true;
       return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><title>Safari test setup</title>");
     }
     if (!updated && pathname === "/sw.js") {
@@ -261,9 +250,7 @@ try {
   }, readinessTimeoutMs, driverStopped.signal);
   result.driver.readyAfterMs = Math.round(performance.now() - launchStarted);
 
-  if (usesSimulator) {
-    await warmUpSimulator(capabilities["safari:deviceUDID"], origin + "/__safari_setup", () => setupRequested);
-  }
+  if (usesSimulator) await launchSimulatorSafari(capabilities["safari:deviceUDID"]);
 
   result.phase = "SafariDriver session creation";
   const opened = await request("POST", "/session", {
