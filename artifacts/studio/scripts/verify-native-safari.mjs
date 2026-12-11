@@ -61,6 +61,11 @@ const execute = (script, ...args) => command("POST", "/execute/sync", { script, 
 const executeAsync = (script, ...args) => command("POST", "/execute/async", { script, args });
 const go = (url) => command("POST", "/url", { url });
 const switchTab = (handle) => command("POST", "/window", { handle });
+// Safari can round performance.timeOrigin differently between reads. A marker
+// on this Document survives tab switches and disappears on navigation.
+const markDocument = () => execute(
+  "return document.__studioSafariFixtureId ??= arguments[0];", randomUUID(),
+);
 
 async function until(label, check, timeout = 30_000, signal) {
   const expires = Date.now() + timeout;
@@ -149,7 +154,7 @@ async function openSecondTab() {
 async function acceptUpdate(oldDocument, version, entry) {
   await click("button", "Save and reload");
   await until("new Studio document", () => execute(`
-    return performance.timeOrigin !== arguments[0] && location.pathname === '/studio' &&
+    return document.__studioSafariFixtureId !== arguments[0] && location.pathname === '/studio' &&
       !document.querySelector(arguments[1]) && !!document.querySelector(arguments[2]);
   `, oldDocument, previousMarker, testId("basic-studio")));
   await worker(version);
@@ -297,13 +302,13 @@ try {
   await setProjectName(title);
   await click(testId("basic-save"));
   await find('[role="status"]', "Project saved");
-  const oldA = await execute("return performance.timeOrigin;");
+  const oldA = await markDocument();
   const b = await openSecondTab();
   await switchTab(b);
   await go(studioUrl);
   await find(testId("basic-studio"));
   await expectProjectName(title);
-  const oldB = await execute("return performance.timeOrigin;");
+  const oldB = await markDocument();
 
   result.phase = "First tab accepts";
   updated = true;
@@ -315,20 +320,20 @@ try {
   `).then((outcome) => assert.equal(outcome, true));
   await acceptUpdate(oldA, version, entry);
   await expectProjectName(title);
-  const updatedA = await execute("return performance.timeOrigin;");
+  const updatedA = await markDocument();
 
   result.phase = "Second tab stays editable until consent";
   await switchTab(b);
   await worker(version);
-  assert.equal(await execute("return performance.timeOrigin;"), oldB, "Tab B navigated before consent");
+  assert.equal(await markDocument(), oldB, "Tab B navigated before consent");
   assert.equal(await execute("return !!document.querySelector(arguments[0]);", previousMarker), true);
   const edited = `${title} edited in B`;
   await setProjectName(edited);
   await acceptUpdate(oldB, version, entry);
   await expectProjectName(edited);
-  const updatedB = await execute("return performance.timeOrigin;");
+  const updatedB = await markDocument();
   await switchTab(a);
-  assert.equal(await execute("return performance.timeOrigin;"), updatedA, "Tab A navigated during Tab B's update");
+  assert.equal(await markDocument(), updatedA, "Tab A navigated during Tab B's update");
   assert.deepEqual(failures, [], "All requested JS and CSS loaded");
   result.documents = { oldA, updatedA, oldB, updatedB };
   result.phase = "complete";
