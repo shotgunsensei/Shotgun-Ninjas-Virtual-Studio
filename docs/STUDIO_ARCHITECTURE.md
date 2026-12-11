@@ -22,13 +22,15 @@ The project owns custom group and auxiliary buses, source outputs, insert chains
 
 ## Workflow and device boundaries
 
-- Advanced Studio uses the same project store and transport in arrangement, bottom editor, Mix Chamber, and touch task views. The desktop console replaces the inline console while open. Floating insert windows reuse native audio controls and subscribe to the selected track or bus.
+- Advanced Studio uses the same project store and transport in arrangement, bottom editor, Mix Chamber, and touch task views. The desktop console replaces the inline console while open. Several desktop insert editors can share one console. Each editor reads and updates the same track or bus as its inline control and closes with its owning console or insert. Touch views keep modal editors.
 - Panel dimensions, inspector docking, control size, and the selected bottom editor are local preferences stored under `studio.workspace.layout.v1`. Existing panel visibility keys still apply. Preferences can be removed independently of project and media storage.
 - The studio selects a phone layout below 600 px, tablet drawers from 600 to 1023 px and the desktop workspace from 1024 px. The local device still determines microphone, touch, keyboard, MIDI and audio-policy behavior. Chromium viewport tests provide UI coverage. Physical phone, tablet, assistive technology, MIDI and microphone acceptance requires device runs.
 - The browser audio context requires activation from a user gesture. Standard Web MIDI uses `sysex: false` and reports unavailable or denied access. Microphone capture uses `getUserMedia` and `MediaRecorder` and requires the browser permission and a secure context.
 - The default audio path uses Tone.js and native Web Audio. `VITE_STUDIO_ENABLE_AUDIO_WORKLETS=1` enables a profiling path. Remote WAM loading fails closed. See [Audio engine](AUDIO_ENGINE.md) and [Security](SECURITY.md).
 
 ## Persistence and rollback
+
+Dojo Sessions stores reviews in a separate `shotgun-ninjas-dojo` IndexedDB database. A `.sndojo` file carries a versioned UTF-8 review header and the existing portable project document. A `.sndojo-feedback` file carries the header and comments only. SHA-256 pins the project copy and read-write transactions merge immutable comment IDs. BroadcastChannel signals same-origin tabs to reread IndexedDB. Saving a review as a project creates a separate portable import. Previous Studio builds can read the existing project format and ignore the review database.
 
 Imported multisample maps extend the existing custom instrument field. A version 8 write carries the map, asset links, and authored zones. Direct import, Save As, local saves, and portable import use project-owned sample keys. Sample-inclusive JSON checks the existing 150 MiB import boundary before encoding oversized media. Projects without mapped instruments still write version 7, and the current reader accepts earlier versions. A rollback to a pre-v8 Studio cannot open a v8 project. Preserve its portable backup and the last compatible app build if rollback is needed.
 

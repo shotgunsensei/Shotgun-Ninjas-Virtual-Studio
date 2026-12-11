@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Review and mixer changes
+
+Dojo Sessions loads on demand. Fingerprinting reuses the storage worker path and the project import guard. Desktop editor windows share a scoped stacking layer, with foreground and audio controls available between edits. Group and auxiliary metering reuses the shared visual ticker and allocates native observation taps only for visible strips.
+
 ## Studio workspace interaction and payload
 
 Desktop split handles update panel dimensions during pointer input and persist a single preference change on release. Keyboard steps update the same bounded values. Mix Chamber replaces the inline mixer while open and reuses its controls and existing audio graph. The command palette, mixer, mastering, and phone task controls are split into demand-loaded chunks. Timeline colors use track color where a clip has no explicit color, with the existing waveform peak cache.

@@ -52,9 +52,6 @@ test("Mix Chamber edits the same mixer graph through keyboard controls and float
   const rack = page.getByRole("dialog", { name: `${track.name} effects` });
   await rack.getByRole("button", { name: "Saturation", exact: true }).click();
   expect((await firstTrack()).fxRack?.saturation?.enabled).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(rack).toHaveCount(0);
-  await expect(trackTrigger).toBeFocused();
 
   await mixer.getByRole("button", { name: "Add group bus" }).click();
   const group = mixer.locator("[data-mixer-bus-id]").first();
@@ -67,11 +64,23 @@ test("Mix Chamber edits the same mixer graph through keyboard controls and float
   const insert = page.getByRole("dialog", { name: `High-pass insert 1 on ${groupName}` });
   const handle = insert.getByRole("button", { name: "Move plugin window" });
   await expect(handle).toBeFocused();
+  await expect(rack).toBeVisible();
+  await expect(insert).not.toHaveAttribute("aria-modal", "true");
+  const stack = () => Promise.all([rack, insert].map((panel) => panel.evaluate((node) => Number(getComputedStyle(node).zIndex))));
+  const [originalRack, foregroundInsert] = await stack();
+  expect(foregroundInsert).toBeGreaterThan(originalRack);
+  await trackTrigger.press("Enter");
+  const [foregroundRack, backgroundInsert] = await stack();
+  expect(foregroundRack).toBeGreaterThan(backgroundInsert);
+  await insertTrigger.press("Enter");
   const originalLeft = await insert.evaluate((dialog) => dialog.getBoundingClientRect().left);
   await handle.press("ArrowLeft");
   expect(await insert.evaluate((dialog) => dialog.getBoundingClientRect().left)).toBeLessThan(originalLeft);
   await handle.press("Home");
-  expect(await insert.evaluate((dialog) => dialog.getBoundingClientRect().left)).toBeCloseTo(originalLeft);
+  expect(await insert.evaluate((dialog) => {
+    const bounds = dialog.getBoundingClientRect();
+    return bounds.left + bounds.width / 2 - window.innerWidth / 2;
+  })).toBeCloseTo(0);
   const cutoff = insert.getByRole("spinbutton", { name: "High-pass insert 1 cutoff" });
   await cutoff.fill("333");
   await cutoff.press("Enter");
@@ -82,11 +91,75 @@ test("Mix Chamber edits the same mixer graph through keyboard controls and float
   });
   await page.keyboard.press("Escape");
   await expect(insertTrigger).toBeFocused();
+  await expect(rack).toBeVisible();
   await expect(group.getByRole("spinbutton", { name: "High-pass insert 1 cutoff" })).toHaveValue("333");
   await expect(group.getByRole("button", { name: "Bypass High-pass insert 1" })).toHaveAttribute("aria-pressed", "true");
+  await insertTrigger.press("Enter");
+  const settings = group.getByRole("button", { name: `Settings for ${groupName}` });
+  await settings.press("Enter");
+  await expect(insert).toBeVisible();
+  await insert.getByRole("button", { name: "Close plugin window" }).click();
+  await expect(settings).toBeFocused();
+  await rack.getByRole("button", { name: "Close plugin window" }).click();
+  await expect(rack).toHaveCount(0);
+  await expect(trackTrigger).toBeFocused();
 
   await mixer.getByRole("button", { name: "Exit full-screen mixer" }).click();
   await expect(mixer).toHaveCount(0);
   await expect(strip.getByRole("slider", { name: `${track.name} volume` })).toHaveAttribute("aria-valuenow", "99");
   expect((await firstTrack()).fxRack?.saturation?.enabled).toBe(true);
+});
+
+test("group and auxiliary meters display their measured post-fader output", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem("studio.onboardingShown", "1");
+    localStorage.setItem("studio.settings.v1", JSON.stringify({ uiMode: "expert", tutorEnabled: false, autosaveEnabled: false }));
+  });
+  await page.goto("/studio");
+  await page.getByRole("button", { name: "Tap to Enable Audio" }).click();
+  await page.evaluate(async () => {
+    const [{ getStore, resetStore }, { instrumentWave }] = await Promise.all([
+      import("/src/store.ts"), import("/tests/helpers/instrumentWaveFixture.ts"),
+    ]);
+    const base = getStore().state.project;
+    const source = base.tracks.find((track) => track.kind === "vocals")!;
+    resetStore({ ...base, bpm: 120, bars: 1, loopEnabled: true, loopStartBeat: 0, loopEndBeat: 4, metronome: false,
+      tracks: [{ ...source, volume: 1, outputBusId: "meter-group", sends: { roomReverb: 0, neonHall: 0, tapeDelay: 0, darkSlapback: 0 },
+        fxRack: {}, noteClips: [], audioClips: [{ id: "meter-tone", start: 0, durationSec: 2, blob: instrumentWave("meter.wav", 2, [440], 12800) }] }],
+      mixerBuses: [
+        { id: "meter-group", kind: "group", name: "Meter group", volume: 1, pan: 0, muted: false, auxSends: { "meter-aux": 0.25 } },
+        { id: "meter-aux", kind: "aux", name: "Meter aux", volume: 0.5, pan: 1, muted: false },
+      ],
+    });
+  });
+  await page.getByRole("button", { name: "Mix Chamber", exact: true }).click();
+  const group = page.getByTestId("mixer-bus-meter-group").getByRole("meter");
+  const auxiliary = page.getByTestId("mixer-bus-meter-aux").getByRole("meter");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const read = async (meter: typeof group) => Number(await meter.getAttribute("aria-valuenow"));
+  await expect.poll(() => read(group)).toBeGreaterThan(-25);
+  await expect.poll(() => read(auxiliary)).toBeGreaterThan(-45);
+  expect(await read(group) - await read(auxiliary)).toBeGreaterThan(10);
+
+  const taps = await page.evaluate(async () => {
+    const { audio } = await import("/src/lib/audio/engine.ts");
+    const first = audio.observeMixerBusLevels("meter-aux");
+    const second = audio.observeMixerBusLevels("meter-aux");
+    const levels = first.read();
+    if (!levels) throw new Error("Auxiliary meter is unavailable.");
+    first.dispose();
+    const sameTap = second.read() === levels;
+    try {
+      return { sameTap, disposed: first.read() === undefined, quietLeft: levels.peakDb[0] < -80, right: levels.peakDb[1] };
+    } finally {
+      second.dispose();
+    }
+  });
+  expect(taps).toMatchObject({ sameTap: true, disposed: true, quietLeft: true });
+  expect(taps.right).toBeGreaterThan(-45);
+  await page.getByTestId("mixer-bus-meter-group").getByRole("button", { name: "Mute" }).click();
+  await expect.poll(() => read(group)).toBe(-60);
+  await expect.poll(() => read(auxiliary)).toBe(-60);
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
 });

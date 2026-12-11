@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Dojo Sessions project review files with embedded audio, beat-linked comments, and mergeable feedback.
+- Added simultaneous desktop plugin windows and post-fader stereo meters for group and auxiliary buses.
 - Added a graphite Studio workspace with dockable inspection, resizable panels, saved layouts, and a searchable keyboard command palette.
 - Added focused entry points for the sound library, beats, vocals, amp controls, full-screen mixing, mastering, and local composition tools.
 - Added movable track effect and bus insert windows in Mix Chamber and touch-first phone views for instruments, beats, vocal capture, MIDI, effects, mixing, and export.

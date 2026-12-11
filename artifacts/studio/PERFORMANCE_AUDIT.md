@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Dojo review and mixer resource audit
+
+The review reader bounds header size, comment count, and project payload before decoding. Its separate IndexedDB writes leave the live project store available and preserve independent comments from simultaneous tabs. Bus metering avoids duplicating taps when two readers observe the same output. Offscreen strips release their reader, and window position updates write directly to the editor surface.
+
 ## Studio workspace audit
 
 The QWERTY handler consumed Ctrl/⌘+K while a piano or bass was selected, and key-up could release a matching MIDI note. The new shortcut needs distinct QWERTY key ownership. The existing fixed transport fit its complete controls on a wide viewport but did not wrap for tablet widths. The redesigned shell checks focused action reachability, document width, timeline space, and layout recall in Chromium at 1440 × 900 and 1000 × 720. Phone task coverage uses touch input at 390 × 844 and 320 × 568.

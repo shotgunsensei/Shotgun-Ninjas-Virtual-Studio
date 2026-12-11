@@ -2,6 +2,16 @@
 
 Use this checklist for the static Studio artifact. Its project and sample data belong to the browser origin. Keep the origin and project compatibility intact across deploys.
 
+## Dojo Sessions and Mix Chamber candidate
+
+`pnpm verify:release` passed on Windows with Node 24.23.0 and pnpm 10.34.5. It covered production builds, type checks, 246 unit and storage cases, eight API and post-merge cases, 16 reporter cases, the Select guard, and bundle budgets. Chromium passed 172 source browser cases. Chromium and Firefox passed 11 built browser cases, including two-tab upgrades. Both dependency audits reported zero advisories. The separate opt-in AudioWorklet check passed. [Release gate](C:/Dev/_codex-verification/studio-dojo-sessions/release-final.log) · [AudioWorklet check](C:/Dev/_codex-verification/studio-dojo-sessions/worklet.log)
+
+Focused tests round-tripped a Dojo project review with audio between isolated Chromium profiles, merged concurrent same-origin comments, and rejected modified snapshot bytes. The built Chromium package also opened in Firefox. Both browsers verified desktop modeless windows and measured group and auxiliary levels. [Focused run](C:/Dev/_codex-verification/studio-dojo-sessions/focused-final.log) · [Firefox mixer](C:/Dev/_codex-verification/studio-dojo-sessions/mixer-firefox.log) · [Built check](C:/Dev/_codex-verification/studio-dojo-sessions/static-ui.log)
+
+Built playback passed 20 checks over 601 seconds before the final Dojo dialog sizing adjustment. The corrected dialog reached zero horizontal overflow at 320 px, and the release gate was rerun for the final candidate. [Playback soak](C:/Dev/_codex-verification/studio-dojo-sessions/playback-soak.log) · [320 px review](C:/Dev/_codex-verification/studio-dojo-sessions/phone-built-final.log)
+
+Hosted invites, remote comments, co-editing, physical iPhone Safari, assistive technology, and physical audio interfaces remain open for acceptance.
+
 ## Studio workspace candidate
 
 `pnpm verify:release` passed with Node 24.23.0 and pnpm 10.34.5 on Windows. The result includes workspace type checks and builds, 246 Studio unit and storage cases, eight API and post-merge cases, the Select guard, and bundle budgets. The reporter passed 16 cases with its Windows signal skip. Chromium passed 170 source browser cases, and Chromium and Firefox passed 11 built browser cases, including local two-tab upgrades. Both dependency audits reported zero advisories. [Release gate](C:/Dev/_codex-verification/studio-workspaces/release-final.log)

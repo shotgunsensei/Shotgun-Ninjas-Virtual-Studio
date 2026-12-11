@@ -15,6 +15,7 @@ export const WORKSPACES = [
   { id: "mix", label: "Mix Chamber" },
   { id: "master", label: "Master Forge" },
   { id: "producer", label: "Ninja Producer" },
+  { id: "sessions", label: "Dojo Sessions" },
 ] as const;
 
 export type WorkspaceId = (typeof WORKSPACES)[number]["id"];
@@ -49,7 +50,7 @@ export function WorkspaceBar({
     <div className="workbench-bar">
       <nav aria-label="Studio workspaces" className="workbench-nav">
         {WORKSPACES.map(({ id, label }) => {
-          const dialog = id === "master" || id === "producer";
+          const dialog = id === "master" || id === "producer" || id === "sessions";
           return (
             <button type="button" key={id} aria-haspopup={dialog ? "dialog" : undefined}
               aria-pressed={dialog ? undefined : id === active} onClick={(event) => onWorkspace(id, event.currentTarget)}>

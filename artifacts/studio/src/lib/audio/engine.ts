@@ -3238,6 +3238,10 @@ class AudioEngine {
     return (this.voices.get(trackId)?.signalMeter ?? this.leanDrumVoices.get(trackId)?.signalMeter)?.getLevels();
   }
 
+  observeMixerBusLevels(busId: string) {
+    return this.liveMixer.observeBusLevels(busId);
+  }
+
   // ---- clip scheduling ----
 
   /** Schedule notes from a clip on Tone.Transport. Returns event ids for cleanup.

@@ -70,7 +70,8 @@ const drawerInsets = {
   paddingBottom: "env(safe-area-inset-bottom)",
 };
 
-export function MobileStudio() {
+export function MobileStudio({ onOpenSessions }: { onOpenSessions: (opener: HTMLElement | null) => void }) {
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const project = useStore((s) => s.project);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
   const loadRevision = useStore((s) => s.projectLoadRevision);
@@ -122,6 +123,7 @@ export function MobileStudio() {
           aria-label="Project name"
         />
         <button
+          ref={menuTrigger}
           type="button"
           onClick={() => setMenuOpen(true)}
           className="touch-pad h-11 w-11 shrink-0 rounded-md border border-border flex items-center justify-center hover-elevate active-elevate"
@@ -427,6 +429,10 @@ export function MobileStudio() {
                 window.dispatchEvent(new CustomEvent("studio:open-creative"));
               }}
             />
+            <MenuItem icon={<FolderOpen className="w-4 h-4" />} label="Dojo Sessions" onClick={() => {
+              setMenuOpen(false);
+              onOpenSessions(menuTrigger.current);
+            }} />
             <MenuItem
               icon={<GraduationCap className="w-4 h-4" />}
               label="Lessons"

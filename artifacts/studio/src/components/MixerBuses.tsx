@@ -1,8 +1,11 @@
-import { lazy, Suspense, useId, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { GitBranch, Plus, Radio, Trash2 } from "lucide-react";
 import { isValidGroupOutput } from "../lib/audio/mixerRouting";
-import { getStore } from "../store";
+import { audio } from "../lib/audio/engine";
+import type { StereoSignalLevels } from "../lib/audio/meterTypes";
+import { getStore, useStore } from "../store";
 import type { MixerBus, Track } from "../types";
+import { StereoMeter } from "./Meter";
 import {
   ACTIVE_BUTTON_CLASS, BUTTON_CLASS, CONTROL_CLASS, LABEL_CLASS, MixerRange, NO_AUX_SENDS, SUMMARY_CLASS, formatLevel, formatPan,
 } from "./MixerBusControls";
@@ -11,6 +14,42 @@ const MixerBusSettings = lazy(() => import("./MixerBusSettings"));
 
 const MASTER_VALUE = "master";
 const BUS_VALUE_PREFIX = "bus:";
+const SILENT_BUS: StereoSignalLevels = { peakDb: [-Infinity, -Infinity], rmsDb: [-Infinity, -Infinity] };
+
+function MixerBusMeter({ id, name }: Pick<MixerBus, "id" | "name">) {
+  const element = useRef<HTMLDivElement>(null);
+  const reader = useRef<ReturnType<typeof audio.observeMixerBusLevels> | null>(null);
+  const resetKey = useStore((state) => state.panicRevision);
+  const read = useCallback(() => {
+    const active = reader.current;
+    return active ? active.read() ?? SILENT_BUS : undefined;
+  }, []);
+  useEffect(() => {
+    const target = element.current;
+    if (!target) return;
+    const release = () => {
+      reader.current?.dispose();
+      reader.current = null;
+    };
+    const observe = () => { reader.current ??= audio.observeMixerBusLevels(id); };
+    if (typeof IntersectionObserver === "undefined") {
+      observe();
+      return release;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) observe();
+      else release();
+    });
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+      release();
+    };
+  }, [id]);
+  return <div ref={element}>
+    <StereoMeter getLevels={read} label="RMS" accessibleLabel={`${name} bus output level`} showRms showClip resetKey={resetKey} />
+  </div>;
+}
 
 function RoutingOutput({
   accessibleName, groups, outputBusId, onChange,
@@ -105,7 +144,7 @@ export function MixerBusStrip({ bus, buses, expanded = false }: { bus: MixerBus;
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const cancelRename = useRef(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean | null>(null);
   const removalId = useId();
   const settingsId = useId();
   const group = bus.kind === "group";
@@ -156,6 +195,7 @@ export function MixerBusStrip({ bus, buses, expanded = false }: { bus: MixerBus;
           setNameDraft(null);
         }}
       />
+      <MixerBusMeter id={bus.id} name={bus.name} />
       {allowedOutputs.length > 0 ? (
         <RoutingOutput
           accessibleName={`Output for ${bus.name}`}
@@ -183,8 +223,8 @@ export function MixerBusStrip({ bus, buses, expanded = false }: { bus: MixerBus;
           onClick={() => update({ solo: !bus.solo })}>Solo</button>
       </div>
       <div className="grid grid-cols-2 gap-1">
-        <button type="button" aria-label={`Settings for ${bus.name}`} aria-expanded={settingsOpen}
-          aria-controls={settingsOpen ? settingsId : undefined} className={`${BUTTON_CLASS} text-muted-foreground`}
+        <button type="button" aria-label={`Settings for ${bus.name}`} aria-expanded={Boolean(settingsOpen)}
+          aria-controls={settingsOpen !== null ? settingsId : undefined} className={`${BUTTON_CLASS} text-muted-foreground`}
           onClick={() => setSettingsOpen((open) => !open)}>Settings</button>
         <button type="button" aria-label={`Remove ${bus.name}`} aria-expanded={confirmRemoval}
           aria-controls={confirmRemoval ? removalId : undefined} className={`${BUTTON_CLASS} text-muted-foreground`}
@@ -192,8 +232,8 @@ export function MixerBusStrip({ bus, buses, expanded = false }: { bus: MixerBus;
           <Trash2 aria-hidden className="h-3 w-3" /> Remove
         </button>
       </div>
-      {settingsOpen && (
-        <div id={settingsId}>
+      {settingsOpen !== null && (
+        <div id={settingsId} hidden={!settingsOpen}>
           <Suspense fallback={<p role="status" className={LABEL_CLASS}>Loading bus settings…</p>}>
             <MixerBusSettings bus={bus} buses={buses} expanded={expanded} />
           </Suspense>

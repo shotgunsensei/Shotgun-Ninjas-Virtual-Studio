@@ -22,6 +22,9 @@ const MasteringWorkspace = lazy(() =>
 const StudioCommandPalette = lazy(() =>
   import("./components/workspace/StudioCommandPalette").then((m) => ({ default: m.StudioCommandPalette })),
 );
+const DojoSessions = lazy(() =>
+  import("./components/workspace/DojoSessions").then((m) => ({ default: m.DojoSessions })),
+);
 import type { MissingSampleEntry } from "./components/MissingSamplesDialog";
 // MidiPanel is heavier than the rest of the inspector (pulls in the
 // MIDI runtime + device listing) and lives in a collapsible aside, so
@@ -462,6 +465,8 @@ function Studio() {
   const paletteOpener = useRef<HTMLElement | null>(null);
   const [masterOpen, setMasterOpen] = useState(false);
   const masterOpener = useRef<HTMLElement | null>(null);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const sessionsOpener = useRef<HTMLElement | null>(null);
   const [tabletDrawer, setTabletDrawer] = useState<"left" | "right" | "mixer" | null>(null);
   useEffect(() => writeWorkspaceLayout(layout), [layout]);
 
@@ -1386,6 +1391,11 @@ function Studio() {
       window.dispatchEvent(new CustomEvent("studio:open-creative"));
       return;
     }
+    if (next === "sessions") {
+      sessionsOpener.current = opener ?? paletteOpener.current;
+      setSessionsOpen(true);
+      return;
+    }
     if (next === "mix") mixOpener.current = opener ?? paletteOpener.current;
     setWorkspace(next);
     if (next === "vault") {
@@ -1434,7 +1444,7 @@ function Studio() {
         onOpenChange={setPaletteOpen}
         returnFocus={paletteOpener.current}
         commands={[
-          ...(!basic && viewport !== "mobile" ? WORKSPACES : WORKSPACES.filter(({ id }) => id === "master" || id === "producer"))
+          ...(!basic && viewport !== "mobile" ? WORKSPACES : WORKSPACES.filter(({ id }) => id === "master" || id === "producer" || id === "sessions"))
             .map(({ id, label }): StudioCommand => ({
               id, label: id === "arrangement" ? "Show Arrangement" : `Open ${label}`, group: "Workspace",
               keywords: id === "vault" ? ["library", "samples"] : undefined,
@@ -1449,6 +1459,7 @@ function Studio() {
         ]}
       />}
       {masterOpen && <MasteringWorkspace open onOpenChange={setMasterOpen} returnFocus={masterOpener.current} />}
+      {sessionsOpen && <DojoSessions onClose={() => setSessionsOpen(false)} returnFocus={sessionsOpener.current} />}
     </Suspense>
   );
 
@@ -1465,7 +1476,7 @@ function Studio() {
         <div className="workbench-bar"><StudioModeControls /><CommandButton onOpen={openPalette} /></div>
         {tutorEnabled && <div className="max-h-[35vh] shrink-0 overflow-y-auto"><Suspense fallback={null}><GuidedTutor phone /></Suspense></div>}
         <Suspense fallback={<StudioPanelLoader label="Loading mobile studio…" />}>
-          <MobileStudio />
+          <MobileStudio onOpenSessions={(opener) => openWorkspace("sessions", opener)} />
         </Suspense>
         {helpDialogOpen && (
           <Suspense fallback={null}>

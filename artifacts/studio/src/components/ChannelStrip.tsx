@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { StereoMeter } from "./Meter";
 import { MasterStrip } from "./MasterStrip";
-import { FloatingMixerWindow } from "./FloatingMixerWindow";
+import { FloatingMixerWindow, MixerWindowLayer } from "./FloatingMixerWindow";
 import { MixerBusActions, MixerBusStrip, TrackBusRouting } from "./MixerBuses";
 import { MixerRange, formatLevel, formatPan } from "./MixerBusControls";
 import { Slider } from "@/components/ui/slider";
@@ -154,6 +154,7 @@ export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
   }, [buses, newBusId]);
 
   return (
+    <MixerWindowLayer>
     <div className={`flex min-w-0 border-t border-border bg-graphite ${expanded ? "min-h-0 flex-1 flex-col" : ""}`}>
       <MixerBusActions horizontal={expanded} onAdd={(kind) => setNewBusId(getStore().addMixerBus(kind) ?? null)} />
       <div ref={stripsRef} data-console-strips
@@ -174,6 +175,7 @@ export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
         <MasterStrip expanded={expanded} />
       </div>
     </div>
+    </MixerWindowLayer>
   );
 }
 

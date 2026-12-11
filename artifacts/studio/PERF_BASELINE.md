@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Dojo reviews and bus meter baseline
+
+At `bdfb529`, project handoffs used portable JSON, each plugin editor blocked the mixer while open, and custom buses exposed controls without dedicated signal readouts. The previous release measured 379.07 kB gzip initial Studio JavaScript and 159.65 kB raw shared CSS.
+
 ## Studio workspace baseline
 
 The predecessor `0d379a9` used a fixed-height, single-row transport, fixed desktop browser and inspector widths, and desktop collapse toggles. The phone interface selected a track to show its controls. Those routes and the existing project fixtures provide the comparison for the workspace redesign. The baseline bundle guard reported 378.29 kB gzip initial Studio JavaScript and 159.78 kB raw shared CSS.

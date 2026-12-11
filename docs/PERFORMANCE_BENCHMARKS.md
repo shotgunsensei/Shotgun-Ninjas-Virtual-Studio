@@ -1,5 +1,11 @@
 # Studio Performance Benchmarks
 
+## Dojo Sessions and Mix Chamber follow-up
+
+The Windows production build measured 379.41 kB gzip initial Studio JavaScript and 159.76 kB raw shared CSS. Both pass the existing bundle budgets. Dojo review code loads when the workspace opens. Bus analysers are shared by active readers and use the existing visual ticker.
+
+The mixer fixture routes an original WAV test tone into a group and a quieter, right-panned auxiliary return. Chromium and Firefox observed the expected level difference and channel isolation, and both meters returned to silence after muting the group. The mixer tests also verify independent focus, stacking, editing, and closure of simultaneous desktop effect windows. [Firefox mixer checks](C:/Dev/_codex-verification/studio-dojo-sessions/mixer-firefox.log)
+
 ## Desktop, tablet and phone workspaces
 
 On Windows with Node 24.23.0 and pnpm 10.34.5, the initial Studio JavaScript changed from 378.29 kB to 379.07 kB gzip. Shared initial CSS changed from 159.78 kB to 159.65 kB raw. Both remain within the existing release budgets. The command palette and full mixer load when opened. Basic's animated backdrop CSS loads with that surface.

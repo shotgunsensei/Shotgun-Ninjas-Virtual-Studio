@@ -40,6 +40,8 @@ Reference lanes are excluded from the native export plan before resolving solo. 
 
 ## Custom mixer routing
 
+Custom group and auxiliary meters observe the native stereo output after each bus's insert chain, fader, mute, and pan. Visible strips share a lazily allocated analyser tap per bus. The last reader releases the tap. Removing a bus also detaches it. These taps observe the live graph and leave routing and export processing independent.
+
 Track dry output goes to master or a group. Groups and auxiliaries can feed master or a parent group. Tracks and buses can also send post-fader, post-pan signal to auxiliary returns, with independent level per send. Bus inserts process the summed inputs before the fader and pan. Both mixers use serial high-pass and low-pass filters and a compressor, with individual bypass and editable order. Bus sends carry the processed signal.
 
 Track mute and solo affect its sends. Bus mute gates that bus's output and sends, so a source can still be heard through a separate route. Bus solo opens the selected buses' feeder and downstream paths through the mixer. It closes unrelated paths and the fixed reverb and delay returns that bypass the selected buses. Multiple bus solos open the union of their paths. Shared downstream buses process the resulting summed signals. Library auditions remain available during bus solo.
