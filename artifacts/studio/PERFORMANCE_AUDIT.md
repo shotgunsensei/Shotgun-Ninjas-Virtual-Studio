@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The catalog follow-up found limited Trap Starter peak margin across renders that contain synthesized drum noise. The raw render stayed below full scale, while the oversampled value crossed the stricter test ceiling. The demo master fader is the shared live and offline gain control for this correction.
+
 ## Dojo review and mixer resource audit
 
 The review reader bounds header size, comment count, and project payload before decoding. Its separate IndexedDB writes leave the live project store available and preserve independent comments from simultaneous tabs. Bus metering avoids duplicating taps when two readers observe the same output. Offscreen strips release their reader, and window position updates write directly to the editor surface.

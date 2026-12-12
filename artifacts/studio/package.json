@@ -17,7 +17,9 @@
     "test:select-values": "node scripts/check-select-values.mjs",
     "test:line": "playwright test --workers=1",
     "test:headed": "playwright test --headed",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "build:vault": "tsx scripts/build-sound-vault.ts",
+    "build:staged-sfz": "tsx scripts/build-staged-sfz.ts"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

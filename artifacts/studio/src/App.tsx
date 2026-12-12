@@ -25,6 +25,9 @@ const StudioCommandPalette = lazy(() =>
 const DojoSessions = lazy(() =>
   import("./components/workspace/DojoSessions").then((m) => ({ default: m.DojoSessions })),
 );
+const SoundVault = lazy(() =>
+  import("./components/SoundVault").then((m) => ({ default: m.SoundVault })),
+);
 import type { MissingSampleEntry } from "./components/MissingSamplesDialog";
 // MidiPanel is heavier than the rest of the inspector (pulls in the
 // MIDI runtime + device listing) and lives in a collapsible aside, so
@@ -467,6 +470,8 @@ function Studio() {
   const masterOpener = useRef<HTMLElement | null>(null);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const sessionsOpener = useRef<HTMLElement | null>(null);
+  const [phoneVaultOpen, setPhoneVaultOpen] = useState(false);
+  const phoneVaultOpener = useRef<HTMLElement | null>(null);
   const [tabletDrawer, setTabletDrawer] = useState<"left" | "right" | "mixer" | null>(null);
   useEffect(() => writeWorkspaceLayout(layout), [layout]);
 
@@ -1399,6 +1404,11 @@ function Studio() {
     if (next === "mix") mixOpener.current = opener ?? paletteOpener.current;
     setWorkspace(next);
     if (next === "vault") {
+      if (viewport === "mobile" && !basic) {
+        phoneVaultOpener.current = opener ?? paletteOpener.current;
+        setPhoneVaultOpen(true);
+        return;
+      }
       setBrowserSelection({ tab: "library" });
       onShowLeft();
       return;
@@ -1460,6 +1470,7 @@ function Studio() {
       />}
       {masterOpen && <MasteringWorkspace open onOpenChange={setMasterOpen} returnFocus={masterOpener.current} />}
       {sessionsOpen && <DojoSessions onClose={() => setSessionsOpen(false)} returnFocus={sessionsOpener.current} />}
+      {phoneVaultOpen && <SoundVault onClose={() => setPhoneVaultOpen(false)} returnFocus={phoneVaultOpener.current} />}
     </Suspense>
   );
 
@@ -1476,7 +1487,7 @@ function Studio() {
         <div className="workbench-bar"><StudioModeControls /><CommandButton onOpen={openPalette} /></div>
         {tutorEnabled && <div className="max-h-[35vh] shrink-0 overflow-y-auto"><Suspense fallback={null}><GuidedTutor phone /></Suspense></div>}
         <Suspense fallback={<StudioPanelLoader label="Loading mobile studio…" />}>
-          <MobileStudio onOpenSessions={(opener) => openWorkspace("sessions", opener)} />
+          <MobileStudio onOpenSessions={(opener) => openWorkspace("sessions", opener)} onOpenVault={(opener) => openWorkspace("vault", opener)} />
         </Suspense>
         {helpDialogOpen && (
           <Suspense fallback={null}>

@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { checkCloudBuildConfig } from "./scripts/cloud-build-config";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [checkCloudBuildConfig(), react()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),

@@ -20,7 +20,7 @@ Ship the reliability work on the dedicated development branch in independently r
 
 ### Current milestone
 
-Dojo Sessions now supports local project reviews and file-based feedback between independent browser profiles. Hosted invitations and live co-editing still require project identity, versioned edits, access-controlled media storage, and multi-client acceptance under P8. The mixer milestone adds simultaneous desktop editors and dedicated group and auxiliary readouts. [Workspace feature matrix](FEATURE_MATRIX.md#studio-workspace-milestone)
+Dojo Sessions supports file-based reviews and a separately configured cloud workspace. Staging is the next dependency for real email authentication, production database and object storage, backup restoration, and revocation checks. Continuous synchronization and safe application of granular remote edits remain follow-up work. Sound Vault has 13 original assets and a separate staged acoustic pack. Continue rights and listening review before promoting recorded assets into hosted storage. [Content and cloud feature matrix](FEATURE_MATRIX.md#content-and-cloud-milestone)
 
 The mixing milestone delivers reusable native bus effects and automation, per-track signal controls, offline vocal editing, input tuning, mastering measurement, high-resolution WAV, and separate dry-source and processed stem exports. Finish signal-driven sidechains and track insert parity before expanding the effects catalog. Qualify vocal correction on real recordings and reference devices before routing it into live monitoring. Mastering DSP expansion follows validated loudness and peak measurement. FLAC needs a compatible encoder and decoded fixture checks. [Feature matrix](FEATURE_MATRIX.md#mixing-and-production-milestone)
 
