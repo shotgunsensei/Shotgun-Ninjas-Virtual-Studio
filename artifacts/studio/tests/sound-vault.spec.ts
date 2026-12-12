@@ -81,3 +81,33 @@ test("a Vault preview reaches the master bus and stops without touching the arra
   })).toBeLessThan(-60);
   expect(await page.evaluate(async () => (await import("/src/store.ts")).getStore().state.project.updatedAt)).toBe(before);
 });
+
+test("Vault WAV loops download at source tempo and insert a project-tempo audio clip that survives save", async ({ page }) => {
+  await page.goto("/studio?disableAudio=1");
+  await page.getByRole("button", { name: "Sound Vault", exact: true }).click();
+  await page.getByRole("button", { name: "Browse Sound Vault catalog" }).click();
+  const vault = page.getByRole("dialog", { name: "Sound Vault catalog" });
+  await vault.getByLabel("Search catalog").fill("neon conduit");
+  await expect(vault.getByText("Synth bass · Tense · 132 BPM · F minor · CC0-1.0")).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), vault.getByRole("button", { name: "Download", exact: true }).click()]);
+  expect(download.suggestedFilename()).toBe("neon-conduit.wav");
+  await vault.getByLabel("Transpose preview and insert (semitones)").fill("5");
+  await vault.getByRole("button", { name: "Add to project" }).click();
+  const actual = await page.evaluate(async () => {
+    const [{ getStore }, { loadProject, saveProject }, { VAULT_ASSETS, vaultFile }, { assetDigest }] = await Promise.all([
+      import("/src/store.ts"), import("/src/lib/storage/db.ts"), import("/src/lib/creative/vault.ts"), import("/src/lib/storage/cloudProjects.ts"),
+    ]);
+    const project = getStore().state.project;
+    await saveProject(project);
+    const saved = await loadProject(project.id);
+    const clip = saved?.tracks.find(track => track.name === "Neon conduit")?.audioClips[0];
+    const authored = VAULT_ASSETS.find(asset => asset.id === "neon-conduit")!;
+    const expectedFile = vaultFile(authored, false, project.bpm, 5);
+    return { beats: clip!.durationSec * project.bpm / 60,
+      matchingBytes: await assetDigest(clip!.blob!) === await assetDigest(new Blob([expectedFile.bytes])),
+      undo: getStore().state.undoTrackLabel };
+  });
+  expect(actual.beats).toBeCloseTo(4, 4);
+  expect(actual.matchingBytes).toBe(true);
+  expect(actual.undo).toBe("Vault: Neon conduit");
+});

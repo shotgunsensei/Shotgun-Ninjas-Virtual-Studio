@@ -26,6 +26,7 @@ export function CloudSessions() {
   const [members, setMembers] = useState<Member[]>([]);
   const [binding, setBinding] = useState<Binding>();
   const [error, setError] = useState("");
+  const [connectionError, setConnectionError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const working = useRef(false);
@@ -82,6 +83,7 @@ export function CloudSessions() {
     setRevision("");
     setMembers([]);
     setIssuedCode("");
+    setConnectionError("");
     if (!account || !selected) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -97,11 +99,14 @@ export function CloudSessions() {
             }, controller.signal);
           }
           const next = await cloudJson<Activity>(`/projects/${selected}/activity`, "GET", undefined, controller.signal);
-          if (!controller.signal.aborted) setActivity(next);
+          if (!controller.signal.aborted) {
+            setActivity(next);
+            setConnectionError("");
+          }
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : "Cloud connection lost. Local editing is available.");
+          setConnectionError(cause instanceof Error ? cause.message : "Cloud connection lost. Local editing is available.");
           if (!hasCloudSession()) { setAccount(undefined); return; }
           if (cause instanceof CloudRequestError && (cause.status === 404 || cause.status === 403)) { setActivity(undefined); return; }
         }
@@ -313,5 +318,6 @@ export function CloudSessions() {
     </>}
     {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {connectionError && connectionError !== error && <p role="alert" className="text-sm text-destructive">{connectionError}</p>}
   </div>;
 }

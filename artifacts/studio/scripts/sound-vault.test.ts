@@ -55,3 +55,27 @@ test("melodic previews change tempo and pitch, and drum steps use playable MIDI 
   const pattern = VAULT_ASSETS.find(asset => asset.id === "back-room")!;
   assert.ok(vaultClip(pattern, "test")?.notes.some(note => note.note === "hat"));
 });
+
+test("audio loops render whole bars at source and project BPM, with no clipped samples or wrap discontinuity", () => {
+  const loops = VAULT_ASSETS.filter(asset => asset.recipe.type === "audio-loop");
+  assert.equal(loops.length, 3);
+  for (const asset of loops) {
+    if (asset.recipe.type !== "audio-loop") throw new Error("Expected an audio loop.");
+    for (const bpm of [76, 128, 172]) {
+      const pcm = renderVaultAudio(asset, bpm, 0);
+      assert.equal(pcm.length, Math.round((60 / bpm) * asset.recipe.beats * 44100));
+      assert.equal(Math.abs(pcm[0]!), 0);
+      assert.equal(Math.abs(pcm.at(-1)!), 0);
+      assert.ok(pcm.every(sample => Number.isFinite(sample) && Math.abs(sample) < 1));
+      assert.ok(vaultWaveform(pcm).some(peak => peak > .1));
+    }
+    const wav = vaultFile(asset);
+    assert.equal(wav.extension, "wav");
+    assert.equal(wav.bytes.byteLength, 44 + Math.round((60 / asset.bpm!) * asset.recipe.beats * 44100) * 2);
+    assert.equal(vaultClip(asset, "test"), undefined);
+  }
+  const bass = loops.find(asset => asset.id === "neon-conduit")!;
+  assert.notDeepEqual(renderVaultAudio(bass, 132, 0).slice(0, 2500), renderVaultAudio(bass, 132, 5).slice(0, 2500));
+  const drums = loops.find(asset => asset.id === "switchyard-break")!;
+  assert.deepEqual(vaultFile(drums, false, 132, 0).bytes, vaultFile(drums, false, 132, 5).bytes);
+});

@@ -5,10 +5,15 @@ const rate = 44_100;
 const provenance = { creator: "Shotgun Ninjas Productions", license: "CC0-1.0", pack: "Studio Originals 1" } as const;
 
 type Drum = "kick" | "snare" | "closedHat";
+type Steps = readonly (readonly [number, Drum, number])[];
+type Notes = readonly (readonly [number, number, number, number])[];
 type Recipe =
   | { type: "one-shot"; drum: Drum }
-  | { type: "drum-pattern"; beats: number; steps: readonly (readonly [number, Drum, number])[] }
-  | { type: "melody" | "chords"; beats: number; notes: readonly (readonly [number, number, number, number])[] }
+  | { type: "one-shot"; texture: "riser" }
+  | { type: "audio-loop"; beats: number; steps: Steps }
+  | { type: "audio-loop"; beats: number; voice: "bass" | "keys"; notes: Notes }
+  | { type: "drum-pattern"; beats: number; steps: Steps }
+  | { type: "melody" | "chords"; beats: number; notes: Notes }
   | { type: "instrument"; sound: Partial<SoundParams> }
   | { type: "effect"; effects: FxRack };
 
@@ -42,17 +47,32 @@ const authored: readonly Entry[] = [
       [6, 43, 1.89, .66], [6, 53, 1.85, .52], [6, 59, 1.79, .63], [6, 62, 1.8, .48]] } },
   { id: "soft-circuit", name: "Soft circuit keys", genre: "Ambient", instrument: "Synth", mood: "Soft", tags: ["preset", "keys"], recipe: { type: "instrument", sound: { attack: .035, decay: .2, sustain: .52, release: .58, cutoff: .42, resonance: .22 } } },
   { id: "edge-warmth", name: "Edge warmth", genre: "Synthwave", instrument: "Saturation", mood: "Warm", tags: ["preset", "effect", "drive"], recipe: { type: "effect", effects: { saturation: { enabled: true, amount: .22, preset: "custom" } } } },
+  { id: "switchyard-break", name: "Switchyard break", genre: "Drum and bass", instrument: "Drums", mood: "Urgent", bpm: 172, tags: ["loop", "breakbeat", "drums"], recipe: { type: "audio-loop", beats: 8,
+    steps: [[0, "kick", 1], [.75, "kick", .72], [1, "snare", .92], [2.5, "kick", .88], [2.75, "snare", .35], [3, "snare", .95], [4, "kick", .85], [5, "snare", .88], [5.75, "kick", .76], [6.5, "kick", .85], [7, "snare", .91], [7.75, "snare", .34],
+      ...[.25, .5, 1.5, 2, 2.25, 3.5, 3.75, 4.5, 5.25, 5.5, 6, 6.75, 7.25, 7.5].map((beat, i) => [beat, "closedHat", i % 3 === 0 ? .68 : .45] as const)] } },
+  { id: "neon-conduit", name: "Neon conduit", genre: "Techno", instrument: "Synth bass", mood: "Tense", bpm: 132, key: "F minor", tags: ["loop", "bass", "syncopation"], recipe: { type: "audio-loop", beats: 4, voice: "bass",
+    notes: [[0, 29, .19, .85], [.5, 29, .22, .7], [.75, 41, .15, .56], [1.25, 36, .18, .72], [1.75, 29, .22, .92], [2, 32, .2, .68], [2.5, 29, .2, .78], [2.75, 39, .19, .55], [3.25, 36, .2, .7], [3.75, 27, .18, .67]] } },
+  { id: "rain-on-paper", name: "Rain on paper", genre: "Ambient", instrument: "Synth keys", mood: "Calm", bpm: 76, key: "D minor", tags: ["loop", "keys", "arpeggio"], recipe: { type: "audio-loop", beats: 8, voice: "keys",
+    notes: [[0, 50, 2.6, .62], [.5, 69, .85, .62], [1, 72, 1.25, .52], [1.5, 76, 1.1, .57], [2.75, 65, .95, .52], [3.5, 74, .7, .63], [4, 46, 2.5, .69], [4.75, 65, 1.8, .47], [5.25, 69, 1.45, .62], [6, 72, 1.05, .5], [6.75, 67, 1.6, .57], [7.5, 62, .8, .62]] } },
+  { id: "pressure-lift", name: "Pressure lift", genre: "Cinematic", instrument: "Synth FX", mood: "Rising", tags: ["riser", "transition", "noise"], recipe: { type: "one-shot", texture: "riser" } },
 ];
 
 export const VAULT_ASSETS = authored.map(item => ({ ...item, ...provenance }));
 export type VaultAsset = typeof VAULT_ASSETS[number];
+export function isVaultAudio(asset: VaultAsset) {
+  return asset.recipe.type === "one-shot" || asset.recipe.type === "audio-loop";
+}
+
+export function isPitchedVaultAsset(asset: VaultAsset) {
+  return asset.recipe.type === "melody" || asset.recipe.type === "chords" || (asset.recipe.type === "audio-loop" && "voice" in asset.recipe);
+}
 
 export function searchVault(query: string, kind: string, genre: string, tags: Record<string, string[]> = {}) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return VAULT_ASSETS.filter(asset => {
     if (kind && asset.recipe.type !== kind || genre && asset.genre !== genre) return false;
     const metadata = [asset.name, asset.genre, asset.instrument, asset.mood, asset.creator, asset.license, asset.pack,
-      asset.bpm, asset.key, asset.recipe.type === "one-shot" ? "wav PCM 44100" : "MIDI preset JSON",
+      asset.bpm, asset.key, isVaultAudio(asset) ? "wav PCM 44100" : "MIDI preset JSON",
       ...asset.tags, ...(tags[asset.id] ?? [])].join(" ").toLowerCase();
     return terms.every(term => metadata.includes(term));
   });
@@ -91,15 +111,34 @@ export function oneShot(drum: Drum) {
 
 export function renderVaultAudio(asset: VaultAsset, bpm: number, semitones: number): Float32Array<ArrayBuffer> {
   const { recipe } = asset;
-  if (recipe.type === "one-shot") return oneShot(recipe.drum);
+  if (recipe.type === "one-shot") {
+    if ("drum" in recipe) return oneShot(recipe.drum);
+    const out = new Float32Array(rate * 2);
+    let phase = 0;
+    let noise = 0x16ab13;
+    let band = 0;
+    for (let i = 0; i < out.length; i++) {
+      const position = i / (out.length - 1);
+      noise ^= noise << 13; noise ^= noise >>> 17; noise ^= noise << 5;
+      band += ((noise >>> 0) / 0x80000000 - 1 - band) * (.025 + .52 * position ** 3);
+      phase += 2 * Math.PI * (91 * 2 ** (position * 5)) / rate;
+      out[i] = (.4 * band + .19 * Math.sin(phase)) * position ** 2 * Math.min(1, (out.length - 1 - i) / 600);
+    }
+    return out;
+  }
   const beat = 60 / Math.max(40, Math.min(240, bpm));
   const duration = ("beats" in recipe ? recipe.beats : 2) * beat;
-  const buffer = new Float32Array(Math.ceil((duration + .42) * rate));
-  if (recipe.type === "drum-pattern") {
+  const loop = recipe.type === "audio-loop";
+  const buffer = new Float32Array(loop ? Math.round(duration * rate) : Math.ceil((duration + .42) * rate));
+  const mix = (frame: number, sample: number) => {
+    const index = loop ? frame % buffer.length : frame;
+    if (index < buffer.length) buffer[index]! += sample;
+  };
+  if ("steps" in recipe) {
     const samples = { kick: oneShot("kick"), snare: oneShot("snare"), closedHat: oneShot("closedHat") };
     for (const [time, drum, velocity] of recipe.steps) {
       const frame = Math.round(time * beat * rate);
-      samples[drum].forEach((sample, index) => { buffer[frame + index]! += sample * velocity * .76; });
+      samples[drum].forEach((sample, index) => mix(frame + index, sample * velocity * (loop ? .68 : .76)));
     }
   } else {
     const notes = "notes" in recipe ? recipe.notes : [[0, 57, .7, .7], [.5, 64, .62, .45], [1, 69, .85, .65]] as const;
@@ -108,12 +147,26 @@ export function renderVaultAudio(asset: VaultAsset, bpm: number, semitones: numb
       const held = length * beat;
       const hz = 440 * 2 ** ((midi + semitones - 69) / 12);
       const attack = recipe.type === "instrument" ? recipe.sound.attack ?? .015 : .015;
-      for (let i = 0; i < (held + .25) * rate && frame + i < buffer.length; i++) {
+      const voice = loop && "voice" in recipe ? recipe.voice : undefined;
+      const tail = voice === "keys" ? .34 : voice === "bass" ? .055 : .25;
+      for (let i = 0; i < (held + tail) * rate; i++) {
         const t = i / rate;
-        const env = Math.min(1, t / attack) * Math.min(1, (held + .25 - t) / .25) * Math.exp(-t * .65);
+        const env = Math.min(1, t / attack) * Math.min(1, (held + tail - t) / tail) * Math.exp(-t * .65);
         const radians = hz * t * 2 * Math.PI;
-        buffer[frame + i]! += (Math.sin(radians) + .19 * Math.sin(radians * 2)) * env * velocity * .19;
+        const signal = voice === "bass"
+          ? Math.sin(radians) + Math.exp(-t * 14) * (.42 * Math.sin(radians * 2) + .24 * Math.sin(radians * 3))
+          : voice === "keys" ? Math.sin(radians + .34 * Math.exp(-t * 4) * Math.sin(radians * 2.01)) + .13 * Math.sin(radians * 3.003)
+          : Math.sin(radians) + .19 * Math.sin(radians * 2);
+        mix(frame + i, signal * env * velocity * .19);
       }
+    }
+  }
+  if (loop) {
+    // Align to the exact bar length and suppress a discontinuity when wrapping.
+    for (let i = 0; i < 64; i++) {
+      const tail = buffer.length - 1 - i;
+      buffer[i]! *= i / 64;
+      buffer[tail]! *= i / 64;
     }
   }
   return buffer;
@@ -132,12 +185,11 @@ export function vaultWav(samples: Float32Array): ArrayBuffer {
   return bytes;
 }
 
-export function vaultFile(asset: VaultAsset, canonical = false) {
-  if (asset.recipe.type === "one-shot") return { extension: "wav", type: "audio/wav", bytes: new Uint8Array(vaultWav(oneShot(asset.recipe.drum))) };
+export function vaultFile(asset: VaultAsset, canonical = false, bpm = asset.bpm ?? 120, transpose = 0) {
+  if (isVaultAudio(asset)) return { extension: "wav", type: "audio/wav", bytes: new Uint8Array(vaultWav(renderVaultAudio(asset, bpm, transpose))) };
   const clip = vaultClip(asset, "preview");
   if (clip) {
     const name = canonical ? "" : asset.name;
-    const bpm = asset.bpm ?? 120;
     const midi = asset.recipe.type === "drum-pattern" ? encodeDrumPatternMidi(bpm, name, clip) : encodeMelodicClipMidi(bpm, name, clip);
     return { extension: "mid", type: "audio/midi", bytes: Uint8Array.from(midi) };
   }

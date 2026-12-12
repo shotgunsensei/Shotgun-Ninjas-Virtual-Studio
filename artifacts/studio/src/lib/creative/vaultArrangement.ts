@@ -1,11 +1,11 @@
 import { getStore, makeId, makeTrack } from "../../store";
 import type { FxModuleId, FxModuleSettings, Track } from "../../types";
 import { audio } from "../audio/engine";
-import { vaultClip, vaultFile, type VaultAsset } from "./vault";
+import { isVaultAudio, vaultClip, vaultFile, type VaultAsset } from "./vault";
 
 export function canInsertVault(asset: VaultAsset, track: Track) {
   switch (asset.recipe.type) {
-    case "one-shot": return track.kind === "vocals";
+    case "one-shot": case "audio-loop": return track.kind === "vocals";
     case "drum-pattern": return track.kind === "drums";
     case "chords": case "melody": return track.kind === "piano" || track.kind === "guitar" || track.kind === "bass";
     case "instrument": return false;
@@ -27,15 +27,17 @@ export function insertVaultAsset(asset: VaultAsset, target?: { id: string; beat:
     store.setStatus(`Applied ${asset.name} to ${track.name}.`, "info");
     return;
   }
-  const track = existing ? { ...existing } : (recipe.type === "one-shot" ? makeTrack("vocals", asset.name, "clean") :
+  const audioAsset = isVaultAudio(asset);
+  const track = existing ? { ...existing } : (audioAsset ? makeTrack("vocals", asset.name, "clean") :
     recipe.type === "drum-pattern" ? makeTrack("drums", asset.name, "acoustic") : makeTrack("piano", asset.name, "synth"));
   const start = Math.max(0, Math.round((target?.beat ?? audio.positionBeats()) * 4) / 4);
   const id = makeId();
   const clip = vaultClip(asset, id, start, transpose);
   let end = start;
   if (clip) { track.noteClips = existing ? [...existing.noteClips, clip] : [clip]; end += clip.length; }
-  if (recipe.type === "one-shot") {
-    const file = vaultFile(asset);
+  if (audioAsset) {
+    const file = vaultFile(asset, false, project.bpm, transpose);
+    if (!existing && recipe.type === "audio-loop") track.fx = { reverb: 0, delay: 0, filter: 1 };
     const durationSec = (file.bytes.byteLength - 44) / (2 * 44_100);
     track.audioClips = [...track.audioClips, { id, start, durationSec, sourceDurationSec: durationSec, blobKey: `${project.id}:${track.id}:${id}`, blob: new Blob([file.bytes], { type: file.type }) }];
     end += durationSec * project.bpm / 60;
@@ -44,6 +46,6 @@ export function insertVaultAsset(asset: VaultAsset, target?: { id: string; beat:
   const tracks = existing ? project.tracks.map(candidate => candidate.id === existing.id ? track : candidate) : [...project.tracks, track];
   if (!store.commitTrackEdit(tracks, `Vault: ${asset.name}`, track.id)) throw new Error("This asset could not be added.");
   if (end > project.bars * 4) store.patchProject({ bars: Math.ceil(end / 4) });
-  if (clip || recipe.type === "one-shot") store.selectClip(id);
+  if (clip || audioAsset) store.selectClip(id);
   store.setStatus(`Added ${asset.name} from Sound Vault.`, "info");
 }

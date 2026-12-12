@@ -34,5 +34,5 @@ for (const { file, preview, metadata } of assets) {
   await writeFile(resolve(root, metadata.path), file.bytes);
   if (preview && metadata.preview) await writeFile(resolve(root, metadata.preview.path), preview);
 }
-await writeFile(resolve(root, "manifest.json"), `${JSON.stringify({ version: 1, assets: assets.map(asset => asset.metadata) }, null, 2)}\n`);
+await writeFile(resolve(root, "manifest.json"), `${JSON.stringify({ version: 1, edition: "studio-originals-1.1", assets: assets.map(asset => asset.metadata) }, null, 2)}\n`);
 console.log(`Built ${assets.length} distinct original assets with verified content hashes in ${root}.`);

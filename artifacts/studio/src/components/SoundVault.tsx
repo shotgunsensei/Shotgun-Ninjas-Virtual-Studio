@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { audio } from "../lib/audio/engine";
-import { VAULT_ASSETS, renderVaultAudio, searchVault, vaultFile, vaultWaveform, vaultWav, type VaultAsset } from "../lib/creative/vault";
+import { isPitchedVaultAsset, VAULT_ASSETS, renderVaultAudio, searchVault, vaultFile, vaultWaveform, vaultWav, type VaultAsset } from "../lib/creative/vault";
 import { VAULT_DRAG_TYPE } from "../lib/creative/vaultDrag";
 import { insertVaultAsset } from "../lib/creative/vaultArrangement";
 import { downloadBlob } from "../lib/export/download";
@@ -20,7 +20,7 @@ const key = "studio.sound-vault.v1";
 const empty: Preferences = { favorites: [], recent: [], tags: {}, collections: [] };
 const categories = [...new Set(VAULT_ASSETS.map(asset => asset.recipe.type))];
 const genres = [...new Set(VAULT_ASSETS.map(asset => asset.genre))].sort();
-const categoryNames = { "one-shot": "One-shots", "drum-pattern": "Drum MIDI", melody: "Melody MIDI", chords: "Chord MIDI", instrument: "Instrument presets", effect: "Effect presets" };
+const categoryNames = { "one-shot": "One-shots", "audio-loop": "Audio loops", "drum-pattern": "Drum MIDI", melody: "Melody MIDI", chords: "Chord MIDI", instrument: "Instrument presets", effect: "Effect presets" };
 
 function preferences(): Preferences {
   try {
@@ -60,7 +60,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   const selected = visible.find(asset => asset.id === selectedId) ?? visible[0];
   const sourceBpm = selected?.bpm ?? 120;
   const previewBpm = tempoSync && selected?.bpm ? bpm : sourceBpm;
-  const pitched = selected?.recipe.type === "melody" || selected?.recipe.type === "chords";
+  const pitched = selected && isPitchedVaultAsset(selected);
   const transpose = pitched ? pitch : 0;
   const previewable = selected && selected.recipe.type !== "effect";
   const waveform = useMemo(() => previewable ? vaultWaveform(renderVaultAudio(selected, sourceBpm, 0)) : [], [selected, sourceBpm, previewable]);
@@ -94,7 +94,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
       await audio.unlock();
       const buffer = await Tone.getContext().decodeAudioData(vaultWav(renderVaultAudio(asset, previewBpm, transpose)));
       if (id !== job.current) return;
-      const voice = new Tone.Player(buffer);
+      const voice = new Tone.Player({ url: buffer, loop: asset.recipe.type === "audio-loop" });
       player.current = voice;
       voice.volume.value = -5;
       audio.connectToMaster(voice);

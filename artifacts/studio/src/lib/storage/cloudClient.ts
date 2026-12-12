@@ -82,9 +82,15 @@ export async function cloudFetch(path: string, options: RequestInit = {}, timeou
   headers.set("Authorization", `Bearer ${token}`);
   const deadline = AbortSignal.timeout(timeout);
   const signal = options.signal && typeof AbortSignal.any === "function" ? AbortSignal.any([options.signal, deadline]) : options.signal ?? deadline;
-  const response = await fetch(`${apiOrigin}/api/cloud/v1${path}`, {
-    ...options, headers, credentials: "omit", cache: "no-store", redirect: "error", signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiOrigin}/api/cloud/v1${path}`, {
+      ...options, headers, credentials: "omit", cache: "no-store", redirect: "error", signal,
+    });
+  } catch (cause) {
+    if (options.signal?.aborted) throw cause;
+    throw new CloudRequestError(503, "Cloud connection unavailable. Your local project is still available.");
+  }
   if (response.ok) return response;
   if (response.status === 401 && session?.access_token === token) session = undefined;
   const cause = await response.json().catch(() => ({})) as { error?: string; detail?: unknown };

@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "vsco-ce-acoustic",
+    "name": "VSCO 2 Community Edition acoustic subset",
+    "url": "https://versilian-studios.com/vsco-community/",
+    "revision": "440300901dfe9275fd84e0b7763af1f8443ae62e"
+  },
+  "licenses": [
+    {
+      "id": "vsco-ce-cc0",
+      "spdx": "CC0-1.0",
+      "review": "approved",
+      "commercialUse": true,
+      "sampleRedistribution": true,
+      "adaptation": true,
+      "creator": "Versilian Studios LLC / Sam Gossner",
+      "attribution": "VSCO 2 Community Edition by Versilian Studios LLC. https://versilian-studios.com/vsco-community/",
+      "scope": "Pinned original raw WAV takes under Woodwinds/Clarinet/stac and Strings/Solo Contrabass/Pizz selected in this manifest. Free redistribution, with upstream credit retained.",
+      "evidenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+      "evidencePath": "LICENSE.txt",
+      "evidenceSha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    }
+  ],
+  "samples": [
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr1.wav",
+      "sha256": "5591160a867b21ba193d601390c9e1f35ec8d5deb0de686a410d25a98a103b06",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr1.wav",
+        "bytes": 270720
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 36,
+      "lowMidi": 34,
+      "highMidi": 39,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr2.wav",
+      "sha256": "d880b29cafc4b537a5097c9b65a7e20d1be15d60efaf7ceb15e20517b6ad455b",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr2.wav",
+        "bytes": 405984
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 36,
+      "lowMidi": 34,
+      "highMidi": 39,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v3_rr1.wav",
+      "sha256": "706d82ca773408bb6cd6f22466d5d017c1d36a9055f3a6b6af864407b26c5a0d",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_C1_v3_rr1.wav",
+        "bytes": 400396
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 36,
+      "lowMidi": 34,
+      "highMidi": 39,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1,
+      "preview": {
+        "startMs": 0,
+        "durationMs": 600
+      }
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v3_rr2.wav",
+      "sha256": "242a0638d0571084b3a40da3a21a3f2dd67585e31601babf85f4251b4f67a3d3",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_C1_v3_rr2.wav",
+        "bytes": 384920
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 36,
+      "lowMidi": 34,
+      "highMidi": 39,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr1.wav",
+      "sha256": "7901d4aa056d2a6057a264ce98fc9e66a7ce48575d077a30f14083aa798cd188",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr1.wav",
+        "bytes": 423964
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 28,
+      "lowMidi": 28,
+      "highMidi": 29,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr2.wav",
+      "sha256": "5287fecaedbfce87737d53c77bc19aa78322ef498f143ca2b71bc1ee8dc17845",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr2.wav",
+        "bytes": 412812
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 28,
+      "lowMidi": 28,
+      "highMidi": 29,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v3_rr1.wav",
+      "sha256": "790d1a480a0f38216d30ad6e9152bd26a744d9d651a7e822e1fe58883a9c673f",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_E0_v3_rr1.wav",
+        "bytes": 901744
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 28,
+      "lowMidi": 28,
+      "highMidi": 29,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v3_rr2.wav",
+      "sha256": "f533b634b7f87d75234737b4acbf7bf6f9587f71ee93c12b0bda65bea3e40333",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_E0_v3_rr2.wav",
+        "bytes": 908620
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 28,
+      "lowMidi": 28,
+      "highMidi": 29,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr1.wav",
+      "sha256": "6c8ed06c816b2aee6443a3df4d8c24dd05d1e6fa72595d47b0e3755cd251e60f",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr1.wav",
+        "bytes": 169640
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 31,
+      "lowMidi": 30,
+      "highMidi": 33,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr2.wav",
+      "sha256": "805a41b3a153a8601c9308a106c33604030ff7f3c0c944a92b25663a1baa7873",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr2.wav",
+        "bytes": 240624
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 31,
+      "lowMidi": 30,
+      "highMidi": 33,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v3_rr1.wav",
+      "sha256": "9dc3c010e20999e524a7694abf27c12fb55296f2d9946d70917fa82b1d076136",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_G0_v3_rr1.wav",
+        "bytes": 636880
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 31,
+      "lowMidi": 30,
+      "highMidi": 33,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v3_rr2.wav",
+      "sha256": "7f64d7d6f6309ab622cc0e070c6d50274f73d3f483e4067a05647fb89a6f51c8",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Strings/Solo%20Contrabass/Pizz/BKCtbss_Pizz_G0_v3_rr2.wav",
+        "bytes": 713924
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "contrabass-pizzicato",
+      "articulation": "pizzicato",
+      "rootMidi": 31,
+      "lowMidi": 30,
+      "highMidi": 33,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#2_v1_rr1_sum.wav",
+      "sha256": "7b189aa8a3a8f5fd1d08152d7377c7d2fdc8f490b97360b8194b4f3e606c3743",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%232_v1_rr1_sum.wav",
+        "bytes": 99496
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 58,
+      "lowMidi": 55,
+      "highMidi": 60,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#2_v1_rr2_sum.wav",
+      "sha256": "a6e292260a175ab95b121402e429f53f0b4c2cbea6ca43e1cb07f29ff90b8674",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%232_v1_rr2_sum.wav",
+        "bytes": 98508
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 58,
+      "lowMidi": 55,
+      "highMidi": 60,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#2_v3_rr1_sum.wav",
+      "sha256": "f63242a3e71269f387eef432dd419d6e4b63b4a558dd3695a3c49bb6eabc2c5e",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%232_v3_rr1_sum.wav",
+        "bytes": 103712
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 58,
+      "lowMidi": 55,
+      "highMidi": 60,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#2_v3_rr2_sum.wav",
+      "sha256": "e0da437154dbff49447f416a66247211ce91b6aa403a05b08fd702b7787b8db4",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%232_v3_rr2_sum.wav",
+        "bytes": 104200
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 58,
+      "lowMidi": 55,
+      "highMidi": 60,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#3_v1_rr1_sum.wav",
+      "sha256": "502b786af28107bde66d78a000edc14705f512dc1aa07bc03de4ff1bccf1d729",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%233_v1_rr1_sum.wav",
+        "bytes": 89440
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 70,
+      "lowMidi": 67,
+      "highMidi": 72,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#3_v1_rr2_sum.wav",
+      "sha256": "e166dc75df4447d8f07aa5915175ab38c9195929377b5e94a34245febf0383f8",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%233_v1_rr2_sum.wav",
+        "bytes": 101440
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 70,
+      "lowMidi": 67,
+      "highMidi": 72,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#3_v3_rr1_sum.wav",
+      "sha256": "8de93277e8d4a52d37723b4ea929d3235eb8fabdcdd9222675542d4fbb67c26a",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%233_v3_rr1_sum.wav",
+        "bytes": 108136
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 70,
+      "lowMidi": 67,
+      "highMidi": 72,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#3_v3_rr2_sum.wav",
+      "sha256": "e06dc8d1b9912bb7fd253f5b050ea60d592ee5f7045e7d281106aea8292e37d0",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%233_v3_rr2_sum.wav",
+        "bytes": 128332
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 70,
+      "lowMidi": 67,
+      "highMidi": 72,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#4_v1_rr1_sum.wav",
+      "sha256": "2ca2e962c6a478feccc2d6ae97db0c3112bb88390e6238d867a02efe58e8e9d1",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%234_v1_rr1_sum.wav",
+        "bytes": 105220
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 82,
+      "lowMidi": 79,
+      "highMidi": 85,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#4_v1_rr2_sum.wav",
+      "sha256": "28e0eecc4aae957185f5381ce183a1a927c39824d0a76ff5829666f666a0f414",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%234_v1_rr2_sum.wav",
+        "bytes": 108592
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 82,
+      "lowMidi": 79,
+      "highMidi": 85,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#4_v3_rr1_sum.wav",
+      "sha256": "7eb645355b9b8a09a1e6c819e37fe4c726c3129364e40c6f9fc6f3e70bb170de",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%234_v3_rr1_sum.wav",
+        "bytes": 111108
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 82,
+      "lowMidi": 79,
+      "highMidi": 85,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_A#4_v3_rr2_sum.wav",
+      "sha256": "901bdf950b17714db939300c21379847436e7cbdec8f61761caa491b9f8e3de3",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_A%234_v3_rr2_sum.wav",
+        "bytes": 116068
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 82,
+      "lowMidi": 79,
+      "highMidi": 85,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D2_v1_rr1_sum.wav",
+      "sha256": "5730b264624e636e261af60e9939588d9dc603f87adf34c0ef49bcdb4f71fa1c",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D2_v1_rr1_sum.wav",
+        "bytes": 93372
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 50,
+      "lowMidi": 48,
+      "highMidi": 54,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D2_v1_rr2_sum.wav",
+      "sha256": "0941d8e0b631b7b587d0203a81279f1c840848579fc103d1bacc68a7971ea1ec",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D2_v1_rr2_sum.wav",
+        "bytes": 94044
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 50,
+      "lowMidi": 48,
+      "highMidi": 54,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D2_v3_rr1_sum.wav",
+      "sha256": "e851b6b1410dda92348aebc043053de1e1ba12b0ede62fdfac467cfd90dafe3d",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D2_v3_rr1_sum.wav",
+        "bytes": 101936
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 50,
+      "lowMidi": 48,
+      "highMidi": 54,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D2_v3_rr2_sum.wav",
+      "sha256": "92399f890b826399c0e0a08eab49b3e2ccf55aecc120594d020d9f1c69530953",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D2_v3_rr2_sum.wav",
+        "bytes": 98436
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 50,
+      "lowMidi": 48,
+      "highMidi": 54,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D3_v1_rr1_sum.wav",
+      "sha256": "86f8fcb56a1b89a5e467bb846912c6a001b07b3b3e5cdeacc0e745f7a9feae28",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D3_v1_rr1_sum.wav",
+        "bytes": 92400
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 62,
+      "lowMidi": 61,
+      "highMidi": 66,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D3_v1_rr2_sum.wav",
+      "sha256": "b58f04fe4eb46ed124c843d355e6dcdfcc39ca6314de10062055ef4bd21eb275",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D3_v1_rr2_sum.wav",
+        "bytes": 94472
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 62,
+      "lowMidi": 61,
+      "highMidi": 66,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D3_v3_rr1_sum.wav",
+      "sha256": "1086ee354b1bcd04e09994097b0c63f8ef3a6fffaae497f143843f2bd523163c",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D3_v3_rr1_sum.wav",
+        "bytes": 117624
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 62,
+      "lowMidi": 61,
+      "highMidi": 66,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1,
+      "preview": {
+        "startMs": 0,
+        "durationMs": 350
+      }
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D3_v3_rr2_sum.wav",
+      "sha256": "0f229fd1bcd3b80ee8a0957d9747594d5a53d6c44bc7421e8b8cca09ee64dbdb",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D3_v3_rr2_sum.wav",
+        "bytes": 111700
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 62,
+      "lowMidi": 61,
+      "highMidi": 66,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D4_v1_rr1_sum.wav",
+      "sha256": "eb4305356c58c5c14e3bcbe24aa888ee361024412016ac02acdda15668387c40",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D4_v1_rr1_sum.wav",
+        "bytes": 122248
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 74,
+      "lowMidi": 73,
+      "highMidi": 78,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D4_v1_rr2_sum.wav",
+      "sha256": "2afe370c01385d1b5a611017a71bc697af4e4dbcc0f8d3433c34cc25be61baa7",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D4_v1_rr2_sum.wav",
+        "bytes": 119296
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 74,
+      "lowMidi": 73,
+      "highMidi": 78,
+      "lowVelocity": 1,
+      "highVelocity": 70,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D4_v3_rr1_sum.wav",
+      "sha256": "f181c58a5a9337106722aaf5f1b4e0a9231c6ab74d46444838d914a6af6efcad",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D4_v3_rr1_sum.wav",
+        "bytes": 110360
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 74,
+      "lowMidi": 73,
+      "highMidi": 78,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "Woodwinds/Clarinet/stac/DCClar_stac_D4_v3_rr2_sum.wav",
+      "sha256": "8facca86fa70f3d589d5d984a8a66fee1772d792c5cca6aa9522d8eb7128c7c9",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Clarinet/stac/DCClar_stac_D4_v3_rr2_sum.wav",
+        "bytes": 118440
+      },
+      "licenseId": "vsco-ce-cc0",
+      "instrument": "clarinet-staccato",
+      "articulation": "staccato",
+      "rootMidi": 74,
+      "lowMidi": 73,
+      "highMidi": 78,
+      "lowVelocity": 71,
+      "highVelocity": 127,
+      "roundRobin": 2
+    }
+  ]
+}

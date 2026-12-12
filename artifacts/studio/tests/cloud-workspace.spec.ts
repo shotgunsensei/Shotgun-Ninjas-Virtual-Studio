@@ -67,11 +67,14 @@ test("optional cloud workspace round-trips verified media, comments and local re
     await expect(first.getByText("Keep the extra kick.", { exact: true })).toBeVisible();
     await first.screenshot({ path: info.outputPath("cloud-workspace.png"), animations: "disabled" });
     await editor.setOffline(true);
-    await expect(second.getByRole("alert")).toBeVisible();
+    await expect(second.getByRole("alert")).toContainText("Your local project is still available.");
     const recovered = await editorPage.evaluate(async (localId) => {
       const { loadProject } = await import("/src/lib/storage/db.ts");
       return (await loadProject(localId!))?.tracks.some(track => track.audioClips.some(clip => (clip.blob?.size ?? 0) > 0));
     }, copied.localId);
     expect(recovered).toBe(true);
+    await editor.setOffline(false);
+    await expect(second.getByRole("alert")).toBeHidden();
+    await expect(second.getByText("Keep the extra kick.", { exact: true })).toBeVisible();
   } finally { await Promise.all([owner.close(), editor.close()]); }
 });

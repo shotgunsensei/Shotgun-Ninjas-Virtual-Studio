@@ -4,6 +4,12 @@ Use this checklist for the static Studio artifact. Its project and sample data b
 
 ## Sound Vault and cloud candidate
 
+### Content and reconnect follow-up
+
+Sound Vault edition 1.1 reproduced 19 emitted files in two builds. All nine previous payloads and previews kept their SHA-256 values. Five Chromium browser checks covered the Vault and confirmed that a 132 BPM source WAV downloads at its original tempo and inserts at the project tempo. The optional cloud browser check confirmed that disconnecting preserves the saved recording and that shared chat refreshes after reconnect.
+
+Two online rebuilds of the pinned acoustic review matched all 41 staged files. The pack builder verified 24 clarinet regions and 12 contrabass regions. Run `pnpm --filter @workspace/studio test staged-acoustic.spec.ts` with `STUDIO_TEST_ACOUSTIC_STAGE` set to the staged directory. A Chromium run imported each SFZ via the existing dialog and measured both recorded velocity layers through Studio’s track meter. Independent listening and hosted distribution remain open. [Content intake](SAMPLE_LICENSES.md) · [Acoustic browser results](C:/Dev/_codex-verification/studio-cloud-vault-staging/acoustic-tests.log) · [Reconnect results](C:/Dev/_codex-verification/studio-cloud-vault-staging/cloud-reconnect.log)
+
 On Windows, `pnpm verify:release` with Firefox enabled passed type checks, production builds, 250 Studio unit and storage tests, 10 API and post-merge tests, 16 reporter tests, the Select guard and bundle budgets. It passed 176 development Chromium cases and 11 built Chromium and Firefox cases. The browser suite skipped 10 scoped development cases and two built playback soaks. Both dependency audits reported zero advisories. All five focused browser cases passed, including the separately configured two-profile cloud workflow with disposable PostgreSQL. [Release log](C:/Dev/_codex-verification/studio-cloud-vault/release-final.log) · [Focused evidence](C:/Dev/_codex-verification/studio-cloud-vault/focused-final.log)
 
 Build the catalog twice into separate directories with `pnpm --filter @workspace/studio run build:vault <directory>` and compare SHA-256 for the emitted files. The local build produced nine distinct catalog entries and 15 physical files including previews and the manifest. Verify the catalog at a phone and desktop width and exercise preview, insertion, download and saved preferences.
