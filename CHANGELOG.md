@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the Sound Vault catalog with nine original one-shots, MIDI sequences and presets, project-tempo preview, favorites, tags, collections and arrangement insertion.
+- Added an opt-in Dojo cloud workspace with verified invitations, scoped recording access, incremental revisions, conflict detection, revision recovery and shared chat. Local Studio and file-based reviews remain available without an account.
 - Added Dojo Sessions project review files with embedded audio, beat-linked comments, and mergeable feedback.
 - Added simultaneous desktop plugin windows and post-fader stereo meters for group and auxiliary buses.
 - Added a graphite Studio workspace with dockable inspection, resizable panels, saved layouts, and a searchable keyboard command palette.

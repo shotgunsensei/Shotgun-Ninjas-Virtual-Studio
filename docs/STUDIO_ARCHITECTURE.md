@@ -14,7 +14,7 @@ Audit baseline `5487706` on 2026-12-08. The public product is Shotgun Ninjas Vir
 | Local storage | `artifacts/studio/src/lib/storage/`, `App.tsx`, `lib/settings.ts` | IndexedDB holds project metadata and binary media. localStorage holds preferences, MIDI mapping banks and bounded jam recovery. User-initiated JSON export is the portable backup path. |
 | Offline distribution | `artifacts/studio/public/sw.js`, `src/lib/pwa.ts` | Production registers a versioned service worker. Shell assets are precached and lazy chunks and factory zones are cached on demand. Project blobs remain in IndexedDB. A vended sample still requires a successful first fetch before it can play offline. |
 | Separate applications | `artifacts/shotgun-ninjas-video`, `artifacts/mockup-sandbox` | Promotional video and preview workspaces built by the monorepo. The Replit Studio deploy selects only the Studio artifact. |
-| Server scaffolding | `artifacts/api-server`, `lib/api-spec`, `lib/api-zod`, `lib/api-client-react`, `lib/db` | Express exposes `GET /api/healthz`. OpenAPI, Zod and a generated React client describe that endpoint. The Drizzle/PostgreSQL package has an empty schema. The static Studio has no authenticated runtime service or dependency on this database. |
+| Optional cloud workspace | `artifacts/api-server/src/routes/cloud.ts`, `lib/db/migrations`, `lib/storage/cloudProjects.ts` | Express retains its health endpoint and can mount the authenticated `/api/cloud/v1` protocol. The static Studio needs no account or database. Supabase can supply email authentication to a separately deployed API. |
 
 ## Mixer routing and compatibility
 
@@ -39,6 +39,34 @@ A project-only export preserves the map and sample references. The relink picker
 The IndexedDB name is `shotgun-ninjas-studio`, version 2, with `projects`, `blobs` and `meta` stores. Project payload migration has a separate version, currently 12. Writers use the oldest version that preserves each project's behavior. The client normalizes older snapshots when loading and hydrates referenced media from blobs. Write calls are serialized per page, with metadata and media coordinated in IndexedDB transactions. Autosave and recovery draft are separate paths governed by the same user setting. Simultaneous edits from separate tabs can win in write order because the local project has no cross-tab revision conflict protocol.
 
 Keep the same origin and storage keys when updating the Studio. A different origin opens a different browser store. Use portable `.snproj.json` with embedded media to move between origins, and verify the import on a disposable browser profile before assuming it is a complete backup. Re-link any media reported missing. Retain the last compatible Studio build and a copy of the project from before editing with v12 controls. A v11 reader cannot preserve v12 mixer settings, so reopening an edited project requires a v12-capable build. The IndexedDB store layout stays at version 2.
+
+## Sound Vault and optional cloud workspace
+
+The catalog builds its original one-shots and preview waveforms from deterministic recipes. MIDI exports and editable clips share the same note events. Exported content and previews can be built into a versioned, SHA-256-addressed directory for future object storage and CDN delivery. Catalog preferences belong to the current browser. The existing sample and pack browsers remain available. [Sample licenses](SAMPLE_LICENSES.md)
+
+The cloud protocol v1 splits metadata into one project section and independent track and sample sections, with a separate Chop Lab section. Sections reference immutable media by SHA-256 and clip or sample ID. An initial upload establishes the document. Later requests carry changed sections, a base revision, and an idempotent operation ID. PostgreSQL stores the current document and deltas. Transactions serialize writers per workspace and merge disjoint sections. Overlaps return a conflict, leaving the local project available to fork or reconcile. Undo is scoped to an author's own revision and checks later edits for overlap. Restoration appends a new revision.
+
+An operation log fits the current Studio store and lets the API reject conflicting changes that affect an entire track, sample definition or mixer graph. A CRDT becomes appropriate if clip-and-note co-editing requires concurrent field-level merges. It still needs semantic conflict rules for routing and a playback-safe application layer. Recordings and samples should stay in immutable media storage under either design.
+
+The Dojo panel polls activity while open and visible. Cursor information is a track identifier and beat. Project chat can attach a track, clip and beat. Recording downloads are verified against their hashes before a copy enters the existing migration and IndexedDB save flow. Taking a cloud copy is explicit and leaves playback and the active arrangement in place. Device audio, scheduled events and the live graph stay in the browser. Playback review, comments and shared revisions follow normal internet latency.
+
+## Cloud staging and rollout
+
+Use a separate HTTPS API deployment and a dedicated PostgreSQL database. Keep Replit’s existing static Studio deployment for the client. On a disposable database, apply `lib/db/migrations/0001_studio_cloud.sql` with `psql -v ON_ERROR_STOP=1 -f lib/db/migrations/0001_studio_cloud.sql` as the migration owner. A target that restricts `CREATE ROLE` needs a database administrator to create the `NOLOGIN studio_cloud_api` role first. Grant that role to a dedicated API login. Keep migration ownership and privileged credentials separate from the API login. Provision production only after verified backup and restore rehearsal and owner authorization. The Replit post-merge hook continues to install dependencies only.
+
+| Scope | Environment variable | Meaning |
+| --- | --- | --- |
+| API | `STUDIO_CLOUD_ENABLED=1` | Mounts the optional workspace routes. Disabled by default. |
+| API | `DATABASE_URL` | Dedicated non-owner PostgreSQL login granted `studio_cloud_api`. Server secret. |
+| API | `PORT` | API listener port. Supply through the API host. |
+| API | `STUDIO_CLOUD_WEB_ORIGIN` | Exact allowed Studio origin, such as the staging client origin. |
+| API | `STUDIO_CLOUD_AUTH_ORIGIN`, `STUDIO_CLOUD_AUTH_PUBLIC_KEY` | Supabase HTTPS origin and publishable key. |
+| API | `STUDIO_CLOUD_ASSET_MIB`, `STUDIO_CLOUD_PROJECT_ASSET_MIB`, `STUDIO_CLOUD_PROJECT_HISTORY_MIB` | Defaults 16 per recording, 128 for project recordings, and 24 for project history. Maximum supported values 32, 512 and 64 respectively. |
+| Studio build | `VITE_STUDIO_CLOUD_API_ORIGIN`, `VITE_STUDIO_CLOUD_AUTH_ORIGIN`, `VITE_STUDIO_CLOUD_AUTH_PUBLIC_KEY` | HTTPS origins and `sb_publishable_` key. Leave all three unset for the account-free static build. The client build rejects privileged keys and partial configuration. |
+
+Configure Supabase email verification and the auth email template to send `{{ .Token }}` as a one-time code. Use the provider’s SMTP and auth rate controls. Test confirmed email, creation, expired sessions, and logout against staging. The API validates each access token with the configured provider. Ingress needs per-client rate limiting. This version keeps bounded recording bytes in a separate PostgreSQL table, streams no normal playback through the API, and reuses existing bytes when file hashes match. Larger media, persistent upload offsets and object storage require a separately tested storage adapter.
+
+Disable `STUDIO_CLOUD_ENABLED` and rebuild the Studio with the three cloud variables unset to roll back exposure. Keep the database backed up so a subsequent release can restore access. Shared cloud data deletion is explicit and removes Studio-owned records. Supabase identity cancellation is still a separate provider operation. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates) · [PostgreSQL row security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
 
 ## Build and hosting
 

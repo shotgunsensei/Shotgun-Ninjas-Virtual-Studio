@@ -525,7 +525,7 @@ export function relocateSampleBlob(
  * a session ("Save As" / "Duplicate"). Blobs are re-keyed and copied so
  * deleting the original doesn't strand the new project.
  */
-function remapPadSampleKeys(
+export function remapPadSampleKeys(
   padSamples: Track["padSamples"],
   sampleKeyMap: ReadonlyMap<string, string>,
 ): Track["padSamples"] {
@@ -539,7 +539,7 @@ function remapPadSampleKeys(
   ) as Track["padSamples"];
 }
 
-function remapSampleInstrument(
+export function remapSampleInstrument(
   value: unknown,
   sampleKeyMap: ReadonlyMap<string, string>,
 ): Track["sampleInstrument"] {

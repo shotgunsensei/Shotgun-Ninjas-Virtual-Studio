@@ -27,6 +27,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
+import { VAULT_DRAG_TYPE } from "../lib/creative/vaultDrag";
 
 const TIMELINE_ZOOM = [16, 24, 32, 48, 64, 96, 128];
 const DEFAULT_ZOOM_INDEX = 2;
@@ -852,6 +853,23 @@ const TimelineRow = memo(function TimelineRow({
         data-track-row="true"
         data-track-id={track.id}
         data-track-kind={track.kind}
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes(VAULT_DRAG_TYPE)) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }
+        }}
+        onDrop={(event) => {
+          if (!event.dataTransfer.types.includes(VAULT_DRAG_TYPE)) return;
+          event.preventDefault();
+          const id = event.dataTransfer.getData(VAULT_DRAG_TYPE);
+          const beat = (event.clientX - event.currentTarget.getBoundingClientRect().left) / pixelsPerBeat;
+          const projectId = getStore().state.project.id;
+          void Promise.all([import("../lib/creative/vault"), import("../lib/creative/vaultArrangement")]).then(([vault, arrangement]) => {
+            const asset = vault.VAULT_ASSETS.find(item => item.id === id);
+            if (asset && getStore().state.project.id === projectId) arrangement.insertVaultAsset(asset, { id: track.id, beat });
+          }).catch(cause => getStore().setStatus(cause instanceof Error ? cause.message : "Sound Vault drop failed.", "warn"));
+        }}
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) {
             getStore().set({ selectedTrackId: track.id });

@@ -21,6 +21,12 @@ The [factory source manifest](../artifacts/studio/public/samples/factory/vcsl/SO
 
 Factory files are served on demand from the Studio origin. The worker precaches the app shell, and samples enter a separate runtime cache after first use. The app limits decode concurrency to three jobs and tracks a 64 MiB decoded cache budget. The test suite checks the source manifest, asset hashes, actual WAV format, pitch mapping, payload size and references from the preset library. To restore a missing or changed factory file, the existing fetcher reads from the pinned source and verifies Git blob identity before replacing it. [Factory README](../artifacts/studio/public/samples/factory/vcsl/README.md) · [Asset tests](../artifacts/studio/scripts/factory-samples.test.ts) · [Fetcher](../scripts/fetch-vcsl-factory-samples.mjs)
 
+## Sound Vault originals
+
+`Studio Originals 1` contains three synthesized drum one-shots, two drum patterns, one melody, one chord progression, one instrument preset, and one effects preset. All nine are generated from Shotgun Ninjas Productions source recipes with no third-party recordings. The original assets carry the CC0-1.0 designation. Generated listening previews and alternate renderings do not increase the unique content count.
+
+Build a versioned catalog into a directory outside Git with `pnpm --filter @workspace/studio run build:vault <output-folder>`. The builder records payload and preview SHA-256 values, generation metadata, creator, license, tags, file size, format and sample rate where applicable. It rejects duplicated generated payloads with a separate fingerprint that excludes naming metadata. The pipeline writes a manifest and content-addressed files for a future reviewed CDN upload. Verify an immutable source, license and creator at the asset level before adding any externally recorded library. [CC0 deed](https://creativecommons.org/publicdomain/zero/1.0/) · [Content recipes](../artifacts/studio/src/lib/creative/vault.ts)
+
 ## Other sound sources
 
 The mixing and production fixtures synthesize their own tones, noise and impulse-shaped signals. The tuner uses the user's selected local input, the vocal processor uses the project's recording, and mastering references use a local file chosen by the user. This milestone adds no redistributed cabinet impulse responses.

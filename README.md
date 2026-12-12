@@ -38,6 +38,8 @@ The repo is a pnpm monorepo. The studio app itself lives in
   next moves, editable motif/chord/pulse/groove seeds, scoped variations and
   undo, sampled-instrument listening guides, and practical lessons. Sound-pack
   previews can become editable two-bar clips without replacing existing work.
+- **Sound Vault** — search, preview and insert original WAV one-shots, MIDI phrases, and presets. Save browser-local favorites and collections. The catalog builder emits content-addressed assets and attribution metadata.
+- **Dojo Sessions** — share portable reviews and feedback without sign-in. An optional cloud deployment adds email-bound invitations, revision history, private recording copies and shared conversation. [Cloud staging](./docs/STUDIO_ARCHITECTURE.md#cloud-staging-and-rollout)
 - **Transport** — Play / Pause / Stop / Record, BPM 40–240, metronome,
   configurable count-in, loop region, master volume, master meter with
   latching clip indicator, master oscilloscope, and a Panic button that

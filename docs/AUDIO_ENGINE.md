@@ -2,6 +2,8 @@
 
 Audited on December 8, 2026. The implementation lives under [`artifacts/studio`](../artifacts/studio).
 
+Sound Vault auditions are generated only when requested and play through a disposable player on the existing master bus. Preview start uses the engine's audio clock. Changing the selected sound or preview settings, closing the catalog, and Panic release the player. Browser tests verify a preview produces measurable signal and stops without changing the project. Shared project updates stay outside the active graph until a user loads a saved local copy.
+
 ## Live signal path
 
 `toneContext.ts` installs one browser-owned `AudioContext` into Tone before building instrument graphs. The native context requests the browser’s interactive latency profile. `audio.unlock()` resumes it from a user gesture, and Play and Record recheck the actual context after suspension. `toneConnection.ts` handles connections between native and Tone nodes. UI state tracks transport controls, while Tone Transport and the AudioContext own event time.

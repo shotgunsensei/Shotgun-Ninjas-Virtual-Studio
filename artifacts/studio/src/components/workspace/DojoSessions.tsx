@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
@@ -10,10 +10,14 @@ import {
   addReviewComment, createReview, exportReview, importReview, listReviews, saveReviewProject, type DojoReview,
 } from "../../lib/storage/dojoReviews";
 import { getStore, useStore } from "../../store";
+import { cloudAvailable } from "../../lib/storage/cloudClient";
+
+const CloudSessions = lazy(() => import("./CloudSessions").then(module => ({ default: module.CloudSessions })));
 
 export function DojoSessions({ onClose, returnFocus }: { onClose: () => void; returnFocus: HTMLElement | null }) {
   const projectId = useStore((state) => state.project.id);
   const recording = useStore((state) => state.isRecording || state.countingIn);
+  const [cloud, setCloud] = useState(false);
   const [reviews, setReviews] = useState<DojoReview[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const [loading, setLoading] = useState(true);
@@ -105,8 +109,13 @@ export function DojoSessions({ onClose, returnFocus }: { onClose: () => void; re
         }}>
         <DialogHeader>
           <DialogTitle>Dojo Sessions</DialogTitle>
-          <DialogDescription>Share a fixed copy of a project for review. Reviewers can return beat-linked feedback files to merge here.</DialogDescription>
+          <DialogDescription>{cloud ? "Share revisions and recordings from a local project. Review remote changes as a separate local copy." : "Share a fixed copy of a project for review. Reviewers can return beat-linked feedback files to merge here."}</DialogDescription>
         </DialogHeader>
+        {cloudAvailable && <div className="flex flex-wrap gap-2" aria-label="Dojo session options">
+          <Button type="button" size="sm" variant={cloud ? "outline" : "default"} aria-pressed={!cloud} onClick={() => setCloud(false)}>Local reviews</Button>
+          <Button type="button" size="sm" variant={cloud ? "default" : "outline"} aria-pressed={cloud} onClick={() => setCloud(true)}>Cloud workspace</Button>
+        </div>}
+        {cloud ? <Suspense fallback={<p role="status" className="text-sm">Opening cloud workspace…</p>}><CloudSessions /></Suspense> : <>
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" disabled={Boolean(job) || recording || loading} onClick={() => {
             const project = getStore().state.project;
@@ -190,6 +199,7 @@ export function DojoSessions({ onClose, returnFocus }: { onClose: () => void; re
         </>}
         <p role="status" className="text-sm text-muted-foreground">{job || result || (loading ? "Reading local reviews…" : "")}</p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </>}
       </DialogContent>
     </Dialog>
   );

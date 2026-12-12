@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+import { checkCloudBuildConfig } from "./scripts/cloud-build-config";
 
 /** Replace the `__SN_SW_VERSION__` token in the emitted sw.js with the
  * build timestamp so every new build invalidates the prior cache and
@@ -81,6 +82,7 @@ const emitSourceMaps = process.env.STUDIO_BUILD_SOURCEMAP === "1";
 export default defineConfig({
   base: basePath,
   plugins: [
+    checkCloudBuildConfig(),
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
