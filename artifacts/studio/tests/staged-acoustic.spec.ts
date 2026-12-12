@@ -12,6 +12,16 @@ test("reviewed clarinet and contrabass import with playable soft and loud takes"
     localStorage.setItem("studio.settings.v1", JSON.stringify({ uiMode: "expert", tutorEnabled: false, autosaveEnabled: false }));
   });
   await page.goto("/studio");
+  await page.locator("header").waitFor({ state: "visible" });
+  await page.evaluate(async () => {
+    const { getStore, resetStore } = await import("/src/store.ts");
+    const { project } = getStore().state;
+    const track = project.tracks.find(item => item.kind === "piano")!;
+    resetStore({ ...project, masterVolume: 1, masterBus: undefined, mixerBuses: [], tracks: [{
+      ...track, muted: false, solo: false, volume: 1, pan: 0, noteClips: [], audioClips: [], automationLanes: [],
+      fx: { reverb: 0, delay: 0, filter: 1 }, fxRack: {}, eq: undefined, sends: undefined,
+    }] });
+  });
   await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first().click();
   const panel = page.getByTestId("sample-instrument-panel");
 

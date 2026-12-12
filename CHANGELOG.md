@@ -5,6 +5,7 @@
 - Added three original, tempo-matched WAV loops and a synthesized riser. Vault loop previews repeat on the audio clock, and inserting a loop renders to project tempo.
 - Staged a CC0 clarinet and contrabass pack with pinned recordings, velocity layers, round robins, and reproducible SFZ mappings.
 - Improved Dojo Cloud’s offline feedback and automatic recovery of the shared activity feed when a connection returns.
+- Increased Trap Starter master headroom to accommodate peak variation from synthesized drums.
 - Added the Sound Vault catalog with nine original one-shots, MIDI sequences and presets, project-tempo preview, favorites, tags, collections and arrangement insertion.
 - Added an opt-in Dojo cloud workspace with verified invitations, scoped recording access, incremental revisions, conflict detection, revision recovery and shared chat. Local Studio and file-based reviews remain available without an account.
 - Added Dojo Sessions project review files with embedded audio, beat-linked comments, and mergeable feedback.

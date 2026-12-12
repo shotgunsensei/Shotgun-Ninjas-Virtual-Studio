@@ -1,5 +1,7 @@
 # Performance Baseline
 
+The catalog follow-up reproduced a Trap Starter oversampled peak of −0.95 dB against the −1 dB acceptance ceiling. The browser independently resampled the raw 44.1 kHz float export at 4×.
+
 ## Dojo reviews and bus meter baseline
 
 At `bdfb529`, project handoffs used portable JSON, each plugin editor blocked the mixer while open, and custom buses exposed controls without dedicated signal readouts. The previous release measured 379.07 kB gzip initial Studio JavaScript and 159.65 kB raw shared CSS.
