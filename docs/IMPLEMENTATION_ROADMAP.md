@@ -30,7 +30,9 @@ The existing recording, editing, mixing, persistence, and export paths stay in u
 
 The P0 route-exit patch puts playback, count-in and pending capture cleanup under the transport provider. Browser regressions exercise logo navigation, browser Back, reopening Studio and late microphone permission. Finalizing and saving an unfinished take during navigation remains a separate recording workflow. Keep that work separate from cross-tab project conflict handling in P4.
 
-The desktop inspector can place the MOD tab behind the footer when a tall sample instrument is selected at 1480 × 940. Include that viewport and a tall inspector in the P6 pointer and keyboard acceptance matrix. Stems and DAW Pack still use older progress reporting and belong in P5 export verification.
+The previously reported desktop MOD overlap did not reproduce at 1480 × 940 on OperatorOS. A tall piano inspector now has a pointer and keyboard regression at that size. Keep other display scales in P6 device testing. Stems and DAW Pack still use older progress reporting and belong in P5 export verification.
+
+December 12 addressed stale preview and automation ownership, repeated saves and odd-byte sample interoperability. Reference monitoring, physical-device latency and broader mobile Safari qualification remain open. [Local content intake](SAMPLE_LICENSES.md) distinguishes optional imports from the 19 built-in Sound Vault entries.
 
 The next-generation audio milestone adds fractional arrangement clocks, imported multisample instruments, pinned factory-media staging, diagnostic source counts and manual input alignment. Project tempo and meter editing still requires a persisted map, clock transitions while editing, and matching offline and MIDI conversion. Broader SF2 and SFZ controls require shared DSP and parity tests before exposure.
 

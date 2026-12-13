@@ -7,7 +7,7 @@ import { DEFAULT_MASTER_BUS } from "./lib/audio/master-defaults";
 import { applyMixPreset, DEFAULTS } from "./lib/audio/mixPresets";
 import { AMP_PRESETS } from "./lib/audio/ampProcessing";
 import { createMixerInsert } from "./lib/plugins/mixerInserts";
-import { wireTrackAutomationTargets } from "./lib/plugins/automation";
+import { clearProjectAutomationTargets, unregisterTrackAutomationTargets, wireTrackAutomationTargets } from "./lib/plugins/automation";
 import { findPreset, presetSoundParams } from "./lib/audio/sounds/presets";
 import { cancelAllRecorders, clearCountInTimers } from "./lib/audio/recorder";
 import type {
@@ -541,8 +541,15 @@ class Store {
 
   private publishTrackEdit(tracks: Track[], focusTrackId?: string, routing?: Pick<Project, "mixerBuses">) {
     const keep = new Set(tracks.map(({ id }) => id));
+    const existing = new Set(this.state.project.tracks.map(({ id }) => id));
     for (const track of this.state.project.tracks) {
-      if (!keep.has(track.id)) audio.removeTrack(track.id);
+      if (!keep.has(track.id)) {
+        unregisterTrackAutomationTargets(track.id);
+        audio.removeTrack(track.id);
+      }
+    }
+    for (const track of tracks) {
+      if (!existing.has(track.id)) wirePluginAutomation(track.id);
     }
     const selectedClipId = this.state.selectedClipId;
     const selectedClipTrack = !focusTrackId && selectedClipId
@@ -1788,6 +1795,7 @@ export function resetStore(project: Project) {
   if (countInTimers) clearCountInTimers(countInTimers);
   cancelAllRecorders();
   audio.replaceProject(project);
+  clearProjectAutomationTargets();
   audio.setMetronome(project.metronome);
   try {
     const endStoreReplace = startPerfTimer("project.resetStore:replace", {
@@ -1862,6 +1870,15 @@ export function flushAutomationToEngine(project: Project) {
   endFlushAutomation();
 }
 
+function wirePluginAutomation(trackId: string) {
+  // Capture only the ID. A full track can own large recording blobs.
+  wireTrackAutomationTargets(
+    trackId,
+    (moduleId, patch) => audio.setEffectModule(trackId, moduleId, patch),
+    (params) => audio.setSoundParams(trackId, params),
+  );
+}
+
 /**
  * Push every track's EQ / sends / FX-rack and the master bus to the
  * engine. Called after applying a mix preset or restoring a project so
@@ -1905,11 +1922,7 @@ export function flushMixToEngine(project: Project) {
       }
       // Wire automatable plugin parameters for this track so the automation
       // system can address them via "{trackId}:{pluginId}:{parameterId}".
-      wireTrackAutomationTargets(
-        t.id,
-        (moduleId, patch) => audio.setEffectModule(t.id, moduleId, patch),
-        (params) => audio.setSoundParams(t.id, params),
-      );
+      wirePluginAutomation(t.id);
       endTrack();
     }
   } finally {

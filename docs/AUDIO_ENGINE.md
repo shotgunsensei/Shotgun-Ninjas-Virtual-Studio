@@ -1,5 +1,11 @@
 # Studio audio engine
 
+## December 12, 2026 · Scoped teardown
+
+Replacing a project cancels both playing and loading preset previews before fallback synthesis. Microphone startup uses a unique request identity, including after a track ID is reused. Track removal retires automation setters and their closures. When a Tone 15 effect is disposed, detach only its internal crossfade panner from the context constant. The guarded lookup is version-sensitive. Recheck the traced connections on a Tone upgrade.
+
+For SFZ input, a complete odd-length final WAV data chunk may end at both RIFF and file boundaries without an alignment byte. Truncated samples and partial frames still fail inspection. This was observed in 47 mono percussion recordings. The offline staging flag `--held-notes` emits a 250 ms release for sustained guitar notes and leaves the default one-shot mapping untouched.
+
 Audited on December 8, 2026. The implementation lives under [`artifacts/studio`](../artifacts/studio).
 
 Sound Vault auditions are generated only when requested and play through a disposable player on the existing master bus. Preview start uses the engine's audio clock. Changing the selected sound or preview settings, closing the catalog, and Panic release the player. Browser tests verify a preview produces measurable signal and stops without changing the project. Shared project updates stay outside the active graph until a user loads a saved local copy.

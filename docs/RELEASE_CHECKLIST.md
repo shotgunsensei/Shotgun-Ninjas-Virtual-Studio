@@ -1,5 +1,12 @@
 # Studio Release Checklist
 
+## December 12, 2026 · Reliability and audio content
+
+- Run the frozen installation and `pnpm verify:release`. Use the optional paths in [Sample licenses](SAMPLE_LICENSES.md) for acoustic imports. Run both dependency audits and enable the ten-minute built playback check separately.
+- Reproduce manual save through the header, shortcut, Basic and mobile. Include a failed save, a concurrent edit and reopening the same project ID. Verify a single committed write across three real timer intervals. Exercise stale preview cancellation, pending microphone replacement, undo and repeated track teardown.
+- Confirm the desktop MOD control at 1480 × 940 with a tall piano inspector. On iOS the simulator harness waits for an enabled, visible onboarding control before a native click. A desktop or simulated pass cannot qualify physical iPhone audio.
+- Preserve the account-free static deployment. Confirm the reviewed Git tree, compare production asset hashes, check the prior bundle is still served, download a new Vault loop and verify the cloud API remains absent. Roll back to the prior Replit release `cd957866-53fc-4cff-9929-4c12896eaabf` or rebuild `99f6636` at the same origin with retained assets. No data migration or browser storage clearing is needed.
+
 Use this checklist for the static Studio artifact. Its project and sample data belong to the browser origin. Keep the origin and project compatibility intact across deploys.
 
 ## Sound Vault and cloud candidate

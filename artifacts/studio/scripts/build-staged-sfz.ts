@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { parseArgs } from "node:util";
 import { importSfz } from "../src/lib/audio/instrumentImport";
 
 interface Zone {
@@ -16,8 +17,13 @@ interface Zone {
   bytes: number;
 }
 
-const directory = process.argv[2];
-if (!directory) throw new Error("Pass an already verified factory staging directory.");
+const { values, positionals } = parseArgs({
+  options: { "held-notes": { type: "boolean" } },
+  allowPositionals: true,
+});
+const [directory] = positionals;
+if (!directory || positionals.length !== 1) throw new Error("Usage: build:staged-sfz [--held-notes] <verified stage directory>");
+const held = values["held-notes"];
 const root = await realpath(directory);
 const manifestPath = join(root, "MANIFEST.json");
 if ((await stat(manifestPath)).size > 1024 * 1024) throw new Error("Staging manifest exceeds 1 MiB.");
@@ -48,7 +54,7 @@ for (const [instrument, zones] of instruments) {
     group.push(zone);
     layers.set(key, group);
   }
-  const content = ["<global> loop_mode=one_shot"];
+  const content = [held ? "<global> loop_mode=no_loop ampeg_release=0.25" : "<global> loop_mode=one_shot"];
   const media: File[] = [];
   for (const group of layers.values()) {
     group.sort((a, b) => a.roundRobin - b.roundRobin);
@@ -67,7 +73,11 @@ for (const [instrument, zones] of instruments) {
   const name = `${instrument}.sfz`;
   const contents = `${content.join("\n")}\n`;
   const verified = await importSfz(new File([contents], name), media);
-  if (verified.instrument.definition?.zones.length !== zones.length) throw new Error(`${instrument} did not restore every zone.`);
+  const restored = verified.instrument.definition?.zones;
+  if (restored?.length !== zones.length) throw new Error(`${instrument} did not restore every zone.`);
+  if (restored.some(zone => held ? zone.trigger !== "attack" || zone.envelope?.release !== 0.25 : zone.trigger !== "one-shot")) {
+    throw new Error(`${instrument} did not restore its intended note behavior.`);
+  }
   files.push({ name, contents, count: zones.length });
 }
 for (const file of files) {

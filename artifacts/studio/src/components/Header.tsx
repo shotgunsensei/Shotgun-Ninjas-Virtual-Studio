@@ -84,7 +84,6 @@ import {
 } from "../lib/export/wav";
 import { encodeMidiFile, encodeSingleTrackMidi } from "../lib/export/midi";
 import { encodeMusicXml, hasMelodicTracks } from "../lib/export/musicxml";
-import { parseMidiFile, midiToTrackPartials } from "../lib/import/midi";
 import {
   saveProject,
   listProjects,
@@ -251,7 +250,6 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
     const onSettings = () => setSettingsOpen(true);
     const onAbout = () => setAboutOpen(true);
     const onNewProj = () => { void onNew(); };
-    const onSaveProj = () => { void onSave(); };
     const onSaveAsProj = () => { void onSaveAs(); };
     const onOpenLoad = () => { void openLoadDialog(); };
     const onOpenGlossary = (e: Event) => {
@@ -267,7 +265,6 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
     window.addEventListener("studio:open-settings", onSettings);
     window.addEventListener("studio:open-about", onAbout);
     window.addEventListener("studio:new-project", onNewProj);
-    window.addEventListener("studio:save", onSaveProj);
     window.addEventListener("studio:save-as", onSaveAsProj);
     window.addEventListener("studio:open-load", onOpenLoad);
     window.addEventListener("studio:open-glossary", onOpenGlossary);
@@ -280,7 +277,6 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
       window.removeEventListener("studio:open-settings", onSettings);
       window.removeEventListener("studio:open-about", onAbout);
       window.removeEventListener("studio:new-project", onNewProj);
-      window.removeEventListener("studio:save", onSaveProj);
       window.removeEventListener("studio:save-as", onSaveAsProj);
       window.removeEventListener("studio:open-load", onOpenLoad);
       window.removeEventListener("studio:open-glossary", onOpenGlossary);
@@ -714,20 +710,6 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
     window.location.reload();
   };
 
-  const onSave = async () => {
-    try {
-      await saveProject(getStore().state.project);
-      // Promote a transient demo into a real saved project so future
-      // edits autosave normally.
-      if (getStore().state.isTransientProject) {
-        getStore().set({ isTransientProject: false });
-      }
-      getStore().setStatus("Project saved", "info");
-    } catch (err) {
-      getStore().setStatus(`Save failed: ${(err as Error).message}`, "error");
-    }
-  };
-
   const onSaveAs = async () => {
     const cur = getStore().state.project;
     const name = window.prompt("Save project as", `${cur.name} copy`);
@@ -923,8 +905,14 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
   };
 
   const onMidiImport = async (file: File) => {
+    const store = getStore();
+    const { projectLoadRevision } = store.state;
+    const stillOpen = () => store === getStore() && store.state.projectLoadRevision === projectLoadRevision;
     try {
-      const buffer = await file.arrayBuffer();
+      const [buffer, { parseMidiFile, midiToTrackPartials }] = await Promise.all([
+        file.arrayBuffer(), import("../lib/import/midi"),
+      ]);
+      if (!stillOpen()) return;
       const parsed = parseMidiFile(buffer);
       const trackPartials = midiToTrackPartials(parsed);
       if (trackPartials.length === 0) {
@@ -962,7 +950,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
         "info",
       );
     } catch (err) {
-      getStore().setStatus(`MIDI import failed: ${(err as Error).message}`, "error");
+      if (stillOpen()) store.setStatus(`MIDI import failed: ${(err as Error).message}`, "error");
     }
   };
 
@@ -1160,7 +1148,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
           <Button
             variant="outline"
             size="sm"
-            onClick={onSave}
+            onClick={() => window.dispatchEvent(new CustomEvent("studio:save"))}
             className="h-8 gap-1.5 px-2 font-mono text-xs"
             aria-label="Save project"
           >

@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## December 12, 2026 · Project lifetime
+
+Save completion and autosave used different revision bookkeeping. A pending preview could start a modeled voice after the project changed. Unloaded IDs and old plug-in setters survived replacement. The heap comparison across cycles 4–36 identified 26,208 additional per-track closures. Tone 15 also retained disposed effect inputs through a shared constant. Keep the targeted disconnection covered when upgrading Tone. The tall piano inspector at 1480 × 940 passed pointer and keyboard input without layout changes.
+
 The catalog follow-up found limited Trap Starter peak margin across renders that contain synthesized drum noise. The raw render stayed below full scale, while the oversampled value crossed the stricter test ceiling. The demo master fader is the shared live and offline gain control for this correction.
 
 ## Dojo review and mixer resource audit

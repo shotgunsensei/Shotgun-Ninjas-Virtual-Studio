@@ -1,5 +1,11 @@
 # Studio Performance Benchmarks
 
+## December 12, 2026 · Windows, sandboxed Chrome 158
+
+Independent heap snapshots at cycles 4 and 36 showed 14 then 110 native stereo panners before cleanup and two at both checkpoints afterward. JavaScript closures rose from 39,484 to 67,310 before and from 35,539 to 35,575 afterward. The first build exceeded the 380 kB startup budget by 0.11 kB. MIDI parsing now loads with file import. The Vault browser test reimports a downloaded MIDI file and verifies its first note.
+
+A manual project save followed by three real 15-second ticks produced one committed project write and zero blob writes. Seven save regressions and five existing persistence cases passed. The 36-cycle project replacement run exercised 144 kit changes and 144 instrument changes. Each loaded fixture retained four scheduled events across switches and zero after teardown. All 108 observed constant-to-panner connections were detached. Counters for old monitor IDs and disposed voices returned to zero. This establishes bounds for the measured resources only. Physical audio latency, longer sessions and other drivers need separate measurement.
+
 ## Sound Vault and cloud workloads
 
 Vault previews use the existing master bus and stop when dismissed, replaced or cancelled by Panic. Waveform summaries for the built-in recipes are bounded to 48 columns. The catalog and cloud editors load from their workspace entry points. The Windows production build measured 379.93 kB gzip initial Studio JavaScript and 159.80 kB raw shared CSS, within the existing 380 kB and 160 kB budgets.

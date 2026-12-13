@@ -58,10 +58,19 @@ test("melodic previews change tempo and pitch, and drum steps use playable MIDI 
 
 test("audio loops render whole bars at source and project BPM, with no clipped samples or wrap discontinuity", () => {
   const loops = VAULT_ASSETS.filter(asset => asset.recipe.type === "audio-loop");
-  assert.equal(loops.length, 3);
+  assert.equal(loops.length, 9);
+  for (const group of ["porch", "relay"]) {
+    const parts = searchVault(group, "audio-loop", "");
+    assert.deepEqual(parts.map(asset => asset.instrument).sort(), ["Drums", "Synth bass", "Synth keys"]);
+    assert.equal(new Set(parts.map(asset => asset.bpm)).size, 1);
+    assert.equal(new Set(parts.map(asset => asset.key).filter(Boolean)).size, 1);
+    const stems = parts.map(asset => renderVaultAudio(asset, asset.bpm!, 0));
+    assert.equal(new Set(stems.map(stem => stem.length)).size, 1);
+    assert.ok(stems[0]!.every((value, i) => Math.abs(value + stems[1]![i]! + stems[2]![i]!) < 1));
+  }
   for (const asset of loops) {
     if (asset.recipe.type !== "audio-loop") throw new Error("Expected an audio loop.");
-    for (const bpm of [76, 128, 172]) {
+    for (const bpm of new Set([asset.bpm!, 76, 128, 172])) {
       const pcm = renderVaultAudio(asset, bpm, 0);
       assert.equal(pcm.length, Math.round((60 / bpm) * asset.recipe.beats * 44100));
       assert.equal(Math.abs(pcm[0]!), 0);

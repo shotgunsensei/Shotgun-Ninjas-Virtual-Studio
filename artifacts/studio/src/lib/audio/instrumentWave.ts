@@ -31,7 +31,11 @@ async function readWave(file: Blob, name: string): Promise<InstrumentWaveInfo> {
     const chunk = new DataView(await file.slice(offset, offset + 8).arrayBuffer());
     const length = chunk.getUint32(4, true);
     const position = offset + 8;
-    offset = position + length + length % 2;
+    const end = position + length;
+    // Some 24-bit mono writers omit the alignment byte after the very last
+    // data chunk. Require every declared byte and complete frames either way.
+    const finalData = chunk.getUint32(0) === 0x64617461 && end === limit && limit === file.size;
+    offset = finalData ? end : end + length % 2;
     if (offset > limit) fail();
     switch (chunk.getUint32(0)) {
       case 0x666d7420: {

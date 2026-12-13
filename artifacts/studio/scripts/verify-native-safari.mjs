@@ -194,18 +194,23 @@ async function startSimulatorOnboarding(studioUrl) {
 
   const selector = testId("starting-mode-blank-project");
   result.phase = "iPhone Studio document readiness";
-  const documentState = await command("POST", "/execute/sync", {
-    script: `return JSON.stringify({ state: document.readyState,
-      root: !!document.getElementById('root'), onboarding: !!document.querySelector(arguments[0]) });`,
-    args: [selector],
-  }, diagnosticTimeoutMs);
-  result.iosStartup.document = JSON.parse(documentState);
-
-  result.phase = "iPhone Studio onboarding element";
-  const element = await until("blank-project onboarding button", () => command("POST", "/element", {
-    using: "css selector", value: selector,
-  }, diagnosticTimeoutMs), 30_000, driverStopped.signal);
-  await command("POST", `/element/${element[elementKey]}/click`, {}, diagnosticTimeoutMs);
+  // readyState may be complete while the lazy onboarding chunk is still loading.
+  // Wait in the page instead of queuing expensive /element lookups on a cold simulator.
+  const started = performance.now();
+  const element = await until("interactive blank-project button", async () => {
+    const state = await command("POST", "/execute/sync", {
+      script: `const button = document.querySelector(arguments[0]);
+        return { state: document.readyState, root: !!document.getElementById('root'),
+          onboarding: !!button, element: button && !button.disabled && button.getClientRects().length ? button : null };`,
+      args: [selector],
+    }, 30_000);
+    const { element, ...documentState } = state;
+    result.iosStartup.document = documentState;
+    return element;
+  }, 90_000, driverStopped.signal);
+  result.iosStartup.readyMs = Math.round(performance.now() - started);
+  result.phase = "iPhone Studio onboarding click";
+  await command("POST", `/element/${element[elementKey]}/click`, {}, 30_000);
 }
 
 async function captureSimulatorScreenshot() {
