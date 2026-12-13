@@ -16,6 +16,57 @@ async function openRealAudioStudio(page: Page, search = ""): Promise<void> {
   }
 }
 
+test("fallback metronome coalesces equal-time clicks and ignores retired schedules", async ({ page }) => {
+  test.skip(process.env.VITE_STUDIO_ENABLE_AUDIO_WORKLETS === "1", "Tests the fallback voices");
+  await openRealAudioStudio(page);
+  const notes = await page.evaluate(async () => {
+    const [{ audio }, tone] = await Promise.all([
+      import("/src/lib/audio/engine.ts"), import("/node_modules/.vite/deps/tone.js"),
+    ]);
+    audio.setMetronome(false);
+    const transport = tone.getTransport();
+    const schedule = transport.scheduleRepeat;
+    const callbacks: Array<(time: number) => void> = [];
+    const hits: string[] = [];
+    // Vite can expose a second copy of the class via the unversioned
+    // dependency URL. Observe the actual oscillator owner in this engine.
+    const synth = Object.getPrototypeOf(Reflect.get(audio, "metronomeSynth"));
+    const inherited = !Object.hasOwn(synth, "triggerAttackRelease");
+    const play = synth.triggerAttackRelease;
+    transport.scheduleRepeat = function (callback: (time: number) => void, ...args: unknown[]) {
+      callbacks.push(callback);
+      return schedule.call(this, callback, ...args);
+    };
+    synth.triggerAttackRelease = function (note: string, ...args: unknown[]) {
+      hits.push(note);
+      return play.call(this, note, ...args);
+    };
+    try {
+      audio.setMetronome(true);
+      const first = callbacks[0]!;
+      const t = tone.now() + 0.1;
+      first(t);
+      first(t + 0.2);
+      first(t + 0.2);
+      first(t + 0.4);
+      first(t + 0.6);
+      audio.setMetronome(false);
+      audio.setMetronome(true);
+      first(t + 0.8);
+      const next = callbacks[1]!;
+      next(t + 0.6);
+      next(t + 1);
+      return hits;
+    } finally {
+      audio.setMetronome(false);
+      transport.scheduleRepeat = schedule;
+      if (inherited) delete synth.triggerAttackRelease;
+      else synth.triggerAttackRelease = play;
+    }
+  });
+  expect(notes).toEqual(["C5", "C4", "C4", "C5", "C4"]);
+});
+
 async function realizeDrumTrack(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const [{ audio }, { getStore }] = await Promise.all([

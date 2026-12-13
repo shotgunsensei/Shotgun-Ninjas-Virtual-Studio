@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## December 13, 2026 · Metronome collision
+
+The fallback metronome now coalesces starts at the same output frame, preserves the beat count and ignores a retired callback after a new schedule takes over. Overdue ticks use five milliseconds of scheduling margin. The normal scheduled time and AudioWorklet path are preserved. The collision test in `audio-continuity.spec.ts` failed before the change and passed after it. Two separate 12-cycle lifecycle checks also passed.
+
 ## December 13, 2026 · Sound Vault
 
 Fetch a pinned 338,953-byte catalog when the catalog dialog opens and draw 48 stored peaks per selected recording. Render at most 32 results. Use up to two file transfers, one recorded preview decode, and at most eight recent WAV blobs totaling 24 MiB. The 30-second timeout measures inactivity. Changing a selection or project, stopping a preview, cancelling, and closing revoke stale work. Add captures the playhead before fetching. Projects own the original verified bytes independently of cache eviction.

@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## December 13, 2026 · Metronome collision
+
+During the clean browser replay, rapid project replacement produced Tone's equal-start assertion from the fallback metronome. The dev error overlay intercepted the next Play click. Two consecutive unaccented callbacks with an identical timestamp reproduced the exception using real MembraneSynth voices. The preceding mastering timeout passed three isolated reruns and the clean replay. Its cause remains unconfirmed.
+
 ## December 13, 2026 · On-demand audio
 
 The existing catalog searched local recipes and rendered one waveform at selection. Applying that approach to 218,016,153 bytes of external recordings would require audio before the user requests it. Rendering all results would also expand a 19-row list to 517 entries. The project backup path converted every byte to a JavaScript function argument in small blocks and built a second binary string. The largest new recording exposed a delay of over one second in that path.

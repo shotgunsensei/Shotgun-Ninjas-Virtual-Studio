@@ -189,10 +189,7 @@ async function launchSimulatorSafari(deviceUDID) {
 }
 
 async function startSimulatorOnboarding(studioUrl) {
-  result.phase = "iPhone Studio URL";
-  result.iosStartup = { url: await command("GET", "/url", undefined, diagnosticTimeoutMs) };
-  assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
-
+  result.iosStartup = {};
   const selector = testId("starting-mode-blank-project");
   result.phase = "iPhone Studio document readiness";
   // readyState may be complete while the lazy onboarding chunk is still loading.
@@ -201,14 +198,16 @@ async function startSimulatorOnboarding(studioUrl) {
   const element = await until("interactive blank-project button", async () => {
     const state = await command("POST", "/execute/sync", {
       script: `const button = document.querySelector(arguments[0]);
-        return { state: document.readyState, root: !!document.getElementById('root'),
+        return { url: location.href, state: document.readyState, root: !!document.getElementById('root'),
           onboarding: !!button, element: button && !button.disabled && button.getClientRects().length ? button : null };`,
       args: [selector],
     }, 30_000);
-    const { element, ...documentState } = state;
+    const { url, element, ...documentState } = state;
+    result.iosStartup.url = url;
     result.iosStartup.document = documentState;
     return element;
   }, 90_000, driverStopped.signal);
+  assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
   result.iosStartup.readyMs = Math.round(performance.now() - started);
   result.phase = "iPhone Studio onboarding click";
   await command("POST", `/element/${element[elementKey]}/click`, {}, 30_000);

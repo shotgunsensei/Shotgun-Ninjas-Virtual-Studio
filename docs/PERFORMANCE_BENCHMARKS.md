@@ -1,5 +1,9 @@
 # Studio Performance Benchmarks
 
+## December 13, 2026 · Metronome follow-up
+
+The metronome correction brought the initial Studio bundle to 1,299.21 kB raw and 379.16 kB gzip, within the 380 kB gzip gate. Catalog and WAV bytes stayed identical. The earlier measurements below describe the recording integration before this small scheduler correction.
+
 ## December 13, 2026 · Sound Vault recordings
 
 Windows, Chrome 158, pnpm 10.34.5, static production build, baseline `958f246`. The first Advanced load transferred 1,789,456 resource bytes excluding HTML, up 135 bytes over the same 32 requests. Studio initial JS measured 1,299,060 bytes rounded to the nearest 10 bytes and 379.09 kB gzip. Shared CSS stayed at 159.80 kB. The separate static content adds 218,888,593 bytes to hosting. Opening the catalog requests one 338,953-byte index. Searching all five collections, navigating pages and drawing waveforms fetched no WAVs.

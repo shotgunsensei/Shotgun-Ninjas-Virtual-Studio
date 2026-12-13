@@ -1,5 +1,9 @@
 # Studio audio engine
 
+## Repeated fallback metronome ticks
+
+A Tone clock callback owns its schedule ID. A cleared callback cannot trigger a click after re-enabling the metronome. The fallback voice owner's last start persists across projects. Overdue callbacks that collapse onto the same frame advance the beat count without retriggering the oscillator.
+
 ## Sound Vault recording playback
 
 The first preview gesture unlocks the existing Tone context. Verified WAVs decode serially and one player feeds the shared master. Only recorded loops repeat. Network cancellation, a silence generation and a project load revision protect asynchronous work. Dispose the voice on selection change, preview stop, Panic, replacement, close or natural end. Preview checks a 96 MiB decoded PCM budget at the current context rate. At 192 kHz the two longest stereo recordings may exceed it. The original files remain downloadable.
