@@ -2,6 +2,24 @@
 
 Use this checklist for the static Studio artifact. Its project and sample data belong to the browser origin. Keep the origin and project compatibility intact across deploys.
 
+## Sound Vault and cloud candidate
+
+### Content and reconnect follow-up
+
+Sound Vault edition 1.1 reproduced 19 emitted files in two builds. All nine previous payloads and previews kept their SHA-256 values. Five Chromium browser checks covered the Vault and confirmed that a 132 BPM source WAV downloads at its original tempo and inserts at the project tempo. The optional cloud browser check confirmed that disconnecting preserves the saved recording and that shared chat refreshes after reconnect.
+
+Two online rebuilds of the pinned acoustic review matched all 41 staged files. The pack builder verified 24 clarinet regions and 12 contrabass regions. Run `pnpm --filter @workspace/studio test staged-acoustic.spec.ts` with `STUDIO_TEST_ACOUSTIC_STAGE` set to the staged directory. A Chromium run imported each SFZ via the existing dialog and measured both recorded velocity layers through Studio’s track meter. Independent listening and hosted distribution remain open. [Content intake](SAMPLE_LICENSES.md) · [Acoustic browser results](C:/Dev/_codex-verification/studio-cloud-vault-staging/acoustic-tests.log) · [Reconnect results](C:/Dev/_codex-verification/studio-cloud-vault-staging/cloud-reconnect.log)
+
+On Windows, `pnpm verify:release` with Firefox enabled passed type checks, production builds, 250 Studio unit and storage tests, 10 API and post-merge tests, 16 reporter tests, the Select guard and bundle budgets. It passed 176 development Chromium cases and 11 built Chromium and Firefox cases. The browser suite skipped 10 scoped development cases and two built playback soaks. Both dependency audits reported zero advisories. All five focused browser cases passed, including the separately configured two-profile cloud workflow with disposable PostgreSQL. [Release log](C:/Dev/_codex-verification/studio-cloud-vault/release-final.log) · [Focused evidence](C:/Dev/_codex-verification/studio-cloud-vault/focused-final.log)
+
+Build the catalog twice into separate directories with `pnpm --filter @workspace/studio run build:vault <directory>` and compare SHA-256 for the emitted files. The local build produced nine distinct catalog entries and 15 physical files including previews and the manifest. Verify the catalog at a phone and desktop width and exercise preview, insertion, download and saved preferences.
+
+Apply the cloud migration to disposable PostgreSQL and run `pnpm --filter @workspace/api-server exec tsx --test scripts/cloud-isolation.test.ts` with `STUDIO_CLOUD_TEST_DATABASE_URL` set to a login granted `studio_cloud_api`. The release workflow defines a separate PostgreSQL job. The test proves project isolation, private media permissions, origin checks, integrity, concurrent disjoint edits, overlapping edit rejection, per-user undo and revocation.
+
+For the two-profile browser test, run `pnpm --filter @workspace/api-server exec tsx scripts/cloud-browser-fixture.ts` with the same disposable DSN and loopback values for `STUDIO_CLOUD_FIXTURE_PORT` and `STUDIO_CLOUD_WEB_ORIGIN`. `STUDIO_CLOUD_WEB_ORIGIN` must match `http://127.0.0.1:<STUDIO_TEST_PORT>`. Point both `VITE_STUDIO_CLOUD_*_ORIGIN` settings at the fixture, use `sb_publishable_fixture_only` as the client public key and run `pnpm --filter @workspace/studio test cloud-workspace.spec.ts sound-vault.spec.ts` with `STUDIO_CLOUD_BROWSER_TEST=1`. The fixture checks the real API and database with reserved test identities. Keep it on loopback.
+
+Before enabling cloud in production, complete email verification and account lifecycle checks with the configured provider. Test isolation and export permission against an authorized staging deployment. Rehearse database restoration, test ingress rate limits and confirm account-free Studio routes and local recovery. Physical iPhone Safari and independent listening remain open. [Staging configuration](STUDIO_ARCHITECTURE.md#cloud-staging-and-rollout)
+
 ## Dojo Sessions and Mix Chamber candidate
 
 `pnpm verify:release` passed on Windows with Node 24.23.0 and pnpm 10.34.5. It covered production builds, type checks, 246 unit and storage cases, eight API and post-merge cases, 16 reporter cases, the Select guard, and bundle budgets. Chromium passed 172 source browser cases. Chromium and Firefox passed 11 built browser cases, including two-tab upgrades. Both dependency audits reported zero advisories. The separate opt-in AudioWorklet check passed. [Release gate](C:/Dev/_codex-verification/studio-dojo-sessions/release-final.log) · [AudioWorklet check](C:/Dev/_codex-verification/studio-dojo-sessions/worklet.log)

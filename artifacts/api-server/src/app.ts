@@ -3,6 +3,7 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { cloudConfig, createCloudRouter } from "./routes/cloud";
 
 const app: Express = express();
 
@@ -25,6 +26,7 @@ app.use(
     },
   }),
 );
+app.use("/api/cloud/v1", createCloudRouter(cloudConfig(process.env)));
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

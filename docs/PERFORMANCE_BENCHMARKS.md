@@ -1,5 +1,11 @@
 # Studio Performance Benchmarks
 
+## Sound Vault and cloud workloads
+
+Vault previews use the existing master bus and stop when dismissed, replaced or cancelled by Panic. Waveform summaries for the built-in recipes are bounded to 48 columns. The catalog and cloud editors load from their workspace entry points. The Windows production build measured 379.93 kB gzip initial Studio JavaScript and 159.80 kB raw shared CSS, within the existing 380 kB and 160 kB budgets.
+
+Cloud sync sends section changes and checks media hashes after a local save. A parameter edit carries zero recording bytes when the recording is already present. The API caps concurrent raw uploads and revision bodies. The browser communicates audio bytes when uploading or saving a shared copy and polls activity only while a workspace panel is open and visible. Collect p95 revision latency, peak renderer memory for large media, and sustained polling costs on authorized staging before setting capacity claims.
+
 ## Dojo Sessions and Mix Chamber follow-up
 
 The Windows production build measured 379.41 kB gzip initial Studio JavaScript and 159.76 kB raw shared CSS. Both pass the existing bundle budgets. Dojo review code loads when the workspace opens. Bus analysers are shared by active readers and use the existing visual ticker.

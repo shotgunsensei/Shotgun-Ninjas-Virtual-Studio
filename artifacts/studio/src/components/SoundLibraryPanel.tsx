@@ -21,6 +21,7 @@ import type { Track } from "../types";
 import { audio } from "../lib/audio/engine";
 import { createPackSketch } from "../lib/creative/packSketch";
 import { nextCreativeClipStart } from "../lib/creative/creativeCompass";
+import { SoundVault, VaultQuickDrag } from "./SoundVault";
 
 const ALL_CATEGORY = "All" as const;
 type FilterCategory = typeof ALL_CATEGORY | PackCategory;
@@ -178,6 +179,8 @@ async function startPreview(
 /* ── Component ───────────────────────────────────────────── */
 
 export function SoundLibraryPanel() {
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const vaultOpener = useRef<HTMLButtonElement | null>(null);
   const project = useStore((s) => s.project);
   const panicRevision = useStore((s) => s.panicRevision);
   const lastSketch = useStore((s) => s.lastPackSketch);
@@ -527,6 +530,12 @@ export function SoundLibraryPanel() {
 
   return (
     <div className="flex flex-col h-full">
+      <div className="grid gap-2 border-b px-2 py-2">
+        <button ref={vaultOpener} type="button" className="min-h-8 rounded border px-2 text-left text-xs hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary" aria-haspopup="dialog"
+          onClick={() => { stopPreview(); setVaultOpen(true); }}>Browse Sound Vault catalog</button>
+        <VaultQuickDrag />
+      </div>
+      {vaultOpen && <SoundVault onClose={() => setVaultOpen(false)} returnFocus={vaultOpener.current} />}
       {/* Category filter strip */}
       <div className="flex overflow-x-auto gap-1 px-2 py-1.5 border-b border-border shrink-0">
         {([ALL_CATEGORY, ...SOUND_PACK_CATEGORIES] as FilterCategory[]).map((cat) => (

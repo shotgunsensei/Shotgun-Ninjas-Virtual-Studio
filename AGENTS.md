@@ -22,6 +22,8 @@ Run the applicable type checks, lint checks, tests, dependency audit, and produc
 
 Keep a single live audio clock. Verify real-time and offline instrument paths with original audio fixtures, retain existing project media across format changes, and document unsupported imported controls. Qualify device latency and sound quality separately from automated signal tests. Tie factory claims to asset-level rights, immutable hashes, and verified playback.
 
+Keep shared project metadata, immutable recordings, and optional identity separate. The local editor, recovery and export must work when cloud services are absent or disconnected. Require verified identity and project-scoped authorization on every cloud request and recording read. Exercise database policies with a non-owner role. Stage additive migrations and verify backup and restore before enabling a hosted service. Keep remote revision updates out of active playback and preserve both versions when edits conflict.
+
 ## Business Rule
 
 Shotgun Ninjas Virtual Studio must remain free.

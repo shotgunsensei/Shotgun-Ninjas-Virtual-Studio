@@ -257,6 +257,11 @@ export function encodeSingleTrackMidi(
   return encodeSingleTrackFile(project.bpm, track.name, collectNotes(track, startBeat, endBeat));
 }
 
+export function encodeMelodicClipMidi(bpm: number, name: string, clip: NoteClip): Uint8Array {
+  const notes = collectNotes({ kind: "piano", noteClips: [{ ...clip, start: 0 }] }, 0, clip.length);
+  return encodeSingleTrackFile(bpm, name, notes);
+}
+
 function encodeSingleTrackFile(bpm: number, name: string, notes: MidiNote[], endTick?: number): Uint8Array {
   const header: number[] = [
     ...writeAscii("MThd"),

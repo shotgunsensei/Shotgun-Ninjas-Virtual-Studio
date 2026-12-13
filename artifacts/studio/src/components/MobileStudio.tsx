@@ -70,7 +70,10 @@ const drawerInsets = {
   paddingBottom: "env(safe-area-inset-bottom)",
 };
 
-export function MobileStudio({ onOpenSessions }: { onOpenSessions: (opener: HTMLElement | null) => void }) {
+export function MobileStudio({ onOpenSessions, onOpenVault }: {
+  onOpenSessions: (opener: HTMLElement | null) => void;
+  onOpenVault: (opener: HTMLElement | null) => void;
+}) {
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const project = useStore((s) => s.project);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
@@ -432,6 +435,10 @@ export function MobileStudio({ onOpenSessions }: { onOpenSessions: (opener: HTML
             <MenuItem icon={<FolderOpen className="w-4 h-4" />} label="Dojo Sessions" onClick={() => {
               setMenuOpen(false);
               onOpenSessions(menuTrigger.current);
+            }} />
+            <MenuItem icon={<Layers className="w-4 h-4" />} label="Sound Vault" onClick={() => {
+              setMenuOpen(false);
+              onOpenVault(menuTrigger.current);
             }} />
             <MenuItem
               icon={<GraduationCap className="w-4 h-4" />}

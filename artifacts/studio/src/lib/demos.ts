@@ -223,7 +223,8 @@ function buildTrapStarter(): Project {
     loopEndBeat: 96,
     metronome: false,
     countIn: true,
-    masterVolume: 0.82,
+    // Keep inter-sample headroom as the kit's synthesized noise varies.
+    masterVolume: 0.66,
     tracks: [drums, bass, keys, lead, vocals],
     midiMappings: [],
     updatedAt: Date.now(),

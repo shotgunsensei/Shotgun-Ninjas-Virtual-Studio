@@ -12,7 +12,7 @@ Phone task controls keep the transport in reach throughout the focused recording
 
 ## Trap Starter gain staging
 
-The demo now starts with separate drum, bass, keys and lead fader levels and uses the Clean preset. Its master makeup is 0 dB and master soft clipping is off. The demo changes apply when a new copy is loaded. [Audio measurements](../../docs/PERFORMANCE_BENCHMARKS.md#trap-starter-and-true-peak-validation)
+The demo starts with separate drum, bass, keys and lead fader levels and uses the Clean preset. Its master makeup is 0 dB and master soft clipping is off. A follow-up lowered the demo master fader from 0.82 to 0.66 after a browser oversample measured a −0.95 dB peak. The change gives the synthesized drum noise more peak margin and applies when a new copy is loaded. [Audio measurements](../../docs/PERFORMANCE_BENCHMARKS.md#trap-starter-and-true-peak-validation)
 
 ## Mixing and production
 
