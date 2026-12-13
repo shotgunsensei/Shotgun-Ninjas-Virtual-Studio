@@ -1,5 +1,9 @@
 # Studio architecture
 
+## Project lifetime and local content
+
+Header, phone, Basic and keyboard Save use the Studio event handler and the same revision markers as autosave. The project load revision protects a reopened project that reuses an ID. A new revision stays eligible for recovery while an older write finishes. No IndexedDB schema or project format changes are required. Vault recipes render locally. External recordings stay outside the static application and enter projects only through explicit file import.
+
 Audit baseline `5487706` on 2026-12-08. The public product is Shotgun Ninjas Virtual Studio, a free, local-first browser DAW. Its studio build requires a static web host and browser storage. The workspace also holds separate development artifacts and an API scaffold.
 
 ## Workspace and runtime

@@ -637,11 +637,7 @@ function Studio() {
       // that is an accepted trade-off for the spec'd shortcut.
       if (key === "s" || key === "S") {
         e.preventDefault();
-        saveProject(getStore().state.project)
-          .then(() => getStore().setStatus("Project saved", "info"))
-          .catch((err) =>
-            getStore().setStatus(`Save failed: ${err.message}`, "error"),
-          );
+        window.dispatchEvent(new CustomEvent("studio:save"));
         return;
       }
       if (meta && (key === "c" || key === "C")) {
@@ -992,11 +988,11 @@ function Studio() {
   const projectRef = useRef(getStore().state.project);
   const projectRevisionRef = useRef(getStore().state.projectRevision);
   const dirtyRef = useRef(false);
-  const dirtyRevisionRef = useRef(projectRevisionRef.current);
   const savedProjectRevisionRef = useRef(projectRevisionRef.current);
   const savedDraftRevisionRef = useRef(projectRevisionRef.current);
   const draftSaveInFlightRef = useRef(false);
   const projectSaveInFlightRef = useRef(false);
+  const manualSaveRevisionRef = useRef<number | null>(null);
   const draftTimerRef = useRef<number | null>(null);
   const [autosaveEnabled, setAutosaveEnabled] = useState(
     () => isAutosaveActive(getSettings()),
@@ -1004,6 +1000,54 @@ function Studio() {
   const [autosaveSec, setAutosaveSec] = useState(
     () => getSettings().autosaveIntervalSec,
   );
+
+  // A pending manual save covers only its own revision. Newer edits can
+  // still queue a recovery draft behind it, including during pagehide.
+  const savePending = () =>
+    draftSaveInFlightRef.current || projectSaveInFlightRef.current ||
+    manualSaveRevisionRef.current === projectRevisionRef.current;
+
+  const markSaved = (revision: number) => {
+    if (projectRevisionRef.current !== revision) return;
+    savedProjectRevisionRef.current = revision;
+    savedDraftRevisionRef.current = revision;
+    dirtyRef.current = false;
+    if (draftTimerRef.current !== null) {
+      window.clearTimeout(draftTimerRef.current);
+      draftTimerRef.current = null;
+    }
+  };
+
+  // Header, Basic, phone and keyboard saves share the autosave bookkeeping.
+  useEffect(() => {
+    const onSave = async () => {
+      const store = getStore();
+      const { project, projectRevision, projectLoadRevision } = store.state;
+      if (manualSaveRevisionRef.current === projectRevision) return;
+      manualSaveRevisionRef.current = projectRevision;
+      const stillOpen = () =>
+        store === getStore() && store.state.projectLoadRevision === projectLoadRevision &&
+        store.state.project.id === project.id;
+      try {
+        await saveProject(project);
+        if (!stillOpen()) return;
+        // Explicitly saving a demo enables future autosaves for that demo.
+        if (store.state.isTransientProject) store.set({ isTransientProject: false });
+        if (store.state.projectRevision !== projectRevision) return;
+        markSaved(projectRevision);
+        store.setStatus("Project saved", "info");
+      } catch (err) {
+        if (stillOpen() && manualSaveRevisionRef.current === projectRevision) {
+          store.setStatus(`Save failed: ${(err as Error).message}`, "error");
+        }
+      } finally {
+        if (manualSaveRevisionRef.current === projectRevision) manualSaveRevisionRef.current = null;
+      }
+    };
+    window.addEventListener("studio:save", onSave);
+    return () => window.removeEventListener("studio:save", onSave);
+  }, []);
+
   const prepareUpdateReload = async () => {
     const store = getStore();
     const checkReady = () => {
@@ -1017,7 +1061,7 @@ function Studio() {
     checkReady();
     const { project, projectRevision } = store.state;
     if (projectRevision <= savedProjectRevisionRef.current) return;
-    if (projectSaveInFlightRef.current || draftSaveInFlightRef.current) {
+    if (savePending()) {
       throw new Error("A save is in progress. Try again when it finishes.");
     }
     projectSaveInFlightRef.current = true;
@@ -1031,9 +1075,7 @@ function Studio() {
     if (getStore() !== store || store.state.projectRevision !== projectRevision) {
       throw new Error("Your project changed during the save. Try again to save the latest edits.");
     }
-    savedProjectRevisionRef.current = projectRevision;
-    savedDraftRevisionRef.current = projectRevision;
-    dirtyRef.current = false;
+    markSaved(projectRevision);
     if (store.state.isTransientProject) store.set({ isTransientProject: false });
     checkReady();
   };
@@ -1078,7 +1120,7 @@ function Studio() {
           queueDraftSave();
           return;
         }
-        if (draftSaveInFlightRef.current || projectSaveInFlightRef.current) {
+        if (savePending()) {
           countPerf("skippedAutosaves", 1, { reason: "draft-save-in-flight" });
           queueDraftSave();
           return;
@@ -1108,7 +1150,6 @@ function Studio() {
       projectRef.current = next;
       projectRevisionRef.current = nextRevision;
       dirtyRef.current = true;
-      dirtyRevisionRef.current = nextRevision;
       queueDraftSave();
     });
     return () => {
@@ -1142,7 +1183,7 @@ function Studio() {
         countPerf("skippedAutosaves", 1, { reason: "critical-storage-operation" });
         return;
       }
-      if (projectSaveInFlightRef.current || draftSaveInFlightRef.current) {
+      if (savePending()) {
         countPerf("skippedAutosaves", 1, { reason: "save-in-flight" });
         return;
       }
@@ -1151,13 +1192,7 @@ function Studio() {
       projectSaveInFlightRef.current = true;
       countPerf("autosaveAttempts", 1, { kind: "periodic-project" });
       saveProject(snap)
-        .then(() => {
-          if (projectRevisionRef.current === revision) {
-            savedProjectRevisionRef.current = revision;
-            savedDraftRevisionRef.current = Math.max(savedDraftRevisionRef.current, revision);
-            dirtyRef.current = dirtyRevisionRef.current > revision;
-          }
-        })
+        .then(() => markSaved(revision))
         .catch(() => {
           /* ignore quota errors — next tick will retry */
         })
@@ -1177,7 +1212,7 @@ function Studio() {
     const flushLatestDraft = () => {
       if (!isAutosaveActive(getSettings())) return;
       if (!dirtyRef.current) return;
-      if (draftSaveInFlightRef.current || projectSaveInFlightRef.current) return;
+      if (savePending()) return;
       if (isStorageCriticalOperationActive()) return;
       const revision = projectRevisionRef.current;
       draftSaveInFlightRef.current = true;

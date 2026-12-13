@@ -45,8 +45,9 @@ test("Advanced Studio offers live automation and retains unsupported settings fr
 
     const saved = parseProjectJson(await projectToJson(store.state.project, "project-only"));
     resetStore(saved);
-    const vocals = saved.tracks.find((track) => track.kind === "vocals");
-    store.set({ selectedTrackId: vocals?.id ?? editableTrack.id });
+    const piano = saved.tracks.find((track) => track.kind === "piano");
+    if (!piano) throw new Error("Tall sample inspector fixture is missing");
+    store.set({ selectedTrackId: piano.id });
     return {
       editableTrackId: editableTrack.id,
       legacyTrackId: legacyTrack.id,
@@ -67,7 +68,17 @@ test("Advanced Studio offers live automation and retains unsupported settings fr
   await editableTrack.getByRole("button", { name: "Volume", exact: true }).click();
   await editableTrack.locator('canvas[title*="add/drag point"]').click({ position: { x: 44, y: 18 } });
 
-  await page.getByRole("button", { name: "MOD", exact: true }).click();
+  const mod = page.getByRole("button", { name: "MOD", exact: true });
+  await expect(page.getByTestId("sample-instrument-panel")).toBeVisible();
+  await expect(mod).toBeInViewport({ ratio: 1 });
+  await mod.click();
+  await expect(mod).toHaveAttribute("aria-pressed", "true");
+  await mod.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(mod).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(mod).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Live signal tracking is unavailable. Saved fixed-offset settings are kept.")).toHaveCount(2);
   await expect(page.getByText("Fixed offset", { exact: true })).toBeVisible();
   await expect(page.getByText("Playback unavailable", { exact: true })).toBeVisible();

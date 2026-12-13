@@ -26,6 +26,11 @@ export type AutomationSetter = (value: number) => void;
 /** All registered automation targets keyed by address. */
 const automationTargets = new Map<AutomationAddress, AutomationSetter>();
 
+/** Track setters belong to one project, including tracks never played. */
+export function clearProjectAutomationTargets(): void {
+  automationTargets.clear();
+}
+
 /**
  * Register an automation target.  If the address is already taken the
  * new setter replaces the old one (last-write wins for dynamic tracks).

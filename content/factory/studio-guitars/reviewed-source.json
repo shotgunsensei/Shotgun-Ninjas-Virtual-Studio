@@ -1,0 +1,1545 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "karoryfer-guitars",
+    "name": "Karoryfer direct electric guitar and bass selections",
+    "url": "https://shop.karoryfer.com/pages/free-samples",
+    "revision": "Growlybass 4f483268fc66b5a6d5781d421c0d11b8d08d3fc6, Emilyguitar b4920dc662fd9cad6dcaccdeecffdd91c8725d8c"
+  },
+  "licenses": [
+    {
+      "id": "growlybass-cc0",
+      "spdx": "CC0-1.0",
+      "review": "approved",
+      "commercialUse": true,
+      "sampleRedistribution": true,
+      "adaptation": true,
+      "evidenceSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "creator": "Karoryfer Lecolds",
+      "attribution": "Growlybass, 2014 Karoryfer Lecolds. https://shop.karoryfer.com/pages/free-samples",
+      "scope": "Original sustain/ WAVs at 4f483268fc66b5a6d5781d421c0d11b8d08d3fc6 selected here. The publisher lists this library under CC0. Source https://github.com/sfzinstruments/karoryfer.growlybass/tree/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6",
+      "evidenceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/LICENSE",
+      "evidencePath": "LICENSE.txt"
+    },
+    {
+      "id": "emilyguitar-cc0",
+      "spdx": "CC0-1.0",
+      "review": "approved",
+      "commercialUse": true,
+      "sampleRedistribution": true,
+      "adaptation": true,
+      "evidenceSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "creator": "D. Smolken / Karoryfer Lecolds",
+      "attribution": "Emilyguitar, 2014 Karoryfer Lecolds. https://shop.karoryfer.com/pages/free-samples",
+      "scope": "Original notes/ WAVs at b4920dc662fd9cad6dcaccdeecffdd91c8725d8c selected here. The publisher lists this library under CC0. Source https://github.com/sfzinstruments/karoryfer.emilyguitar/tree/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c",
+      "evidenceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/LICENSE",
+      "evidencePath": "LICENSE.txt"
+    }
+  ],
+  "samples": [
+    {
+      "sourcePath": "sustain/db2_pp_rr1.wav",
+      "sha256": "a0b622090a8fc07c369b81ed80d4bea1fb1d4e60ba9721b17a700d6d2da51ef4",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/db2_pp_rr1.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 25,
+      "lowMidi": 25,
+      "highMidi": 27,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/db2_pp_rr2.wav",
+      "sha256": "489d19549c77d0729fa5b5fa5c25b6c4033fa144bfa858f136e859dbbd70f6c4",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/db2_pp_rr2.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 25,
+      "lowMidi": 25,
+      "highMidi": 27,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/db2_f_rr1.wav",
+      "sha256": "6a51d063354b0cdc1a6f36d97b6110a6aafb5a88bd97646999997080e0d8bb49",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/db2_f_rr1.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 25,
+      "lowMidi": 25,
+      "highMidi": 27,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/db2_f_rr2.wav",
+      "sha256": "733f77f2acb8da9aeec5829e03429c14a651df1e8ab554d58cd34e6e0162b052",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/db2_f_rr2.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 25,
+      "lowMidi": 25,
+      "highMidi": 27,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/gb2_pp_rr1.wav",
+      "sha256": "5813fbcfe3a54da388e3c72d7b3067a00d9bfdb961644d08f5274d89e139afc7",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb2_pp_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 30,
+      "lowMidi": 28,
+      "highMidi": 31,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/gb2_pp_rr2.wav",
+      "sha256": "7a2e0e2010e591d36637278402b68c71963eac59062548096d3cf6ef456c1cc0",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb2_pp_rr2.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 30,
+      "lowMidi": 28,
+      "highMidi": 31,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/gb2_f_rr1.wav",
+      "sha256": "ae7199b00fad32a084d3195031fbd8be10713ba9de4b03a27f5c99aaee6eb260",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb2_f_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 30,
+      "lowMidi": 28,
+      "highMidi": 31,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/gb2_f_rr2.wav",
+      "sha256": "e4e86c63e4da9e695b077e22fba2b4611c0f27d308d75db05a37796ada5aab82",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb2_f_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 30,
+      "lowMidi": 28,
+      "highMidi": 31,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/a2_pp_rr1.wav",
+      "sha256": "64cd024cbef4721719350fac019cd9d438e0594571d9278cc9dde359e259b299",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a2_pp_rr1.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 33,
+      "lowMidi": 32,
+      "highMidi": 36,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/a2_pp_rr2.wav",
+      "sha256": "465fe84e764b39ae5c35d78747a1f2df6e9623f8551c0cd97ed4bfcb13b4de32",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a2_pp_rr2.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 33,
+      "lowMidi": 32,
+      "highMidi": 36,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/a2_f_rr1.wav",
+      "sha256": "a82372dfddf56c39ea5879adec1bde79d2f40902fa8fcb75ad2d6f5d90db3bf3",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a2_f_rr1.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 33,
+      "lowMidi": 32,
+      "highMidi": 36,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1,
+      "preview": {
+        "startMs": 0,
+        "durationMs": 1100
+      }
+    },
+    {
+      "sourcePath": "sustain/a2_f_rr2.wav",
+      "sha256": "c2acdaee792a99df5076df43b81f45b8de110aa95e27aed7ca99a7d447439440",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a2_f_rr2.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 33,
+      "lowMidi": 32,
+      "highMidi": 36,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/eb3_pp_rr1.wav",
+      "sha256": "6427bd5488746da6443c324807a419a83d770134fbc3cdaf0ada43aea945dbf2",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb3_pp_rr1.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 39,
+      "lowMidi": 37,
+      "highMidi": 42,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/eb3_pp_rr2.wav",
+      "sha256": "4ecf1c9f793008ce3313cd4c0d042e30c3c1968074eb9b13eb0fbedffc52d90a",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb3_pp_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 39,
+      "lowMidi": 37,
+      "highMidi": 42,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/eb3_f_rr1.wav",
+      "sha256": "3271914e197edf34a1c366b22be633e0aaac24cb83f653afdb246ffff48ff178",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb3_f_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 39,
+      "lowMidi": 37,
+      "highMidi": 42,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/eb3_f_rr2.wav",
+      "sha256": "43fc7e28552e256f094fae3fe7cac260c0cb5a6145a25515915cc11d58abfcdd",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb3_f_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 39,
+      "lowMidi": 37,
+      "highMidi": 42,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/a3_pp_rr1.wav",
+      "sha256": "84b1e165a9e15af7ff6c27d53dd1c8a19ded8ecdaff592256bcade830c24ef36",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a3_pp_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/a3_pp_rr2.wav",
+      "sha256": "05cf5cc8704e9a6f9a1f138c201e9ef03732410d517e441fc25b6f42c50c50c0",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a3_pp_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/a3_f_rr1.wav",
+      "sha256": "990d071388e30c550391c245957c89109437c8bdc1c6fdc94e3d1cf3ce99443d",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a3_f_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/a3_f_rr2.wav",
+      "sha256": "4c4487ebe094efa2fe4a1545c4de8f0e9f5e1458da4b78ae059884ea718e7d69",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a3_f_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/c4_pp_rr1.wav",
+      "sha256": "9975bf28b9255da5afbd8d1038b5c0b0352fd17050db19b779efd22925842114",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/c4_pp_rr1.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 51,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/c4_pp_rr2.wav",
+      "sha256": "27e1052a95bfc319e2cf026a3e5bda27d72c6dad787ee24cb7b7320a1f09ee0b",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/c4_pp_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 51,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/c4_f_rr1.wav",
+      "sha256": "80659acdf74f7d6fc39ff3d6d864a5aa3367f5ed25b966093e369367c3f8311b",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/c4_f_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 51,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/c4_f_rr2.wav",
+      "sha256": "1a7c5a459607c4918d2108837d11b30dc74639478529ce59475fea68c7123bec",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/c4_f_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 51,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/gb4_pp_rr1.wav",
+      "sha256": "7d96497846f15bd7aac95cdd08174e3454f66a48799a9519a8996a70f3d77ad0",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb4_pp_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 54,
+      "lowMidi": 52,
+      "highMidi": 55,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/gb4_pp_rr2.wav",
+      "sha256": "270c73abd34ddeffb4e23a29d734e85a0b9a277c944ce099eaf9cbadcab61ace",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb4_pp_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 54,
+      "lowMidi": 52,
+      "highMidi": 55,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/gb4_f_rr1.wav",
+      "sha256": "20d23297773af684643e205527dca55807edfbe62c2550900c26c05cbfd076ad",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb4_f_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 54,
+      "lowMidi": 52,
+      "highMidi": 55,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/gb4_f_rr2.wav",
+      "sha256": "1d8bb141ce20bbea05fbd7b7cc0f38f2f941dd958ba1722cd40de003b570c12c",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/gb4_f_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 54,
+      "lowMidi": 52,
+      "highMidi": 55,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/a4_pp_rr1.wav",
+      "sha256": "cfcb3856c875855ab8fc2fee666bb32e0b01b93326bd78bb1e4866c527814e87",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a4_pp_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 56,
+      "highMidi": 60,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/a4_pp_rr2.wav",
+      "sha256": "548ab0df8c80f5f9a365c912dd5786e3d06eb2f3904390a0d0fbbb29da3ed438",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a4_pp_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 56,
+      "highMidi": 60,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/a4_f_rr1.wav",
+      "sha256": "4b4898bb072ca44eb65ebe76dbb3a1e416919d97a69699711d3a8c2e1d65399c",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a4_f_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 56,
+      "highMidi": 60,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/a4_f_rr2.wav",
+      "sha256": "be5b4117d8cd76db24447ed9315db7c7f3f6dd9ff058fe9e2c8942e330e28372",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/a4_f_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 56,
+      "highMidi": 60,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/eb5_pp_rr1.wav",
+      "sha256": "c7995439afc4b5c2e13ebb945475cd75e1c3ed1ebe146ed3695fc0575ac62194",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb5_pp_rr1.wav",
+        "bytes": 796606
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 63,
+      "lowMidi": 61,
+      "highMidi": 63,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/eb5_pp_rr2.wav",
+      "sha256": "54599ec68c124711da2b42db34512d9915c161380944d1d256cb1f3caf1e154d",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb5_pp_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 63,
+      "lowMidi": 61,
+      "highMidi": 63,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "sustain/eb5_f_rr1.wav",
+      "sha256": "f5f3582a416bacb5536d111ebcfba80aa133cc4a956e573e4c197dc41e2de2a2",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb5_f_rr1.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 63,
+      "lowMidi": 61,
+      "highMidi": 63,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "sustain/eb5_f_rr2.wav",
+      "sha256": "0f1e5e15ad49fecc0d3cadf286b38e39f60e19423ff43cb8143bc4bb7743eaaf",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/sustain/eb5_f_rr2.wav",
+        "bytes": 796608
+      },
+      "licenseId": "growlybass-cc0",
+      "instrument": "growlybass",
+      "articulation": "sustain",
+      "rootMidi": 63,
+      "lowMidi": 61,
+      "highMidi": 63,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/db2_p_rr1.wav",
+      "sha256": "8dcee4b9aafd2a33a09f48d57d75ed7f27a60f0ab06b93185759af35f212368f",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/db2_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 37,
+      "lowMidi": 37,
+      "highMidi": 38,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/db2_p_rr2.wav",
+      "sha256": "c6ab9a96937e194a6373b9c332f955c1e5a89d29f7652afc1ce1ef0f5b55cf12",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/db2_p_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 37,
+      "lowMidi": 37,
+      "highMidi": 38,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/db2_f_rr1.wav",
+      "sha256": "c4b518bfb7e17fefb91d58b4c4b01554301197753f76feb4b32f9ab4824480e4",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/db2_f_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 37,
+      "lowMidi": 37,
+      "highMidi": 38,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/db2_f_rr2.wav",
+      "sha256": "91c9cf96c4c2efa2b9bcca97f7c0211f49ccf0e0a23152affaf1ade10bece524",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/db2_f_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 37,
+      "lowMidi": 37,
+      "highMidi": 38,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/e2_p_rr1.wav",
+      "sha256": "7edec7d6aee89f8a753277f8795d0fb8df3fad7c5c5b8a302a04d914055e7af4",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/e2_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 40,
+      "lowMidi": 39,
+      "highMidi": 42,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/e2_p_rr2.wav",
+      "sha256": "43e9e1bedbbef484e24f9ac98fcf334d058865064dace97978b344d0385bcbe8",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/e2_p_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 40,
+      "lowMidi": 39,
+      "highMidi": 42,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/e2_f_rr1.wav",
+      "sha256": "a674f5c6b2ec5f9d37421d51c8518d0a0ad223cf564913151263d7c20c8a4017",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/e2_f_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 40,
+      "lowMidi": 39,
+      "highMidi": 42,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/e2_f_rr2.wav",
+      "sha256": "9a5cfc1ae8068db591a46fad392d086b0d8053f40a5eaac32c974d7ce5681879",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/e2_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 40,
+      "lowMidi": 39,
+      "highMidi": 42,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/a2_p_rr1.wav",
+      "sha256": "e728c4291bdc15b35bd0e598d67ac3b480016a9dd183f08699d878dc02948ec4",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a2_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/a2_p_rr2.wav",
+      "sha256": "e3c442b6bcea4d7ddd882ba7c657e1c936d555dc3a3791d562a46bfdc5642c11",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a2_p_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/a2_f_rr1.wav",
+      "sha256": "0d58e0992ab32623371b1b94be4200961a7503b3bad796c3bbd40ce530c53469",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a2_f_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1,
+      "preview": {
+        "startMs": 0,
+        "durationMs": 1100
+      }
+    },
+    {
+      "sourcePath": "notes/a2_f_rr2.wav",
+      "sha256": "752c2c5b65ad4456de25764354344de7606e6494f4d9e97d8a9338aed31beb7e",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a2_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 45,
+      "lowMidi": 43,
+      "highMidi": 46,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/c3_p_rr1.wav",
+      "sha256": "6dc716c5e3f995c74757d726afc2dbf67e13f28df4c916d8f2961a3dd20d18fc",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c3_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 49,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/c3_p_rr2.wav",
+      "sha256": "308bc3ef53fd6b5ce7a8e0e2aa364b27b7c5725ea2b38993169b8ab6a112193d",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c3_p_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 49,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/c3_f_rr1.wav",
+      "sha256": "325779911651325e884454df5423923a9f763c147e32dd223772ba5f28322349",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c3_f_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 49,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/c3_f_rr2.wav",
+      "sha256": "b54abe35de75962a0591fa4d33145e2060b46ba9c4ebd11c2488ab34aa035c86",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c3_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 48,
+      "lowMidi": 47,
+      "highMidi": 49,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/eb3_p_rr1.wav",
+      "sha256": "fd9e92df98efa35fc539790210705b37c559ad4ab0214fbeb9be8c3e65c7e4e2",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb3_p_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 51,
+      "lowMidi": 50,
+      "highMidi": 54,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/eb3_p_rr2.wav",
+      "sha256": "fd8f5ddf6de5d28511d3ce5de407edac863b6dbc0a33361ed403a298ba0a25aa",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb3_p_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 51,
+      "lowMidi": 50,
+      "highMidi": 54,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/eb3_f_rr1.wav",
+      "sha256": "e7f542e13d171d5f9b2aae495bade31118efbeab5c133ef6defd36eda68c6e08",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb3_f_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 51,
+      "lowMidi": 50,
+      "highMidi": 54,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/eb3_f_rr2.wav",
+      "sha256": "70052c7cb54e262cd7a93cc4fb65a96928ab0ef944d691099408d0aec2cd1546",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb3_f_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 51,
+      "lowMidi": 50,
+      "highMidi": 54,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/a3_p_rr1.wav",
+      "sha256": "d92e980efba435aebfe43e74ab8f4215879b1d4c740359b6a5ee14e052fd5c49",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a3_p_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 55,
+      "highMidi": 58,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/a3_p_rr2.wav",
+      "sha256": "f27338edb9169d0ab3598d8e8f62b7318965ab1dfcb49ef013da85f4bc02db58",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a3_p_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 55,
+      "highMidi": 58,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/a3_f_rr1.wav",
+      "sha256": "60fd76d27da5e3a2099a2d52028b8bb0eb931ccc974ef51bd6d5793ea69604a6",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a3_f_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 55,
+      "highMidi": 58,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/a3_f_rr2.wav",
+      "sha256": "b52e71770ee69846edc29e3710c29b4dd5101d61638c1567b508f200ec494429",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a3_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 57,
+      "lowMidi": 55,
+      "highMidi": 58,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/c4_p_rr1.wav",
+      "sha256": "cc51fcb6d14a3d29f66533a58abcfe32998cb09d2b288290a65b2aea18b600c7",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c4_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 60,
+      "lowMidi": 59,
+      "highMidi": 63,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/c4_p_rr2.wav",
+      "sha256": "21aa9e49ee692f6c2baa139c523f55a562e2ded8af95841f3a7a2e2cd436f929",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c4_p_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 60,
+      "lowMidi": 59,
+      "highMidi": 63,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/c4_f_rr1.wav",
+      "sha256": "3caf8ba2f821b2c1ca013fddffc2d66a7bacbf109cb9a0dcbc4002540a26a5b3",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c4_f_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 60,
+      "lowMidi": 59,
+      "highMidi": 63,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/c4_f_rr2.wav",
+      "sha256": "d709066b2fd7a3bac9182c987bac9f42ec1f10508915b965adb506529abc2112",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c4_f_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 60,
+      "lowMidi": 59,
+      "highMidi": 63,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/gb4_p_rr1.wav",
+      "sha256": "00303711f9dc8089cbd128f59c883d777028c43bb57e046fed7c20cb2eb3e48c",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb4_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 66,
+      "lowMidi": 64,
+      "highMidi": 67,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/gb4_p_rr2.wav",
+      "sha256": "47c2615b0babffe5b6c26a63694216516ea62e015219d6a41cdd0b2f09f83671",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb4_p_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 66,
+      "lowMidi": 64,
+      "highMidi": 67,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/gb4_f_rr1.wav",
+      "sha256": "f3790290fa763a1555e3fa84b828610de3f007ab86abeb7e8eb48f29c33cf473",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb4_f_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 66,
+      "lowMidi": 64,
+      "highMidi": 67,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/gb4_f_rr2.wav",
+      "sha256": "8c3eb2772d4fd6663f514e4c88c592cae48f3a28b40f6104589cd7a47db93dd0",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb4_f_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 66,
+      "lowMidi": 64,
+      "highMidi": 67,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/a4_p_rr1.wav",
+      "sha256": "7fdbdb45e7202d0a85ced602b7aebb98fead77b3ba885ddd1e37c71f9032aed6",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a4_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 69,
+      "lowMidi": 68,
+      "highMidi": 72,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/a4_p_rr2.wav",
+      "sha256": "c9304644259143b6eb97a60718959db4c09dcabda9b5e9cf16a95177c8c1a972",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a4_p_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 69,
+      "lowMidi": 68,
+      "highMidi": 72,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/a4_f_rr1.wav",
+      "sha256": "aedc4779fbecebf9c8b722161340c0a06acb0147cd7b7a40a5117f9635318589",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a4_f_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 69,
+      "lowMidi": 68,
+      "highMidi": 72,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/a4_f_rr2.wav",
+      "sha256": "17d35473fe3a3ba04da9c6238e6fc8357bbcaf65e2a8e692f134803457378da1",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/a4_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 69,
+      "lowMidi": 68,
+      "highMidi": 72,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/eb5_p_rr1.wav",
+      "sha256": "d08f8c880f955c4e4a44d49e4b7759d07dbd9c7f465d96237e5b0fa55a56b174",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb5_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 75,
+      "lowMidi": 73,
+      "highMidi": 76,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/eb5_p_rr2.wav",
+      "sha256": "ff8fece1c16223530be99e537d8cd38dc01231069a17ae3cf955a108eb3b05f3",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb5_p_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 75,
+      "lowMidi": 73,
+      "highMidi": 76,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/eb5_f_rr1.wav",
+      "sha256": "aade67a3f4ccfc42dff0b914304bb45b5bfba6b956e4ff4dc4c0ab2e023cf01d",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb5_f_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 75,
+      "lowMidi": 73,
+      "highMidi": 76,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/eb5_f_rr2.wav",
+      "sha256": "fa26e26da324df8850a9352f89b22fb9b34cadb906ee4e1ab3bacab17b44ab61",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/eb5_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 75,
+      "lowMidi": 73,
+      "highMidi": 76,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/gb5_p_rr1.wav",
+      "sha256": "9611c0faaee802010d1d67d6678c802c806239c9c7f5b67107039ed21edcfe5c",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb5_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 78,
+      "lowMidi": 77,
+      "highMidi": 81,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/gb5_p_rr2.wav",
+      "sha256": "f9187688202e05ade45c7b2319945c7a8fde646edbf54cdfa072b00aca338552",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb5_p_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 78,
+      "lowMidi": 77,
+      "highMidi": 81,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/gb5_f_rr1.wav",
+      "sha256": "50fb98c21039c41a00cc4a2a6656c79817369df2c1109e46022bf585a2836cb1",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb5_f_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 78,
+      "lowMidi": 77,
+      "highMidi": 81,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/gb5_f_rr2.wav",
+      "sha256": "4bc18728bfb9305b486656a83ce2898abe8ff6fd6258fb91fc8f4a8ee1a8d08f",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/gb5_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 78,
+      "lowMidi": 77,
+      "highMidi": 81,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/c6_p_rr1.wav",
+      "sha256": "da2b60481b905be19823b4d67d97356e62ad097cd362f04624e8490cc87e88c7",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c6_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 84,
+      "lowMidi": 82,
+      "highMidi": 85,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/c6_p_rr2.wav",
+      "sha256": "15f0640405a772aae387c3092a02a2244302557869aa9f9bfa7dba562fe25327",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c6_p_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 84,
+      "lowMidi": 82,
+      "highMidi": 85,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/c6_f_rr1.wav",
+      "sha256": "53732f9871c88905ef13644362ded09bb1eeec214f47fb74c88cc1fac034c112",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c6_f_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 84,
+      "lowMidi": 82,
+      "highMidi": 85,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/c6_f_rr2.wav",
+      "sha256": "14e4483c5c39cb801e56d545984f4273e81445c45803d70574853936790f074b",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/c6_f_rr2.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 84,
+      "lowMidi": 82,
+      "highMidi": 85,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/d6_p_rr1.wav",
+      "sha256": "fb532fc46461ab15c7222399d79f25b781eb90af4e2c2a3c9029e6b527ab5e9f",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/d6_p_rr1.wav",
+        "bytes": 560946
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 86,
+      "lowMidi": 86,
+      "highMidi": 86,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/d6_p_rr2.wav",
+      "sha256": "45e1a60698258070451db803fe3666d3454fa7e0282240a1500adc452448b8a3",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/d6_p_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 86,
+      "lowMidi": 86,
+      "highMidi": 86,
+      "lowVelocity": 1,
+      "highVelocity": 75,
+      "roundRobin": 2
+    },
+    {
+      "sourcePath": "notes/d6_f_rr1.wav",
+      "sha256": "b7192fbe292ed9fc3688a7815b506c3e43d7308521dd2c9671e0dbd7bb655e10",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/d6_f_rr1.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 86,
+      "lowMidi": 86,
+      "highMidi": 86,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 1
+    },
+    {
+      "sourcePath": "notes/d6_f_rr2.wav",
+      "sha256": "b00d5e3e882a72f06343bd726968181e597bffe3a1c5259796c4dd4b57d8b30e",
+      "download": {
+        "url": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/notes/d6_f_rr2.wav",
+        "bytes": 560944
+      },
+      "licenseId": "emilyguitar-cc0",
+      "instrument": "emilyguitar",
+      "articulation": "sustain",
+      "rootMidi": 86,
+      "lowMidi": 86,
+      "highMidi": 86,
+      "lowVelocity": 76,
+      "highVelocity": 127,
+      "roundRobin": 2
+    }
+  ]
+}

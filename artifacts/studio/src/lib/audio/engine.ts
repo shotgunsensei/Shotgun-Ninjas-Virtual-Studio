@@ -134,6 +134,17 @@ export type { DrumKit, DrumPiece, DrumVoice, MelodicVoice } from "./voices";
  * rather than reshaping the existing signatures.
  */
 
+// Tone 15's CrossFade disconnects the panner's outputs on dispose, but the
+// context-wide constant still holds its input. Remove only this destination.
+// Keep normal Tone teardown authoritative if its internal shape changes.
+function disposeTrackEffect(effect: Tone.FeedbackDelay | Tone.Distortion | Tone.Chorus | Tone.StereoWidener | Tone.BitCrusher) {
+  const panner = (effect.output as unknown as { _panner?: StereoPannerNode })?._panner;
+  if (panner) {
+    try { effect.context.getConstant(1).disconnect(panner); } catch { /* already detached */ }
+  }
+  effect.dispose();
+}
+
 interface TrackVoice {
   readonly trackId: string;
   channel: Tone.Channel;
@@ -281,7 +292,6 @@ class AudioEngine {
 
   private voices = new Map<string, TrackVoice>();
   private leanDrumVoices = new Map<string, LeanDrumVoice>();
-  private leanTrackSnapshots = new Map<string, Track>();
   private leanTrackSettings = new LeanDrumTrackSettingsCache();
   private projectTrackSnapshots = new Map<string, Track>();
   private projectSamples: readonly SampleLibraryItem[] = [];
@@ -319,7 +329,9 @@ class AudioEngine {
   /** Invalidates user actions that were waiting on context/mic startup when
    * Panic or project replacement established a newer silence boundary. */
   private silenceGeneration = 0;
-  private vocalMonitorGeneration = new Map<string, number>();
+  // Unique request identities let us forget a removed track immediately, even
+  // if the same ID returns before its previous microphone request resolves.
+  private vocalMonitorGeneration = new Map<string, symbol>();
 
   // ---- Phase 11: Automation & Modulation ----
   private automationSchedulerId: number | null = null;
@@ -1252,11 +1264,8 @@ class AudioEngine {
       this.cancelPresetPreview();
       this.drumPadSampleManager.stopAll();
       this.pendingHeldNotes.clear();
+      this.vocalMonitorGeneration.clear();
       for (const v of this.voices.values()) {
-        this.vocalMonitorGeneration.set(
-          v.trackId,
-          (this.vocalMonitorGeneration.get(v.trackId) ?? 0) + 1,
-        );
         releaseAllNotes(v.poly);
         if (v.mic) {
           try {
@@ -1442,7 +1451,6 @@ class AudioEngine {
       }
       const lean = this.leanDrumVoices.get(track.id);
       if (!lean) continue;
-      this.leanTrackSnapshots.set(track.id, track);
       if (previous !== track) {
         lean.applyTrack(track);
         lean.setAudible(
@@ -1604,7 +1612,6 @@ class AudioEngine {
     const duringPlay = this.playbackState === "starting" || this.playbackState === "playing";
     const hadVoice = this.voices.has(track.id);
     const currentMode = this.getVoiceMode(track.id);
-    this.leanTrackSnapshots.set(track.id, track);
     firstPlayMark("ensureTrack:enter", {
       trackId: track.id,
       kind: track.kind,
@@ -1675,7 +1682,6 @@ class AudioEngine {
   }
 
   private ensureLeanDrumTrack(track: Track, reason: string, started: number): void {
-    this.leanTrackSnapshots.set(track.id, track);
     let lean = this.leanDrumVoices.get(track.id);
     const from = this.getVoiceMode(track.id);
     const shell = this.voices.get(track.id);
@@ -1747,9 +1753,8 @@ class AudioEngine {
       // ignore
     }
     this.leanDrumVoices.delete(trackId);
-    this.leanTrackSnapshots.delete(trackId);
     this.leanTrackSettings.delete(trackId);
-    if (!this.voices.has(trackId)) this.voiceModes.set(trackId, "disposed");
+    if (!this.voices.has(trackId)) this.voiceModes.delete(trackId);
   }
 
   private getVoiceMode(trackId: string): VoiceMode {
@@ -1854,16 +1859,12 @@ class AudioEngine {
         .some((track) => Boolean(track.sampleInstrument?.definition)));
     }
     this.drumPadSampleManager.removeTrack(trackId);
-    this.vocalMonitorGeneration.set(
-      trackId,
-      (this.vocalMonitorGeneration.get(trackId) ?? 0) + 1,
-    );
+    this.vocalMonitorGeneration.delete(trackId);
     for (const key of Array.from(this.pendingHeldNotes.keys())) {
       if (key.startsWith(`${trackId}:`)) this.pendingHeldNotes.delete(key);
     }
     this.cancelScheduledForTrack(trackId);
     this.removeTrackAutomation(trackId);
-    this.leanTrackSnapshots.delete(trackId);
     this.leanTrackSettings.delete(trackId);
     for (const key of Array.from(this.paramOverrides)) {
       if (key.startsWith(`${trackId}:`)) this.paramOverrides.delete(key);
@@ -1874,7 +1875,7 @@ class AudioEngine {
       v.dispose();
       this.voices.delete(trackId);
     }
-    this.voiceModes.set(trackId, "disposed");
+    this.voiceModes.delete(trackId);
     this.soloSet.delete(trackId);
   }
 
@@ -1891,6 +1892,9 @@ class AudioEngine {
     for (const id of this.getActiveTrackIds()) {
       this.removeTrack(id);
     }
+    // Shell-only tracks and requests awaiting audio unlock have no live voice.
+    this.voiceModes.clear();
+    this.vocalMonitorGeneration.clear();
     this.leanTrackSettings.clear();
     this.soloSet.clear();
   }
@@ -1900,6 +1904,7 @@ class AudioEngine {
    * automation, modulation, Chop slices, or scheduled callbacks. */
   replaceProject(project: Project) {
     this.silenceGeneration += 1;
+    this.cancelPresetPreview();
     this.pendingHeldNotes.clear();
     try {
       this.stop();
@@ -2846,12 +2851,11 @@ class AudioEngine {
         // The modeled voice below remains a deterministic fallback.
       }
     }
-    voice ??= buildPresetVoice(def);
-
     if (generation !== this.presetPreviewGeneration || this.disposed) {
-      try { voice.dispose(); } catch { /* ignore */ }
+      try { voice?.dispose(); } catch { /* ignore */ }
       return null;
     }
+    voice ??= buildPresetVoice(def);
 
     // Build a one-shot preview voice on the master bus so it doesn't disturb
     // any track settings. The next preview, Panic, or lifecycle disposal can
@@ -3158,7 +3162,7 @@ class AudioEngine {
 
   // ---- vocals ----
   async startVocalMonitor(trackId: string, deviceId?: string) {
-    const generation = (this.vocalMonitorGeneration.get(trackId) ?? 0) + 1;
+    const generation = Symbol();
     const silenceGeneration = this.silenceGeneration;
     this.vocalMonitorGeneration.set(trackId, generation);
     await this.unlock();
@@ -3214,10 +3218,7 @@ class AudioEngine {
     }
   }
   stopVocalMonitor(trackId: string) {
-    this.vocalMonitorGeneration.set(
-      trackId,
-      (this.vocalMonitorGeneration.get(trackId) ?? 0) + 1,
-    );
+    this.vocalMonitorGeneration.delete(trackId);
     const v = this.voices.get(trackId);
     if (!v?.mic) return;
     try { v.mic.close(); } catch { /* ignore */ }
@@ -3884,18 +3885,18 @@ class AudioEngine {
         }
         filter.dispose();
         if (voice.drive) {
-          voice.drive.dispose();
+          disposeTrackEffect(voice.drive);
           trackToneDispose("effectModule", "drive");
         }
         if (voice.chorus) {
-          voice.chorus.dispose();
+          disposeTrackEffect(voice.chorus);
           trackToneDispose("effectModule", "chorus");
         }
         if (voice.widener) {
-          voice.widener.dispose();
+          disposeTrackEffect(voice.widener);
           trackToneDispose("effectModule", "widener");
         }
-        delay.dispose();
+        disposeTrackEffect(delay);
         if (voice.hpf) {
           voice.hpf.dispose();
           trackToneDispose("effectModule", "hpf");
@@ -3909,7 +3910,7 @@ class AudioEngine {
           trackToneDispose("effectModule", "compressor");
         }
         if (voice.bitcrusher) {
-          voice.bitcrusher.dispose();
+          disposeTrackEffect(voice.bitcrusher);
           trackToneDispose("effectModule", "bitcrusher");
         }
         for (const g of sends.values()) {

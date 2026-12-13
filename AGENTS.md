@@ -120,6 +120,8 @@ npm run preview || true
 
 If scripts differ, inspect package.json and use the available equivalents.
 
+For the Studio workspace, see [the release checklist](docs/RELEASE_CHECKLIST.md) for the pnpm gate and [the sample inventory](docs/SAMPLE_LICENSES.md) for the opt-in local instrument fixtures.
+
 Required Manual Test Checklist
 
 Document results for:

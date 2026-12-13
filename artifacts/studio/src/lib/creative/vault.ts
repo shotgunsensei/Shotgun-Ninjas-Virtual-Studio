@@ -55,6 +55,28 @@ const authored: readonly Entry[] = [
   { id: "rain-on-paper", name: "Rain on paper", genre: "Ambient", instrument: "Synth keys", mood: "Calm", bpm: 76, key: "D minor", tags: ["loop", "keys", "arpeggio"], recipe: { type: "audio-loop", beats: 8, voice: "keys",
     notes: [[0, 50, 2.6, .62], [.5, 69, .85, .62], [1, 72, 1.25, .52], [1.5, 76, 1.1, .57], [2.75, 65, .95, .52], [3.5, 74, .7, .63], [4, 46, 2.5, .69], [4.75, 65, 1.8, .47], [5.25, 69, 1.45, .62], [6, 72, 1.05, .5], [6.75, 67, 1.6, .57], [7.5, 62, .8, .62]] } },
   { id: "pressure-lift", name: "Pressure lift", genre: "Cinematic", instrument: "Synth FX", mood: "Rising", tags: ["riser", "transition", "noise"], recipe: { type: "one-shot", texture: "riser" } },
+  // Two independent eight-beat arrangements. Each part can be used on its own.
+  { id: "porch-pocket", name: "Porch pocket", genre: "Lo-fi", instrument: "Drums", mood: "Loose", bpm: 88, tags: ["loop", "porch", "swing"], recipe: { type: "audio-loop", beats: 8,
+    steps: [[0,"kick",1],[.04,"closedHat",.48],[.58,"closedHat",.27],[1.03,"snare",.81],[1.58,"kick",.64],[1.6,"closedHat",.37],
+      [2,"closedHat",.55],[2.32,"kick",.82],[2.58,"closedHat",.32],[3.03,"snare",.9],[3.58,"closedHat",.42],[3.81,"snare",.19],
+      [4,"kick",.95],[4.08,"closedHat",.48],[4.58,"closedHat",.29],[4.8,"kick",.46],[5.03,"snare",.85],[5.58,"closedHat",.38],
+      [6,"kick",.86],[6.05,"closedHat",.51],[6.58,"kick",.55],[7.02,"snare",.84],[7.33,"closedHat",.43],[7.66,"closedHat",.25]] } },
+  { id: "porch-steps", name: "Porch steps", genre: "Lo-fi", instrument: "Synth bass", mood: "Rounded", bpm: 88, key: "C major", tags: ["loop", "porch", "bass"], recipe: { type: "audio-loop", beats: 8, voice: "bass",
+    notes: [[0,38,1.34,.89],[1.58,45,.32,.6],[2.32,36,.83,.74],[3.58,40,.28,.59],[4,41,1.56,.9],[6,43,.43,.77],[6.58,35,.29,.57],[7.33,36,.49,.78]] } },
+  { id: "porch-glass", name: "Porch glass", genre: "Lo-fi", instrument: "Synth keys", mood: "Mellow", bpm: 88, key: "C major", tags: ["loop", "porch", "chords"], recipe: { type: "audio-loop", beats: 8, voice: "keys",
+    notes: [[.06,53,1.03,.54],[.11,60,1.14,.45],[.16,64,1.19,.49],[1.58,69,.31,.57],[2.31,52,.91,.58],[2.35,59,.9,.46],[2.4,67,.85,.59],
+      [3.58,64,.24,.47],[4.05,57,1.39,.51],[4.09,60,1.34,.48],[4.13,67,1.24,.62],[5.58,69,.22,.5],[6,53,.56,.58],[6.04,59,.6,.51],[6.1,65,.63,.47],[7.33,64,.34,.53]] } },
+  { id: "relay-pulse", name: "Relay pulse", genre: "House", instrument: "Drums", mood: "Driving", bpm: 126, tags: ["loop", "relay", "drums"], recipe: { type: "audio-loop", beats: 8,
+    steps: [[0,"kick",1],[.5,"closedHat",.75],[.75,"closedHat",.24],[1,"kick",.95],[1,"snare",.72],[1.5,"closedHat",.68],
+      [2,"kick",1],[2.25,"snare",.19],[2.5,"closedHat",.8],[3,"kick",.97],[3,"snare",.76],[3.5,"closedHat",.65],[3.75,"kick",.39],
+      [4,"kick",1],[4.5,"closedHat",.7],[5,"kick",.93],[5,"snare",.73],[5.5,"closedHat",.69],[5.75,"closedHat",.29],
+      [6,"kick",1],[6.5,"closedHat",.76],[6.75,"snare",.24],[7,"snare",.86],[7.5,"snare",.54],[7.75,"closedHat",.39]] } },
+  { id: "relay-current", name: "Relay current", genre: "House", instrument: "Synth bass", mood: "Bouncy", bpm: 126, key: "E minor", tags: ["loop", "relay", "bass"], recipe: { type: "audio-loop", beats: 8, voice: "bass",
+    notes: [[.25,40,.4,.84],[.75,52,.17,.48],[1.5,40,.38,.94],[2.25,43,.45,.74],[2.75,47,.15,.59],[3.5,38,.29,.82],
+      [4.25,36,.6,.92],[5,48,.17,.42],[5.5,36,.4,.87],[6.25,38,.37,.81],[6.75,45,.16,.55],[7.25,50,.2,.6],[7.5,35,.33,.88]] } },
+  { id: "relay-sparks", name: "Relay sparks", genre: "House", instrument: "Synth keys", mood: "Bright", bpm: 126, key: "E minor", tags: ["loop", "relay", "melody"], recipe: { type: "audio-loop", beats: 8, voice: "keys",
+    notes: [[0,71,.18,.72],[.5,76,.2,.83],[1.25,79,.26,.62],[1.75,76,.18,.54],[2,67,.3,.66],[2.5,74,.22,.78],[3.25,71,.28,.69],
+      [4,72,.18,.76],[4.5,76,.17,.81],[5.25,79,.27,.66],[5.75,83,.13,.6],[6,81,.26,.73],[6.5,78,.29,.71],[7,74,.16,.55],[7.5,71,.18,.66]] } },
 ];
 
 export const VAULT_ASSETS = authored.map(item => ({ ...item, ...provenance }));

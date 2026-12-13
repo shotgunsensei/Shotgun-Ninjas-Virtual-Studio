@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## December 12, 2026 · Save and unload
+
+All four manual save entry points now acknowledge only a successfully written current revision. Failure leaves recovery active. A project change cancels live and pending previews and drops old voice IDs, microphone tokens and plug-in targets. Undo restores affected targets. Track effect disposal detaches only its own input from the shared constant. Regressions live in `manual-save-autosave.spec.ts` and `audio-project-lifecycle.spec.ts`. The built save probe recorded one project write, zero media writes and no repeat over three timer ticks.
+
 ## Review and mixer changes
 
 Dojo Sessions loads on demand. Fingerprinting reuses the storage worker path and the project import guard. Desktop editor windows share a scoped stacking layer, with foreground and audio controls available between edits. Group and auxiliary metering reuses the shared visual ticker and allocates native observation taps only for visible strips.

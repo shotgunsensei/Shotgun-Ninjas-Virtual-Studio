@@ -1,5 +1,9 @@
 # Studio security and privacy audit
 
+## December 12, 2026 · Recovery boundary
+
+A disposable local PostgreSQL 17.12 cluster was stopped, archived, restored into another directory and restarted. All 1,647 file paths and hashes matched before restart. Digests matched for all eight application tables, including a 37,088-byte recording. With RLS enabled, the owner and editor could read their project, document and recording. The unrelated user saw none. This used synthetic identities. Hosted backup restoration, expiry, account erasure, request limits and hosted security settings remain separate gates. Keep the production deployment static and Dojo Cloud disabled.
+
 Source review for baseline `5487706` on 2026-12-08. Production scope is the static Studio artifact. The separate Express/Drizzle workspace is included in the dependency and interface review. Provider headers, account configuration, hosted infrastructure and production traffic require separate verification.
 
 ## Trust boundaries and safeguards

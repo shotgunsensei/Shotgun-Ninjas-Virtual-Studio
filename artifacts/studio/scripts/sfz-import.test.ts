@@ -4,6 +4,32 @@ import { importSfz } from "../src/lib/audio/instrumentImport";
 import { normalizeSfzPath, parseSfz } from "../src/lib/audio/sfz";
 import { instrumentSampleKeys } from "../src/lib/audio/multisampleDefinition";
 import { instrumentWave } from "../tests/helpers/instrumentWaveFixture";
+import { inspectInstrumentWave } from "../src/lib/audio/instrumentWave";
+
+test("an odd final mono PCM chunk may omit padding but never a frame byte", async () => {
+  const bytes = Buffer.alloc(47);
+  bytes.write("RIFF");
+  bytes.writeUInt32LE(39, 4);
+  bytes.write("WAVEfmt ", 8);
+  bytes.writeUInt32LE(16, 16);
+  bytes.writeUInt16LE(1, 20);
+  bytes.writeUInt16LE(1, 22);
+  bytes.writeUInt32LE(48000, 24);
+  bytes.writeUInt32LE(144000, 28);
+  bytes.writeUInt16LE(3, 32);
+  bytes.writeUInt16LE(24, 34);
+  bytes.write("data", 36);
+  bytes.writeUInt32LE(3, 40);
+  const inspect = (data: Uint8Array) => inspectInstrumentWave(new Blob([Uint8Array.from(data)]), "mono.wav");
+  assert.equal((await inspect(bytes)).frames, 1);
+  await assert.rejects(inspect(bytes.subarray(0, 46)), /complete mono/);
+  bytes.writeUInt32LE(2, 40);
+  bytes.writeUInt32LE(38, 4);
+  await assert.rejects(inspect(bytes.subarray(0, 46)), /complete mono/);
+  bytes.writeUInt32LE(3, 40);
+  bytes.writeUInt32LE(40, 4);
+  assert.equal((await inspect(Buffer.concat([bytes, Buffer.alloc(1)]))).frames, 1);
+});
 
 test("SFZ inheritance applies note names, velocity layers, gains, envelopes and round-robin position", () => {
   const zones = parseSfz(`

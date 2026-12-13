@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed redundant writes after manual Save, including the keyboard shortcut and mobile controls. Delayed completions respect later edits and project replacement.
+- Stopped pending previews, discarded automation callbacks and disconnected stale effect inputs when tracks or projects are replaced.
+- Deferred MIDI file parsing until import and accepted complete odd-length PCM WAVs without a final alignment byte.
+- Added Porch and Relay to Sound Vault. Each set includes two-bar drums, bass and keys. Separate CC0 guitar, bass and percussion imports retain credits, licenses and hashes.
+
 - Added three original, tempo-matched WAV loops and a synthesized riser. Vault loop previews repeat on the audio clock, and inserting a loop renders to project tempo.
 - Staged a CC0 clarinet and contrabass pack with pinned recordings, velocity layers, round robins, and reproducible SFZ mappings.
 - Improved Dojo Cloud’s offline feedback and automatic recovery of the shared activity feed when a connection returns.

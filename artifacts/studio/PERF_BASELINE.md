@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## December 12, 2026 · OperatorOS reproduction
+
+At `99f6636`, a manual save followed by three 15-second timer ticks wrote identical project metadata twice. Header, keyboard, Basic and mobile paths also scheduled redundant recovery work. In the repeated three-track fixture, the disposed voice map grew from three to 36 IDs in 12 swaps. Four scheduled events during playback fell to zero on unload, so duplicate transport registration did not explain this growth.
+
 The catalog follow-up reproduced a Trap Starter oversampled peak of −0.95 dB against the −1 dB acceptance ceiling. The browser independently resampled the raw 44.1 kHz float export at 4×.
 
 ## Dojo reviews and bus meter baseline
