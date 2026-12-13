@@ -122,6 +122,8 @@ If scripts differ, inspect package.json and use the available equivalents.
 
 For the Studio workspace, see [the release checklist](docs/RELEASE_CHECKLIST.md) for the pnpm gate and [the sample inventory](docs/SAMPLE_LICENSES.md) for the opt-in local instrument fixtures.
 
+For Sound Vault changes, check the recorded file inventory, source notices, catalog hash and byte limits together. Verify that browsing downloads no WAVs and that inserted recordings survive local save and portable restore without network access.
+
 Required Manual Test Checklist
 
 Document results for:

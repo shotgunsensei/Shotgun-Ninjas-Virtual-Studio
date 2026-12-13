@@ -719,21 +719,27 @@ export interface ProjectImportSummary {
 
 async function blobToBase64(blob: Blob): Promise<{ base64: string; mimeType: string }> {
   const buf = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buf);
+  // Large clips otherwise create an intermediate binary string and expand
+  // every byte as a JS argument. Preserve the v2 encoding on older engines.
+  const bytes = new Uint8Array(buf) as Uint8Array & { toBase64?(): string };
+  const mimeType = blob.type || "application/octet-stream";
+  if (bytes.toBase64) return { base64: bytes.toBase64(), mimeType };
   let bin = "";
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) {
     bin += String.fromCharCode(
       ...bytes.subarray(i, Math.min(i + chunk, bytes.length)),
     );
-    if (i > 0 && i % (chunk * 128) === 0) {
+    if (i > 0 && i % (chunk * 16) === 0) {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
   }
-  return { base64: btoa(bin), mimeType: blob.type || "application/octet-stream" };
+  return { base64: btoa(bin), mimeType };
 }
 
 function base64ToBlob(base64: string, mimeType: string): Blob {
+  const codec = Uint8Array as typeof Uint8Array & { fromBase64?(text: string): Uint8Array<ArrayBuffer> };
+  if (codec.fromBase64) return new Blob([codec.fromBase64(base64)], { type: mimeType });
   const bin = atob(base64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

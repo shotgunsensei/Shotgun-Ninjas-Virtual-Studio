@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## December 13, 2026 · Sound Vault
+
+The starting revision was `958f246`. Its 171-file production build matched the published asset manifest `614db4ed45c0`. Advanced Studio transferred 1,789,321 resource bytes in 32 requests excluding the HTML on the local static host. A first run with the new 20,250,668-byte Spookscape recording and the old backup conversion took 1,120.5 ms to write portable JSON and 148.2 ms to parse it in Chrome 158. This is a recorded fixture, not a device speed guarantee.
+
 ## December 12, 2026 · OperatorOS reproduction
 
 At `99f6636`, a manual save followed by three 15-second timer ticks wrote identical project metadata twice. Header, keyboard, Basic and mobile paths also scheduled redundant recovery work. In the repeated three-track fixture, the disposed voice map grew from three to 36 IDs in 12 swaps. Four scheduled events during playback fell to zero on unload, so duplicate transport registration did not explain this growth.

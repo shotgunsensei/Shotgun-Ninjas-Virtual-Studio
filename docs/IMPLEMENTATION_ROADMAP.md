@@ -1,5 +1,9 @@
 # Virtual Studio implementation roadmap
 
+## December 13, 2026 · Recording delivery checkpoint
+
+The P1 catalog now carries 493 individual recordings and five recorded loops, separate from playable preset and factory zone totals. Keep the 19 original recipes usable during network failures. Future collections need a reviewed inventory, a stable path for prior clients, new byte and memory measurements, and playback checks under the same P0 criteria. Physical monitoring, device latency, long exports and sustained large-project editing remain open. Production stays account-free with Dojo Cloud off.
+
 Ship the reliability work on the dedicated development branch in independently reviewable commits. Keep the established Shotgun Ninjas styling, existing audio workflows, and [Free Product Policy](../FREE_PRODUCT_POLICY.md). Competitive parity is an acceptance program with measured exit criteria. The [feature matrix](FEATURE_MATRIX.md) records each current workflow, the remaining gaps, dependencies, and evidence.
 
 ## Dependency order and exit criteria

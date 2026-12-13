@@ -1,5 +1,19 @@
 # Sample licenses and provenance
 
+## Sound Vault recordings · December 13, 2026
+
+The [asset ledger](../artifacts/studio/public/vault/credits/provenance.json) ties each WAV to its creator, source path, upstream URL, notices, original SHA-256 and PCM fingerprint. The [credits](../artifacts/studio/public/vault/credits/index.txt) accompany 12 unchanged notice files. The on-demand collection includes 493 individual recordings and five beat-aligned loops totaling 218,016,153 bytes. Count takes, layers and synthesized variants as files. They do not add instrument presets or factory zones.
+
+| Collection | WAVs | Source and scope |
+| --- | ---: | --- |
+| Spanish Classical | 38 | [FreePats](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), Roberto’s classical guitar |
+| Growlybass | 36 | [Karoryfer](https://shop.karoryfer.com/pages/free-samples), electric bass |
+| Emilyguitar | 52 | [Karoryfer](https://shop.karoryfer.com/pages/free-samples), electric guitar |
+| World Percussion | 231 | [FreePats](https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html), 235 mappings including four reused bongo takes. The photograph is excluded. |
+| Stargate | 141 | [Pinned CC0 license](https://github.com/stargatedaw/stargate-sample-pack/blob/dbfd6ec52d4ed53b60bdbea5fc6adf295127c027/LICENSE), including five loops and synthesized sounds |
+
+Reproduce offline with Python 3.11 or later using `python scripts/build-recording-catalog.py <Studio-CC0-Recordings.zip> <fresh-directory>`. The generator checks archive SHA-256 `20c5ba1dcf8afc8fc6710de6e8c2519f976881407a18c21e31728d485b39787f`. Compare the resulting `vault/` with `artifacts/studio/public/vault/` and `recordingManifest.ts` with the file under `src/lib/creative/`. No source archive is needed to build or run Studio. The released WAVs retain the original bytes. No duplicate PCM was found within the 498 or against the existing 62 factory WAVs. Reference listening remains a separate quality check.
+
 ## December 12, 2026 · Optional local recordings
 
 The 62 built-in factory zones are unchanged. The following review packs are separate user imports. SHA-256 manifests and source credits travel with each archive. Reference listening and a separate distribution review remain open before promoting any recordings into the factory library.

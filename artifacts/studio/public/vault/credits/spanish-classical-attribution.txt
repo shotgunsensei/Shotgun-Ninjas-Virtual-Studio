@@ -1,0 +1,12 @@
+spanish-classical-cc0 — CC0-1.0
+Creator: Roberto (roberto@zenvoid.org) for FreePats
+Spanish classical guitar, 2019-06-18, FreePats. https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
+Covered recordings: Selected samples/ WAVs from the SpanishClassicalGuitar-SFZ-20190618.7z edition. CC0 dedication in the included readme.txt and cc0.txt.
+Source terms: https://freepats.zenvoid.org/Guitar/SpanishClassicalGuitar/SpanishClassicalGuitar-SFZ-20190618.7z
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+Source audio files are unmodified.
+
+previews/spanish-classical-629943c74e1b0ef71c568ca31dcfbf37c7a1c671d17f8ef12403e66430ad697d.wav
+Source: samples/C4.wav (spanish-classical-cc0)
+Changes: Cropped PCM with short linear fades at both ends.

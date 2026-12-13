@@ -38,17 +38,18 @@ export default defineConfig({
     ...chromiumProjects,
     ...(process.env.STUDIO_TEST_FIREFOX === "1" ? [{
       name: "firefox",
-      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts"],
+      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts", "vault-recordings-production.spec.ts"],
       use: { ...devices["Desktop Firefox"] },
     }] : []),
     ...(process.env.STUDIO_TEST_WEBKIT === "1" ? [{
       name: "webkit",
-      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts"],
+      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts", "vault-recordings-production.spec.ts"],
       use: { ...devices["Desktop Safari"] },
     }] : []),
   ],
   testMatch: [
     "static-release.spec.ts",
+    "vault-recordings-production.spec.ts",
     "release-select-startup.spec.ts",
     "basic-production.spec.ts",
     "pwa-upgrade.spec.ts",

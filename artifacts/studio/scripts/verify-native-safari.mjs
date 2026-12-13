@@ -8,6 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createStaticReleaseHandler, readDeployment } from "./static-release-server.mjs";
+import { startSafariSession } from "./safari-session.mjs";
 
 const execFileAsync = promisify(execFile);
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
@@ -297,12 +298,18 @@ try {
   if (usesSimulator) await launchSimulatorSafari(capabilities["safari:deviceUDID"]);
 
   result.phase = "SafariDriver session creation";
-  const opened = await request("POST", "/session", {
+  const openSession = () => request("POST", "/session", {
     capabilities: { alwaysMatch: {
       browserName: "safari",
       ...capabilities,
     } },
   }, usesSimulator ? 240_000 : 90_000);
+  const opened = await startSafariSession(openSession, usesSimulator, async message => {
+    result.simulator.firstSessionError = message;
+    console.warn("MobileSafari was still starting. Waiting for SafariDriver before one more session attempt.", message);
+    await until("SafariDriver after simulator connection timeout", async () =>
+      (await request("GET", "/status", undefined, statusTimeoutMs))?.ready, readinessTimeoutMs, driverStopped.signal);
+  });
   session = opened.sessionId;
   result.safari = opened.capabilities;
   if (usesSimulator) {
