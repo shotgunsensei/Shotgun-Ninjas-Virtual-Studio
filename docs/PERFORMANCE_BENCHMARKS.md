@@ -2,6 +2,8 @@
 
 ## December 13, 2026 · Metronome follow-up
 
+Across nine alternating cold Chrome sessions per production build, median first mixer paint was 874 ms on `958f246` and 873 ms on `adb2397`. Median first contentful paint was 92 and 96 ms. Enable to playback signal took 474 and 469 ms. Both used 32 resources excluding HTML. The corrected release added 292 resource bytes (74 gzip bytes in initial JS and CSS) and no startup requests. The lazy side panel brought the cumulative difference to 3,919 gzip bytes. Only the open catalog requested the index. The corrected build repeated all 498 preview starts and offline renders, with median local preview scheduling of 29 ms and maximum 372 ms. A 601-second playback run passed 20 mixer and transport checks. The full Windows gate passed 265 unit and storage, 203 development browser and 10 built browser checks. The separately enabled 36-cycle profile, worklet, loopback two-profile test and real-predecessor upgrades passed.
+
 The metronome correction brought the initial Studio bundle to 1,299.21 kB raw and 379.16 kB gzip, within the 380 kB gzip gate. Catalog and WAV bytes stayed identical. The earlier measurements below describe the recording integration before this small scheduler correction.
 
 ## December 13, 2026 · Sound Vault recordings

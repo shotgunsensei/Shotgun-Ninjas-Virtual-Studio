@@ -98,9 +98,23 @@ function find(selector, text = null) {
   `, selector, text));
 }
 
-async function click(selector, text) {
-  const element = await find(selector, text);
+// A layout rectangle can be entirely outside the scrollable phone dialog.
+// Center the target and verify hit testing before the real WebDriver click.
+async function nativeClick(element) {
+  if (result.simulator) {
+    await until("unobstructed iPhone tap target", () => execute(`
+      const button = arguments[0];
+      button.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return !!hit && button.contains(hit) && !button.disabled;
+    `, element), 60_000, driverStopped.signal);
+  }
   await command("POST", `/element/${element[elementKey]}/click`, {});
+}
+
+async function click(selector, text) {
+  await nativeClick(await find(selector, text));
 }
 
 async function setProjectName(name) {
@@ -210,7 +224,26 @@ async function startSimulatorOnboarding(studioUrl) {
   assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
   result.iosStartup.readyMs = Math.round(performance.now() - started);
   result.phase = "iPhone Studio onboarding click";
-  await command("POST", `/element/${element[elementKey]}/click`, {}, 30_000);
+  await execute(`
+    document.addEventListener('click', event => {
+      const target = event.target.closest("button");
+      window.__studioFirstTap = { trusted: event.isTrusted, button: target?.dataset.testid ?? null };
+    }, { capture: true, once: true });
+  `);
+  await nativeClick(element);
+  result.phase = "iPhone quick-start";
+  await until("blank starter to open the quick-start", async () => {
+    result.iosStartup.afterTap = await execute(`
+      const dialog = document.querySelector('[data-testid="help-dialog"]');
+      return {
+        tap: window.__studioFirstTap ?? null,
+        mode: !!dialog?.querySelector('[data-testid="onboarding-mode-step"]'),
+        coach: !!dialog?.querySelector('[data-testid="onboarding-coach-step"]'),
+        alert: dialog?.querySelector('[role="alert"]')?.textContent ?? null
+      };
+    `);
+    return result.iosStartup.afterTap.coach;
+  }, 90_000, driverStopped.signal);
 }
 
 async function captureSimulatorScreenshot() {
