@@ -2,7 +2,9 @@
 
 ## December 14, 2026 · Ninja Producer
 
-Windows on OperatorOS, Chrome 158, production manifest `29af57f49f3bcca818b5a1ff345b9e7ffa155f0bf08a5cbf1b54f6b873e432a6`. Measurements used local servers under concurrent test load. These are automated observations. Human listening, device latency and hardware memory endurance are separate checks.
+The backup follow-up produced manifest `c22324a91eb694ba5269299dd1d265356bbd627b7d21a8fe73be9cd13c8f54e4`. Initial JS measured 379.91 kB gzip. The deferred Producer module measured 45.55 kB gzip. In the storage tests, eight matching regions now restore to one new local recording and one write. The duplicate retains its own recording after deletion of the original. Distinct bytes, MIME types, tracks and missing keys stay separate. The size review matched the actual UTF-8 export including sample and Chop Lab media. It rejected an eight-region backup that previously left only 32 bytes for all project details.
+
+Initial candidate before the backup follow-up. Windows on OperatorOS, Chrome 158, production manifest `29af57f49f3bcca818b5a1ff345b9e7ffa155f0bf08a5cbf1b54f6b873e432a6`. Measurements used local servers under concurrent test load. These are automated observations. Human listening, device latency and hardware memory endurance are separate checks.
 
 | Check | Measured result |
 | --- | --- |

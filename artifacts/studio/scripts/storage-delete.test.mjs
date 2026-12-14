@@ -182,6 +182,100 @@ async function assertMedia(project) {
   assert.equal(await project.chopLab.sampleBlob?.text(), "chop");
 }
 
+function splitRecording() {
+  const project = projectFixture("split");
+  project.samples = [];
+  delete project.chopLab;
+  project.bpm = 120;
+  const [track] = project.tracks;
+  const [source] = track.audioClips;
+  track.audioClips = Array.from({ length: 8 }, (_, i) => ({
+    ...source, id: `part-${i}`, start: i / 4, durationSec: 1 / 8, offsetSec: i / 8, sourceDurationSec: 1,
+  }));
+  return project;
+}
+
+async function assertSplitRecording(project) {
+  const clips = project.tracks[0].audioClips;
+  assert.equal(clips.length, 8);
+  assert.ok(clips[0].blobKey.startsWith(`${project.id}:voice:`));
+  assert.equal(await clips[0].blob.text(), "recording");
+  for (const [i, clip] of clips.entries()) {
+    assert.equal(clip.blobKey, clips[0].blobKey);
+    assert.equal(clip.blob, clips[0].blob);
+    assert.deepEqual(
+      [clip.id, clip.start, clip.durationSec, clip.offsetSec, clip.sourceDurationSec],
+      [`part-${i}`, i / 4, 1 / 8, i / 8, 1],
+    );
+  }
+}
+
+test("portable split regions restore one complete recording and write it once", async () => {
+  const { storage, adapter } = await storageFixture();
+  const text = await storage.projectToJson(splitRecording());
+  const project = storage.parseProjectJson(text);
+  assert.notEqual(project.id, "split");
+  await assertSplitRecording(project);
+  await storage.saveProject(project);
+  assert.equal(adapter.requests.filter((r) => r.store === "blobs" && r.operation === "put").length, 1);
+  await assertSplitRecording(await storage.loadProject(project.id));
+});
+
+test("a duplicate owns its split recording after the original project is deleted", async () => {
+  const { storage, adapter } = await storageFixture();
+  const original = splitRecording();
+  await storage.saveProject(original);
+  const copy = await storage.duplicateProject(await storage.loadProject(original.id), "Copy");
+  assert.notEqual(copy.id, original.id);
+  await assertSplitRecording(copy);
+  assert.equal(adapter.stores.get("blobs").size, 2);
+  await storage.deleteProject(original.id);
+  await assertSplitRecording(await storage.loadProject(copy.id));
+});
+
+test("portable v2 reads each shared Blob once and still embeds full audio per region", async () => {
+  const { storage } = await storageFixture();
+  const project = splitRecording();
+  const clips = project.tracks[0].audioClips;
+  let reads = 0;
+  const blob = clips[0].blob;
+  blob.arrayBuffer = () => {
+    reads++;
+    return Blob.prototype.arrayBuffer.call(blob);
+  };
+  clips[7].blob = new Blob(["different"], { type: blob.type });
+  const json = JSON.parse(await storage.projectToJson(project));
+  assert.equal(json.version, 2);
+  assert.equal(json.project.tracks[0].audioClips.length, 8);
+  assert.equal(reads, 1);
+  for (const [i, clip] of json.project.tracks[0].audioClips.entries()) {
+    assert.equal(atob(clip.base64), i === 7 ? "different" : "recording");
+  }
+});
+
+test("foreign media keys cannot merge missing or different recordings or cross tracks", async () => {
+  const { storage } = await storageFixture();
+  const json = JSON.parse(await storage.projectToJson(splitRecording()));
+  const [track] = json.project.tracks;
+  const clips = track.audioClips;
+  clips[1].base64 = btoa("different");
+  clips[2].mimeType = "audio/webm";
+  delete clips[3].base64;
+  clips[4].blobKey = clips[5].blobKey = "";
+  delete clips[6].blobKey;
+  delete clips[7].blobKey;
+  json.project.tracks.push({ ...track, id: "other", audioClips: [clips[0]] });
+  const text = JSON.stringify(json);
+  assert.equal(storage.summarizeProjectJson(text).missingSampleNames.length, 1);
+  const restored = storage.parseProjectJson(text).tracks.flatMap((t) => t.audioClips);
+  assert.equal(new Set(restored.map((c) => c.blobKey)).size, 9);
+  assert.equal(new Set(restored.map((c) => c.blob)).size, 9);
+  assert.equal(await restored[0].blob.text(), "recording");
+  assert.equal(await restored[1].blob.text(), "different");
+  assert.equal(restored[2].blob.type, "audio/webm");
+  assert.equal(restored[3].blob, undefined);
+});
+
 test("deleting then re-saving the active project restores all three media classes", async () => {
   const { storage, adapter } = await storageFixture();
   const project = projectFixture("active-delete");

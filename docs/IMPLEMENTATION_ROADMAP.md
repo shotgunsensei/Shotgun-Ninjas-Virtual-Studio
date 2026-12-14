@@ -2,7 +2,7 @@
 
 ## December 14, 2026 · Production assistance
 
-- **Implemented for local review** — [Ninja Producer](NINJA_PRODUCER.md) works with the existing engine, editor, project storage and free exports. The release checks include signal fixtures, editing and companion simulations. No hosted roll-out or migration accompanies this change.
+- **Implemented for local review** — [Ninja Producer](NINJA_PRODUCER.md) works with the existing engine, editor, project storage and free exports. The release checks include signal fixtures, editing and companion simulations. No hosted database migration accompanies this change.
 - **Before exposure** — audition dense and sparse passages on headphones and speakers, compare live and offline automation, check a physical iPhone and repeat save and restore with representative large sessions. Keep Dojo Cloud disabled. Submit a PR and publish only with release authorization.
 - **Optional model qualification** — validate the selected local model and any approved external account on known instructions, including refusals and costs. Keep ordinary usage independent of models. A [shortlist](NINJA_PRODUCER_AUDIO_REVIEW.md) documents the separate rights, resource, signal and listening requirements for future audio models.
 

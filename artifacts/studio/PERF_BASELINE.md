@@ -4,7 +4,7 @@
 
 The starting commit `c8c32e6` used 379.16 kB gzip of initial Studio JavaScript. The existing Producer shortcut opened The Dojo. Native offline rendering used static levels where an arrangement could contain fader automation. An early Producer candidate also reproduced a WebKit crash after accepting a plan offline. Its automatic drum track selection triggered an uncached Drum Pads module request. The corrected build keeps the original selection.
 
-A four-second original recording at 48 kHz provided eight separated notes for the signal and persistence check. The local database can share the recording. Portable JSON v1 embeds it once for every region, so repeated splitting increases the size of a backup.
+A four-second original recording at 48 kHz provided eight separated notes for the signal and persistence check. At `c15e91d` eight regions restored as eight local blobs and wrote 3,072,352 bytes of media for a single 384,044-byte source. Portable JSON v2 embeds it once for every region, so repeated splitting increases the size of a backup.
 
 ## December 13, 2026 · Scheduled click baseline
 

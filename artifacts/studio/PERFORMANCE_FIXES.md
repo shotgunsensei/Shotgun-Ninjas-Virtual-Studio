@@ -6,7 +6,7 @@ The [Producer panel](../../docs/NINJA_PRODUCER.md) is a lazy module. Analysis tr
 
 Keep the selected editor when applying new parts so offline acceptance avoids a lazy instrument import. The WebKit reproduction passed after this change, including preset review, acceptance, undo and redo. A single history entry restores mixer settings, automation and changed project fields. Split proposals retain source audio and estimate the size of a portable backup before acceptance.
 
-See the [benchmark results](../../docs/PERFORMANCE_BENCHMARKS.md) for the build budget, original signal fixtures, visual workload and browser coverage.
+An export now caches the encoded form of an immutable Blob for its lifetime. Import and duplication keep matching same-track regions together under a fresh project-owned key. The split estimate uses the writer's v2 envelope and UTF-8 project details. No data migration is needed. See the [benchmark results](../../docs/PERFORMANCE_BENCHMARKS.md) for the build budget, original signal fixtures, visual workload and browser coverage.
 
 ## December 13, 2026 · Metronome collision
 

@@ -1,6 +1,8 @@
 # Studio Release Checklist
 
-## December 14, 2026 · Ninja Producer local candidate
+## December 14, 2026 · Ninja Producer
+
+The backup follow-up passed 295 Studio unit and storage cases, including the four split-media regressions and two portable size checks. Keep the v2 format and verify both v1 and v2 imports. The iOS simulator initially timed out launching MobileSafari before it navigated to Studio. The runner now allows up to 180 seconds for that launch. The application checks and their timeouts are unchanged. The following table describes the initial candidate.
 
 Started on `codex/ninja-producer` from `c8c32e6`. Review the [guide and rollback](NINJA_PRODUCER.md), [measurement results](PERFORMANCE_BENCHMARKS.md), [model assessment](NINJA_PRODUCER_AUDIO_REVIEW.md) and [companion instructions](../scripts/producer/README.md). No external model, hosted storage, deployment changes or credentials are needed to reproduce the core workflows.
 
@@ -21,7 +23,7 @@ Started on `codex/ninja-producer` from `c8c32e6`. Review the [guide and rollback
 | Persistence and export | Sample import, local save, reload, JSON with samples, portable import, WAV and MIDI passed. The unchanged autosave check recorded no extra project or media writes. |
 | Lifecycle | Repeated pack changes, playback interruption, route exit, transport replacement, worker cancellation and recovery passed. This does not certify long-term device memory use. |
 
-The initial development runs included timeouts on Dojo Sessions and track management while files were changing. The stable copy passed both. The WebKit regression reproduced the offline crash before the fix and passed afterward. The tests used temporary local servers. A physical iPhone, human audio assessment, actual provider inference and the optional hosted cloud suite were outside this run. Keep Dojo Cloud off. This milestone is local pending release authorization.
+The initial development runs included timeouts on Dojo Sessions and track management while files were changing. The stable copy passed both. The WebKit regression reproduced the offline crash before the fix and passed afterward. The tests used temporary local servers. A physical iPhone, human audio assessment, actual provider inference and the optional hosted cloud suite were outside this run. Keep Dojo Cloud off. Follow the deployment and rollback instructions below.
 
 ## December 13, 2026 · On-demand recording release
 

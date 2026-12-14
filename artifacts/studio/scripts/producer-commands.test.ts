@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCommands, planChanges, type Permission, type Host } from "../src/lib/producer/commands";
+import { parseCommands, planChanges, portableBackupBytes, type Permission, type Host } from "../src/lib/producer/commands";
+import { MAX_JSON_IMPORT_BYTES } from "../src/lib/storage/importValidation";
+import { projectToJson } from "../src/lib/storage/db";
 import { fixFor, segment, transcribe, uniqueFixes } from "../src/lib/producer/suggestions";
 import type { SignalReport } from "../src/lib/producer/analysis";
 import type { Project, Track } from "../src/types";
@@ -98,6 +100,32 @@ test("Producer plans isolate the source, validate rights and reject an entire in
   assert.equal(candidate.project.loopEndBeat, 28);
   assert.deepEqual(project, snapshot);
 });
+test("Backup preview matches the v2 writer including UTF-8, sample and Chop Lab media", async () => {
+  const blob = new Blob(["audio"], { type: "audio/wav" });
+  const song = {
+    ...project,
+    name: "Pianó 🎹",
+    tracks: [{ ...track, audioClips: [{ id: "a", start: 0, durationSec: 1, blob }] }],
+    samples: [{ id: "s", blobKey: "sample", name: "Kit", blob }],
+    chopLab: { markers: [0], sensitivity: 0.5, sliceSettings: [], sampleBlob: new Blob(["ab"]) },
+  } as Project;
+  const estimate = portableBackupBytes(song);
+  assert.equal(estimate, Buffer.byteLength(await projectToJson(song, "project-with-samples")));
+});
+
+test("Split review includes project details without encoding a near-limit recording", () => {
+  const size = (MAX_JSON_IMPORT_BYTES / 32 - 1) * 3;
+  const blob = { size, type: "audio/wav" } as Blob;
+  const take = { ...track, audioClips: [{ id: "take", start: 0, durationSec: 4, blob }] };
+  const source = { ...project, name: "Introducción 🎹", tracks: [take] };
+  const split = { op: "split", clip: "take", track: track.id, seconds: [0.5, 1, 1.5, 2, 2.5, 3, 3.5] };
+  assert.equal(MAX_JSON_IMPORT_BYTES - 8 * 4 * Math.ceil(size / 3), 32);
+  assert.throws(() => planChanges(source, [split], edit, host), /150 MiB/);
+  const safe = planChanges(source, [{ ...split, seconds: [1, 2, 3] }], edit, host);
+  assert.ok(portableBackupBytes(safe.project) < MAX_JSON_IMPORT_BYTES);
+  assert.equal(source.tracks[0].audioClips.length, 1);
+});
+
 test("Audio region splits preserve original offsets, reversed media, blobs and other metadata", () => {
   const blob = new Blob(["original"]);
   const t: Track = {

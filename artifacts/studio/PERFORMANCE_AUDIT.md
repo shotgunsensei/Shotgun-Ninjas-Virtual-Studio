@@ -4,7 +4,7 @@
 
 - **Startup and responsiveness** — the Producer panel, analysis and provider code must stay out of startup. Compare request logs before opening, during composition and after measurement. Render audible channels one at a time and release the worker on completion or cancellation. Offline rendering time still scales with active tracks.
 - **Audio fidelity** — static offline faders obscured automation and fresh drum noise could exaggerate differences between previews. Verify a custom range with automation, sends, muted tracks and repeatable hits. Some modulation and curves remain outside the native export path.
-- **Recovery** — no new storage format. Keep the original signal and blob key when splitting. Reject estimated encoded audio at the portable input limit. The estimate excludes metadata. Large portable exports still require memory.
+- **Recovery** — the original split check could leave just 32 bytes for over 1 KiB of project details. Review the full v2 backup size, including UTF-8 metadata. Scope shared recordings to one track and one new project. Require identical source keys, media bytes and MIME types. Portable files still repeat each region's audio for compatibility.
 - **Offline stability** — the first WebKit run failed when acceptance changed the selected instrument and fetched a missing module while offline. Preserve the original selection on acceptance and check for instrument editor requests through undo and redo. A first visit still needs the app modules to be available.
 - **Privacy** — local workflows must work without provider discovery. External processing is optional and text-only. Test one-time grants, missing credentials, caps, failed requests, unexpected responses and preservation of private local recordings.
 

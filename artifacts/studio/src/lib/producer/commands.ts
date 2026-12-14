@@ -2,6 +2,32 @@ import { z } from "zod";
 import type { AnyPreset, InstrumentKind, Project, Track } from "../../types";
 import { VOCAL_MIX_PRESETS, vocalMixPresetPatch } from "../audio/vocalMixPresets";
 import { MAX_JSON_IMPORT_BYTES } from "../storage/importValidation";
+import { projectEnvelope } from "../storage/projectEnvelope";
+
+// A v2 portable backup embeds each region independently. Count its base64
+// bytes arithmetically, then measure only the UTF-8 metadata with empty
+// payloads. Never read a recording or build the actual backup during review.
+export function portableBackupBytes(project: Project): number {
+  let audio = 0;
+  function media(blob?: Blob) {
+    if (!blob) return {};
+    audio += 4 * Math.ceil(blob.size / 3);
+    return { base64: "", mimeType: blob.type || "application/octet-stream" };
+  }
+  const tracks = project.tracks.map((t) => ({
+    ...t,
+    audioClips: t.audioClips.map(({ blob, ...clip }) => ({ ...clip, ...media(blob) })),
+  }));
+  const samples = (project.samples ?? []).map(({ blob, ...s }) => ({ ...s, ...media(blob) }));
+  let chopLab;
+  if (project.chopLab) {
+    const { sampleBlob, ...chop } = project.chopLab;
+    chopLab = { ...chop, ...media(sampleBlob) };
+  }
+  if (audio >= MAX_JSON_IMPORT_BYTES) return audio;
+  const payload = projectEnvelope(project, "project-with-samples", { tracks, samples, chopLab });
+  return audio + new Blob([JSON.stringify(payload, null, 2)]).size;
+}
 
 // Only structured, bounded data crosses this boundary. In particular, an operation
 // cannot carry a URL, processor, expression, file, callback or arbitrary property path.
@@ -346,29 +372,24 @@ export function planChanges(source: Project, data: unknown, rights: Permission, 
       }
     }
   }
-  if (ops.some((op) => op.op === "split")) {
-    // Portable v1 embeds the original bytes per region. Estimate before
-    // applying, without reading the recording or building a huge JSON string.
-    const encoded = (blob?: Blob) => (blob ? 4 * Math.ceil(blob.size / 3) : 0);
-    let bytes = encoded(project.chopLab?.sampleBlob);
-    for (const sample of project.samples ?? []) bytes += encoded(sample.blob);
-    for (const t of project.tracks) for (const clip of t.audioClips) bytes += encoded(clip.blob);
-    check(
-      bytes < MAX_JSON_IMPORT_BYTES,
-      "These regions would exceed the 150 MiB portable backup limit. Try fewer manual splits or use a shorter source recording.",
-    );
-    summaries.push(
-      "Local regions share their source. A portable backup embeds each region’s full source, about " +
-        (bytes / 1048576).toFixed(1) +
-        " MiB of audio data before project details.",
-    );
-  }
   if (project.bars !== source.bars) {
     if (source.loopEnabled && source.loopEndBeat === source.bars * 4) {
       project.loopEndBeat = project.bars * 4;
       summaries.push("Extend loop to bar " + project.bars);
     }
     summaries.push("Timeline · " + source.bars + " → " + project.bars + " bars");
+  }
+  if (ops.some((op) => op.op === "split")) {
+    const bytes = portableBackupBytes(project);
+    check(
+      bytes <= MAX_JSON_IMPORT_BYTES,
+      "These regions would exceed the 150 MiB portable backup limit. Try fewer manual splits or use a shorter source recording.",
+    );
+    summaries.push(
+      "Local regions share their source. A portable backup repeats the source per region and will use about " +
+        (bytes / 1048576).toFixed(1) +
+        " MiB including project details.",
+    );
   }
   const allowed = rights.mode === "edit" || (rights.mode === "add" && !needsEdit);
   return { project, summaries, allowed, needsEdit };

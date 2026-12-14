@@ -2,7 +2,7 @@
 
 ## Ninja Producer · December 14, 2026
 
-This is a local implementation candidate. See [usage](NINJA_PRODUCER.md), [verification](PERFORMANCE_BENCHMARKS.md) and [model review](NINJA_PRODUCER_AUDIO_REVIEW.md).
+See [usage](NINJA_PRODUCER.md), [verification](PERFORMANCE_BENCHMARKS.md) and [model review](NINJA_PRODUCER_AUDIO_REVIEW.md).
 
 | Capability | Status | Evidence or remaining dependency |
 | --- | --- | --- |
