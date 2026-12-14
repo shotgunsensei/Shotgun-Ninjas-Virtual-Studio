@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Ninja Producer checks
+
+Keep the [Producer guide](docs/NINJA_PRODUCER.md), [audio review](docs/NINJA_PRODUCER_AUDIO_REVIEW.md) and [optional companion](scripts/producer/README.md) aligned with implemented capabilities. Preserve the offline path, restricted operations, permission for each plan, undo, mix evidence and original media. Test an offline accept with an unopened instrument editor and verify a split survives save and restore. Run the simulated companion cases without credentials. Keep provider keys out of the client and keep text consent separate from any future recording workflow.
+
 ## Mission
 
 This repository contains Shotgun Ninjas Virtual Studio, a free browser-based DAW/web audio app.

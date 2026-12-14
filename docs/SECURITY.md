@@ -1,5 +1,13 @@
 # Studio security and privacy audit
 
+## Ninja Producer permissions and privacy
+
+Local rules and signal analysis require no credentials. The project is the local editor's copy. Plans have no remote write capability and cannot authorize a cloud operation. The allowlist excludes executable expressions, URLs, file access, track removal and reference edits. Schema checks bound plans to 64 operations, 12 new tracks, 512 notes per clip and 2,048 notes total. The UI checks the reviewed snapshot, required permission and transport state at commit. A changed project invalidates the draft. A saved plan is untrusted input and re-enters validation.
+
+Only the [optional companion](../scripts/producer/README.md) accepts model requests on a dedicated loopback origin. It requires a one-use pairing link, a session cookie and matching request metadata. External credentials remain in its process environment. The server accepts a bounded text instruction after one-time consent, enforces fixed destinations and reduces output to a supported intent. Model output cannot issue DAW operations directly. No route accepts recording bytes, project payloads or secrets from the browser. Users should keep sensitive information out of the text itself.
+
+The local model check requires a local installation and cloud-disabled status. The optional network interpreter requires an owner-defined allowance and reserves estimated spending before dispatch. Incomplete requests can consume reservations. The external provider's invoice is authoritative. The local ledger holds counters and estimates. The browser stores local project presets, which may include user-supplied names. No storage migration, service role, hosted secret or deployment setting is introduced. Stop the companion to revoke the session. Review the [rollback steps](NINJA_PRODUCER.md) before distributing a build.
+
 ## Public Sound Vault media
 
 The catalog and recordings are public static files. Loads use same-origin requests with credentials omitted and redirects rejected. The 512 KiB index cap and the WAV byte limit apply to the received body even with compression or no Content-Length. The compiled index digest and content-derived WAV digests bind the metadata and bytes to this build. Invalid lengths, formats, durations and hashes fail before insertion. Project recording blobs stay local and no public catalog URL grants access to private project media.

@@ -1,5 +1,27 @@
 # Studio Performance Benchmarks
 
+## December 14, 2026 · Ninja Producer
+
+Windows on OperatorOS, Chrome 158, production manifest `29af57f49f3bcca818b5a1ff345b9e7ffa155f0bf08a5cbf1b54f6b873e432a6`. Measurements used local servers under concurrent test load. These are automated observations. Human listening, device latency and hardware memory endurance are separate checks.
+
+| Check | Measured result |
+| --- | --- |
+| Initial Studio JavaScript | 379.16 → 379.73 kB gzip compared with `c8c32e6`. Budget 380 kB. Shared CSS 159.80 kB raw. |
+| Deferred code | Producer module 139.68 kB raw, 45.40 kB gzip. Styles 1.18 kB gzip. Worker 20.90 kB raw. No Producer resource during initial load. Worker requested on analysis. |
+| Built vs development medians, three runs | Workspace ready 1,254 vs 1,400 ms. Enable through playback 524 vs 608 ms. Save 127 vs 148 ms. These timings vary with machine load. |
+| Visual load | During comparable 2.6 s windows, Performance Mode reduced scope draws from 50 to 36 and points from 12,750 to 2,268. Basic particle draws fell from 41 to zero. Simulated hidden visibility stopped measured scope, meter and particle draws. |
+| Save and restore | One project write, no recording writes during three unchanged autosave intervals after saving. A normal sample and recording matched their original hashes after reload and portable restore. |
+| Generated project | “Midnight Run” contains 67 drum hits, 14 bass notes and 12 pad notes. Four bars at 145 BPM, plus a one-second tail, yielded 336,073 stereo frames at 44.1 kHz. No PCM sample reached full scale. Project backup, MIDI, WAV and reload passed without external requests. |
+| Measured suggestions | Reopened the exported project, accepted a 2 dB low shelf cut and kick-triggered volume dips on the 808. The same passage measured 79.4% then 75.6% low-band energy, and −14.5 then −15.8 LUFS. Listen for preference. |
+| Recording analysis | A 48 kHz four-second original fixture yielded 120 BPM, a 440.6 Hz median pitch, eight attacks, eight expected notes and eight regions. Undo, redo, local saving and reloading preserved all region boundaries and identical source hashes. |
+| Browser and provider boundaries | Linux Playwright WebKit passed the two Producer workflows after an offline selection fix. The paired companion used simulated providers. Unsupported output, unpaired and reused links, missing consent and exhausted allowance were rejected. No live account charges or model downloads. |
+
+Initial development runs during source changes timed out on Dojo Sessions and track management. A separate static WebKit failure was traced to an uncached drum editor request on acceptance. The regression now checks that no instrument editor is opened. See [release results](RELEASE_CHECKLIST.md) for completed gate counts.
+
+A separate Chrome worker lifecycle probe canceled two jobs, closed one during analysis and completed two. Five workers started and five terminated with at most one active. The before and after exports matched apart from `project.updatedAt`. A control export without edits also changed that timestamp. No other project fields were excluded.
+
+Five fresh browser profiles imported and re-exported five example projects. Note timing, pitches, velocities, clip positions, sections, volume lanes, low EQ and saturation matched after restore. An independent MIDI reader counted 93, 93, 123, 103 and 16 note-ons, matching the projects. The two 93-event projects are alternate mixes. A separate listening copy of the quiet piano example used Studio's optional peak normalization. All six WAVs decoded with no full-scale samples.
+
 ## December 13, 2026 · Metronome follow-up
 
 Across nine alternating cold Chrome sessions per production build, median first mixer paint was 874 ms on `958f246` and 873 ms on `adb2397`. Median first contentful paint was 92 and 96 ms. Enable to playback signal took 474 and 469 ms. Both used 32 resources excluding HTML. The corrected release added 292 resource bytes (74 gzip bytes in initial JS and CSS) and no startup requests. The lazy side panel brought the cumulative difference to 3,919 gzip bytes. Only the open catalog requested the index. The corrected build repeated all 498 preview starts and offline renders, with median local preview scheduling of 29 ms and maximum 372 ms. A 601-second playback run passed 20 mixer and transport checks. The full Windows gate passed 265 unit and storage, 203 development browser and 10 built browser checks. The separately enabled 36-cycle profile, worklet, loopback two-profile test and real-predecessor upgrades passed.

@@ -1,5 +1,13 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## December 14, 2026 · Ninja Producer
+
+The [Producer panel](../../docs/NINJA_PRODUCER.md) is a lazy module. Analysis transfers copied PCM to a disposable worker and retains one rendered channel at a time for analysis. A/B uses two short excerpts, a shared monitor trim and Studio's live audition context. Native bounces now honor bounded linear fader and pan automation. Deterministic per-hit noise reduces unintended A/B changes.
+
+Keep the selected editor when applying new parts so offline acceptance avoids a lazy instrument import. The WebKit reproduction passed after this change, including preset review, acceptance, undo and redo. A single history entry restores mixer settings, automation and changed project fields. Split proposals retain source audio and estimate the size of a portable backup before acceptance.
+
+See the [benchmark results](../../docs/PERFORMANCE_BENCHMARKS.md) for the build budget, original signal fixtures, visual workload and browser coverage.
+
 ## December 13, 2026 · Metronome collision
 
 The fallback metronome now coalesces starts at the same output frame, preserves the beat count and ignores a retired callback after a new schedule takes over. Overdue ticks use five milliseconds of scheduling margin. The normal scheduled time and AudioWorklet path are preserved. The collision test in `audio-continuity.spec.ts` failed before the change and passed after it. Two separate 12-cycle lifecycle checks also passed.

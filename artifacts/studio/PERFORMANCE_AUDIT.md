@@ -1,5 +1,13 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## December 14, 2026 · Production assistance
+
+- **Startup and responsiveness** — the Producer panel, analysis and provider code must stay out of startup. Compare request logs before opening, during composition and after measurement. Render audible channels one at a time and release the worker on completion or cancellation. Offline rendering time still scales with active tracks.
+- **Audio fidelity** — static offline faders obscured automation and fresh drum noise could exaggerate differences between previews. Verify a custom range with automation, sends, muted tracks and repeatable hits. Some modulation and curves remain outside the native export path.
+- **Recovery** — no new storage format. Keep the original signal and blob key when splitting. Reject estimated encoded audio at the portable input limit. The estimate excludes metadata. Large portable exports still require memory.
+- **Offline stability** — the first WebKit run failed when acceptance changed the selected instrument and fetched a missing module while offline. Preserve the original selection on acceptance and check for instrument editor requests through undo and redo. A first visit still needs the app modules to be available.
+- **Privacy** — local workflows must work without provider discovery. External processing is optional and text-only. Test one-time grants, missing credentials, caps, failed requests, unexpected responses and preservation of private local recordings.
+
 ## December 13, 2026 · Metronome collision
 
 During the clean browser replay, rapid project replacement produced Tone's equal-start assertion from the fallback metronome. The dev error overlay intercepted the next Play click. Two consecutive unaccented callbacks with an identical timestamp reproduced the exception using real MembraneSynth voices. The preceding mastering timeout passed three isolated reruns and the clean replay. Its cause remains unconfirmed.

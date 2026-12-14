@@ -1,5 +1,11 @@
 # Performance Baseline
 
+## December 14, 2026 · Ninja Producer
+
+The starting commit `c8c32e6` used 379.16 kB gzip of initial Studio JavaScript. The existing Producer shortcut opened The Dojo. Native offline rendering used static levels where an arrangement could contain fader automation. An early Producer candidate also reproduced a WebKit crash after accepting a plan offline. Its automatic drum track selection triggered an uncached Drum Pads module request. The corrected build keeps the original selection.
+
+A four-second original recording at 48 kHz provided eight separated notes for the signal and persistence check. The local database can share the recording. Portable JSON v1 embeds it once for every region, so repeated splitting increases the size of a backup.
+
 ## December 13, 2026 · Scheduled click baseline
 
 The new recording build exposed a fallback metronome assertion during repeated project changes. The regression fixture dispatches two equal-time unaccented ticks, replaces the schedule and calls the retired callback. The old implementation threw. The corrected run produced the expected five valid clicks across both schedules.

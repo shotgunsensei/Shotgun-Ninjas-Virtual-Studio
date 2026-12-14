@@ -130,6 +130,7 @@ const GlossaryPanel = lazy(() =>
 const LessonsPanel = lazy(() =>
   import("./LessonsPanel").then((module) => ({ default: module.LessonsPanel })),
 );
+const NinjaProducer = lazy(() => import("./NinjaProducer"));
 const CreativeCompassPanel = lazy(() =>
   import("./CreativeCompassPanel").then((module) => ({
     default: module.CreativeCompassPanel,
@@ -224,6 +225,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
   const [aboutOpen, setAboutOpen] = useState(false);
   const [shareCardOpen, setShareCardOpen] = useState(false);
   const [creativeCompassOpen, setCreativeCompassOpen] = useState(false);
+  const [producerOpen, setProducerOpen] = useState(false);
   const [shareCardData, setShareCardData] = useState<ShareCardData | null>(null);
   const pwaInstall = usePwaInstallAction();
   const showShortcutsButton = useSettings((s) => s.showShortcutsButton);
@@ -259,6 +261,8 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
     };
     const onOpenLessons = () => setLessonsOpen(true);
     const onOpenCreativeCompass = () => setCreativeCompassOpen(true);
+    const openProducer = () => setProducerOpen(true);
+    window.addEventListener("studio:producer", openProducer);
     const onOpenShortcutsPanel = () => setShortcutsPanelOpen(true);
     window.addEventListener("studio:open-shortcuts", onOpen);
     window.addEventListener("studio:open-export", onExport);
@@ -282,6 +286,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
       window.removeEventListener("studio:open-glossary", onOpenGlossary);
       window.removeEventListener("studio:open-lessons", onOpenLessons);
       window.removeEventListener("studio:open-creative", onOpenCreativeCompass);
+      window.removeEventListener("studio:producer", openProducer);
       window.removeEventListener("studio:open-shortcuts-panel", onOpenShortcutsPanel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1235,6 +1240,9 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="font-mono text-xs">
+            <DropdownMenuItem onClick={() => setProducerOpen(true)} className="font-mono text-xs" data-testid="open-producer">
+              <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Ninja Producer
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setCreativeCompassOpen(true)}
               className="font-mono text-xs"
@@ -2046,6 +2054,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
           />
         )}
         {lessonsOpen && <LessonsPanel open onOpenChange={setLessonsOpen} />}
+        {producerOpen && <NinjaProducer close={() => setProducerOpen(false)} />}
         {creativeCompassOpen && (
           <CreativeCompassPanel
             open

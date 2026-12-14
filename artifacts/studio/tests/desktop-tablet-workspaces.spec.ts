@@ -78,6 +78,10 @@ test("named workspaces lead to the selected track, actual sound browser, and est
   await expect(modal).toBeHidden();
   await expect(mastering).toBeFocused();
   await workspace.getByRole("button", { name: "Ninja Producer" }).click();
+  await expect(page.getByRole("dialog", { name: "Ninja Producer" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("learn-menu").click();
+  await page.getByTestId("open-creative-compass").click();
   await expect(page.getByRole("dialog", { name: "The Dojo" })).toBeVisible();
 });
 

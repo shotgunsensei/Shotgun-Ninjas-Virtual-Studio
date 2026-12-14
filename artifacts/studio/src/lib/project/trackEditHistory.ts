@@ -1,10 +1,13 @@
-import type { MixerBus, Track } from "../../types";
+import type { MixerBus, Project, Track } from "../../types";
+
+export type TimelineEdit = Partial<Pick<Project, "sections" | "bars" | "loopEndBeat" | "bpm" | "masterVolume">>;
 
 export interface TrackEdit {
   label: string;
   before: readonly Track[];
   after: readonly Track[];
   mixerBuses?: { before: MixerBus[] | undefined; after: MixerBus[] | undefined };
+  timeline?: { before: TimelineEdit; after: TimelineEdit };
 }
 
 export function sameTrackOrder(left: readonly Track[], right: readonly Track[]): boolean {

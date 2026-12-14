@@ -1,5 +1,15 @@
 # Studio audio engine
 
+## Producer measurement and preview
+
+[Producer](NINJA_PRODUCER.md) uses the native offline export path for at most 12 seconds from a chosen bar. It renders the master and each audible, non-reference channel separately. Muted and solo-excluded tracks are skipped. An isolated contribution through the master chain can differ from that channel's contribution under full-bus dynamics. The dialog lists render limitations.
+
+The worker receives transferable copies of channel data. It measures peaks, loudness, balance, correlation, energy by band, activity and overlap. Pitch and rhythm detail run on the master and chosen channel. A single-voice periodicity estimate and transient heuristics create editable MIDI suggestions. A sustained tone or broad-band consonant can trigger a false positive. Treat phase, masking, sibilance, decay and dynamics as listening prompts.
+
+A and B share a protective monitor trim, calculated from the larger sample peak with at least 3 dB attenuation. Shorter sides are padded. The existing master audition uses the one live context. Cancellation, transport changes, Panic and closing retire pending playback. Comparison does not alter project levels.
+
+Native offline rendering follows supported linear volume and pan lanes, including range offsets and send routing. It bounds automation processing to 1,024 points per lane and 16,384 per render. Check warnings for unsupported curves, targets and modulation. Drum noise is seeded per event to reduce spurious A/B differences. Other sources of variation and real-time synthesis can still differ from a bounce.
+
 ## Repeated fallback metronome ticks
 
 A Tone clock callback owns its schedule ID. A cleared callback cannot trigger a click after re-enabling the metronome. The fallback voice owner's last start persists across projects. Overdue callbacks that collapse onto the same frame advance the beat count without retriggering the oscillator.
