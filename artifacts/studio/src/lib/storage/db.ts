@@ -11,7 +11,8 @@ import {
   normalizeSampleInstrument,
   projectWriteSchemaVersion,
 } from "./migrate";
-import { APP_NAME, APP_URL, APP_VERSION, CREATED_WITH } from "../version";
+import { APP_VERSION } from "../version";
+import { projectEnvelope } from "./projectEnvelope";
 import { countPerf, timePerfAsync } from "../../utils/performanceDiagnostics";
 import { blobContentFingerprint } from "./performanceGuards";
 import { markSampleImport, timeSampleImport } from "../performance/sampleImportTrace";
@@ -581,23 +582,26 @@ async function duplicateProjectUnqueued(
   );
 
   const tracks = await Promise.all(
-    source.tracks.map(async (t) => ({
-      ...t,
-      padSamples: remapPadSampleKeys(t.padSamples, sampleKeyMap),
-      sampleInstrument: remapSampleInstrument(t.sampleInstrument, sampleKeyMap),
-      audioClips: await Promise.all(
-        t.audioClips.map(async (c) => {
-          let blob = c.blob;
-          if (!blob && c.blobKey) {
-            blob = (await db.get(BLOBS_STORE, c.blobKey)) as
-              | Blob
-              | undefined;
-          }
-          const newKey = `${newId}:${t.id}:${c.id}`;
-          return { ...c, blob, blobKey: newKey };
-        }),
-      ),
-    })),
+    source.tracks.map(async (t) => {
+      const sources = new Map<string, { blob: Blob; key: string }>();
+      const audioClips = await Promise.all(t.audioClips.map(async (c) => {
+        const blob = c.blob ?? (c.blobKey ? await db.get(BLOBS_STORE, c.blobKey) as Blob | undefined : undefined);
+        let blobKey = `${newId}:${t.id}:${c.id}`;
+        // Only reuse the new owner's key for the same immutable take.
+        if (blob && c.blobKey) {
+          const prior = sources.get(c.blobKey);
+          if (prior?.blob === blob) blobKey = prior.key;
+          else if (!prior) sources.set(c.blobKey, { blob, key: blobKey });
+        }
+        return { ...c, blob, blobKey };
+      }));
+      return {
+        ...t,
+        padSamples: remapPadSampleKeys(t.padSamples, sampleKeyMap),
+        sampleInstrument: remapSampleInstrument(t.sampleInstrument, sampleKeyMap),
+        audioClips,
+      };
+    }),
   );
   const samples = await Promise.all(
     samplePlans.map(async ({ source: s, destinationKey }) => {
@@ -668,7 +672,7 @@ export interface ProjectJsonBrand {
   exportMode: "project-only" | "project-with-samples";
 }
 
-interface ProjectJsonV1 {
+export interface ProjectJsonV1 {
   format: "shotgun-ninjas-studio-project";
   /** v1 = legacy (no brand block).
    *  v2 = adds `brand`, optional embedded blobs gated on exportMode. */
@@ -774,6 +778,15 @@ export async function projectToJson(
       for (const sample of project.samples ?? []) count(sample.blob);
       count(project.chopLab?.sampleBlob);
     }
+    // Keep v2's inline audio in every region but read each Blob only once.
+    const encoded = new WeakMap<Blob, Promise<{ base64: string; mimeType: string }>>();
+    function encode(blob: Blob) {
+      const prior = encoded.get(blob);
+      if (prior) return prior;
+      const pending = blobToBase64(blob);
+      encoded.set(blob, pending);
+      return pending;
+    }
     const tracks: ProjectJsonV1["project"]["tracks"] = [];
     for (const t of project.tracks) {
       const audioClips: ProjectJsonV1["project"]["tracks"][number]["audioClips"] = [];
@@ -783,7 +796,7 @@ export async function projectToJson(
           void _b;
           audioClips.push(rest);
         } else {
-          const { base64, mimeType } = await blobToBase64(c.blob);
+          const { base64, mimeType } = await encode(c.blob);
           const { blob: _ignored, ...rest } = c;
           void _ignored;
           audioClips.push({ ...rest, base64, mimeType });
@@ -799,7 +812,7 @@ export async function projectToJson(
           void _b;
           samples.push(rest);
         } else {
-          const { base64, mimeType } = await blobToBase64(s.blob);
+          const { base64, mimeType } = await encode(s.blob);
           const { blob: _b, ...rest } = s;
           void _b;
           samples.push({ ...rest, base64, mimeType });
@@ -810,36 +823,12 @@ export async function projectToJson(
     if (project.chopLab) {
       const { sampleBlob, ...persisted } = project.chopLab;
       if (embed && sampleBlob) {
-        const encoded = await blobToBase64(sampleBlob);
-        chopLab = { ...persisted, ...encoded };
+        chopLab = { ...persisted, ...await encode(sampleBlob) };
       } else {
         chopLab = persisted;
       }
     }
-    const now = Date.now();
-    const brand: ProjectJsonBrand = {
-      createdWith: CREATED_WITH,
-      appName: APP_NAME,
-      appUrl: APP_URL,
-      appVersion: APP_VERSION,
-      schemaVersion: projectWriteSchemaVersion(project),
-      exportedAt: now,
-      exportMode: mode,
-    };
-    const payload: ProjectJsonV1 = {
-      format: "shotgun-ninjas-studio-project",
-      version: 2,
-      brand,
-      project: {
-        ...project,
-        schemaVersion: brand.schemaVersion,
-        createdAt: project.createdAt ?? project.updatedAt ?? now,
-        updatedAt: now,
-        tracks,
-        samples,
-        chopLab,
-      } as ProjectJsonV1["project"],
-    };
+    const payload = projectEnvelope(project, mode, { tracks, samples, chopLab });
     const json = JSON.stringify(payload, null, 2);
     // A UTF-16 code unit occupies at most three UTF-8 bytes. Smaller strings
     // cannot exceed the import budget, even when metadata contains Unicode.
@@ -975,22 +964,29 @@ function projectFromEnvelope(data: ProjectJsonV1, hydrateBlobs: boolean): Projec
       destinationKey,
     ]),
   );
-  const tracks = p.tracks.map((t) => ({
-    ...t,
-    padSamples: remapPadSampleKeys(t.padSamples, sampleKeyMap),
-    sampleInstrument: remapSampleInstrument(t.sampleInstrument, sampleKeyMap),
-    audioClips: (t.audioClips ?? []).map((c) => {
-      const blob =
-        hydrateBlobs && c.base64 && c.mimeType
-          ? base64ToBlob(c.base64, c.mimeType)
-          : undefined;
-      const blobKey = `${newId}:${t.id}:${c.id}`;
-      const { base64: _b, mimeType: _m, ...rest } = c;
-      void _b;
-      void _m;
+  const tracks = p.tracks.map((t) => {
+    // A file's source key alone is untrusted. Require identical embedded
+    // bytes and MIME type on this track, and always issue a fresh local key.
+    const sources = new Map<string, { base64: string; mimeType: string; blob: Blob; blobKey: string }>();
+    const audioClips = (t.audioClips ?? []).map(({ base64, mimeType, ...rest }) => {
+      const blobKey = `${newId}:${t.id}:${rest.id}`;
+      if (!hydrateBlobs || !base64 || !mimeType) return { ...rest, blob: undefined, blobKey };
+      const key = rest.blobKey;
+      const prior = key ? sources.get(key) : undefined;
+      if (prior && prior.base64 === base64 && prior.mimeType === mimeType) {
+        return { ...rest, blob: prior.blob, blobKey: prior.blobKey };
+      }
+      const blob = base64ToBlob(base64, mimeType);
+      if (key && !prior) sources.set(key, { base64, mimeType, blob, blobKey });
       return { ...rest, blob, blobKey };
-    }),
-  }));
+    });
+    return {
+      ...t,
+      padSamples: remapPadSampleKeys(t.padSamples, sampleKeyMap),
+      sampleInstrument: remapSampleInstrument(t.sampleInstrument, sampleKeyMap),
+      audioClips,
+    };
+  });
   const samples = samplePlans.map(({ source: s, destinationKey }) => {
     const blob =
       hydrateBlobs && s.base64 && s.mimeType ? base64ToBlob(s.base64, s.mimeType) : undefined;

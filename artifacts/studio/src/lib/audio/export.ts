@@ -1,4 +1,5 @@
 import type {
+  AutomationBreakpoint,
   FxModuleSettings,
   DrumPieceSettings,
   MasterBusSettings,
@@ -219,9 +220,76 @@ interface ExportRange {
   renderSec: number;
 }
 
+type LinearAutomation = Partial<Record<"pan" | "volume", AutomationBreakpoint[]>>;
+// Bound native AudioParam queue growth, including malformed imported projects.
+const MAX_TRACK_POINTS = 1024;
+const MAX_RENDER_POINTS = 16384;
+
+function linearAutomation(track: Track, budget: { remaining: number; omitted: boolean }) {
+  const linear: LinearAutomation = {};
+  const lanes = track.automationLanes ?? [];
+  if (lanes.length > 32) {
+    budget.omitted = true;
+    return linear;
+  }
+  const seen = new Set<string>();
+  for (const { param, interpolation, breakpoints } of lanes) {
+    if (!breakpoints.length) continue;
+    if (param !== "volume" && param !== "pan") {
+      budget.omitted = true;
+      continue;
+    }
+    const duplicate = seen.has(param);
+    seen.add(param);
+    if (duplicate || interpolation !== "linear" ||
+        breakpoints.length > Math.min(MAX_TRACK_POINTS, budget.remaining) ||
+        breakpoints.some(p => !Number.isFinite(p.beat) || p.beat < 0 ||
+          !Number.isFinite(p.value) || p.value < 0 || p.value > 1)) {
+      delete linear[param];
+      budget.omitted = true;
+      continue;
+    }
+    const points = [...breakpoints].sort((a, b) => a.beat - b.beat);
+    if (points.some((p, i) => i && points[i-1].beat === p.beat)) {
+      budget.omitted = true;
+      continue;
+    }
+    budget.remaining -= points.length;
+    linear[param] = points;
+  }
+  return linear;
+}
+
+// Evaluate both cropped boundaries on the original curve. Starting the lane
+// at the first in-range point would lose the pickup into a duck or crescendo.
+function scheduleTrackLane(
+  target: AudioParam, points: AutomationBreakpoint[], range: ExportRange,
+  bpm: number, native: (value: number) => number,
+) {
+  const { startBeat, endBeat } = range;
+  let next = 0;
+  function at(beat: number) {
+    if (!next) return native(points[0].value);
+    const left = points[next - 1], right = points[next];
+    if (!right) return native(left.value);
+    const fraction = (beat - left.beat) / (right.beat - left.beat);
+    return native(left.value) * (1 - fraction) + native(right.value) * fraction;
+  }
+  while (next < points.length && points[next].beat <= startBeat) next++;
+  target.setValueAtTime(at(startBeat), 0);
+  for (; next < points.length && points[next].beat < endBeat; next++) {
+    const point = points[next];
+    target.linearRampToValueAtTime(native(point.value), beatToSeconds(point.beat, bpm, startBeat));
+  }
+  if (next < points.length) {
+    target.linearRampToValueAtTime(at(endBeat), beatToSeconds(endBeat, bpm, startBeat));
+  }
+}
+
 interface ExportPlan extends ExportRange {
   sampleRate: number;
   audibleTracks: Track[];
+  trackAutomation: Map<Track, LinearAutomation>;
   drySource: boolean;
   mixerRouting: MixerRouting;
   delayCompensation: ReturnType<typeof planMixerDelayCompensation>;
@@ -496,7 +564,8 @@ function createExportPlan(
   let melodicEvents = 0;
   let audioClips = 0;
   let approximatedTracks = 0;
-  let hasAutomationApproximation = false;
+  const trackAutomation = new Map<Track, LinearAutomation>();
+  const automationBudget = { remaining: MAX_RENDER_POINTS, omitted: false };
   let hasDeterministicPerformance = false;
   const missingTimelineAudio = new Set<string>();
   const warnings: string[] = [];
@@ -527,9 +596,8 @@ function createExportPlan(
     ) {
       trackNeedsApproximation = true;
     }
-    if (!source && track.automationLanes?.some((lane) => lane.breakpoints.length > 0)) {
-      trackNeedsApproximation = true;
-      hasAutomationApproximation = true;
+    if (!source && track.automationLanes?.length) {
+      trackAutomation.set(track, linearAutomation(track, automationBudget));
     }
     if (trackNeedsApproximation) approximatedTracks += 1;
     for (const clip of track.noteClips) {
@@ -567,10 +635,11 @@ function createExportPlan(
         : `${format.toUpperCase()} export used the stabilized native renderer. Unsampled melodic voices, ADSR/glide, and enabled effect racks retain their controls but use bounded native approximations.`,
     );
   }
-  if (!source && (hasAutomationApproximation || (project.modulationRoutings?.length ?? 0) > 0)) {
-    warnings.push(
-      "Track automation and modulation are not replayed by the offline renderer; persisted static track settings were rendered.",
-    );
+  if (automationBudget.omitted) {
+    warnings.push("Some track automation used static settings. Offline replay supports unique linear volume and pan lanes up to 1,024 points each and 16,384 points per render.");
+  }
+  if (!source && project.modulationRoutings?.length) {
+    warnings.push("Track modulation is unavailable offline. Automated tracks use their unmodulated curves.");
   }
   if (hasDeterministicPerformance) {
     warnings.push(
@@ -608,6 +677,7 @@ function createExportPlan(
     ...range,
     sampleRate,
     audibleTracks,
+    trackAutomation,
     drySource: source !== undefined,
     mixerRouting,
     delayCompensation,
@@ -920,6 +990,7 @@ async function decodeNativeSampleBanks(
 interface NativeTrackGraph {
   input: GainNode;
   nodes: AudioNode[];
+  pieceSends?: Record<SendBusId, GainNode>;
 }
 
 interface NativeMasterGraph {
@@ -1053,7 +1124,7 @@ async function renderNativeMix(
             preFader: route?.preFaderAuxSends?.includes(busId) ?? false,
           });
         }
-        graph = createNativeTrackGraph(ctx, track, destination, sendBuses.inputs, auxSends);
+        graph = createNativeTrackGraph(ctx, track, destination, sendBuses.inputs, auxSends, plan, project.bpm);
       } else {
         // Both source types feed the same pre-mixer point as a processed stem.
         const input = ctx.createGain();
@@ -1102,6 +1173,7 @@ async function renderNativeMix(
           );
           const retrigger = Math.max(1, Math.min(8, ev.retrigger ?? 1));
           const stepSec = Math.max(0.025, (ev.duration * 60) / project.bpm);
+          let hitOrdinal = 0;
           const scheduleAt = (
             eventTime: number,
             eventVelocity: number,
@@ -1113,7 +1185,7 @@ async function renderNativeMix(
               scheduleNativeDrumHit(
                 ctx,
                 graph.input,
-                sendBuses?.inputs,
+                graph.pieceSends ?? sendBuses?.inputs,
                 noiseBuffer,
                 track,
                 ev.note,
@@ -1121,10 +1193,12 @@ async function renderNativeMix(
                 eventVelocity,
                 anyDrumPieceSolo,
                 chokeState,
+                deterministicUnit(eventKey + ":" + hitOrdinal++ + ":noise"),
                 assignedBlobKey
                   ? audioBuffers.get(padSampleBufferKey(assignedBlobKey))
                   : undefined,
                 assignedBlobKey,
+                graph.pieceSends ? 1 : track.volume,
               );
             } else {
               scheduleNativeMelodicNote(
@@ -1582,6 +1656,8 @@ function createNativeTrackGraph(
   destination: AudioNode | undefined,
   sendDestinations: Record<SendBusId, GainNode>,
   auxSends: Array<{ destination: AudioNode; level: number; preFader: boolean }>,
+  plan: ExportPlan,
+  bpm: number,
 ): NativeTrackGraph {
   const input = ctx.createGain();
   // Upmix mono sources before the width matrix splits discrete L/R channels.
@@ -1674,6 +1750,25 @@ function createNativeTrackGraph(
   pan.pan.value = clampPan(track.pan);
   preFader.gain.value = trackTrimGain(track);
   fader.gain.value = clamp01(track.volume);
+  const lanes = plan.trackAutomation.get(track);
+  if (lanes?.pan) scheduleTrackLane(pan.pan, lanes.pan, plan, bpm, value => value * 2 - 1);
+  let pieceSends: Record<SendBusId, GainNode> | undefined;
+  if (lanes?.volume) {
+    // The live melodic channel floors its dB ramp at -60 dB. The native
+    // drum mixer uses linear gain to zero, including both per-pad returns.
+    const gain = (value: number) => track.kind !== "drums" && value <= 0.005 ? 0.001 : value;
+    scheduleTrackLane(fader.gain, lanes.volume, plan, bpm, gain);
+    if (track.kind === "drums") {
+      pieceSends = { ...sendDestinations };
+      for (const id of ["roomReverb", "tapeDelay"] as const) {
+        const gate = ctx.createGain();
+        scheduleTrackLane(gate.gain, lanes.volume, plan, bpm, gain);
+        gate.connect(sendDestinations[id]);
+        pieceSends[id] = gate;
+        nodes.push(gate);
+      }
+    }
+  }
 
   input.connect(hpf);
   hpf.connect(lowShelf);
@@ -1711,7 +1806,7 @@ function createNativeTrackGraph(
     send.connect(sendDestinations[busId]);
     nodes.push(send);
   }
-  return { input, nodes };
+  return { input, nodes, pieceSends };
 }
 
 function nativeTrackSendLevels(track: Track): Record<SendBusId, number> {
@@ -1884,7 +1979,15 @@ function makeNativeNoiseBuffer(ctx: OfflineAudioContext): AudioBuffer {
   const length = Math.max(1, Math.floor(ctx.sampleRate * 2));
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  // Reuse the same noise for two passes of an A/B comparison. The event
+  // key selects a different offset per stroke, including flams and rolls.
+  let state = 0x534e5653;
+  for (let i = 0; i < length; i++) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    data[i] = state / 0x80000000;
+  }
   return buffer;
 }
 
@@ -1899,8 +2002,10 @@ function scheduleNativeDrumHit(
   velocity: number,
   anyPieceSolo: boolean,
   chokeState: NativeDrumChokeState,
+  noisePhase: number,
   assignedBuffer?: AudioBuffer,
   assignedBlobKey?: string,
+  pieceVolumeScale = track.volume,
 ): void {
   const piece = pieceValue as DrumPiece;
   const settings = track.pieceSettings?.[piece];
@@ -1959,7 +2064,7 @@ function scheduleNativeDrumHit(
       sendDestinations,
       settings?.reverbSend ?? def?.defaultReverbSend ?? 0,
       settings?.delaySend ?? def?.defaultDelaySend ?? 0,
-      track.volume,
+      pieceVolumeScale,
       trackTrimGain(track),
     );
     source.start(time, 0, sourceDuration);
@@ -2041,7 +2146,7 @@ function scheduleNativeDrumHit(
     sendDestinations,
     settings?.reverbSend ?? def.defaultReverbSend ?? 0,
     settings?.delaySend ?? def.defaultDelaySend ?? 0,
-    track.volume,
+    pieceVolumeScale,
     trackTrimGain(track),
   );
   recordExportTrace("native-drum-hit", { piece, kitId });
@@ -2052,7 +2157,7 @@ function scheduleNativeDrumHit(
     src.loop = true;
     src.playbackRate.setValueAtTime(Math.pow(2, pitchSemis / 12), time);
     src.connect(recipeFilter);
-    src.start(time);
+    src.start(time, noisePhase * (noiseBuffer.length - 1) / noiseBuffer.sampleRate);
     src.stop(time + duration);
     registerNativeDrumSource(chokeState, def.chokeGroup, src);
     recordExportTrace("native-source", { kind: "AudioBufferSourceNode", piece });

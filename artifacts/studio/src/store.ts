@@ -41,7 +41,7 @@ import type {
   TrackEq,
 } from "./types";
 import { jamCapture } from "./lib/performance/jamCapture";
-import { replayTrackEdit, sameTrackOrder, type TrackEdit } from "./lib/project/trackEditHistory";
+import { replayTrackEdit, sameTrackOrder, type TimelineEdit, type TrackEdit } from "./lib/project/trackEditHistory";
 import { busSendDestinations, isValidAuxSend, isValidGroupOutput, normalizeMixerBusProcessing } from "./lib/audio/mixerRouting";
 import { AUTOMATION_PARAM_DEFAULTS, SEND_BUS_LABELS } from "./types";
 
@@ -539,7 +539,7 @@ class Store {
     this.redoTrackEdits = [];
   }
 
-  private publishTrackEdit(tracks: Track[], focusTrackId?: string, routing?: Pick<Project, "mixerBuses">) {
+  private publishTrackEdit(tracks: Track[], focusTrackId?: string, routing?: Pick<Project, "mixerBuses">, timeline?: TimelineEdit) {
     const keep = new Set(tracks.map(({ id }) => id));
     const existing = new Set(this.state.project.tracks.map(({ id }) => id));
     for (const track of this.state.project.tracks) {
@@ -560,7 +560,25 @@ class Store {
       tracks.find((track) => track.id === (focusTrackId ?? this.state.selectedTrackId)) ?? tracks[0];
     const clipExists = focus?.noteClips.some((clip) => clip.id === selectedClipId) ||
       focus?.audioClips.some((clip) => clip.id === selectedClipId);
-    this.patchProject({ tracks, ...routing });
+    const previous = this.state.project.tracks;
+    this.patchProject({ tracks, ...routing, ...timeline });
+    // A producer transaction can change a whole strip at once. Clear omitted
+    // settings as well on undo, including sends and previously enabled inserts.
+    if (timeline) {
+      for (const t of tracks) {
+        const old = previous.find(p => p.id === t.id);
+        if (old === t) continue;
+        audio.applyTrackSettings(t);
+        audio.setTrackAutomation(t.id, t.automationLanes ?? []);
+        if (old?.eq !== t.eq) audio.setTrackEq(t.id, t.eq ?? { low: 0, mid: 0, high: 0, hpfOn: false, hpfHz: 80 });
+        for (const k of Object.keys({ ...old?.fxRack, ...t.fxRack }) as FxModuleId[]) {
+          if (old?.fxRack?.[k] !== t.fxRack?.[k]) audio.setEffectModule(t.id, k, t.fxRack?.[k] ?? { enabled: false });
+        }
+        for (const k of Object.keys({ ...old?.sends, ...t.sends }) as SendBusId[]) {
+          if (old?.sends?.[k] !== t.sends?.[k]) audio.setTrackSend(t.id, k, t.sends?.[k] ?? 0);
+        }
+      }
+    }
     this.set({
       selectedTrackId: focus?.id ?? "",
       selectedClipId: clipExists ? selectedClipId : null,
@@ -574,16 +592,19 @@ class Store {
     label: string,
     focusTrackId?: string,
     routing?: Pick<Project, "mixerBuses">,
+    timeline?: TimelineEdit,
   ): boolean {
     const before = this.state.project.tracks;
     const sameOrder = sameTrackOrder(before, tracks);
-    if (!routing && sameOrder && before.every((track, index) => track === tracks[index])) return false;
+    if (!routing && !timeline && sameOrder && before.every((track, index) => track === tracks[index])) return false;
+    if (timeline && (this.state.isPlaying || this.state.isRecording || this.state.countingIn)) return false;
     if (!sameOrder && (this.state.isRecording || this.state.countingIn)) return false;
     const mixerBuses = routing && { before: this.state.project.mixerBuses, after: routing.mixerBuses };
-    this.undoTrackEdits.push({ before, after: tracks, label, mixerBuses });
+    const fields = timeline && Object.fromEntries((Object.keys(timeline) as (keyof TimelineEdit)[]).map(k => [k, this.state.project[k]]));
+    this.undoTrackEdits.push({ before, after: tracks, label, mixerBuses, timeline: timeline && { before: fields!, after: timeline } });
     if (this.undoTrackEdits.length > TRACK_EDIT_LIMIT) this.undoTrackEdits.shift();
     this.redoTrackEdits = [];
-    this.publishTrackEdit(tracks, focusTrackId, routing);
+    this.publishTrackEdit(tracks, focusTrackId, routing, timeline);
     return true;
   }
 
@@ -603,6 +624,22 @@ class Store {
     const to = direction === "undo" ? this.redoTrackEdits : this.undoTrackEdits;
     const edit = from.at(-1);
     if (!edit) return false;
+    if (edit.timeline) {
+      const fields = direction === "undo" ? edit.timeline.after : edit.timeline.before;
+      const current=this.state.project;
+      // A later non-history edit may now depend on the added bars.
+      const changedContent = direction==="undo" && edit.timeline.before.bars!==undefined && (
+        current.sections!==edit.timeline.after.sections && current.sections?.some(s=>s.bar>=edit.timeline!.before.bars!) ||
+        current.tracks.some((track,i)=>{
+          const previous=edit.after[i];
+          return track.noteClips!==previous?.noteClips || track.audioClips!==previous?.audioClips || track.automationLanes!==previous?.automationLanes;
+        })
+      );
+      if (changedContent || this.state.isPlaying || (Object.keys(fields) as (keyof TimelineEdit)[]).some(k => current[k] !== fields[k])) {
+        this.setStatus("Stop playback and resolve later timeline changes first.", "warn");
+        return false;
+      }
+    }
     const [expected, target] = direction === "undo" ? [edit.after, edit.before] : [edit.before, edit.after];
     const busEdit = edit.mixerBuses;
     const expectedBuses = direction === "undo" ? busEdit?.after : busEdit?.before;
@@ -631,7 +668,8 @@ class Store {
     }
     from.pop();
     to.push(edit);
-    this.publishTrackEdit(tracks, undefined, busEdit ? { mixerBuses: targetBuses } : undefined);
+    this.publishTrackEdit(tracks, undefined, busEdit ? { mixerBuses: targetBuses } : undefined,
+      direction === "undo" ? edit.timeline?.before : edit.timeline?.after);
     return true;
   }
 

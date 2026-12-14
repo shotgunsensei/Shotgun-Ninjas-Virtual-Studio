@@ -424,6 +424,10 @@ export function MobileStudio({ onOpenSessions, onOpenVault }: {
                 getStore().set({ showHelp: true });
               }}
             />
+            <MenuItem icon={<Sparkles className="w-4 h-4" />} label="Ninja Producer" onClick={() => {
+              setMenuOpen(false);
+              window.dispatchEvent(new CustomEvent("studio:producer"));
+            }} />
             <MenuItem
               icon={<Sparkles className="w-4 h-4" />}
               label="The Dojo"

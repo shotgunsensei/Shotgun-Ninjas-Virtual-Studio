@@ -1,5 +1,30 @@
 # Studio Release Checklist
 
+## December 14, 2026 · Ninja Producer
+
+The backup follow-up passed 295 Studio unit and storage cases, including the four split-media regressions and two portable size checks. Keep the v2 format and verify both v1 and v2 imports. The iOS simulator initially timed out launching MobileSafari before it navigated to Studio. The runner now allows up to 180 seconds for that launch. The application checks and their timeouts are unchanged. The following table describes the initial candidate.
+
+Started on `codex/ninja-producer` from `c8c32e6`. Review the [guide and rollback](NINJA_PRODUCER.md), [measurement results](PERFORMANCE_BENCHMARKS.md), [model assessment](NINJA_PRODUCER_AUDIO_REVIEW.md) and [companion instructions](../scripts/producer/README.md). No external model, hosted storage, deployment changes or credentials are needed to reproduce the core workflows.
+
+1. Use the pinned pnpm installation and staged instrument paths below. Run `pnpm install --frozen-lockfile`, `pnpm audit`, `pnpm audit --prod` and `pnpm verify:release`. The workspace has no separate lint script. The gate includes the select guard, production builds, unit and browser tests, budgets and simulated companion tests.
+2. Check the two Producer production tests with the opt-in Firefox and WebKit runners. Verify no initial panel request, no provider traffic, a short A/B, an offline preset accept without opening another editor, undo, redo and 320-pixel phone layout. Run the separate ten-minute playback check.
+3. Try each of the six instructions on suitable tracks and inspect the resulting clips, FX, sections, automation and tempo. Confirm reference protection, denied and stale edits, stopping and reverting, and portable project restoration. Check a real isolated recording, melody and drum estimates, splitting, shared local media and encoded backup size. Check one and multiple mix recommendations and a listening-only finding.
+4. Keep the external adapters optional. Run `node --test scripts/producer/companion.test.mjs` without keys or real providers. Verify an unpaired client, repeated pairing link, revoked local availability, wrong response shape, unavailable provider and exhausted budget cannot dispatch unapproved edits or expose keys. Do not send private audio or start automatic downloads.
+
+**Test coverage for the candidate**
+
+| Area | Result |
+| --- | --- |
+| Installation, compilation and budgets | Frozen installation and production build passed. Both dependency audits reported zero advisories. Type checks, the Select guard and bundle limits passed. |
+| Automated tests | 289 Studio unit and storage tests including 24 Producer cases, eight companion tests, nine API and loopback tests and 16 reporter tests passed. PostgreSQL isolation required a disposable cloud database. The Windows runner skipped its SIGINT-only reporter test. |
+| Browser coverage | The complete release gate passed with 208 development Chromium cases and 19 production cases covering 12 in Chromium and seven in Firefox. Both standalone Linux WebKit Producer checks passed, including a narrow phone layout and offline acceptance. |
+| Audio and transport | Studio loaded and enabled audio. Spacebar pause and resume, Stop, Panic and demo playback passed. The built ten-minute playback run completed 20 checks in 601 seconds, including mixer responsiveness and mode switches. A separate opt-in AudioWorklet metronome check passed on the isolated source copy. |
+| Visuals and performance | Mixer and visualizer worked during playback. Hiding panels stopped measured draws. Performance Mode reduced scope and particle work. The built application reached the mixer, first audio and save sooner than development in this sample. |
+| Persistence and export | Sample import, local save, reload, JSON with samples, portable import, WAV and MIDI passed. The unchanged autosave check recorded no extra project or media writes. |
+| Lifecycle | Repeated pack changes, playback interruption, route exit, transport replacement, worker cancellation and recovery passed. This does not certify long-term device memory use. |
+
+The initial development runs included timeouts on Dojo Sessions and track management while files were changing. The stable copy passed both. The WebKit regression reproduced the offline crash before the fix and passed afterward. The tests used temporary local servers. A physical iPhone, human audio assessment, actual provider inference and the optional hosted cloud suite were outside this run. Keep Dojo Cloud off. Follow the deployment and rollback instructions below.
+
 ## December 13, 2026 · On-demand recording release
 
 The native iPhone runner centers each control in its scroll container and checks the hit target before the WebDriver click. It records which control received the initial tap and waits for the quick-start screen. In touch WebKit at 390 × 844 and 375 × 667 the blank starter had a layout rectangle but its center was outside the tappable region on first render. Both tap checks reached the quick-start, Basic playback, recording preview and insertion after scrolling. Keep this emulator evidence separate from native Safari and physical-device results.

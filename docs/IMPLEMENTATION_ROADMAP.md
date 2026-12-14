@@ -1,5 +1,11 @@
 # Virtual Studio implementation roadmap
 
+## December 14, 2026 · Production assistance
+
+- **Implemented for local review** — [Ninja Producer](NINJA_PRODUCER.md) works with the existing engine, editor, project storage and free exports. The release checks include signal fixtures, editing and companion simulations. No hosted database migration accompanies this change.
+- **Before exposure** — audition dense and sparse passages on headphones and speakers, compare live and offline automation, check a physical iPhone and repeat save and restore with representative large sessions. Keep Dojo Cloud disabled. Submit a PR and publish only with release authorization.
+- **Optional model qualification** — validate the selected local model and any approved external account on known instructions, including refusals and costs. Keep ordinary usage independent of models. A [shortlist](NINJA_PRODUCER_AUDIO_REVIEW.md) documents the separate rights, resource, signal and listening requirements for future audio models.
+
 ## December 13, 2026 · Recording delivery checkpoint
 
 The P1 catalog now carries 493 individual recordings and five recorded loops, separate from playable preset and factory zone totals. Keep the 19 original recipes usable during network failures. Future collections need a reviewed inventory, a stable path for prior clients, new byte and memory measurements, and playback checks under the same P0 criteria. Physical monitoring, device latency, long exports and sustained large-project editing remain open. Production stays account-free with Dojo Cloud off.

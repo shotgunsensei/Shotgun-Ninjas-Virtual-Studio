@@ -57,6 +57,12 @@ run(
   },
 );
 run("unit tests", [...studio, "test:unit"]);
+run("Ninja Producer companion with simulated providers", [
+  "exec",
+  "node",
+  "--test",
+  "scripts/producer/companion.test.mjs",
+]);
 run("API dependency regressions and loopback health checks", [
   "--filter",
   "@workspace/api-server",

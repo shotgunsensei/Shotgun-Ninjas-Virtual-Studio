@@ -196,10 +196,14 @@ async function launchSimulatorSafari(deviceUDID) {
 
   result.phase = "MobileSafari launch";
   const launchStarted = performance.now();
+  // On a cold runner, bootstatus can finish before the iOS application
+  // services respond. Bound this startup phase separately from app checks.
+  console.log("Launching MobileSafari on the selected simulator");
   await execFileAsync("xcrun", ["simctl", "launch", deviceUDID, "com.apple.mobilesafari"], {
-    ...options, timeout: 90_000,
+    ...options, timeout: 180_000,
   });
   result.simulator.launchMs = Math.round(performance.now() - launchStarted);
+  console.log(`MobileSafari launched in ${result.simulator.launchMs} ms`);
 }
 
 async function startSimulatorOnboarding(studioUrl) {

@@ -14,6 +14,12 @@ if (legacyPrecache && !process.env.STUDIO_PREVIOUS_PUBLIC_DIR) {
   throw new Error("STUDIO_ALLOW_LEGACY_PRECACHE_BURST requires STUDIO_PREVIOUS_PUBLIC_DIR");
 }
 const chromium = config.projects ?? [];
+const crossBrowser = [
+  "basic-production.spec.ts",
+  "pwa-upgrade.spec.ts",
+  "vault-recordings-production.spec.ts",
+  "producer-production.spec.ts",
+];
 const chromiumProjects = legacyPrecache
   // Recreate an already-installed predecessor without changing its worker.
   // Stock Chromium limits installing workers to three outstanding fetches.
@@ -38,17 +44,18 @@ export default defineConfig({
     ...chromiumProjects,
     ...(process.env.STUDIO_TEST_FIREFOX === "1" ? [{
       name: "firefox",
-      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts", "vault-recordings-production.spec.ts"],
+      testMatch: crossBrowser,
       use: { ...devices["Desktop Firefox"] },
     }] : []),
     ...(process.env.STUDIO_TEST_WEBKIT === "1" ? [{
       name: "webkit",
-      testMatch: ["basic-production.spec.ts", "pwa-upgrade.spec.ts", "vault-recordings-production.spec.ts"],
+      testMatch: crossBrowser,
       use: { ...devices["Desktop Safari"] },
     }] : []),
   ],
   testMatch: [
     "static-release.spec.ts",
+    "producer-production.spec.ts",
     "vault-recordings-production.spec.ts",
     "release-select-startup.spec.ts",
     "basic-production.spec.ts",

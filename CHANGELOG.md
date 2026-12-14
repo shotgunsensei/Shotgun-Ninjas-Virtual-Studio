@@ -1,5 +1,14 @@
 # Changelog
 
+## December 14, 2026 · Ninja Producer
+
+- Retain a single local copy of a split recording when restoring a portable backup or duplicating the song. Reuse its encoding during export and include the project details in the split size check.
+
+- Added a separate [Ninja Producer panel](docs/NINJA_PRODUCER.md) for editable MIDI sketches, arrangements, groove, humanization, short recording analysis and measured mix suggestions. The Dojo keeps its own entry.
+- Review a plan, audition A/B, accept individually or together, revert or save the plan for this local project. Existing recordings stay intact. The review explains the portable backup cost of splitting a take.
+- Native offline renders now follow supported linear volume and pan automation. Repeated drum hits use reproducible noise during comparison. Accepting a plan keeps the current instrument selected so offline edits do not open a missing editor.
+- Local rules work independently. A separate optional [companion](scripts/producer/README.md) can interpret approved text with an installed model or the owner's external service. No provider keys, models or new recordings ship in the client. Hosted configuration is unchanged.
+
 ## December 13, 2026 · Sound Vault recordings
 
 - Prevent equal-time metronome restarts from interrupting rapid track and project changes. The iPhone verification now checks the document URL and onboarding control together.

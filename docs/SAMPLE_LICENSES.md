@@ -1,5 +1,11 @@
 # Sample licenses and provenance
 
+## Ninja Producer · December 14, 2026
+
+No factory recordings, datasets, model weights or third-party voices were added. Original rule-based patterns use existing Studio instruments. Cinematic brass is a synthesis preset. Generated events, harmony parts, transcriptions and alternate voicings do not increase the count of licensed source recordings. Analysis tests use original synthetic signals. Recording splits reuse the user's media and do not change its rights.
+
+The [technology review](NINJA_PRODUCER_AUDIO_REVIEW.md) records the candidates considered. No candidate checkpoint is approved for redistribution by this review. Check code, weights, data provenance and user-facing terms separately before adding any model. A user-installed text interpreter is outside the shipped catalog.
+
 ## Sound Vault recordings · December 13, 2026
 
 The [asset ledger](../artifacts/studio/public/vault/credits/provenance.json) ties each WAV to its creator, source path, upstream URL, notices, original SHA-256 and PCM fingerprint. The [credits](../artifacts/studio/public/vault/credits/index.txt) accompany 12 unchanged notice files. The on-demand collection includes 493 individual recordings and five beat-aligned loops totaling 218,016,153 bytes. Count takes, layers and synthesized variants as files. They do not add instrument presets or factory zones.

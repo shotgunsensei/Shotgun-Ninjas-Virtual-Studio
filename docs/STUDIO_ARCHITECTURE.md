@@ -1,5 +1,17 @@
 # Studio architecture
 
+## Ninja Producer
+
+Read the [workflow and rollback guide](NINJA_PRODUCER.md). The Advanced workspace, Learn menu and phone menu share the Header's lazy dialog. The Dojo remains separate. The producer uses the existing local store and project. Accepted content stays editable from the regular Studio tools.
+
+1. `src/lib/producer/composition.ts` translates a supported instruction into finite operations. Music theory and rhythm modules build the parts. Optional providers return only a recognized intent, key and BPM.
+2. `commands.ts` validates shapes, project and track scope, compatible instruments, timeline and operation bounds. A proposal contains a copy of the changed fields and a summary. No preview writes to the active project.
+3. `render.ts` serializes native excerpt rendering and sends copied channel buffers to a disposable worker. `suggestions.ts` maps measurements to editable parameters and deduplicates controls across findings.
+4. The dialog requires an explicit grant, a matching source snapshot and a stopped transport. A single history item covers the track list and any changed tempo, bars, loop end, sections and master level. Later conflicts can block replay. Acceptance keeps the user's instrument selection.
+5. Presets use `studio.ninja-producer.v1.<project-id>` in local storage. They contain operations, track references and names. Reopening validates them against the current song. Accepted content uses the existing project schema. No data migration or server is required.
+
+The optional [loopback companion](../scripts/producer/README.md) serves a separate local copy from the built static assets. Its API is absent from the hosted app. The production browser makes no local discovery request or automatic model download.
+
 ## Sound Vault delivery
 
 The existing lazy Sound Vault dialog loads `vault/catalog-v1.json` on first open, separately from the compact drag list. Its compiled SHA-256 pin identifies the reviewed build. Existing originals render locally even if the index fails. Search, collections and favorites refer to stable IDs. The index holds no remote URLs. Waveforms use stored peaks.

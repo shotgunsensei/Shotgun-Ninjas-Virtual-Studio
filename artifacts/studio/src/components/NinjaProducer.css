@@ -1,0 +1,207 @@
+.np[role="dialog"] {
+  width: min(46rem, calc(100vw - 1.25rem));
+  max-width: none;
+  max-height: min(90dvh, 54rem);
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding: 1.2rem;
+  gap: 0.8rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.np h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-right: 1.5rem;
+}
+.np h2 svg,
+.np small {
+  color: hsl(var(--primary));
+}
+.np small {
+  font-size: 0.77rem;
+}
+.np h3 {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.np fieldset,
+.np .np-block {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.np fieldset:disabled {
+  opacity: 0.7;
+}
+.np .np-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px 6px 4px 2px;
+}
+.np label {
+  display: block;
+  font-weight: 550;
+  min-width: 0;
+}
+.np :is(textarea, select, input:not([type="checkbox"])) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.52rem 0.7rem;
+  border-radius: 7px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--background));
+  color: inherit;
+}
+.np textarea {
+  resize: vertical;
+  min-height: 4.1rem;
+}
+.np label > select,
+.np label > input:not([type="checkbox"]) {
+  margin-top: 0.25rem;
+}
+.np input[type="checkbox"] {
+  accent-color: hsl(var(--primary));
+  vertical-align: middle;
+  width: 1rem;
+  height: 1rem;
+}
+.np .np-row,
+.np nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.np .np-row h3,
+.np .np-row small,
+.np .np-row span {
+  margin-right: auto;
+}
+.np nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.np :is(fieldset, footer, nav) button {
+  justify-self: start;
+  border: 1px solid hsl(var(--border));
+  padding: 0.45rem 0.7rem;
+  min-height: 2.25rem;
+  font-size: 0.82rem;
+  font-weight: 550;
+  background: hsl(var(--muted) / 0.42);
+  color: inherit;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.np nav button {
+  justify-self: stretch;
+}
+.np :is(fieldset, footer, nav) button:hover:not(:disabled),
+.np button[aria-pressed="true"] {
+  color: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.1);
+}
+.np fieldset button.np-primary:not(:disabled) {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.np button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.np :is(button, textarea, select, input, summary):focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 1px;
+}
+.np .np-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  gap: 0.65rem;
+}
+.np .np-block,
+.np .np-metrics > div {
+  padding: 0.8rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--muted) / 0.24);
+}
+.np .np-review {
+  border-color: hsl(var(--primary) / 0.62);
+  outline: none;
+}
+.np .np-review ul {
+  list-style: disc;
+  padding-left: 1.2rem;
+}
+.np summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.np details[open] summary {
+  margin-bottom: 0.6rem;
+}
+.np details p + p {
+  margin-top: 0.55rem;
+}
+.np details,
+.np footer {
+  border-top: 1px solid hsl(var(--border));
+  padding-top: 0.65rem;
+}
+.np p {
+  font-size: 0.83rem;
+  color: hsl(var(--muted-foreground));
+}
+.np p[role="alert"] {
+  color: hsl(var(--foreground));
+  border-left: 3px solid hsl(var(--destructive));
+  padding-left: 0.65rem;
+}
+.np .np-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.np strong {
+  display: block;
+  font-size: 0.95rem;
+}
+.np .np-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.np .np-cap small {
+  text-align: right;
+}
+@media (max-width: 540px) {
+  .np[role="dialog"] {
+    max-height: 94dvh;
+    padding: 0.8rem;
+    gap: 0.6rem;
+  }
+  .np nav,
+  .np .np-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .np :is(textarea, select, input:not([type="checkbox"])) {
+    font-size: 16px;
+  }
+  .np p {
+    font-size: 0.8rem;
+  }
+  .np :is(fieldset, footer, nav) button {
+    min-height: 2.6rem;
+  }
+  .np .np-block {
+    padding: 0.6rem;
+  }
+}

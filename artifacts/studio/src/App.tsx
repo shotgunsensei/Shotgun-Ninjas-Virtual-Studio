@@ -1428,7 +1428,7 @@ function Studio() {
       return;
     }
     if (next === "producer") {
-      window.dispatchEvent(new CustomEvent("studio:open-creative"));
+      window.dispatchEvent(new CustomEvent("studio:producer"));
       return;
     }
     if (next === "sessions") {
