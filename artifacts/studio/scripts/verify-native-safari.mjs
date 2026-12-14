@@ -8,6 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createStaticReleaseHandler, readDeployment } from "./static-release-server.mjs";
+import { startSafariSession } from "./safari-session.mjs";
 
 const execFileAsync = promisify(execFile);
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
@@ -97,9 +98,23 @@ function find(selector, text = null) {
   `, selector, text));
 }
 
-async function click(selector, text) {
-  const element = await find(selector, text);
+// A layout rectangle can be entirely outside the scrollable phone dialog.
+// Center the target and verify hit testing before the real WebDriver click.
+async function nativeClick(element) {
+  if (result.simulator) {
+    await until("unobstructed iPhone tap target", () => execute(`
+      const button = arguments[0];
+      button.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return !!hit && button.contains(hit) && !button.disabled;
+    `, element), 60_000, driverStopped.signal);
+  }
   await command("POST", `/element/${element[elementKey]}/click`, {});
+}
+
+async function click(selector, text) {
+  await nativeClick(await find(selector, text));
 }
 
 async function setProjectName(name) {
@@ -188,10 +203,7 @@ async function launchSimulatorSafari(deviceUDID) {
 }
 
 async function startSimulatorOnboarding(studioUrl) {
-  result.phase = "iPhone Studio URL";
-  result.iosStartup = { url: await command("GET", "/url", undefined, diagnosticTimeoutMs) };
-  assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
-
+  result.iosStartup = {};
   const selector = testId("starting-mode-blank-project");
   result.phase = "iPhone Studio document readiness";
   // readyState may be complete while the lazy onboarding chunk is still loading.
@@ -200,17 +212,38 @@ async function startSimulatorOnboarding(studioUrl) {
   const element = await until("interactive blank-project button", async () => {
     const state = await command("POST", "/execute/sync", {
       script: `const button = document.querySelector(arguments[0]);
-        return { state: document.readyState, root: !!document.getElementById('root'),
+        return { url: location.href, state: document.readyState, root: !!document.getElementById('root'),
           onboarding: !!button, element: button && !button.disabled && button.getClientRects().length ? button : null };`,
       args: [selector],
     }, 30_000);
-    const { element, ...documentState } = state;
+    const { url, element, ...documentState } = state;
+    result.iosStartup.url = url;
     result.iosStartup.document = documentState;
     return element;
   }, 90_000, driverStopped.signal);
+  assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
   result.iosStartup.readyMs = Math.round(performance.now() - started);
   result.phase = "iPhone Studio onboarding click";
-  await command("POST", `/element/${element[elementKey]}/click`, {}, 30_000);
+  await execute(`
+    document.addEventListener('click', event => {
+      const target = event.target.closest("button");
+      window.__studioFirstTap = { trusted: event.isTrusted, button: target?.dataset.testid ?? null };
+    }, { capture: true, once: true });
+  `);
+  await nativeClick(element);
+  result.phase = "iPhone quick-start";
+  await until("blank starter to open the quick-start", async () => {
+    result.iosStartup.afterTap = await execute(`
+      const dialog = document.querySelector('[data-testid="help-dialog"]');
+      return {
+        tap: window.__studioFirstTap ?? null,
+        mode: !!dialog?.querySelector('[data-testid="onboarding-mode-step"]'),
+        coach: !!dialog?.querySelector('[data-testid="onboarding-coach-step"]'),
+        alert: dialog?.querySelector('[role="alert"]')?.textContent ?? null
+      };
+    `);
+    return result.iosStartup.afterTap.coach;
+  }, 90_000, driverStopped.signal);
 }
 
 async function captureSimulatorScreenshot() {
@@ -297,12 +330,18 @@ try {
   if (usesSimulator) await launchSimulatorSafari(capabilities["safari:deviceUDID"]);
 
   result.phase = "SafariDriver session creation";
-  const opened = await request("POST", "/session", {
+  const openSession = () => request("POST", "/session", {
     capabilities: { alwaysMatch: {
       browserName: "safari",
       ...capabilities,
     } },
   }, usesSimulator ? 240_000 : 90_000);
+  const opened = await startSafariSession(openSession, usesSimulator, async message => {
+    result.simulator.firstSessionError = message;
+    console.warn("MobileSafari was still starting. Waiting for SafariDriver before one more session attempt.", message);
+    await until("SafariDriver after simulator connection timeout", async () =>
+      (await request("GET", "/status", undefined, statusTimeoutMs))?.ready, readinessTimeoutMs, driverStopped.signal);
+  });
   session = opened.sessionId;
   result.safari = opened.capabilities;
   if (usesSimulator) {

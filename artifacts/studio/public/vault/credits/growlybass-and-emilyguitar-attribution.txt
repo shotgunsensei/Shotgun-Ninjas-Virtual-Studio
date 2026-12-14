@@ -1,0 +1,23 @@
+emilyguitar-cc0 — CC0-1.0
+Creator: D. Smolken / Karoryfer Lecolds
+Emilyguitar, 2014 Karoryfer Lecolds. https://shop.karoryfer.com/pages/free-samples
+Covered recordings: Original notes/ WAVs at b4920dc662fd9cad6dcaccdeecffdd91c8725d8c selected here. The publisher lists this library under CC0. Source https://github.com/sfzinstruments/karoryfer.emilyguitar/tree/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c
+Source terms: https://raw.githubusercontent.com/sfzinstruments/karoryfer.emilyguitar/b4920dc662fd9cad6dcaccdeecffdd91c8725d8c/LICENSE
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+growlybass-cc0 — CC0-1.0
+Creator: Karoryfer Lecolds
+Growlybass, 2014 Karoryfer Lecolds. https://shop.karoryfer.com/pages/free-samples
+Covered recordings: Original sustain/ WAVs at 4f483268fc66b5a6d5781d421c0d11b8d08d3fc6 selected here. The publisher lists this library under CC0. Source https://github.com/sfzinstruments/karoryfer.growlybass/tree/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6
+Source terms: https://raw.githubusercontent.com/sfzinstruments/karoryfer.growlybass/4f483268fc66b5a6d5781d421c0d11b8d08d3fc6/LICENSE
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+Source audio files are unmodified.
+
+previews/emilyguitar-98a96f404884a3db3b48b3d30b593ca25732cb003dfbffde2d9245b8ab9dc360.wav
+Source: notes/a2_f_rr1.wav (emilyguitar-cc0)
+Changes: Cropped PCM with short linear fades at both ends.
+
+previews/growlybass-777761da3679e7de7f1014fce38e127796209eabeca88a0727fb1c6b5b7e6491.wav
+Source: sustain/a2_f_rr1.wav (growlybass-cc0)
+Changes: Cropped PCM with short linear fades at both ends.

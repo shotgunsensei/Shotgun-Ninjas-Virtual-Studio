@@ -366,6 +366,8 @@ class AudioEngine {
   private mappedPreviousUpdateInterval: number | undefined;
   private metronomeId: number | null = null;
   private metronomeEnabled = false;
+  // The two fallback voices outlive individual transport schedules.
+  private lastFallbackClick = -Infinity;
   private playbackState: PlaybackState = "stopped";
   private soloSet = new Set<string>();
   unlocked = false;
@@ -1340,8 +1342,8 @@ class AudioEngine {
     {
       let beat = 0;
       const id = Tone.getTransport().scheduleRepeat((time) => {
-        if (!this.metronomeEnabled) return;
-        const accent = beat % 4 === 0;
+        if (!this.metronomeEnabled || this.metronomeId !== id) return;
+        const accent = beat++ % 4 === 0;
 
         if (this.metronomeWorkletNode) {
           // Phase 6: schedule click on the audio thread for jitter-free timing.
@@ -1353,15 +1355,15 @@ class AudioEngine {
           // Register with lookahead scheduler so diagnostics panel can count it.
           lookaheadScheduler.schedule(time, () => { /* click fired */ });
         } else {
-          // Tone.js fallback path (MembraneSynth).
-          // Phase 6: apply short linear ramps on triggers to eliminate click transients.
-          if (accent) {
-            this.metronomeAccent.triggerAttackRelease("C5", "32n", time);
-          } else {
-            this.metronomeSynth.triggerAttackRelease("C4", "32n", time);
-          }
+          // Tone clamps overdue starts to currentTime. A burst of late ticks
+          // can otherwise restart one oscillator on the exact same frame.
+          // Keep the beat count, but sound just one click for that instant.
+          const voice = accent ? this.metronomeAccent : this.metronomeSynth;
+          const at = Math.max(time, voice.context.currentTime + 0.005);
+          if (at <= this.lastFallbackClick + 1 / voice.context.sampleRate) return;
+          voice.triggerAttackRelease(accent ? "C5" : "C4", "32n", at);
+          this.lastFallbackClick = at;
         }
-        beat++;
       }, "4n");
       this.metronomeId = trackTransportEvent(id, "metronome");
     }

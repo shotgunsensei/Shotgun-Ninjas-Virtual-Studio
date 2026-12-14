@@ -1,5 +1,14 @@
 # Studio Release Checklist
 
+## December 13, 2026 · On-demand recording release
+
+The native iPhone runner centers each control in its scroll container and checks the hit target before the WebDriver click. It records which control received the initial tap and waits for the quick-start screen. In touch WebKit at 390 × 844 and 375 × 667 the blank starter had a layout rectangle but its center was outside the tappable region on first render. Both tap checks reached the quick-start, Basic playback, recording preview and insertion after scrolling. Keep this emulator evidence separate from native Safari and physical-device results.
+
+1. Run the frozen pnpm install, both audits and `pnpm verify:release`. Include the opt-in local SFZ sets and run the ten-minute built playback check separately. Use a clean checkout for CI. The iOS check retries a single explicit simulator connection rejection before a session exists. A browser assertion, an ambiguous client timeout or a second rejection still fails.
+2. Validate [the inventory](SAMPLE_LICENSES.md), compare every source and deployed WAV to its SHA-256, and check all 498 recorded previews and the 19 original recipes separately. Check the network on startup, opening the panel, browsing, download, repeat access and project insertion. Keep cloud controls and APIs off. Retain the old JS/CSS assets for existing tabs.
+3. The OperatorOS replay covered startup, Enable Audio, Space, Stop, Panic, demo loading, live mixer collapse and reopening, scope visibility, import of a 997 Hz WAV, save and reload, autosave skipping three unchanged intervals, JSON export and WAV mixdown. Five recordings from five sources survived local and portable restore with matching hashes. The 13-second stereo 44.1 kHz PCM16 mix was non-silent on both channels. The 320px recording layout and production save, update and Vault workflows passed in Firefox and Linux WebKit. See [measurements and limits](PERFORMANCE_BENCHMARKS.md).
+4. Keep the same origin. Roll back to Replit deployment `760a5d21-f150-4e5c-865a-f351064dd6b7` or rebuild `958f246` with prior assets retained. The previous editor can read the inserted clips as ordinary project audio. No storage clearing, migration or cloud change is needed. Future index changes should preserve access to older catalog versions for open tabs.
+
 ## December 12, 2026 · Reliability and audio content
 
 - Run the frozen installation and `pnpm verify:release`. Use the optional paths in [Sample licenses](SAMPLE_LICENSES.md) for acoustic imports. Run both dependency audits and enable the ten-minute built playback check separately.

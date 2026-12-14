@@ -1,5 +1,11 @@
 # Studio security and privacy audit
 
+## Public Sound Vault media
+
+The catalog and recordings are public static files. Loads use same-origin requests with credentials omitted and redirects rejected. The 512 KiB index cap and the WAV byte limit apply to the received body even with compression or no Content-Length. The compiled index digest and content-derived WAV digests bind the metadata and bytes to this build. Invalid lengths, formats, durations and hashes fail before insertion. Project recording blobs stay local and no public catalog URL grants access to private project media.
+
+Verification requires a secure context such as HTTPS or localhost. The service worker does not retain Vault WAVs. A browser may reuse its own HTTP cache. Private cloud routes and production configuration are unchanged. Dojo Cloud stays off.
+
 ## December 12, 2026 · Recovery boundary
 
 A disposable local PostgreSQL 17.12 cluster was stopped, archived, restored into another directory and restarted. All 1,647 file paths and hashes matched before restart. Digests matched for all eight application tables, including a 37,088-byte recording. With RLS enabled, the owner and editor could read their project, document and recording. The unrelated user saw none. This used synthetic identities. Hosted backup restoration, expiry, account erasure, request limits and hosted security settings remain separate gates. Keep the production deployment static and Dojo Cloud disabled.

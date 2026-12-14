@@ -1,5 +1,12 @@
 # Changelog
 
+## December 13, 2026 · Sound Vault recordings
+
+- Prevent equal-time metronome restarts from interrupting rapid track and project changes. The iPhone verification now checks the document URL and onboarding control together.
+- Browse 498 CC0 recordings across five collections. Filter by **Sound source** in the Sound Vault catalog. Preview, download or add a recording to fetch its WAV. The five recorded loops keep their source tempo.
+- Recordings added to songs are saved locally and included in portable backups. Changing a selection or project cancels pending work. Corrupt files cannot replace project media.
+- Portable backups use native Base64 conversion where available. The project format and older browser support are unchanged. Dojo Cloud remains off.
+
 ## Unreleased
 
 - Fixed redundant writes after manual Save, including the keyboard shortcut and mobile controls. Delayed completions respect later edits and project replacement.

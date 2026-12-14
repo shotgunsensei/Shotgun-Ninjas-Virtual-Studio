@@ -1,0 +1,31 @@
+Shotgun Ninjas Virtual Studio
+Sound Vault recording credits
+
+This collection contains 498 unmodified WAV files published under CC0 1.0.
+They include alternate takes, velocity layers and synthesized variants.
+Read the dedication at https://creativecommons.org/publicdomain/zero/1.0/
+
+Spanish Classical · 38
+Roberto recorded and prepared the nylon-string guitar for FreePats.
+https://freepats.zenvoid.org/Guitar/acoustic-guitar.html
+
+Growlybass · 36 and Emilyguitar · 52
+Karoryfer Lecolds produced both libraries. D. Smolken played Emilyguitar.
+Karoryfer confirms CC0 applies to both libraries, including older editions.
+https://shop.karoryfer.com/pages/free-samples
+
+World Percussion · 231
+Xavimart, Gonzalo and Roberto recorded the hand percussion for FreePats.
+Roberto recorded the claps and processed the collection. The conga and
+claves recordings come from Versilian Studios' VCSL. The separately
+licensed photograph from the original archive is excluded.
+https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html
+
+Stargate · 141
+Kevin B. of Fugue State Audio supplied 78 sounds including five loops.
+The Stargate DAW team synthesized 11 sounds. The remaining 52 come from
+Sam Gossner and Versilian Studios' VCSL and VSCO Community Edition.
+https://github.com/stargatedaw/stargate-sample-pack/tree/dbfd6ec52d4ed53b60bdbea5fc6adf295127c027
+
+For each WAV, provenance.json in this folder identifies the artist, original
+path, source edition, applicable notices, WAV hash and audio payload hash.

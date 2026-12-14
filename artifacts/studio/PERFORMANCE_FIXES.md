@@ -1,5 +1,15 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## December 13, 2026 · Metronome collision
+
+The fallback metronome now coalesces starts at the same output frame, preserves the beat count and ignores a retired callback after a new schedule takes over. Overdue ticks use five milliseconds of scheduling margin. The normal scheduled time and AudioWorklet path are preserved. The collision test in `audio-continuity.spec.ts` failed before the change and passed after it. Two separate 12-cycle lifecycle checks also passed.
+
+## December 13, 2026 · Sound Vault
+
+Fetch a pinned 338,953-byte catalog when the catalog dialog opens and draw 48 stored peaks per selected recording. Render at most 32 results. Use up to two file transfers, one recorded preview decode, and at most eight recent WAV blobs totaling 24 MiB. The 30-second timeout measures inactivity. Changing a selection or project, stopping a preview, cancelling, and closing revoke stale work. Add captures the playhead before fetching. Projects own the original verified bytes independently of cache eviction.
+
+Native Base64 encoding and decoding eliminate the intermediate binary string where available. The fallback now yields every 512 KiB on export. No data migration or new dependency. See [the measurements](../../docs/PERFORMANCE_BENCHMARKS.md) and [release checks](../../docs/RELEASE_CHECKLIST.md).
+
 ## December 12, 2026 · Save and unload
 
 All four manual save entry points now acknowledge only a successfully written current revision. Failure leaves recovery active. A project change cancels live and pending previews and drops old voice IDs, microphone tokens and plug-in targets. Undo restores affected targets. Track effect disposal detaches only its own input from the shared constant. Regressions live in `manual-save-autosave.spec.ts` and `audio-project-lifecycle.spec.ts`. The built save probe recorded one project write, zero media writes and no repeat over three timer ticks.

@@ -1,5 +1,15 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## December 13, 2026 · Metronome collision
+
+During the clean browser replay, rapid project replacement produced Tone's equal-start assertion from the fallback metronome. The dev error overlay intercepted the next Play click. Two consecutive unaccented callbacks with an identical timestamp reproduced the exception using real MembraneSynth voices. The preceding mastering timeout passed three isolated reruns and the clean replay. Its cause remains unconfirmed.
+
+## December 13, 2026 · On-demand audio
+
+The existing catalog searched local recipes and rendered one waveform at selection. Applying that approach to 218,016,153 bytes of external recordings would require audio before the user requests it. Rendering all results would also expand a 19-row list to 517 entries. The project backup path converted every byte to a JavaScript function argument in small blocks and built a second binary string. The largest new recording exposed a delay of over one second in that path.
+
+Transfers, decode and playback have different lifetimes. Web Audio can finish decoding after Stop or project replacement. Guard both sides of the asynchronous work, serialize recorded previews, and keep only bounded recent WAVs. The existing service worker already excludes arbitrary same-origin GETs outside its shell, hashed asset and factory paths.
+
 ## December 12, 2026 · Project lifetime
 
 Save completion and autosave used different revision bookkeeping. A pending preview could start a modeled voice after the project changed. Unloaded IDs and old plug-in setters survived replacement. The heap comparison across cycles 4–36 identified 26,208 additional per-track closures. Tone 15 also retained disposed effect inputs through a shared constant. Keep the targeted disconnection covered when upgrading Tone. The tall piano inspector at 1480 × 940 passed pointer and keyboard input without layout changes.

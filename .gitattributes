@@ -1,3 +1,8 @@
 # Preserve the upstream license bytes verified by the factory sample manifest.
 artifacts/studio/public/samples/factory/vcsl/LICENSE-CC0-1.0.txt text eol=lf
 content/factory/vsco-ce-acoustic/LICENSE.txt text eol=lf
+artifacts/studio/public/vault/credits/** -text
+# Preserve the upstream line endings and trailing spaces in signed-off notices.
+artifacts/studio/public/vault/credits/stargate-notices-* -whitespace
+artifacts/studio/public/vault/catalog-v1.json text eol=lf
+artifacts/studio/public/vault/audio/*.wav binary

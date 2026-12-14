@@ -10,7 +10,11 @@ const selection = Object.entries(devices)
   .sort(([a], [b]) => b.localeCompare(a, "en", { numeric: true }))
   .map(([runtime, runtimeDevices]) => ({
     runtime,
-    iphone: runtimeDevices.find((device) => device.isAvailable && device.name.startsWith("iPhone ")),
+    // Keep the newest available iOS runtime. Prefer a smaller display on
+    // shared runners where rendering a Pro display can delay browser startup.
+    iphone: runtimeDevices.find((device) => device.isAvailable && /^iPhone (SE\b|\d+e$)/.test(device.name))
+      ?? runtimeDevices.find((device) => device.isAvailable && /^iPhone \d+$/.test(device.name))
+      ?? runtimeDevices.find((device) => device.isAvailable && device.name.startsWith("iPhone ")),
   }))
   .find(({ iphone }) => iphone);
 

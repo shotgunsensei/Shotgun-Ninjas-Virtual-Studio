@@ -1,5 +1,20 @@
 # Studio Performance Benchmarks
 
+## December 13, 2026 · Metronome follow-up
+
+Across nine alternating cold Chrome sessions per production build, median first mixer paint was 874 ms on `958f246` and 873 ms on `adb2397`. Median first contentful paint was 92 and 96 ms. Enable to playback signal took 474 and 469 ms. Both used 32 resources excluding HTML. The corrected release added 292 resource bytes (74 gzip bytes in initial JS and CSS) and no startup requests. The lazy side panel brought the cumulative difference to 3,919 gzip bytes. Only the open catalog requested the index. The corrected build repeated all 498 preview starts and offline renders, with median local preview scheduling of 29 ms and maximum 372 ms. A 601-second playback run passed 20 mixer and transport checks. The full Windows gate passed 265 unit and storage, 203 development browser and 10 built browser checks. The separately enabled 36-cycle profile, worklet, loopback two-profile test and real-predecessor upgrades passed.
+
+The metronome correction brought the initial Studio bundle to 1,299.21 kB raw and 379.16 kB gzip, within the 380 kB gzip gate. Catalog and WAV bytes stayed identical. The earlier measurements below describe the recording integration before this small scheduler correction.
+
+## December 13, 2026 · Sound Vault recordings
+
+Windows, Chrome 158, pnpm 10.34.5, static production build, baseline `958f246`. The first Advanced load transferred 1,789,456 resource bytes excluding HTML, up 135 bytes over the same 32 requests. Studio initial JS measured 1,299,060 bytes rounded to the nearest 10 bytes and 379.09 kB gzip. Shared CSS stayed at 159.80 kB. The separate static content adds 218,888,593 bytes to hosting. Opening the catalog requests one 338,953-byte index. Searching all five collections, navigating pages and drawing waveforms fetched no WAVs.
+
+- All 498 exact searches and preview starts succeeded in the built Chrome UI. The probe called the normal Preview button, observed the scheduled native buffer, checked duration, channels and loop state, and stopped it. Across the run, one index and 498 WAV requests left zero WAV entries in service worker caches. Local median time to observe a scheduled preview was 36 ms, maximum 466 ms. This measures local delivery and scheduling, excluding network distance and physical output latency.
+- Independent full-length offline rendering of all 1,243.622 seconds matched decoded samples with no silence across any entire channel, nonfinite values or samples above full scale. 79 samples in 56 recordings reached full scale. The 23,904 stored waveform peaks matched original PCM within rounding.
+- Spookscape, 20,250,668 bytes, passed offline local save and portable restore. Three runs with native conversion took 46–56 ms to export and 76–99 ms to parse in Chrome. The earlier single run took 1,120.5 and 148.2 ms. Timings vary with load and browser support. Large JSON parsing remains synchronous.
+- Under concurrent testing the built and development medians across three runs were 1,287 and 2,210 ms to the mixer, 885 and 1,012 ms to playback signal, and 286 and 274 ms to save. No save-speed improvement is claimed. Performance Mode reduced monitored scope draws from 52 to 34, points from 13,260 to 2,142 and Basic particles from 41 to zero. Simulated hidden visibility stopped measured meter and scope work.
+
 ## December 12, 2026 · Windows, sandboxed Chrome 158
 
 Independent heap snapshots at cycles 4 and 36 showed 14 then 110 native stereo panners before cleanup and two at both checkpoints afterward. JavaScript closures rose from 39,484 to 67,310 before and from 35,539 to 35,575 afterward. The first build exceeded the 380 kB startup budget by 0.11 kB. MIDI parsing now loads with file import. The Vault browser test reimports a downloaded MIDI file and verifies its first note.

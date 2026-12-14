@@ -1,5 +1,15 @@
 # Studio audio engine
 
+## Repeated fallback metronome ticks
+
+A Tone clock callback owns its schedule ID. A cleared callback cannot trigger a click after re-enabling the metronome. The fallback voice owner's last start persists across projects. Overdue callbacks that collapse onto the same frame advance the beat count without retriggering the oscillator.
+
+## Sound Vault recording playback
+
+The first preview gesture unlocks the existing Tone context. Verified WAVs decode serially and one player feeds the shared master. Only recorded loops repeat. Network cancellation, a silence generation and a project load revision protect asynchronous work. Dispose the voice on selection change, preview stop, Panic, replacement, close or natural end. Preview checks a 96 MiB decoded PCM budget at the current context rate. At 192 kHz the two longest stereo recordings may exceed it. The original files remain downloadable.
+
+Insertion preserves pitch and tempo with duration derived from WAV frames. The start is the playhead rounded to a quarter beat at the time of Add. Only the existing generated originals offer recipe-specific transpose or tempo controls. Tracks use the regular live and offline paths. No new clock or time-stretch algorithm was added.
+
 ## December 12, 2026 · Scoped teardown
 
 Replacing a project cancels both playing and loading preset previews before fallback synthesis. Microphone startup uses a unique request identity, including after a track ID is reused. Track removal retires automation setters and their closures. When a Tone 15 effect is disposed, detach only its internal crossfade panner from the context constant. The guarded lookup is version-sensitive. Recheck the traced connections on a Tone upgrade.

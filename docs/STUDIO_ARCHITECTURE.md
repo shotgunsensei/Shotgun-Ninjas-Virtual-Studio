@@ -1,5 +1,11 @@
 # Studio architecture
 
+## Sound Vault delivery
+
+The existing lazy Sound Vault dialog loads `vault/catalog-v1.json` on first open, separately from the compact drag list. Its compiled SHA-256 pin identifies the reviewed build. Existing originals render locally even if the index fails. Search, collections and favorites refer to stable IDs. The index holds no remote URLs. Waveforms use stored peaks.
+
+Preview, Download and Add request an immutable, same-origin `vault/audio/<sha256>.wav`. A bounded recent-file map can reuse a verified Blob. Insertion creates a regular audio clip with a project-owned blob key. IndexedDB, draft recovery, portable backups and offline rendering use that media without the index, cache or network. No account, external object store, new database column or service worker precache is required.
+
 ## Project lifetime and local content
 
 Header, phone, Basic and keyboard Save use the Studio event handler and the same revision markers as autosave. The project load revision protects a reopened project that reuses an ID. A new revision stays eligible for recovery while an older write finishes. No IndexedDB schema or project format changes are required. Vault recipes render locally. External recordings stay outside the static application and enter projects only through explicit file import.
