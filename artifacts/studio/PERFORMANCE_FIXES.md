@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## First-visit offline recovery
+
+Only the active worker fills missing, validated editor JavaScript and CSS in batches of three. The installer drains one response at a time. The unit fixture blocked all writes and measured three in flight. Chromium recovered a saved song after the BasicStudio import failed. Keep physical iPhone testing separate.
+
 ## iPhone control labels
 
 Suppress selection and the WebKit callout on buttons and nested label spans. Keep selection on project name inputs. Test the actual starter label and a trusted tap, and retain the separate Apple runtime checks.

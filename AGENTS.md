@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## First-visit offline recovery
+
+Test a missing Basic Studio chunk separately from a missing entry script. Reopen the saved song from the recovery panel in a fresh tab. Test a network cut before and after the Offline check mark. Keep service worker installation sequential and limit post-activation cache requests.
+
 ## Dense playback, factory banks and audio tools
 
 Verify the selected browser latency hint, exact-loop cutoffs, pause and resume, visibility of mixer strips, spectra and hardware underruns separately. Test the eight multisamples and their optional recipe on restore. Check acoustic files against the pinned CC0 evidence and protect the on-demand path. Run scripts/producer/test-audio.py with local dependencies and, when available, an authorized model file. Never put a model or private WAV in the distribution.

@@ -28,6 +28,22 @@ test("first Studio visit caches Basic for offline reload without opening Advance
 
 test.describe("uncached startup", () => {
   test.use({ serviceWorkers: "block" });
+  test("an interrupted editor import can reopen the saved song in a clean tab", async ({page, context}) => {
+    await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
+    await page.goto("/studio");
+    await page.getByTestId("project-name-input").fill("Recovered song");
+    await page.getByTestId("basic-save").click();
+    await expect(page.getByText("Project saved", {exact: false}).first()).toBeVisible();
+    await page.route(/\/assets\/BasicStudio-[\w-]{8}\.js$/, route => route.abort());
+    await page.reload();
+    const retry = page.getByRole("link", {name: "Open Studio in a new tab"});
+    await expect(retry).toBeVisible();
+    await expect(page.getByRole("button", {name: "Export recovery data"})).toBeVisible();
+    const [reopened] = await Promise.all([context.waitForEvent("page"), retry.click()]);
+    await expect(reopened.getByTestId("project-name-input")).toHaveValue("Recovered song");
+    await expect(retry).toBeVisible();
+    await reopened.close();
+  });
   for (const name of ["App", "index"]) {
   test(`missing ${name} script gives a cold-start retry without clearing site data`, async ({page}) => {
     await page.route(new RegExp("/assets/" + name + "-[\\w-]{8}\\.js$"), route => route.abort());

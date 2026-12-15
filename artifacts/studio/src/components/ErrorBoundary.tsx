@@ -140,21 +140,33 @@ export class StudioErrorBoundary extends Component<
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    // A failed module import can survive an ordinary reload on WebKit.
+    // A user-opened tab gets a fresh module map while sharing origin storage.
+    const missingModule = /importing a module script failed|failed to fetch dynamically imported module|error loading dynamically imported module|unable to preload css/i.test(this.state.error?.message ?? "");
     return (
-      <div className="h-full flex items-center justify-center bg-background text-foreground p-6">
-        <div className="max-w-lg w-full border border-destructive/50 bg-destructive/5 rounded-md p-5 space-y-4">
+      <div className="h-full flex overflow-auto bg-background text-foreground p-6">
+        <div className="m-auto max-w-lg w-full border border-destructive/50 bg-destructive/5 rounded-md p-5 space-y-4">
           <div className="flex items-center gap-2 text-destructive">
             <AlertOctagon className="w-5 h-5" />
             <h2 className="font-mono text-sm uppercase tracking-widest">
-              Studio crashed
+              {missingModule ? "Studio needs a file" : "Studio crashed"}
             </h2>
           </div>
-          <p className="text-sm text-foreground/85">
+          {missingModule ? (
+            <div className="space-y-4 text-sm">
+              <p>Reconnect to the internet, then open your saved project in a new tab.
+                Keep your browser data. Export recovery data here first if you have unsaved edits.</p>
+              <a className="block underline" href={import.meta.env.BASE_URL + "studio"} target="_blank" rel="noopener">
+                Open Studio in a new tab
+              </a>
+              <p>Before disconnecting again, wait for the Offline check mark in the transport bar.</p>
+            </div>
+          ) : <p className="text-sm text-foreground/85">
             Something inside the studio threw an error. Your project is still
             saved. Reload to try again, copy the trace to report it, export a
             recovery file to keep a copy of the project, or hit Panic to
             silence any audio that's still playing.
-          </p>
+          </p>}
           <pre className="text-xs font-mono bg-background/60 border border-border rounded p-2 max-h-40 overflow-auto whitespace-pre-wrap break-words">
             {this.state.error?.name}: {this.state.error?.message}
           </pre>

@@ -1,5 +1,9 @@
 # Studio audio engine
 
+## First-visit offline recovery
+
+The first-visit recovery change leaves the audio context, graph and scheduler unchanged. The failing tab retains Panic and recovery export. Stop audio and export unsaved edits before resuming a saved version in a fresh tab.
+
 ## Dense Mix option
 
 For large playback-only sessions select Dense Mix in Settings, save and reload. The app requests a numeric 80 ms latency hint. Select Low and reopen before live monitoring or playing a controller. Default Balanced is unchanged.

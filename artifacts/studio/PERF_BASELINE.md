@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## First-visit offline recovery
+
+On the public 61c8b6c build in a 390 by 844 WebKit touch context, save completed 5.25 seconds after navigation. The Offline indicator appeared another 1.83 seconds later in that trial. A separate disconnection before the indicator left two files uncached. Network timing varies. Recheck the indicator before going offline.
+
 ## Native iOS touch baseline
 
 iOS 18.5 on iPhone 16e Simulator recorded trusted pointerdown and touchstart without release. The captured screen shows selection handles on the word Project and the system magnifier. iOS 26.5 did not consistently deliver touch events.

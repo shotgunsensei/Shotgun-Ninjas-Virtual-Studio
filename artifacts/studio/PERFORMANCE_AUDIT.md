@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## First-visit offline recovery
+
+WebKit 26.4 on Linux with phone touch input reproduced a missing JavaScript file when a first-time visitor saved and immediately disconnected. The service worker already controlled the page. The editor cache was still filling. Reloading that tab after reconnection reproduced the import error. A new tab restored the song.
+
 ## Onboarding label selection
 
 A held simulator tap can enter iOS text selection on a nested button label before the click. This is a separate issue from a completely missing input event on the runner.

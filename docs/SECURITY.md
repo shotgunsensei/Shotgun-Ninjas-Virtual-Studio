@@ -1,5 +1,9 @@
 # Studio security and privacy audit
 
+## First-visit offline recovery
+
+Recovery opens the Studio route only after a user action with no opener reference. It carries no song, key or account data in the URL. The public host appended Replit analytics. Two observed event attempts contained website, screen, language, page title, hostname, URL and referrer fields. Neither included project data. The cloud endpoint remained unavailable.
+
 ## Optional audio models
 
 The model checker reads exactly 230,444 bytes from a user-selected file and compares the SHA-256 locally. It never executes or persists the file. The downloadable desktop tool independently verifies bytes before CPU inference. It has no model fetcher, network listener, project writer or connection to the optional text interpreter. Use an isolated Python environment with reviewed packages, authorized media and a private output folder. Output copies can contain sensitive recordings.

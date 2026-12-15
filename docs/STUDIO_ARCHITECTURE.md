@@ -1,5 +1,9 @@
 # Studio architecture
 
+## First-visit offline recovery
+
+The page sends the active service worker a list of startup files observed on the current origin. Validate the entire list before fetching any entries. Batches of up to three include cache writes. A missing module offers a same-origin Studio tab with a fresh module map. The prior document remains available for exporting unsaved work.
+
 ## Synth Lab compatibility and rollback
 
 The editor renders eight finite PCM roots in a disposable worker. Existing SFZ mappings, sample storage, history and offline export carry them. An optional validated synthesis recipe on the sample instrument reopens the controls. No DB, backup or project version change. A previous build can play the samples but can drop the new recipe on save. Keep a compact backup before downgrade. Revert the source changes to remove the editors and keep the project WAVs.
