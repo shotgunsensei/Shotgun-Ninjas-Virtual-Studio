@@ -2,7 +2,7 @@
 
 ## First-visit offline recovery
 
-Check startup files reads only same-origin fingerprinted script and style links requested by this document. It skips files already in Cache Storage, refuses redirects, checks response types and times out network repair after 15 seconds. It does not send project contents.
+Check startup files reads only same-origin fingerprinted script and style links requested by this document. It reads through the worker even on a storage hit, refuses redirects, checks response types and times out network repair after 15 seconds. It does not send project contents.
 
 Recovery opens the Studio route only after a user action with no opener reference. It carries no song, key or account data in the URL. The public host appended Replit analytics. Two observed event attempts contained website, screen, language, page title, hostname, URL and referrer fields. Neither included project data. The cloud endpoint remained unavailable.
 

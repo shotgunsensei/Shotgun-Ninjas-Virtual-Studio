@@ -2,6 +2,8 @@
 
 ## First-visit offline recovery
 
+Test recovery with the failed tab still open and the missing file back in Cache Storage. Prove that the new tab loads the saved project.
+
 Test a missing Basic Studio chunk separately from a missing entry script. Reopen the saved song from the recovery panel in a fresh tab. Test a network cut before and after the Offline check mark. Keep service worker installation sequential and limit post-activation cache requests.
 
 ## Dense playback, factory banks and audio tools

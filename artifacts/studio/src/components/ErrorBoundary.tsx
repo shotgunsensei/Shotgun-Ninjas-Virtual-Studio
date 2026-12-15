@@ -25,7 +25,8 @@ function ModuleRecovery() {
         const url = new URL(href, location.href);
         if (url.origin !== location.origin || url.search || url.hash || url.username || url.password ||
             !/^\/assets\/[\w.-]+-[\w-]{8}\.(js|css)$/.test(url.pathname)) continue;
-        if (await window.caches?.match(url.href).catch(() => undefined)) continue;
+        // Read through the worker even on a Cache Storage hit. WebKit can
+        // retain a failed preload after the worker has recovered its bytes.
         const response = await fetch(url, {
           mode: "same-origin", redirect: "error", cache: "reload", signal: timeout.signal,
         });

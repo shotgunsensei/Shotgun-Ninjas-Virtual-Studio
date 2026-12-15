@@ -37,6 +37,15 @@ test.describe("uncached startup", () => {
     await page.route(/\/assets\/BasicStudio-[\w-]{8}\.js$/, route => route.abort());
     await page.reload();
     const check = page.getByRole("button", {name: "Check startup files"});
+    await expect(check).toBeVisible();
+    // Cache Storage can regain this URL while WebKit still retains its failed
+    // preload. A storage hit alone must never mark the import as repaired.
+    await page.evaluate(async () => {
+      const script = document.querySelector<HTMLLinkElement>('link[href*="/BasicStudio-"]');
+      if (!script) throw new Error("Missing BasicStudio preload");
+      const cache = await caches.open("test-recovered");
+      await cache.put(script.href, new Response("export default 1", { headers: {"Content-Type":"text/javascript"} }));
+    });
     await check.click();
     await expect(page.getByText(/Some files are unavailable/)).toBeVisible();
     await page.unrouteAll();

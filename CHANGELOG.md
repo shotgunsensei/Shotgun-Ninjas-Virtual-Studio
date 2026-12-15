@@ -2,6 +2,8 @@
 
 ## First-visit offline recovery
 
+The startup check also handles a failed WebKit import whose file has already returned to storage.
+
 When an editor module is missing, reconnect, choose Check startup files and then Open Studio in a new tab. The original tab retains its recovery controls. Startup files for an open editor now cache up to three at a time after activation.
 
 ## Studio voices and playback
