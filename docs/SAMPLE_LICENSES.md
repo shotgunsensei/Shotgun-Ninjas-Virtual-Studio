@@ -2,6 +2,8 @@
 
 ## First-visit offline recovery
 
+The acoustic notices and manifest use LF on every checkout. Windows newline conversion previously changed the license digest on disk after a branch switch. Verify raw bytes against the reviewed hash on both platforms.
+
 The editor cache fill accepts only same-origin fingerprinted scripts and styles. No sample bank or model enters that list. Public verification of 61c8b6c covered all 498 Vault recordings and notices plus the separate 36 acoustic recordings and attribution.
 
 ## Playable orchestral and drum banks
