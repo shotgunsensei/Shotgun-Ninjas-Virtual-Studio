@@ -127,7 +127,6 @@ async function nativeClick(element) {
         actions: [
           { type: "pointerMove", origin: "viewport", duration: 0, ...point },
           { type: "pointerDown", button: 0 },
-          { type: "pause", duration: 85 },
           { type: "pointerUp", button: 0 },
         ],
       }] });
@@ -264,7 +263,7 @@ async function startSimulatorOnboarding(studioUrl) {
   result.phase = "iPhone Studio onboarding click";
   await execute(`
     window.__studioTapEvents = [];
-    for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "click"]) {
+    for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "pointercancel", "touchcancel", "contextmenu", "click"]) {
       document.addEventListener(name, event => {
         window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid]);
       }, {capture:true, once:true, passive:true});
