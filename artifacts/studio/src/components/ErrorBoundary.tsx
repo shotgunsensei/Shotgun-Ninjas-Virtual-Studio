@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import { AlertOctagon, RefreshCw, Copy, LifeBuoy } from "lucide-react";
 import { APP_VERSION } from "../lib/version";
 import { getStore } from "../store";
@@ -8,6 +8,57 @@ interface State {
   hasError: boolean;
   error: Error | null;
   info: string;
+}
+
+function ModuleRecovery() {
+  const [status, setStatus] = useState<"idle" | "checking" | "ready" | "failed">("idle");
+  async function repair() {
+    setStatus("checking");
+    const timeout = new AbortController();
+    const timer = window.setTimeout(() => timeout.abort(), 15000);
+    try {
+      // A failed WebKit preload may be shared across tabs and missing from
+      // Resource Timing. Refresh only this document's hashed build files.
+      const links = document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"],link[rel="stylesheet"]');
+      const urls = new Set(Array.from(links, link => link.href));
+      for (const href of urls) {
+        const url = new URL(href, location.href);
+        if (url.origin !== location.origin || url.search || url.hash || url.username || url.password ||
+            !/^\/assets\/[\w.-]+-[\w-]{8}\.(js|css)$/.test(url.pathname)) continue;
+        if (await window.caches?.match(url.href).catch(() => undefined)) continue;
+        const response = await fetch(url, {
+          mode: "same-origin", redirect: "error", cache: "reload", signal: timeout.signal,
+        });
+        const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+        if (response.status !== 200 || !(url.pathname.endsWith(".css") ? mime === "text/css"
+          : /^(text|application)\/(java|ecma)script$/.test(mime ?? ""))) throw Error("File unavailable");
+        await response.arrayBuffer();
+      }
+      setStatus("ready");
+    } catch {
+      setStatus("failed");
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+  return (
+    <div className="space-y-4 text-sm">
+      <p>Keep your browser data. Export recovery data here first if you have unsaved edits.
+        Reconnect to the internet and check for missing files.</p>
+      {status !== "ready" && (
+        <button className="underline" disabled={status === "checking"} onClick={repair}>
+          {status === "checking" ? "Checking files…" : "Check startup files"}
+        </button>
+      )}
+      {status === "failed" && <p role="alert">Some files are unavailable. Check the connection or open the current release.</p>}
+      {(status === "ready" || status === "failed") && (
+        <a className="block underline" href={import.meta.env.BASE_URL + "studio"} target="_blank" rel="noopener">
+          Open Studio in a new tab
+        </a>
+      )}
+      <p>Before disconnecting again, wait for the Offline check mark in the transport bar.</p>
+    </div>
+  );
 }
 
 /**
@@ -152,16 +203,7 @@ export class StudioErrorBoundary extends Component<
               {missingModule ? "Studio needs a file" : "Studio crashed"}
             </h2>
           </div>
-          {missingModule ? (
-            <div className="space-y-4 text-sm">
-              <p>Reconnect to the internet, then open your saved project in a new tab.
-                Keep your browser data. Export recovery data here first if you have unsaved edits.</p>
-              <a className="block underline" href={import.meta.env.BASE_URL + "studio"} target="_blank" rel="noopener">
-                Open Studio in a new tab
-              </a>
-              <p>Before disconnecting again, wait for the Offline check mark in the transport bar.</p>
-            </div>
-          ) : <p className="text-sm text-foreground/85">
+          {missingModule ? <ModuleRecovery /> : <p className="text-sm text-foreground/85">
             Something inside the studio threw an error. Your project is still
             saved. Reload to try again, copy the trace to report it, export a
             recovery file to keep a copy of the project, or hit Panic to

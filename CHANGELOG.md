@@ -2,7 +2,7 @@
 
 ## First-visit offline recovery
 
-When an editor module is missing, reconnect and use Open Studio in a new tab. The original tab retains its recovery controls. Startup files for an open editor now cache up to three at a time after activation.
+When an editor module is missing, reconnect, choose Check startup files and then Open Studio in a new tab. The original tab retains its recovery controls. Startup files for an open editor now cache up to three at a time after activation.
 
 ## Studio voices and playback
 

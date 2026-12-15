@@ -36,6 +36,13 @@ test.describe("uncached startup", () => {
     await expect(page.getByText("Project saved", {exact: false}).first()).toBeVisible();
     await page.route(/\/assets\/BasicStudio-[\w-]{8}\.js$/, route => route.abort());
     await page.reload();
+    const check = page.getByRole("button", {name: "Check startup files"});
+    await check.click();
+    await expect(page.getByText(/Some files are unavailable/)).toBeVisible();
+    await page.unrouteAll();
+    await check.click();
+    await expect(check).toBeHidden();
+    await expect(page.getByText(/Some files are unavailable/)).toBeHidden();
     const retry = page.getByRole("link", {name: "Open Studio in a new tab"});
     await expect(retry).toBeVisible();
     await expect(page.getByRole("button", {name: "Export recovery data"})).toBeVisible();
