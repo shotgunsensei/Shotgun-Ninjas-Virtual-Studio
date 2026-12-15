@@ -5,7 +5,9 @@ import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from "lucide-react"
 import { Header, StudioModeControls } from "./components/Header";
 import { StudioFooter } from "./components/Footer";
 import { TransportBar } from "./components/TransportBar";
-import { Timeline } from "./components/Timeline";
+import { confirmStudioCache } from "./lib/pwa";
+import { StartupFailure } from "./components/StartupFailure";
+const Timeline = lazy(() => import("./components/Timeline").then(m => ({default: m.Timeline})));
 import { PaneResize } from "./components/workspace/PaneResize";
 import { CommandButton, WorkspaceBar, WORKSPACES, type WorkspaceId } from "./components/workspace/WorkspaceBar";
 import type { StudioCommand } from "./components/workspace/StudioCommandPalette";
@@ -110,14 +112,12 @@ import {
 import { APP_NAME, APP_VERSION } from "./lib/version";
 import { DropZone } from "./components/DropZone";
 import { StudioErrorBoundary } from "./components/ErrorBoundary";
-import { LeftBrowser } from "./components/LeftBrowser";
+const LeftBrowser = lazy(() => import("./components/LeftBrowser").then(m => ({default: m.LeftBrowser})));
 import { applyTheme, getStoredThemeId } from "./lib/themes";
 import { WorldProvider } from "./contexts/WorldContext";
 import { applyWorldTheme, findWorld, getStoredWorldId } from "./lib/worlds";
-import { PresetBrowser } from "./components/PresetBrowser";
-import { GroovePanel } from "./components/GroovePanel";
-import { MelodicParams } from "./components/MelodicParams";
-import { SampleInstrumentPanel } from "./components/SampleInstrumentPanel";
+const MelodicInspector = lazy(() => import("./components/MelodicInspector"));
+const GroovePanel = lazy(() => import("./components/GroovePanel").then(m => ({default: m.GroovePanel})));
 import { TransportProvider, useTransport } from "./hooks/useTransport";
 import { audio } from "./lib/audio/engine";
 import { getChopEngine } from "./lib/audio/chopEngine";
@@ -369,6 +369,8 @@ export default function App() {
     perfMark("app-startup:app-mounted");
   }, []);
   const [ready, setReady] = useState<boolean>(bootstrapped);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => ready ? confirmStudioCache() : undefined, [ready]);
   useEffect(() => {
     if (bootstrapped) {
       setReady(true);
@@ -377,11 +379,15 @@ export default function App() {
     let cancelled = false;
     bootstrap().then(() => {
       if (!cancelled) setReady(true);
+    }).catch((error) => {
+      console.error("Studio startup failed", error);
+      if (!cancelled) setFailed(true);
     });
     return () => {
       cancelled = true;
     };
   }, []);
+  if (failed) return <StartupFailure />;
   if (!ready) {
     return (
       <div className="h-full flex flex-col items-center justify-center bg-background text-foreground gap-4">
@@ -1650,7 +1656,9 @@ function Studio() {
               onCollapse={() => setLeftCollapsed(true)}
               collapseIcon="left"
             />
-            <LeftBrowser selection={browserSelection} />
+            <Suspense fallback={<StudioPanelLoader label="Loading tracks…" />}>
+              <LeftBrowser selection={browserSelection} />
+            </Suspense>
           </aside>
         ) : (
           <CollapsedRail label="Tracks" side="left" onExpand={onShowLeft} />
@@ -1664,7 +1672,9 @@ function Studio() {
           tabIndex={-1}
         >
           <div className="flex-1 overflow-hidden">
-            <Timeline />
+            <Suspense fallback={<StudioPanelLoader label="Loading timeline…" />}>
+              <Timeline />
+            </Suspense>
           </div>
           {showInlineMixer ? (
             <section id="workspace-editor" aria-label="Bottom editor" className="workbench-editor" style={{ height: layout.editor }}>
@@ -1720,7 +1730,9 @@ function Studio() {
                 <DrawerClose className="workbench-icon" aria-label="Close track browser">×</DrawerClose>
               </DrawerHeader>
               <div className="flex-1 overflow-hidden">
-                <LeftBrowser selection={browserSelection} />
+                <Suspense fallback={<StudioPanelLoader label="Loading tracks…" />}>
+                  <LeftBrowser selection={browserSelection} />
+                </Suspense>
               </div>
             </DrawerContent>
           </Drawer>
@@ -2069,10 +2081,10 @@ function SelectedInstrument({ trackId }: { trackId: string }) {
           <PianoRoll track={track} />
         </Suspense>
       )}
-      {isMelodic && <SampleInstrumentPanel track={track} />}
-      {isMelodic && <PresetBrowser track={track} />}
-      {isMelodic && <MelodicParams track={track} />}
-      {track.kind !== "vocals" && <GroovePanel track={track} />}
+      {isMelodic && <Suspense fallback={<StudioPanelLoader label="Loading sound controls…" />}>
+        <MelodicInspector track={track} />
+      </Suspense>}
+      {track.kind !== "vocals" && <Suspense fallback={null}><GroovePanel track={track} /></Suspense>}
       <Suspense fallback={<StudioPanelLoader label="effects" />}>
         <EffectsRack track={track} />
       </Suspense>

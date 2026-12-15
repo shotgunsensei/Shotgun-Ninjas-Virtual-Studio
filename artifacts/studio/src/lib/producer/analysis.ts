@@ -76,7 +76,7 @@ export function analyzePcm(
   channels: Float32Array[],
   sampleRate: number,
   bpm: number,
-  detail = true,
+  detail: boolean | "meter" = true,
 ): SignalReport {
   const count = channels[0]?.length;
   if (
@@ -99,7 +99,7 @@ export function analyzePcm(
   const correlationScale = Math.sqrt(sums[0] * sums[1]);
   const rhythm = analyzeRhythm(energy, bands, bpm, duration);
   const pitch =
-    detail && peak > 0.002
+    detail === true && peak > 0.002
       ? analyzeHarmony(channels[sums[1] > sums[0] ? 1 : 0], sampleRate, bpm)
       : { pitchHz: null, notes: [], key: null, chord: null };
   const meter = detail ? new MasteringAnalyzer(sampleRate, channels.length, count) : null;

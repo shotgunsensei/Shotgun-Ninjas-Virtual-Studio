@@ -353,6 +353,7 @@ function BasicTransport() {
     <label className="flex items-center gap-2 text-sm">Speed <input type="number" aria-label="BPM — project tempo" min={40} max={240} value={bpm} onChange={(e) => getStore().patchProject({ bpm: Math.max(40, Math.min(240, Number(e.target.value) || 40)) })} className="h-10 w-16 rounded-md border border-border bg-background px-2" /><span className="text-xs text-muted-foreground">BPM</span></label>
     <label className="flex min-h-10 items-center gap-2 px-1 text-sm"><input type="checkbox" checked={loop} onChange={(e) => getStore().patchProject({ loopEnabled: e.target.checked })} />Repeat</label>
     <label className="flex min-h-10 items-center gap-2 text-sm sm:ml-auto"><Volume2 className="h-4 w-4" />Volume<input aria-label="Main volume" type="range" min={0} max={100} value={Math.round(volume * 100)} onChange={(e) => getStore().patchProject({ masterVolume: Number(e.target.value) / 100 })} className="w-24 accent-primary" /></label>
+    <OfflineReadyIndicator />
     {recording && <span role="status" className="text-sm text-red-400">Recording active — Stop to finish</span>}
   </div>;
 }

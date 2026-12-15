@@ -50,13 +50,14 @@ function createWorker(
   caches = createCaches(),
   fetchResponse: () => Promise<Response> = async () =>
     new Response("removed from host", { status: 404 }),
+  precache: string[] = [],
 ) {
   const handlers = new Map<string, (event: unknown) => void>();
   const clients: ReturnType<typeof createClient>[] = [];
   const networkRequests: string[] = [];
   let activationsRequested = 0;
   const source = workerScript
-    .replace("__SN_PRECACHE_URLS__", "[]")
+    .replace("__SN_PRECACHE_URLS__", JSON.stringify(precache))
     .replace("__SN_SW_VERSION__", version);
   runInNewContext(source, {
     URL,
@@ -101,20 +102,85 @@ function createWorker(
     get activationsRequested() { return activationsRequested; },
     install: () => dispatch("install"),
     activate: () => dispatch("activate"),
+    async confirm(urls: string[]) {
+      let ready: boolean | undefined;
+      await dispatch("message", {source: createClient("editor", scope + "studio"), origin,
+        data: {type: "CHECK_STUDIO_CACHE", urls}, ports: [{postMessage: (ok:boolean) => {ready=ok;}}]});
+      return ready;
+    },
     message: (client: Pick<ReturnType<typeof createClient>, "id" | "type" | "url">,
       data = { type: "SKIP_WAITING" } as { type: string; reloadOnAlreadyActive?: boolean },
       messageOrigin = origin) => dispatch("message", { source: client, data, origin: messageOrigin }),
     async fetch(url: string) {
       let response: Promise<Response> | undefined;
+      const writes: Promise<void>[] = [];
       handlers.get("fetch")!({
         request: new Request(url),
         respondWith: (value: Promise<Response>) => { response = value; },
+        waitUntil: (work: Promise<void>) => { writes.push(work); },
       });
       assert.ok(response);
-      return response;
+      const result = await response;
+      await Promise.all(writes);
+      return result;
     },
   };
 }
+
+function buildResponse(mime: string, body = "chunk") {
+  return new Response(body, { headers: { "content-type": mime } });
+}
+
+test("a 200 HTML fallback or redirected build response cannot poison retry or offline readiness", async () => {
+  for (const [name, mime] of [
+    ["App-aBcD1234.js", "application/javascript; charset=utf-8"],
+    ["editor-FG4oo_33.css", "text/css; charset=utf-8"],
+  ] as const) {
+    const url = scope + "assets/" + name;
+    const redirected = Object.defineProperty(buildResponse(mime), "redirected", { value: true });
+    const replies = [buildResponse("text/html"), redirected, buildResponse("text/html"), buildResponse(mime)];
+    const worker = createWorker("retry", createCaches(), async () => replies.shift()!);
+    assert.equal((await worker.fetch(url)).status, 502);
+    assert.equal((await worker.fetch(url)).status, 502);
+    assert.equal(await worker.confirm([url]), false);
+    assert.equal(await (await worker.fetch(url)).text(), "chunk");
+    assert.equal(await worker.confirm([url]), true);
+    assert.equal(await (await worker.fetch(url)).text(), "chunk");
+    assert.equal(worker.networkRequests.length, 4);
+  }
+});
+
+test("invalid build entries in earlier caches are ignored and a valid response repairs the runtime", async () => {
+  const url = scope + "assets/App-aBcD1234.js";
+  const caches = createCaches();
+  for (const bucket of ["sn-studio-shell-repair", "sn-studio-runtime-repair", "sn-studio-previous-build-assets"]) {
+    await (await caches.open(bucket)).put(new Request(url), buildResponse("text/html", "wrong"));
+  }
+  const worker = createWorker("repair", caches, async () => buildResponse("text/javascript", "fixed"));
+  assert.equal(await (await worker.fetch(url)).text(), "fixed");
+  assert.equal(await (await worker.fetch(url)).text(), "fixed");
+  assert.deepEqual(worker.networkRequests, [url]);
+});
+
+test("an HTML fallback for a required entry module fails installation before activation", async () => {
+  const worker = createWorker("bad", createCaches(), async () => buildResponse("text/html"), ["assets/index-abcdefgh.js"]);
+  await assert.rejects(worker.install(), /Failed to precache .*index-abcdefgh\.js/);
+});
+
+test("first controlled editor backfills immutable chunks only once and refuses unrelated URLs", async () => {
+  const worker = createWorker("prime", createCaches(), async () =>
+    new Response("export default 1", {headers: {"content-type":"text/javascript"}}));
+  const chunk = scope + "assets/App-aBcD1234.js";
+  for (const name of [scope+"api/private", "https://else.test/app/assets/App-aBcD1234.js", scope+"assets/beat.wav", chunk+"?v=0"]) {
+    assert.equal(await worker.confirm([name]), false);
+  }
+  assert.equal(await worker.confirm([chunk, chunk]), true);
+  assert.equal(await worker.confirm([chunk]), true);
+  assert.equal((await worker.fetch(chunk)).status, 200);
+  assert.deepEqual(worker.networkRequests, [chunk]);
+  const broken = createWorker("missing", createCaches(), async () => new Response("<html/>", {headers:{"content-type":"text/html"}}));
+  assert.equal(await broken.confirm([chunk]), false);
+});
 
 test("precache consumes each response before opening the next fetch", async () => {
   const entered = Promise.withResolvers<void>();
@@ -185,8 +251,9 @@ test("only the latest warmed fingerprinted scripts and styles survive a worker u
   const oldRuntime = await caches.open("sn-studio-runtime-old");
   for (const url of [oldChunk, oldStyle, `${scope}assets/unhashed.js`, `${scope}index.html`,
     `${scope}samples/factory/vcsl/sample.wav`, `${origin}/other/assets/Other-B2B2B2B2.js`]) {
-    await oldRuntime.put(new Request(url), new Response(`cached ${url}`));
+    await oldRuntime.put(new Request(url), buildResponse(url.endsWith(".css") ? "text/css" : "text/javascript", `cached ${url}`));
   }
+  await oldRuntime.put(new Request(scope + "assets/Bad-1234abcd.js"), buildResponse("text/html"));
   await caches.open("sn-studio-shell-old");
   await caches.open("another-app");
 

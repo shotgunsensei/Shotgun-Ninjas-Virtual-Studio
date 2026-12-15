@@ -3,6 +3,33 @@ import type { MixerBusAutomationLane, MixerBusInsert, Track } from "../src/types
 
 test.use({ serviceWorkers: "block" });
 
+test("dry voices defer unused feedback and sends, then reuse each enabled graph", async ({page}) => {
+  await openStudio(page);
+  await page.getByRole("button", {name:"Tap to Enable Audio",exact:true}).first().click();
+  const snapshots = await page.evaluate(async () => {
+    const {audio} = await import("/src/lib/audio/engine.ts");
+    const {getStore,resetStore} = await import("/src/store.ts");
+    const original = getStore().state.project.tracks.find(t => t.kind === "piano")!;
+    const track = {...original, id:"deferred-effects", sound:undefined, sends:{}, fxRack:{}, fx:{filter:1,reverb:0,delay:0}};
+    resetStore({...getStore().state.project, tracks:[track]});
+    audio.ensureTrack(track, {mode:"tone",reason:"dry-channel-test",allowHeavy:true});
+    const snapshot = () => audio.getVoiceMixSnapshot().find(v => v.trackId === track.id);
+    const initial = snapshot();
+    audio.setTrackSend(track.id, "tapeDelay", 0);
+    audio.setSoundParams(track.id,{delaySend:0});
+    const dry = snapshot();
+    for (const amount of [.42,0,.33]) {
+      audio.setTrackSend(track.id,"tapeDelay",amount);
+      audio.setEffectModule(track.id,"delay",{enabled:amount>0,amount});
+    }
+    await new Promise(r=>setTimeout(r,300));
+    return [initial,dry,snapshot()];
+  });
+  for (const state of snapshots.slice(0,2)) expect(state).toMatchObject({hasDelay:false,allocatedSends:0});
+  expect(snapshots[2]).toMatchObject({hasDelay:true,allocatedSends:1});
+  expect(snapshots[2]?.sends.tapeDelay).toBeCloseTo(.33, 2);
+});
+
 async function openStudio(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
     localStorage.setItem("studio.onboardingShown", "1");

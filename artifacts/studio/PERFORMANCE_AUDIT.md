@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## December 15 · Startup and sustained playback
+
+The first Studio load could finish before the service worker took control. The entry shell alone could not restore the editor offline. The shared route included Advanced browser, timeline and inspector code even in Basic. The audio graph allocated dry feedback paths, idle sends and redundant control nodes. Opening the mixer mounted controls for every strip. Offline rendering scheduled an entire long score at once. The [stress report](../../docs/STUDIO_STRESS.md) separates page timing, audio time, underruns and file measurements.
+
 ## December 14, 2026 · Production assistance
 
 - **Startup and responsiveness** — the Producer panel, analysis and provider code must stay out of startup. Compare request logs before opening, during composition and after measurement. Render audible channels one at a time and release the worker on completion or cancellation. Offline rendering time still scales with active tracks.

@@ -1,5 +1,6 @@
 import { Switch, Route, useLocation } from "wouter";
 import { lazy, Suspense, useEffect } from "react";
+import { StartupBoundary } from "./components/StartupFailure";
 
 const StudioApp = lazy(() => import("./App"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
@@ -35,7 +36,7 @@ export function AppRouter() {
       </Route>
       <Route path="/studio">
         <Suspense fallback={<PageLoader />}>
-          <StudioApp />
+          <StartupBoundary><StudioApp /></StartupBoundary>
         </Suspense>
       </Route>
       <Route path="/changelog">

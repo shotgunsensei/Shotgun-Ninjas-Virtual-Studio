@@ -108,7 +108,8 @@ export function isExportInProgress(): boolean {
 
 export type RenderPhase = "decoding" | "rendering" | "encoding";
 export type RenderProgress =
-  | { phase: "decoding" | "rendering"; progress: null }
+  | { phase: "decoding"; progress: null }
+  | { phase: "rendering"; progress: number | null }
   | { phase: "encoding"; progress: number };
 
 export type ExportFormat = "wav" | "mp3";
@@ -145,6 +146,8 @@ export interface RenderOptions {
   wav?: WavExportOptions;
   /** Discard cancelled output once an already-running native render settles. */
   signal?: AbortSignal;
+  /** Warm the existing range renderer between adjacent Producer measurements. */
+  analysisWindow?: boolean;
 }
 
 export interface StemRenderOptions extends RenderOptions {
@@ -357,7 +360,7 @@ async function renderMixPcm(
   // not permission to reconstruct the retired thousands-of-node Tone drum
   // graph inside an OfflineContext.
   onProgress?.({ phase: "rendering", progress: null });
-  const buffer = await renderNativeMix(project, decoded, nativeSampleBanks, plan, signal);
+  const buffer = await renderNativeMix(project, decoded, nativeSampleBanks, plan, signal, onProgress);
   signal?.throwIfAborted();
   return { buffer, startFrame: plan.preRollFrames + plan.delayCompensation.masterLatencySamples, warnings: plan.warnings, plan };
 }
@@ -535,9 +538,9 @@ function createExportPlan(
   const delayCompensation = planMixerDelayCompensation(mixerRouting, sampleRate);
   const delayFrames = delayCompensation.masterLatencySamples;
   const outputFrames = Math.ceil(outputRange.renderSec * sampleRate);
-  const needsPreRoll = outputRange.startBeat > 0 && mixerRouting.buses.some((bus) =>
+  const needsPreRoll = outputRange.startBeat > 0 && (options.analysisWindow || mixerRouting.buses.some((bus) =>
     reachableBusIds.has(bus.id) && !bus.muted && bus.inserts?.some((insert) => insert.enabled),
-  );
+  ));
   const outputFirstFrame = Math.round(outputRange.startBeat * 60 / project.bpm * sampleRate);
   const availablePreRollFrames = Math.max(0,
     Math.min(MAX_RENDER_SEC * sampleRate, MAX_RENDER_PCM_BYTES / (CHANNELS * 4)) - outputFrames - delayFrames,
@@ -1076,12 +1079,56 @@ const DRUM_DECAY: Record<string, number> = {
   fx: 0.48,
 };
 
+// Never create a whole song's future oscillator and modulation graphs at
+// once. Pause the same offline clock a second before each upcoming batch.
+// This keeps the filter, bus, delay and release state alive across boundaries.
+const SYNTH_WINDOW_SECONDS = 12;
+
+async function renderWithSynthWindows(
+  ctx: OfflineAudioContext,
+  windows: Map<number, Array<() => void>>,
+  signal?: AbortSignal,
+  onProgress?: (p: RenderProgress) => void,
+) {
+  const times = [...windows.keys()].sort((a, b) => a - b);
+  if (!times.length) return ctx.startRendering();
+  let pause = ctx.suspend(times[0]!);
+  const rendered = ctx.startRendering();
+  try {
+    for (const [index, at] of times.entries()) {
+      const premature = await Promise.race([pause, rendered]);
+      if (premature) throw new Error("The offline renderer missed a note scheduling boundary.");
+      signal?.throwIfAborted();
+      onProgress?.({ phase: "rendering", progress: ctx.currentTime * ctx.sampleRate / ctx.length });
+      const notes = windows.get(at)!;
+      for (const [i, start] of notes.entries()) {
+        if (i && i % 256 === 0) {
+          await yieldToMain();
+          signal?.throwIfAborted();
+        }
+        start();
+      }
+      windows.delete(at);
+      const next = times[index + 1];
+      if (next !== undefined) pause = ctx.suspend(next);
+      await ctx.resume();
+    }
+    return await rendered;
+  } catch (error) {
+    // OfflineAudioContext has no close(). Let a paused render release its
+    // resources after the graph is disconnected by the caller's finally.
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    throw error;
+  }
+}
+
 async function renderNativeMix(
   project: Project,
   audioBuffers: Map<string, AudioBuffer>,
   nativeSampleBanks: NativeSampleBanks,
   plan: ExportPlan,
   signal?: AbortSignal,
+  onProgress?: (p: RenderProgress) => void,
 ): Promise<AudioBuffer> {
   signal?.throwIfAborted();
   const untrackOfflineRender = trackAudioResource("native-offline-render");
@@ -1092,6 +1139,9 @@ async function renderNativeMix(
     const { delayCompensation } = plan;
     const frames = Math.max(1, plan.outputFrames + plan.preRollFrames + delayCompensation.masterLatencySamples);
     const ctx = new OfflineAudioContext(CHANNELS, frames, plan.sampleRate);
+    const windows = new Map<number, Array<() => void>>();
+    const deferSynth = frames > SYNTH_WINDOW_SECONDS * 2 * plan.sampleRate &&
+      typeof ctx.suspend === "function" && typeof ctx.resume === "function";
     const master = plan.drySource ? undefined : createNativeMasterGraph(ctx, project.masterVolume, project.masterBus);
     let sendBuses: NativeSendBusGraph | undefined;
     if (master) {
@@ -1201,7 +1251,10 @@ async function renderNativeMix(
                 graph.pieceSends ? 1 : track.volume,
               );
             } else {
-              scheduleNativeMelodicNote(
+              const bank = track.sampleInstrument
+                ? nativeSampleBanks.get(`custom:${track.id}`)
+                : track.presetId ? nativeSampleBanks.get(track.presetId) : undefined;
+              const start = () => scheduleNativeMelodicNote(
                 ctx,
                 graph.input,
                 track,
@@ -1209,10 +1262,17 @@ async function renderNativeMix(
                 eventTime,
                 eventDurationSec,
                 eventVelocity,
-                track.sampleInstrument
-                  ? nativeSampleBanks.get(`custom:${track.id}`)
-                  : track.presetId ? nativeSampleBanks.get(track.presetId) : undefined,
+                bank,
               );
+              if (deferSynth && !bank && !track.sampleInstrument && eventTime >= SYNTH_WINDOW_SECONDS &&
+                  eventTime * plan.sampleRate < frames) {
+                const at = Math.floor(eventTime / SYNTH_WINDOW_SECONDS) * SYNTH_WINDOW_SECONDS - 1;
+                const queue = windows.get(at);
+                if (queue) queue.push(start);
+                else windows.set(at, [start]);
+              } else {
+                start();
+              }
             }
             scheduled += 1;
           };
@@ -1259,8 +1319,7 @@ async function renderNativeMix(
     }
 
     signal?.throwIfAborted();
-    // The browser exposes completion but no render progress or abort method.
-    return await ctx.startRendering();
+    return await renderWithSynthWindows(ctx, windows, signal, onProgress);
   } finally {
     mixerBuses?.dispose();
     for (const node of cleanupNodes) {

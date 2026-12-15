@@ -26,6 +26,16 @@ Local rules recognize short musical instructions. Request one idea at a time. In
 
 **Key, scale, chords and MIDI groove** shows what can be inferred from the song. Use the other starting points for chords, melody, bass, drums or an arrangement. Select an existing pitched MIDI clip for harmony or a countermelody. Humanization, variations and groove transfer create new parts so you can compare them to the source. Mute one copy when judging a doubled phrase. Groove transfer uses the MIDI timing and accents of the source. Audio groove is reported as timing offsets.
 
+## Check the whole song
+
+In **Mix & audio**, stop playback and choose **Analyze entire song**. The scan starts at bar 1, ignores the loop and covers the timeline through the last project bar. It includes leading and trailing silence and excludes effect tails beyond the end. Leave **Include isolated channels in the song scan** checked for track comparisons such as masking and level differences. Clear it to scan just the master on a busy project.
+
+The footer shows progress by passage and channel. **Cancel**, Panic, playback, closing the panel or changing the project will discard an incomplete scan. A native render already underway may take a moment to release the export slot. No edits are applied.
+
+The overview shows integrated loudness, true peak and loudness range. Studio streams consecutive master samples into one meter, so loudness gating spans the whole song. The slider and **Next flagged passage** take you to local readings and the first finding for each range. Choose **Inspect passage** to set the start bar and remeasure all active channels there. Review individual fixes, compare A/B and grant permission as usual. An EQ or fader change applies across the song, even if the evidence came from a single passage. After an edit, scan again to refresh the results.
+
+The local worker handles one passage at a time. Studio keeps a compact overview, with a 2 MiB safety budget for the meter's 10 Hz history. It renders up to 12 seconds of whole bars at once and warms the signal path with earlier audio where available. Long releases, randomized effects and sustained parts can differ at boundaries. Check critical passages and delivery levels on the final export. Pitch estimates, transcription and recording splits remain passage tools.
+
 ## Measure a real passage
 
 In **Mix & audio**, choose a source track and a start bar, then **Analyze project audio**. Studio renders up to 12 seconds of the master and each active channel separately. It follows the offline export path. Read **Render limitations** for controls that path cannot reproduce. A busy session can take longer. Cancel the job or close the panel to stop it.
@@ -34,7 +44,7 @@ In **Mix & audio**, choose a source track and a start bar, then **Analyze projec
 - Choose **Review this change** or tick several fixes and **Review selected**. Studio proposes one adjustment per affected control. A listening-only finding has no automatic fix. Compare both versions and accept only after listening. After accepting, measure again at the same bar.
 - For **Audio to MIDI**, choose an isolated take. An inactive source falls back to the master and is labeled. **Melody notes** estimates one pitch at a time. **Drum hits** estimates one kick, snare or hat per attack. Both create a new MIDI part. Verify octaves, simultaneous hits and timing by ear. Check **Timing, groove and silence** for active spans and pauses.
 - A dash means there was insufficient evidence. Tempo estimates need repeated attacks and may be half or double the intended tempo. **Review tempo** is an explicit project-wide change. Key and chord estimates work best on stable, clear material.
-- **Review clip splits** requires a single local recording and no MIDI on its track. Regions keep the original audio and silence. Local regions share the media. The review counts both encoded audio and project details against the 150 MiB portable backup limit. Backups remain compatible with older versions and still embed the full recording per region. Studio reads the source once and restores matching regions with a single local copy. For large takes use fewer manual cuts or a shorter source.
+- **Review clip splits** requires one local recording with no MIDI on its track. Regions share the original audio and keep the silence. Studio checks standard and compact backup sizes against the 150 MiB limit. The default v2 file works with older readers and repeats the recording per region. To store it once, choose **Export → Advanced export options → Compact backup**. This v3 file requires a current reader and all media must be present. See [portable backups and rollback](PORTABLE_BACKUP.md).
 
 ## Availability and privacy
 
@@ -54,4 +64,4 @@ Studio validates each instruction against a finite operation schema and the curr
 
 The plan starts with preview permission. A grant to add parts cannot authorize edits to existing tracks or global controls. A project change invalidates the preview. Stop transport, count-in and recording to make changes. If the project changed, prepare a fresh preview. If you made other edits since accepting a plan, use normal track history where compatible or reopen a backup. Keep a copy of current work before restoring.
 
-No project migration is required. To roll back this milestone, stop the optional companion, return to the previous Studio build and open a backup. Existing Studio track and clip formats hold accepted content. Local plans remain unused by the previous build. Prior offline exports do not reproduce the new linear volume and pan automation support. Restore a pre-edit backup if you want the old mix as well as the old application.
+No project migration is required. For rollback, [convert any compact file to standard v2 and verify it](PORTABLE_BACKUP.md) before switching builds. Stop the optional companion, return to the previous Studio build and open the verified copy. Existing Studio track and clip formats hold accepted content. Local plans remain unused by the previous build. Prior offline exports do not reproduce the new linear volume and pan automation support. Restore a pre-edit backup if you want the old mix as well as the old application.

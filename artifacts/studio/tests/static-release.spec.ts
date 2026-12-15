@@ -5,6 +5,43 @@ test.skip(
   "Built static release verification",
 );
 
+test("first Studio visit caches Basic for offline reload without opening Advanced panels", async ({ page, context }) => {
+  const advanced: string[] = [];
+  page.on("request", request => {
+    if (/\/(Timeline|LeftBrowser|MelodicInspector|NinjaProducer|SoundVault)-/.test(request.url())) advanced.push(request.url());
+  });
+  await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
+  await page.goto("/studio");
+  await expect(page.getByTestId("basic-studio")).toBeVisible();
+  await expect(page.getByTestId("studio-cache-ready")).toBeVisible({ timeout: 15000 });
+  await context.setOffline(true);
+  try {
+    await page.reload({waitUntil:"domcontentloaded"});
+    await expect(page.getByTestId("basic-studio")).toBeVisible();
+    await expect(page.getByTestId("project-name-input")).toBeEditable();
+    expect(advanced).toEqual([]);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test.describe("uncached startup", () => {
+  test.use({ serviceWorkers: "block" });
+  for (const name of ["App", "index"]) {
+  test(`missing ${name} script gives a cold-start retry without clearing site data`, async ({page}) => {
+    await page.route(new RegExp("/assets/" + name + "-[\\w-]{8}\\.js$"), route => route.abort());
+    await page.goto("/studio");
+    const retry = page.getByRole("button", { name: "Retry Studio" });
+    await expect(retry).toBeVisible();
+    await page.evaluate(() => localStorage.setItem("studio.onboardingShown", "1"));
+    await page.unrouteAll();
+    await retry.click();
+    await expect(page.getByTestId("basic-studio")).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("studio.onboardingShown"))).toBe("1");
+  });
+  }
+});
+
 for (const route of ["/", "/studio"]) {
   test(`built static ${route} loads directly and after reload without runtime or asset errors`, async ({
     page,

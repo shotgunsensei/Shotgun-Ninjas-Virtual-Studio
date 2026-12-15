@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## December 15 · Recovery and render cost
+
+Split Advanced panels at their use sites and check the active worker cache after startup. Offer a manual retry on module failure, preserving site storage. Dry tracks now attach sends and feedback on demand. A single biquad and pan/volume stage replace redundant per-strip nodes. Defer unseen mixer controls. Long native synth renders enqueue 12-second note batches on the same offline clock. [Measurement limits](../../docs/STUDIO_STRESS.md) include a nonzero glitch count. [Compact export](../../docs/PORTABLE_BACKUP.md) limits duplicated media in optional portable files.
+
 ## December 14, 2026 · Ninja Producer
 
 The [Producer panel](../../docs/NINJA_PRODUCER.md) is a lazy module. Analysis transfers copied PCM to a disposable worker and retains one rendered channel at a time for analysis. A/B uses two short excerpts, a shared monitor trim and Studio's live audition context. Native bounces now honor bounded linear fader and pan automation. Deterministic per-hit noise reduces unintended A/B changes.

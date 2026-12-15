@@ -135,7 +135,8 @@ export function OfflineReadyIndicator() {
   return (
     <div
       className="flex items-center gap-1.5 px-2 py-1 rounded border border-emerald-700/60 bg-emerald-900/30 text-emerald-300 font-mono text-[10px] uppercase tracking-widest"
-      title="App shell cached — the studio will load without a network connection."
+      data-testid="studio-cache-ready"
+      title="Studio startup files cached. Open additional tools and sounds online before disconnecting."
     >
       <WifiOff className="w-3 h-3" />
       <span className="hidden sm:inline">Offline</span>

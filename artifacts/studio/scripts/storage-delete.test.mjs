@@ -195,10 +195,10 @@ function splitRecording() {
   return project;
 }
 
-async function assertSplitRecording(project) {
+async function assertSplitRecording(project, owner = "voice") {
   const clips = project.tracks[0].audioClips;
   assert.equal(clips.length, 8);
-  assert.ok(clips[0].blobKey.startsWith(`${project.id}:voice:`));
+  assert.ok(clips[0].blobKey.startsWith(`${project.id}:${owner}:`));
   assert.equal(await clips[0].blob.text(), "recording");
   for (const [i, clip] of clips.entries()) {
     assert.equal(clip.blobKey, clips[0].blobKey);
@@ -219,6 +219,41 @@ test("portable split regions restore one complete recording and write it once", 
   await storage.saveProject(project);
   assert.equal(adapter.requests.filter((r) => r.store === "blobs" && r.operation === "put").length, 1);
   await assertSplitRecording(await storage.loadProject(project.id));
+});
+
+test("compact v3 saves one source for eight regions and can roll back to a standalone v2 project", async () => {
+  const { storage, adapter } = await storageFixture();
+  const original = splitRecording();
+  const source = original.tracks[0].audioClips[0].blob;
+  let reads = 0;
+  source.arrayBuffer = () => {
+    reads++;
+    return Blob.prototype.arrayBuffer.call(source);
+  };
+  const text = await storage.projectToJson(original, "project-compact");
+  assert.equal(reads, 1);
+  const compact = JSON.parse(text);
+  assert.equal(compact.version, 3);
+  assert.equal(compact.sources.length, 1);
+  assert.equal(compact.sources[0].bytes, source.size);
+  assert.ok(compact.project.tracks[0].audioClips.every((c) => c.mediaIndex === 0 && !c.base64));
+  assert.equal(storage.summarizeProjectJson(text).missingSampleNames.length, 0);
+  const restored = storage.parseProjectJson(text);
+  await assertSplitRecording(restored, "audio");
+  await storage.saveProject(restored);
+  assert.equal(adapter.stores.get("blobs").size, 1);
+  const loaded = await storage.loadProject(restored.id);
+  await assertSplitRecording(loaded, "audio");
+  const compatible = await storage.projectToJson(loaded, "project-with-samples");
+  const v2 = JSON.parse(compatible);
+  assert.equal(v2.version, 2);
+  assert.ok(!("sources" in v2));
+  assert.ok(v2.project.tracks[0].audioClips.every((c) => !("mediaIndex" in c) && atob(c.base64) === "recording"));
+  const prior = storage.parseProjectJson(compatible);
+  await storage.saveProject(prior);
+  await storage.deleteProject(restored.id);
+  await assertSplitRecording(await storage.loadProject(prior.id));
+  assert.equal(adapter.stores.get("blobs").size, 1);
 });
 
 test("a duplicate owns its split recording after the original project is deleted", async () => {

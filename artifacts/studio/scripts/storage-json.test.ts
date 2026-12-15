@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildInstrumentImport } from "../src/lib/audio/instrumentImportData";
 import type { Project } from "../src/types";
+import { compactBackupPlan } from "../src/lib/storage/projectEnvelope";
 import {
   parseProjectJson,
   projectToJson,
@@ -181,7 +182,84 @@ test("portable export rejects oversized embedded data before reading it", async 
   tooLarge.arrayBuffer = async () => { throw new Error("Oversized media must not be read"); };
   project.samples![0].blob = tooLarge;
   await assert.rejects(projectToJson(project, "project-with-samples"), /150 MiB import limit/);
+  await assert.rejects(projectToJson(project, "project-compact"), /150 MiB import limit/);
   assert.equal(parseProjectJson(await projectToJson(project, "project-only")).samples![0].blob, undefined);
+});
+
+test("compact backups predict UTF-8 bytes, retain named media and isolate imported owners", async () => {
+  const project = projectFixture();
+  project.name = "Música 🎶";
+  const voice = project.tracks[0];
+  const first = voice.audioClips[0];
+  voice.audioClips.push({ ...first, id: "second", blob: new Blob(["other-take"], { type: "audio/wav" }) });
+  project.tracks[1].audioClips.push({ ...first });
+  project.chopLab!.sampleBlob = project.samples![0].blob;
+  const json = await projectToJson(project, "project-compact");
+  const envelope = JSON.parse(json);
+  assert.equal(new Blob([json]).size, compactBackupPlan(project).bytes);
+  assert.equal(envelope.sources.length, 3);
+  assert.equal(envelope.project.schemaVersion, JSON.parse(await projectToJson(project)).project.schemaVersion);
+  const summary = summarizeProjectJson(json);
+  assert.deepEqual(summary.missingSampleNames, []);
+  assert.equal(summary.project.tracks[0].audioClips[0].blob, undefined);
+  const restored = parseProjectJson(json);
+  const [a, b] = restored.tracks[0].audioClips;
+  assert.equal(await a.blob?.text(), "clip-audio");
+  assert.equal(await b.blob?.text(), "other-take");
+  assert.notEqual(a.blobKey, b.blobKey);
+  assert.equal(a.blob, restored.tracks[1].audioClips[0].blob);
+  assert.notEqual(a.blobKey, restored.tracks[1].audioClips[0].blobKey);
+  assert.equal(await restored.chopLab?.sampleBlob?.text(), "library-audio");
+  assert.equal(restored.chopLab?.sampleBlob, restored.samples![0].blob);
+  assert.notEqual(restored.chopLab?.sampleBlobKey, restored.samples![0].blobKey);
+  assert.equal(restored.tracks[1].padSamples?.kick, restored.samples![0].blobKey);
+});
+
+test("compact backups reject malformed sources, missing links and corrupt bytes before replacing a project", async () => {
+  const project = projectFixture();
+  const text = await projectToJson(project, "project-compact");
+  for (const change of [
+    (data: any) => { delete data.sources; },
+    (data: any) => { data.sources.push(data.sources[0]); },
+    (data: any) => { data.sources[0].bytes++; },
+    (data: any) => { data.sources[0].base64 = "A" + data.sources[0].base64.slice(1); },
+    (data: any) => { data.sources[0].base64 = "//?="; },
+    (data: any) => { data.sources[0].mimeType = "audio/mp3"; },
+    (data: any) => { data.project.tracks[0].audioClips[0].mediaIndex = "0"; },
+    (data: any) => { data.project.samples[0].mediaIndex = -1; },
+    (data: any) => { data.project.chopLab.mediaIndex = 0.5; },
+    (data: any) => { data.project.samples[0].mediaIndex = 10; },
+    (data: any) => { delete data.project.samples[0].mediaIndex; },
+    (data: any) => { data.project.chopLab.base64 = ""; },
+    (data: any) => { data.version = 2; },
+  ]) {
+    const data = JSON.parse(text);
+    change(data);
+    const malformed = JSON.stringify(data);
+    assert.throws(() => summarizeProjectJson(malformed), /Invalid project file/);
+    assert.throws(() => parseProjectJson(malformed), /Invalid project file/);
+  }
+  project.samples![0].blob = undefined;
+  await assert.rejects(projectToJson(project, "project-compact"), /Relink missing/);
+  const old = JSON.parse(await projectToJson(project));
+  old.version = 1;
+  delete old.brand;
+  assert.equal(await parseProjectJson(JSON.stringify(old)).tracks[0].audioClips[0].blob?.text(), "clip-audio");
+});
+
+test("compact imports reject excessive owner copies even with a small valid source table", async () => {
+  const project = projectFixture();
+  const blob = new Blob([new Uint8Array(1024 * 1024)], { type: "audio/wav" });
+  project.samples![0].blob = blob;
+  const valid = JSON.parse(await projectToJson(project, "project-compact"));
+  const copies = Array.from({ length: 151 }, (_, i) => ({ id: "s" + i, blobKey: "key" + i }));
+  valid.project.samples = copies.map((fields) => ({ ...valid.project.samples[0], ...fields }));
+  const amplified = JSON.stringify(valid);
+  assert.throws(() => summarizeProjectJson(amplified), /150 MiB of local audio/);
+  assert.throws(() => parseProjectJson(amplified), /150 MiB of local audio/);
+  project.samples = copies.map((fields) => ({ ...project.samples![0], ...fields }));
+  blob.arrayBuffer = async () => { throw new Error("Excessive media must not be read"); };
+  await assert.rejects(projectToJson(project, "project-compact"), /150 MiB of local audio/);
 });
 
 test("multisample JSON uses v8 and reowns all media while legacy exports stay at v7", async () => {

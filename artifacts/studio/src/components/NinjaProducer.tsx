@@ -10,10 +10,12 @@ import { resolveNativeAudioContext } from "../lib/audio/toneConnection";
 import { startMasteringAudition, type AuditionSource } from "../lib/audio/masteringAudition";
 import { compose, examples, inspectMidi } from "../lib/producer/composition";
 import { planChanges, type Command, type Host, type Permission } from "../lib/producer/commands";
-import { compare, measure, type Measurement } from "../lib/producer/render";
+import { compare, measure, measureSong, type Measurement } from "../lib/producer/render";
+import type { Passage, SongReport } from "../lib/producer/song";
 import { recipes, saveRecipe } from "../lib/producer/suggestions";
 import { providerStatus, requestPlan, type Provider, type ProviderStatus } from "../lib/producer/provider";
 import { ProducerAnalysis } from "./ProducerAnalysis";
+import { ProducerSongOverview } from "./ProducerSongOverview";
 import "./NinjaProducer.css";
 
 const host: Host = {
@@ -53,6 +55,7 @@ const locked = () => {
   return s.isPlaying || s.isRecording || s.countingIn;
 };
 const historyPrefix = "Ninja Producer · ";
+const stopping = "Stopping the current operation…";
 
 export default function NinjaProducer({ close }: { close: () => void }) {
   const project = useStore((s) => s.project);
@@ -73,6 +76,8 @@ export default function NinjaProducer({ close }: { close: () => void }) {
   const [draft, setDraft] = useState<Draft>();
   const [permission, setPermission] = useState<Permission["mode"]>("preview");
   const [report, setReport] = useState<Measurement>();
+  const [song, setSong] = useState<SongReport>();
+  const [includeChannels, setIncludeChannels] = useState(true);
   const [presetName, setPresetName] = useState("");
   const [saved, setSaved] = useState(() => recipes(project.id));
   const [model, setModel] = useState<Provider | "rules">("rules");
@@ -96,9 +101,10 @@ export default function NinjaProducer({ close }: { close: () => void }) {
     setPlaying(undefined);
   }
   function cancel() {
+    // Native OfflineAudioContext renders finish asynchronously. Leave the
+    // job locked until run() releases it so a retry cannot race that slot.
     work.current?.abort();
-    work.current = null;
-    setJob("");
+    setJob(work.current ? stopping : "");
     stop();
   }
   function discard() {
@@ -112,11 +118,13 @@ export default function NinjaProducer({ close }: { close: () => void }) {
   function resetInput() {
     discard();
     setReport(undefined);
+    setSong(undefined);
     setConsent(false);
   }
   useEffect(
     () => () => {
       work.current?.abort();
+      work.current = null;
       generation.current++;
       listen.current?.stop();
     },
@@ -135,6 +143,7 @@ export default function NinjaProducer({ close }: { close: () => void }) {
       setError("The project changed. Review a fresh plan.");
     }
     setReport(undefined);
+    setSong(undefined);
   }, [busy, panic, project]);
   useEffect(() => {
     if (draft) reviewArea.current?.focus({ preventScroll: false });
@@ -213,12 +222,34 @@ export default function NinjaProducer({ close }: { close: () => void }) {
       local(text, index, "Interpreted as “" + text + "”. ");
     });
   }
-  function analyze() {
-    resetInput();
+  function clearPassage() {
+    discard();
+    setReport(undefined);
+  }
+  function analyze(passage?: Passage) {
+    if (passage) {
+      clearPassage();
+      setBar(String(passage.start / 4 + 1));
+    } else resetInput();
     void run("Preparing the offline renderer", async (signal) => {
-      const m = await measure(project, currentBar(), target?.id ?? "", signal, setJob);
+      const m = await measure(
+        project,
+        passage?.start ?? currentBar(),
+        target?.id ?? "",
+        signal,
+        setJob,
+        passage?.end,
+      );
       signal.throwIfAborted();
       if (getStore().state.project === project) setReport(m);
+    });
+  }
+  function analyzeSong() {
+    resetInput();
+    void run("Preparing the whole song", async (signal) => {
+      const result = await measureSong(project, includeChannels, signal, setJob);
+      signal.throwIfAborted();
+      if (getStore().state.project === project) setSong(result);
     });
   }
   function prepare() {
@@ -454,12 +485,28 @@ export default function NinjaProducer({ close }: { close: () => void }) {
               <>
                 <h3>Listen to the project · local</h3>
                 <p>
-                  Measure up to 12 seconds from the start bar. The master and active channels render one at a time.
-                  Select an isolated recording for pitch and rhythm estimates.
+                  Measure up to 12 seconds from the start bar or scan the entire timeline from bar 1. Select
+                  an isolated recording for pitch and rhythm estimates.
                 </p>
-                <button className="np-primary" onClick={analyze}>
-                  Analyze project audio
-                </button>
+                <div className="np-row">
+                  <button className="np-primary" onClick={() => analyze()}>
+                    Analyze project audio
+                  </button>
+                  <button onClick={analyzeSong}>Analyze entire song</button>
+                </div>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={includeChannels}
+                    onChange={(e) => setIncludeChannels(e.target.checked)}
+                  />{" "}
+                  Include isolated channels in the song scan
+                </label>
+                <p>
+                  The master and channels render one at a time. For a faster scan on large projects, clear the
+                  checkbox.
+                </p>
+                {song && <ProducerSongOverview song={song} invalidate={clearPassage} inspect={analyze} />}
                 {report && (
                   <ProducerAnalysis
                     report={report}
@@ -535,7 +582,7 @@ export default function NinjaProducer({ close }: { close: () => void }) {
                 {[
                   ["Chords, melody, harmony, bass, drums and arrangement", "Local"],
                   ["Key, tempo, chord estimates, groove and humanization", "Local"],
-                  ["Mix checks, A/B, editable FX and automation", "Local"],
+                  ["Passage and full-song mix checks, A/B, editable FX and automation", "Local"],
                   ["Pitch, monophonic MIDI and drum transcription", "Local estimates"],
                   ["Transient, silence and region detection", "Local"],
                   ["Free-form text interpretation", "Optional local model"],
@@ -646,7 +693,9 @@ export default function NinjaProducer({ close }: { close: () => void }) {
           {job ? (
             <div className="np-row">
               <span role="status">{job}</span>
-              <button onClick={cancel}>Cancel</button>
+              <button disabled={job === stopping} onClick={cancel}>
+                Cancel
+              </button>
             </div>
           ) : (
             <div className="np-row">

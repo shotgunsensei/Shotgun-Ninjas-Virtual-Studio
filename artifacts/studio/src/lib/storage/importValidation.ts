@@ -1,4 +1,5 @@
 import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../types";
+import type { ProjectJson } from "./db";
 import { busAutomationTarget, mixerBusAutomationBounds, mixerBusAutomationKey, supportsBusAutomationTarget } from "../audio/mixerBusAutomation";
 import { busSendDestinations, normalizeMixerRouting } from "../audio/mixerRouting";
 import { isMixerInsertKind, MIXER_INSERTS } from "../plugins/mixerInserts";
@@ -106,6 +107,70 @@ function media(value: JsonObject, path: string): void {
       invalid(`${path}.base64`, "must contain valid base64 audio data");
     }
   }
+}
+
+// Adler-32 over the original ASCII fields, batched to avoid overflow.
+// This detects accidental corruption, not malicious modifications.
+export function mediaChecksum(mimeType: string, base64: string): string {
+  let a = 1;
+  let b = 0;
+  for (const text of [mimeType, base64]) {
+    for (let i = 0; i < text.length;) {
+      const end = Math.min(i + 5552, text.length);
+      while (i < end) {
+        a += text.charCodeAt(i++);
+        b += a;
+      }
+      a %= 65521;
+      b %= 65521;
+    }
+  }
+  return (b * 65536 + a).toString(16).padStart(8, "0");
+}
+
+/** Run after structural validation and before decoding any audio. Resolve
+ * references only into this file. A reference never selects a local key. */
+export function validateMediaTable(data: ProjectJson): void {
+  const compact = data.version === 3;
+  if (compact !== (data.brand?.exportMode === "project-compact") ||
+      compact !== (data.sources !== undefined)) {
+    invalid("sources", "does not match the backup version");
+  }
+  const used = new Set<number>();
+  if (compact) {
+    checkTree(data.sources);
+    for (const [i, source] of array(data.sources, "sources", false).entries()) {
+      const path = `sources[${i}]`;
+      const entry = object(source, path);
+      const mime = string(entry.mimeType, `${path}.mimeType`);
+      if (/[^ -~]/.test(mime)) invalid(path, "has invalid media type");
+      const audio = string(entry.base64, `${path}.base64`);
+      media(entry, path);
+      const padding = audio.endsWith("==") ? 2 : audio.endsWith("=") ? 1 : 0;
+      if (audio.length % 4 !== 0 || entry.bytes !== (audio.length / 4) * 3 - padding ||
+          entry.checksum !== mediaChecksum(mime, audio)) {
+        invalid(path, "failed its audio length or checksum check");
+      }
+    }
+  }
+  function reference(item: { mediaIndex?: number; base64?: string; mimeType?: string }, optional = false) {
+    const ref = item.mediaIndex;
+    if (!compact) {
+      if (ref !== undefined) invalid("mediaIndex", "requires a compact backup");
+      return;
+    }
+    if (item.base64 !== undefined || item.mimeType !== undefined) invalid("sources", "cannot mix inline audio and references");
+    if (optional && ref === undefined) return;
+    if (ref === undefined || !Number.isSafeInteger(ref) || ref < 0 || ref >= data.sources!.length) {
+      invalid("mediaIndex", "must reference an embedded source");
+    }
+    used.add(ref);
+  }
+  for (const track of data.project.tracks) for (const clip of track.audioClips ?? []) reference(clip);
+  for (const sample of data.project.samples ?? []) reference(sample);
+  const chop = data.project.chopLab;
+  if (chop) reference(chop, !chop.sampleName);
+  if (used.size !== (data.sources?.length ?? 0)) invalid("sources", "contains unused audio");
 }
 
 function validateMixerBuses(value: unknown): Map<string, MixerBus> {

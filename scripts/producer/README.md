@@ -1,5 +1,7 @@
 # Optional Ninja Producer companion
 
+The optional text companion never receives the song analysis or recordings. [Audio model qualification](../../docs/NINJA_PRODUCER_AUDIO_REVIEW.md) is a separate, manually provisioned engineering test. Its Python packages, Windows executable and weights are unnecessary for Studio or the companion.
+
 Studio's local rules, project editing, analysis, saving and exports work without this service. The companion adds interpretation of short instructions in other languages or unfamiliar wording. It can ask an installed Ollama model or OpenAI to choose a supported musical instruction. Studio builds the actual edit locally. Review it before applying.
 
 ## Run a private copy
