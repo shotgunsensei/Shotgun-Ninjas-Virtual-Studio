@@ -182,6 +182,30 @@ test("first controlled editor backfills immutable chunks only once and refuses u
   assert.equal(await broken.confirm([chunk]), false);
 });
 
+test("editor backfill overlaps at most three writes and waits for the last write", async () => {
+  let active = 0, peak = 0, writes = 0;
+  const release = Promise.withResolvers<void>();
+  const caches = createCaches(async () => {
+    peak = Math.max(peak, ++active);
+    writes++;
+    await release.promise;
+    active--;
+  });
+  const worker = createWorker("limited", caches, async () => buildResponse("text/javascript", "script"));
+  const urls = Array.from({length: 8}, (_, i) => scope + "assets/part"+i+"-abcd1234.js");
+  const invalid = createWorker("invalid", createCaches(), async () => buildResponse("text/javascript", "script"));
+  assert.equal(await invalid.confirm([...urls, scope + "audio.wav"]), false);
+  assert.equal(invalid.networkRequests.length, 0);
+  const result = worker.confirm(urls);
+  await new Promise(resolve => setImmediate(resolve));
+  release.resolve();
+  assert.equal(writes, 3);
+  assert.equal(await result, true);
+  assert.equal(peak, 3);
+  assert.equal(writes, urls.length);
+  assert.equal(active, 0);
+});
+
 test("precache consumes each response before opening the next fetch", async () => {
   const entered = Promise.withResolvers<void>();
   const finishWrite = Promise.withResolvers<void>();

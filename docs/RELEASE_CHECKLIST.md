@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## First-visit offline recovery
+
+On a cold Basic launch, save a named song. Cut connectivity before the Offline indicator and verify that a missing editor module offers recovery without clearing data. Reconnect, open a fresh Studio tab, verify the saved name and wait for the check mark before a second offline reload. Roll back to the static 61c8b6c build and its retained assets if necessary. No storage change. Dojo Cloud stays off.
+
 ## Studio voices · base 76aa7b2f
 
 Run the frozen install, both dependency audits, workspace release gate and file-tool checks. Recheck every CC0 WAV, license and mapping, the local-only recipe and offline save. On the phone tap through onboarding, enable audio and check a nonzero peak before saving a named project. Reload while the host is unavailable. Track native Safari results separately. Re-run the stress benchmark in Playback and Balanced and preserve failures. Keep Dojo Cloud off. Roll back by restoring the previous static deployment with its retained hashed assets and leave browser storage intact.

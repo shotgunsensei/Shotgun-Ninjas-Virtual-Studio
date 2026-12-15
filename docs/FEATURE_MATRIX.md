@@ -1,5 +1,9 @@
 # Virtual Studio feature matrix
 
+## First-visit offline recovery
+
+Implemented and tested in Chromium with a blocked module and a saved project. Fresh-tab recovery keeps the failed tab available. First use offline still requires a completed startup cache. Unopened panels and recordings may require connectivity.
+
 ## Instrument and arrangement additions
 
 Synth Lab offers subtractive, wavetable, FM, granular and plucked-string modeling with one routable LFO. It prints 2.4 second multisamples, without continuous parameter automation or user-grain import. Eight three-track arrangement scores start at bar one at project tempo. Two VSCO instruments and four seven-pad kits load by request. Verify original MIDI, undo, local save, imported samples and offline restore in factory-voices.spec.ts.

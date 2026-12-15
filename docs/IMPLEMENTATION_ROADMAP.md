@@ -1,5 +1,9 @@
 # Virtual Studio implementation roadmap
 
+## First-visit offline recovery
+
+Follow up on physical Safari before declaring mobile acceptance. Verify the new-tab path after disconnecting during first startup. Check the Offline indicator and the recovered song again after a cold browser restart.
+
 ## Playback and voice qualification
 
 1. Repeat sustained 128-track playback with mixer changes on target audio hardware and under contention. Require zero browser underruns, uninterrupted transport and full spectral presence.

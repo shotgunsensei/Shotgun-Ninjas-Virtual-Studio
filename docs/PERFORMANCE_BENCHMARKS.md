@@ -1,5 +1,9 @@
 # Studio Performance Benchmarks
 
+## Dense Mix and minimal Web Audio control
+
+The final 61c8b6c audio run on OperatorOS kept all 128 tones in 3,000 observations and had no transport errors across 39 mixer toggles. Maximum measured mixer paint was 129 ms. Two underruns totaling 19.5 ms occurred with the mixer closed. A separate 600-second, one-oscillator control without Studio had one 7.9 ms event at startup. Neither establishes a cause. Zero underruns remains the acceptance target.
+
 ## Dense Mix comparison
 
 Use STUDIO_BENCH_LATENCY=dense with the same 600 second production workload. Measure base latency, observed output latency, missing spectra and interruption time. The operating system and browser may not honor the requested buffer. Keep measurement of interactive monitoring separate.

@@ -112,17 +112,24 @@ async function retainPreviousAssets(previousRuntime) {
 
 async function fillStudioCache(urls) {
   if (!Array.isArray(urls) || !urls.length || urls.length > 160) return false;
+  const files = Array.from(new Set(urls), name => new URL(name));
+  if (files.some(url => !isFingerprintedBuildAsset(url) || url.search || url.hash || url.username || url.password)) return false;
   const cache = await caches.open(RUNTIME_CACHE);
   const shell = await caches.open(SHELL_CACHE);
-  for (const name of new Set(urls)) {
-    const url = new URL(name);
-    if (!isFingerprintedBuildAsset(url) || url.search || url.hash || url.username || url.password) return false;
+  // The worker is active here. Bound parallelism and drain each body before
+  // reusing its slot. Keep installation sequential on constrained browsers.
+  async function fill(url) {
     const request = new Request(url.href, { cache: "force-cache", mode: "same-origin" });
     if (validBuildResponse(url, await shell.match(request)) ||
-        validBuildResponse(url, await cache.match(request))) continue;
+        validBuildResponse(url, await cache.match(request))) return true;
     const response = await fetch(request);
     if (!validBuildResponse(url, response)) return false;
     await cache.put(request, response);
+    return true;
+  }
+  for (let i = 0; i < files.length; i += 3) {
+    const results = await Promise.all(files.slice(i, i + 3).map(url => fill(url).catch(() => false)));
+    if (!results.every(Boolean)) return false;
   }
   return true;
 }

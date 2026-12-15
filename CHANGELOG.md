@@ -1,5 +1,9 @@
 # Changelog
 
+## First-visit offline recovery
+
+When an editor module is missing, reconnect, choose Check startup files and then Open Studio in a new tab. The original tab retains its recovery controls. Startup files for an open editor now cache up to three at a time after activation.
+
 ## Studio voices and playback
 
 - Settings now requests the chosen audio latency at startup. Exact-length loops keep their native source between transport cycles. Onboarding scroll resets between steps.
