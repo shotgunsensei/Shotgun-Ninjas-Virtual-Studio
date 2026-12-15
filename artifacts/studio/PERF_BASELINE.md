@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Offline restore baseline
+
+The candidate with a 360.59 kB compressed Studio graph crashed on the first offline import summary. Repeat the real file chooser test without a prior online import and keep startup within the existing budget.
+
 ## Latency mode comparison
 
 On the intermediate build two minutes of Balanced requested a 10 ms base buffer on this host and recorded two underruns. Playback measured 20 ms and zero across 600 complete spectra. The longer concurrent run still observed eight interruptions. Retain the strict zero-underrun target and explicitly record the browser and workload.

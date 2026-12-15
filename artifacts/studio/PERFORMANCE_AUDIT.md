@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Offline first import
+
+An offline 104-source compact backup restored via the storage API but failed in the browser when first opening the import confirmation. Reproduced a dynamic import failure for ImportSummaryDialog.
+
 ## Stress limitations
 
 In the first 600-second concurrent test on this branch 2,998 of 3,000 spectra were complete. Eight underruns totaled 78.7 ms. Several events occurred with the mixer closed. The correlation log does not isolate a UI cause. Hardware certification remains open.

@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Offline recovery
+
+Bundle the small confirmation dialog with the Studio header so users can review a backup on the first offline import. Extend the compact-backup test to exercise the file chooser and summary while disconnected.
+
 ## Sustained loop follow-up
 
 The first ten-minute Playback run still missed two complete spectra. Exact-duration regions can now keep the same source across seams, with transport-renewed finite stops. Pause and seek release scheduled sources. A shared start listener resumes inside regions and detaches with the last region. Measure scheduler continuity separately from output underruns.
