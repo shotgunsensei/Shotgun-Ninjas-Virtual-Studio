@@ -14,6 +14,7 @@ import { compare, measure, measureSong, type Measurement } from "../lib/producer
 import type { Passage, SongReport } from "../lib/producer/song";
 import { recipes, saveRecipe } from "../lib/producer/suggestions";
 import { providerStatus, requestPlan, type Provider, type ProviderStatus } from "../lib/producer/provider";
+import { ProducerModels } from "./ProducerModels";
 import { ProducerAnalysis } from "./ProducerAnalysis";
 import { ProducerSongOverview } from "./ProducerSongOverview";
 import "./NinjaProducer.css";
@@ -578,6 +579,7 @@ export default function NinjaProducer({ close }: { close: () => void }) {
                     provider.
                   </p>
                 )}
+                <ProducerModels />
                 <h3>Capabilities</h3>
                 {[
                   ["Chords, melody, harmony, bass, drums and arrangement", "Local"],
@@ -587,6 +589,8 @@ export default function NinjaProducer({ close }: { close: () => void }) {
                   ["Transient, silence and region detection", "Local"],
                   ["Free-form text interpretation", "Optional local model"],
                   ["Cloud text interpretation", "Network · external provider balance"],
+                  ["Harmonic and percussive split, steady hiss removal", "Local Python tool"],
+                  ["Polyphonic MIDI estimates", "Local tool and model"],
                   ["Vocal separation, neural denoising and restoration", "Unavailable"],
                   ["Voice cloning and external recording uploads", "Unsupported"],
                 ].map(([feature, mode]) => (

@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Stress limitations
+
+In the first 600-second concurrent test on this branch 2,998 of 3,000 spectra were complete. Eight underruns totaled 78.7 ms. Several events occurred with the mixer closed. The correlation log does not isolate a UI cause. Hardware certification remains open.
+
 ## Dense session and touch audit
 
 The native context ignored all three saved latency settings. Each audio region instantiated an additional player graph despite existing downstream gain and mixing. Meter reads allocated per track. Automation could allocate a delay on a render boundary. Mobile WebDriver reported a successful element click without a trusted event in the previous run. Track the hit target and require a trusted response before claiming a pass.

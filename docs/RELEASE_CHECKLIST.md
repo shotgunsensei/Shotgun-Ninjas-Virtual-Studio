@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Studio voices · base 76aa7b2f
+
+Run the frozen install, both dependency audits, workspace release gate and file-tool checks. Recheck every CC0 WAV, license and mapping, the local-only recipe and offline save. On the phone tap through onboarding, enable audio and check a nonzero peak before saving a named project. Reload while the host is unavailable. Track native Safari results separately. Re-run the stress benchmark in Playback and Balanced and preserve failures. Keep Dojo Cloud off. Roll back by restoring the previous static deployment with its retained hashed assets and leave browser storage intact.
+
 ## December 15, 2026 · Studio resilience
 
 Branch `codex/studio-resilience` started from `e3e73f7`. Run the pinned frozen workspace installation, both audits and `pnpm verify:release` as described below. Use a stable checkout for the complete run. Changing scanned Markdown during Vite tests can trigger navigation. A mid-run failure in drum ownership passed all nine checks on three repetitions. The workspace has no separate lint command. Keep the simulated provider suite credential-free.

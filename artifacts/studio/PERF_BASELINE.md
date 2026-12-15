@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Latency mode comparison
+
+On the intermediate build two minutes of Balanced requested a 10 ms base buffer on this host and recorded two underruns. Playback measured 20 ms and zero across 600 complete spectra. The longer concurrent run still observed eight interruptions. Retain the strict zero-underrun target and explicitly record the browser and workload.
+
 ## OperatorOS 128-channel reproduction on 76aa7b2f
 
 A two-minute production run observed 599/599 complete 128-tone spectra and 22 playbackStats underruns totaling 217.1 ms. Worst observed main-thread task was 157 ms. Track presence and uninterrupted hardware delivery are separate checks.

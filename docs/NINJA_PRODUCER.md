@@ -1,5 +1,9 @@
 # Ninja Producer
 
+## Local audio files
+
+Open Providers and expand Local audio tools and model check. The optional [desktop tool](../artifacts/studio/public/producer-audio.py) runs on local WAV files. Run its status check before processing. Split sustained and percussive components or estimate stationary hiss if the first half second contains noise alone. An authorized Basic Pitch ONNX file enables polyphonic MIDI estimates. [Setup and commands](../scripts/producer/README.md) include a local test. Bring results into fresh tracks at the source tempo. Solo the original or the new tracks for A/B and remove unwanted tracks. No changes are automatically applied.
+
 Make a part, hear what would change and keep only the edits you like. The existing Studio editor, audio engine, export and project storage work without a provider, account or model. The panel and analysis worker load on demand. Load Studio and the tools you will use before disconnecting a new browser.
 
 ## First four bars

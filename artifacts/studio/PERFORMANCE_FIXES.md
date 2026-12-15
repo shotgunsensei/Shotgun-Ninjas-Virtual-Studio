@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Sustained loop follow-up
+
+The first ten-minute Playback run still missed two complete spectra. Exact-duration regions can now keep the same source across seams, with transport-renewed finite stops. Pause and seek release scheduled sources. A shared start listener resumes inside regions and detaches with the last region. Measure scheduler continuity separately from output underruns.
+
 ## Playback and onboarding
 
 Request the saved browser latency hint before Tone initialization, reuse decoded media, schedule one native source per region start, prime automated sends and reuse meter arrays. Record glitch timing and mixer state in the opt-in benchmark. Settle onboarding scroll and use native touch actions in Simulator. Retain strict zero-underrun and trusted input assertions. Roll back by reverting these source changes. No migration or automatic reload.

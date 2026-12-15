@@ -1,5 +1,12 @@
 # Changelog
 
+## Studio voices and playback
+
+- Settings now requests the chosen audio latency at startup. Exact-length loops keep their native source between transport cycles. Onboarding scroll resets between steps.
+- Open Synth Lab on a melodic track to render and save a subtractive, wavetable, FM, granular or plucked-string voice.
+- Sound Vault adds six original loops, eight editable three-track arrangements, 36 CC0 takes for two orchestral instruments and four mapped kits.
+- Ninja Producer lists a separate local file tool for harmonic and percussive estimates, stationary hiss reduction and optional polyphonic MIDI. No model ships with Studio.
+
 ## December 15, 2026 · Studio resilience and Studio Originals 1.3
 
 - Reduced the initial Studio download, added startup retry and verified first-visit offline recovery in Basic. Advanced editors load as needed.

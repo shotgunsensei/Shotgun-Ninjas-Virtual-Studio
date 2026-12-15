@@ -1,5 +1,9 @@
 # Studio audio engine
 
+## Region playback
+
+A decoded recording feeds the existing filter through a native buffer source in the single Tone context. When the loop period equals the available region length within one sample, the source loops with a finite scheduled stop. Each transport callback extends that stop one cycle. BPM or loop changes stop renewal, and Stop, seek, pause and disposal disconnect the sources. The shared transport start hook observes offsets inside regions on resume. The user can choose Playback in Settings for dense mixes and Low for live keys. Save and reload before measuring browser-dependent latency.
+
 ## December 15 · Playback and offline work
 
 Dry tracks avoid unused sends and feedback paths. A fixed single biquad and pan/volume stage handle the track filter and placement. The Studio mixer still owns mute and solo. Distant strips mount controls on visibility or focus. Scrolling does not tear down open editors or create a second transport.

@@ -1,5 +1,9 @@
 # Studio security and privacy audit
 
+## Optional audio models
+
+The model checker reads exactly 230,444 bytes from a user-selected file and compares the SHA-256 locally. It never executes or persists the file. The downloadable desktop tool independently verifies bytes before CPU inference. It has no model fetcher, network listener, project writer or connection to the optional text interpreter. Use an isolated Python environment with reviewed packages, authorized media and a private output folder. Output copies can contain sensitive recordings.
+
 ## December 15 · Local trust boundaries
 
 Startup recovery never asks listeners to erase site data. The service worker checks same-origin release resources. The [compact reader](PORTABLE_BACKUP.md) validates source references, lengths, checksums and expansion budgets before committing media. A checksum detects corruption. It cannot prove authorship. Existing saved songs keep their own IDs and media.

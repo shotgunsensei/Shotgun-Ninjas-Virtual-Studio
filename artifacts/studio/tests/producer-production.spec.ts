@@ -57,6 +57,12 @@ test("Producer previews, compares, saves a preset and reverts one editable trans
   test.setTimeout(95000);
   const { panel, errors, outbound, requests, button } = await open(page);
   await button("Providers").click();
+  await panel.getByText("Local audio tools and model check").click();
+  await panel.getByLabel("Verify local ONNX file").setInputFiles({
+    name: "untrusted.onnx", mimeType: "application/octet-stream", buffer: Buffer.alloc(230444),
+  });
+  await expect(panel.getByText(/Checksum mismatch/)).toBeVisible();
+  await panel.getByText("Local audio tools and model check").click();
   await button("Check provider availability").click();
   await expect(panel.getByText(/OpenAI unavailable/)).toBeVisible();
   await button("Compose").click();

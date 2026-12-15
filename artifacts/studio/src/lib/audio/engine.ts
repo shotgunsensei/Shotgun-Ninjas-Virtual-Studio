@@ -227,6 +227,9 @@ interface PendingMappedArrangementEvent extends MappedArrangementOrder {
 }
 
 interface AudioClipResource {
+  startBeat: number;
+  offset: number;
+  duration: number;
   trackId: string;
   eventId: number;
   releaseMedia: () => void;
@@ -357,6 +360,17 @@ class AudioEngine {
    * playback regardless of which UI module scheduled it.
    */
   private activeAudioPlayers = new Set<ClipPlayer>();
+  // Start events include paused resumes and running seeks. Events exactly at
+  // the cursor belong to their normal schedule, never trigger them twice.
+  private resumeRegions = (time: number, positionSeconds: number) => {
+    const secondsPerBeat = 60 / Tone.getTransport().bpm.getValueAtTime(time);
+    for (const [player, region] of this.audioClipResources) {
+      const elapsed = positionSeconds - region.startBeat * secondsPerBeat;
+      if (elapsed > .0001 && elapsed < region.duration) {
+        player.start(time, region.offset+elapsed, region.duration-elapsed);
+      }
+    }
+  };
   private audioClipResources = new Map<ClipPlayer, AudioClipResource>();
   private audioClipMedia = new WeakMap<Blob, AudioClipMedia>();
   private scheduledTransportIds = new Map<number, ScheduledTransportResource>();
@@ -895,6 +909,7 @@ class AudioEngine {
   // ---- transport ----
 
   setBpm(bpm: number) {
+    for (const player of this.activeAudioPlayers) player.finishCycle();
     Tone.getTransport().bpm.rampTo(bpm, 0.05);
     this.masterChain?.setBpm(bpm);
     this.refreshBusAutomation();
@@ -1093,6 +1108,7 @@ class AudioEngine {
     try {
       const pauseAt = this.mappedArrangementContext.now();
       Tone.getTransport().pause(pauseAt);
+      this.stopScheduledAudioPlayers(false);
       this.mappedArrangementPauses.push(pauseAt);
       for (const eventId of this.mappedArrangementEvents.keys()) {
         this.cancelMappedArrangementEvents(eventId, { attacksAtOrAfter: pauseAt });
@@ -1150,6 +1166,7 @@ class AudioEngine {
         if (poly instanceof SampleInstrumentVoice && poly.isMappedInstrument) poly.releaseAll();
       }
     }
+    this.stopScheduledAudioPlayers(false);
     transport.ticks = arrangementTick(beat, transport.PPQ);
     // Tone emits stop/start for a playing seek. A stopped seek only changes
     // the cursor, so update the held automation value explicitly.
@@ -1166,6 +1183,7 @@ class AudioEngine {
   setLoop(enabled: boolean, startBeat: number, endBeat: number) {
     const transport = Tone.getTransport();
     const ppq = transport.PPQ;
+    for (const player of this.activeAudioPlayers) player.finishCycle();
     transport.loop = enabled;
     transport.setLoopPoints(
       tonePositionAtTick(arrangementTick(startBeat, ppq), ppq),
@@ -3577,7 +3595,10 @@ class AudioEngine {
     player.dispose = () => {
       this.activeAudioPlayers.delete(player);
       const resource = this.audioClipResources.get(player);
-      if (resource && this.audioClipResources.delete(player)) resource.releaseMedia();
+      if (resource && this.audioClipResources.delete(player)) {
+        resource.releaseMedia();
+        if (!this.audioClipResources.size) Tone.getTransport().off("start", this.resumeRegions);
+      }
       if (playerTraceActive) {
         playerTraceActive = false;
         trackToneDispose("scheduledPlayer", track.id);
@@ -3596,14 +3617,17 @@ class AudioEngine {
         audioTime: time,
       });
       try {
-        player.start(time, offset, duration);
+        const cycle = transport.loop ? Number(transport.loopEnd) - Number(transport.loopStart) : 0;
+        player.start(time, offset, duration, cycle);
       } catch {
         // ignore
       }
     }, tonePositionAtTick(tick, ppq));
     this.registerScheduledTransportEvent(evId, "audio-clip", track.id);
     const media = this.acquireAudioClipMedia(clip.blob, !!clip.reversed);
-    this.audioClipResources.set(player, { trackId: track.id, eventId: evId, releaseMedia: media.release });
+    if (!this.audioClipResources.size) transport.on("start", this.resumeRegions);
+    this.audioClipResources.set(player, { startBeat: tick/ppq, offset, duration,
+      trackId: track.id, eventId: evId, releaseMedia: media.release });
     const ready = media.buffer.then((buffer) => {
       if (this.audioClipResources.has(player)) player.buffer.set(buffer);
     });
@@ -3705,7 +3729,10 @@ class AudioEngine {
       player.dispose();
     } catch {
       this.activeAudioPlayers.delete(player);
-      if (resource && this.audioClipResources.delete(player)) resource.releaseMedia();
+      if (resource && this.audioClipResources.delete(player)) {
+        resource.releaseMedia();
+        if (!this.audioClipResources.size) Tone.getTransport().off("start", this.resumeRegions);
+      }
     }
   }
 

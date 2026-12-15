@@ -47,3 +47,21 @@ test("region retriggers preserve scheduled cuts, stop pending starts, reject lat
   player.buffer.set(data);
   assert.equal(player.loaded, false);
 });
+
+test("exact loops renew a finite stop without creating duplicate nodes", () => {
+  const stops: (number | undefined)[] = [];
+  let created = 0;
+  const player = new ClipPlayer({context:{createBufferSource() {
+    created++;
+    return {start(){},connect(){},disconnect(){},stop(t?:number){stops.push(t);}};
+  }}} as unknown as AudioNode);
+  player.buffer.set({duration: 4, sampleRate:48000} as AudioBuffer);
+  for(const time of [1,5,9]) player.start(time,0,4,4);
+  assert.equal(created,1);
+  player.finishCycle();
+  assert.deepEqual(stops,[9,13,17,13]);
+  player.start(13,0,4,3);
+  assert.equal(created,2);
+  player.stop();
+  assert.equal(stops.at(-1),undefined);
+});
