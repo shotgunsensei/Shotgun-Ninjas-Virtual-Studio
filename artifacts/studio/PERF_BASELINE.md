@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## OperatorOS 128-channel reproduction on 76aa7b2f
+
+A two-minute production run observed 599/599 complete 128-tone spectra and 22 playbackStats underruns totaling 217.1 ms. Worst observed main-thread task was 157 ms. Track presence and uninterrupted hardware delivery are separate checks.
+
 ### Offline launch check
 
 A direct Studio visit sometimes requested the 133,133-byte landing preview before React replaced the static page. A missing image returned 504 offline while the same saved song reopened correctly.

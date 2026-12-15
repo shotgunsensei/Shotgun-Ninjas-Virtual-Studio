@@ -1,5 +1,9 @@
 # Studio Performance Benchmarks
 
+## Dense timeline diagnostic
+
+Run the playback probe with STUDIO_BENCH_LATENCY set to balanced, low or playback. Compare observed baseLatency and outputLatency separately. Glitches include elapsed time, beat, cumulative count and mixer visibility at the next 200 ms poll. This does not prove a particular UI action caused a glitch.
+
 ## December 15 · OperatorOS measurements
 
 Compared with e3e73f7, initial Studio JavaScript fell from 1,301.57 to 1,227.13 kB raw and 379.91 to 359.62 kB gzip. Landing JavaScript increased from 74.79 to 75.37 kB gzip with startup recovery. Shared CSS measured 159.80 kB raw against 160 kB. These are bundle measurements. Network and device timing will vary.

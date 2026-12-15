@@ -160,7 +160,7 @@ export function SettingsModal({
             />
             <SelectRow
               label="Latency mode"
-              hint="Trade latency vs CPU. Takes effect on next audio start."
+              hint="Playback gives dense mixes more buffer time. Low favors live keys. Save and reload to request this setting. Browser support varies."
               value={s.latencyMode}
               options={[
                 { value: "balanced", label: "Balanced" },

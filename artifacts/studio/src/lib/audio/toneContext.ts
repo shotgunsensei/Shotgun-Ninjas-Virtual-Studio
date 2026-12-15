@@ -3,6 +3,8 @@
 // the standardized context before this bootstrap can replace it.
 import { setContext } from "tone/build/esm/core/Global.js";
 
+import { audioLatencyHint } from "./latency";
+
 type StudioAudioWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
   __SN_NATIVE_TONE_CONTEXT__?: AudioContext;
@@ -50,7 +52,7 @@ export function installNativeToneContext(): AudioContext | null {
 
   let context: AudioContext;
   try {
-    context = new AudioContextConstructor({ latencyHint: "interactive" });
+    context = new AudioContextConstructor({ latencyHint: audioLatencyHint() });
   } catch {
     // Older WebKit implementations expose AudioContext but reject options.
     context = new AudioContextConstructor();

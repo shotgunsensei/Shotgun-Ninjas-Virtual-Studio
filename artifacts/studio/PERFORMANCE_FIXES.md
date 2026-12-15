@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Playback and onboarding
+
+Request the saved browser latency hint before Tone initialization, reuse decoded media, schedule one native source per region start, prime automated sends and reuse meter arrays. Record glitch timing and mixer state in the opt-in benchmark. Settle onboarding scroll and use native touch actions in Simulator. Retain strict zero-underrun and trusted input assertions. Roll back by reverting these source changes. No migration or automatic reload.
+
 ### Skip the landing preview on direct launches
 
 Hide only the server-generated landing snapshot on the Studio path before initial layout. Its lazy image need never load there. The first-visit browser regression checks the request list both online and offline.

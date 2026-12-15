@@ -67,7 +67,8 @@ import { createLeanDrumVoice, type LeanDrumVoice } from "./leanDrumVoice";
 import { connectToneCompatible, resolveToneContextInput, resolveToneContextOutput } from "./toneConnection";
 import { LiveMixerRouting } from "./liveMixerRouting";
 import { LeanDrumTrackSettingsCache } from "./leanDrumTrackSettings";
-import { createStereoSignalMeter, type LevelMeter } from "./meterTypes";
+import { createClipMeter, createStereoSignalMeter, type LevelMeter } from "./meterTypes";
+import { ClipPlayer } from "./clipPlayer";
 import { trackTrimGain } from "./trackMixControls";
 import { DrumPadSampleManager } from "./drumPadSamples";
 import { SampleInstrumentVoice, type MappedArrangementNote } from "./sampleInstrumentVoice";
@@ -149,7 +150,7 @@ interface TrackVoice {
   readonly trackId: string;
   channel: Tone.PanVol;
   preFader: Tone.Gain;
-  meter: Tone.Meter;
+  meter: ReturnType<typeof createClipMeter>;
   signalMeter: ReturnType<typeof createStereoSignalMeter>;
   delay?: Tone.FeedbackDelay;
   filter: Tone.BiquadFilter;
@@ -351,12 +352,12 @@ class AudioEngine {
    *  schedule time. `undefined` means "no global humanization". */
   private globalGroove?: Partial<GrooveSettings>;
   /**
-   * All Tone.Player instances scheduled for transport-aligned audio
+   * All ClipPlayer instances scheduled for transport-aligned audio
    * clips. Kept here so `panicStopAll()` can hard-stop in-flight audio
    * playback regardless of which UI module scheduled it.
    */
-  private activeAudioPlayers = new Set<Tone.Player>();
-  private audioClipResources = new Map<Tone.Player, AudioClipResource>();
+  private activeAudioPlayers = new Set<ClipPlayer>();
+  private audioClipResources = new Map<ClipPlayer, AudioClipResource>();
   private audioClipMedia = new WeakMap<Blob, AudioClipMedia>();
   private scheduledTransportIds = new Map<number, ScheduledTransportResource>();
   private readonly mappedArrangementContext: ReturnType<typeof Tone.getContext>;
@@ -2600,6 +2601,8 @@ class AudioEngine {
       this.trackAutomationData.delete(trackId);
     } else {
       this.trackAutomationData.set(trackId, lanes);
+      const voice = this.voices.get(trackId);
+      if (voice) this.prepareAutomatedPaths(voice, lanes);
     }
     const removedParams = Array.from(previousParams).filter(
       (param) => !nextParams.has(param),
@@ -3521,13 +3524,13 @@ class AudioEngine {
     this.disposeScheduledAudioPlayers(players);
   }
 
-  disposeScheduledAudioPlayers(players: Tone.Player[]) {
+  disposeScheduledAudioPlayers(players: ClipPlayer[]) {
     for (const player of players) {
       this.disposeScheduledAudioPlayer(player);
     }
   }
 
-  /** Schedule a vocal audio clip via Tone.Player aligned to its start beat. */
+  /** Schedule a vocal audio clip via ClipPlayer aligned to its start beat. */
   // ---- Phase 11: parameter override (shift-click on channel strip) ----
   private paramOverrides = new Set<string>(); // `${trackId}:${param}`
 
@@ -3548,7 +3551,7 @@ class AudioEngine {
       blob?: Blob;
       reversed?: boolean;
     },
-  ): { id: number; player: Tone.Player; ready: Promise<void> } | null {
+  ): { id: number; player: ClipPlayer; ready: Promise<void> } | null {
     const flags = getFirstPlayFlags();
     if (flags.disableProjectSchedules || flags.disableTransportCallbacks) {
       firstPlayMark("scheduleAudioClip:skipped", {
@@ -3566,9 +3569,7 @@ class AudioEngine {
       clipId: clip.id,
       durationSec: clip.durationSec,
     });
-    const player = new Tone.Player({
-      autostart: false,
-    }).connect(v.filter);
+    const player = new ClipPlayer(resolveToneContextInput(v.filter));
     trackToneCreate("scheduledPlayer", track.id);
     this.activeAudioPlayers.add(player);
     const origDispose = player.dispose.bind(player);
@@ -3690,7 +3691,7 @@ class AudioEngine {
     }
   }
 
-  private disposeScheduledAudioPlayer(player: Tone.Player) {
+  private disposeScheduledAudioPlayer(player: ClipPlayer) {
     try {
       player.stop();
     } catch {
@@ -3711,6 +3712,15 @@ class AudioEngine {
   // ---- voice construction ----
   // A zero wet setting doesn't stop the feedback graph from processing.
   // Create it only on first use, then retain the same node for tails and ramps.
+  private prepareAutomatedPaths(v: TrackVoice, lanes: AutomationLane[]) {
+    // Create the dry paths at setup, before simultaneous automation points.
+    for (const lane of lanes) {
+      if (!lane.breakpoints.some(point => point.value > 0)) continue;
+      if (lane.param === "delaySend") this.delayForLevel(v, 1);
+      if (lane.param === "reverbSend") this.sendForLevel(v, "roomReverb", 1);
+    }
+  }
+
   private delayForLevel(v: TrackVoice, amount: number) {
     if (!v.delay && amount > 0) {
       firstPlayMark("effect-node:create", { kind: "delay", trackId: v.trackId });
@@ -3847,14 +3857,13 @@ class AudioEngine {
       Q: 1,
     });
     firstPlayMark("analyser-node:create", { kind: "meter", trackId: track.id });
-    const meter = new Tone.Meter({ smoothing: 0.7 });
+    const meter = createClipMeter(resolveToneContextOutput(channel));
     const signalMeter = createStereoSignalMeter(() => resolveToneContextOutput(channel));
     // Default chain is intentionally lean. Optional mixer/effect nodes are
     // inserted lazily by the setters above when a real non-default setting
     // needs them; eager creation was the largest runtime click/load stall.
     filter.connect(preFader);
     preFader.connect(channel);
-    channel.connect(meter);
     // Post-fader sends are attached on the first non-zero value.
     const sends = new Map<SendBusId, Tone.Gain>();
     let releaseOutput: (() => void) | undefined;
@@ -3942,6 +3951,7 @@ class AudioEngine {
     };
     try {
       releaseOutput = this.liveMixer.attach(track, resolveToneContextOutput(channel), resolveToneContextOutput(preFader));
+      this.prepareAutomatedPaths(voice, this.trackAutomationData.get(track.id) ?? track.automationLanes ?? []);
       if (options.attachInstrument !== false) this.attachInstrument(voice, track);
     } catch (error) {
       // Constructors and cross-context connections can fail independently.

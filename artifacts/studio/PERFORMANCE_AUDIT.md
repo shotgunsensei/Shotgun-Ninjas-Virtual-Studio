@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Dense session and touch audit
+
+The native context ignored all three saved latency settings. Each audio region instantiated an additional player graph despite existing downstream gain and mixing. Meter reads allocated per track. Automation could allocate a delay on a render boundary. Mobile WebDriver reported a successful element click without a trusted event in the previous run. Track the hit target and require a trusted response before claiming a pass.
+
 ### Static fallback on direct Studio visits
 
 The static host serves the landing HTML for editor navigation. With only the landing preview removed from a disposable browser cache, the service worker returned 504 for the picture and 200 for the offline editor. Warm visits could conceal this request.

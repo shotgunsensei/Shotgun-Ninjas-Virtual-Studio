@@ -130,11 +130,11 @@ function projectFixture() {
   };
 }
 
-function setup() {
+function setup(latencyMode) {
   localStorage.setItem("studio.onboardingShown", "1");
   localStorage.setItem(
     "studio.settings.v1",
-    JSON.stringify({ uiMode: "expert", tutorEnabled: false, restoreLastProjectOnLaunch: true }),
+    JSON.stringify({ latencyMode, uiMode: "expert", tutorEnabled: false, restoreLastProjectOnLaunch: true }),
   );
   Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: undefined });
   // A side tap on the destination feed. Preserve every existing connection and clock.
@@ -194,7 +194,7 @@ function startMonitoring(targets) {
     data: new Float32Array(probe.frequencyBinCount),
     initial: probe.context.currentTime,
     stats: probe.context.playbackStats?.toJSON?.(),
-    totalTones: 0,
+    totalTones: 0, glitches: [], missed: 0,
   }));
   state.tapCount = buffers.length;
   const observed = new PerformanceObserver((list) => {
@@ -217,6 +217,15 @@ function startMonitoring(targets) {
     let best = [];
     for (const tap of buffers) {
       const { probe, data } = tap;
+      const events = probe.context.playbackStats?.underrunEvents;
+      if (events > tap.stats?.underrunEvents + tap.missed) {
+        tap.missed = events - tap.stats.underrunEvents;
+        if (tap.glitches.length < 200) tap.glitches.push({
+          seconds: +(probe.context.currentTime - tap.initial).toFixed(2),
+          beat: +status.positionBeats.toFixed(2), total: tap.missed,
+          mixer: !!document.querySelector("button[aria-label='Hide mixer']"),
+        });
+      }
       probe.getFloatFrequencyData(data);
       const scale = probe.fftSize / probe.context.sampleRate;
       const heard = targets.map((hz) => {
@@ -244,6 +253,8 @@ function startMonitoring(targets) {
     const stats = context.playbackStats?.toJSON?.();
     return {
       ...state,
+      glitches: tap.glitches,
+      baseLatency: context.baseLatency, outputLatency: context.outputLatency,
       rate: context.sampleRate,
       clockSeconds: context.currentTime - tap.initial,
       underruns: stats ? stats.underrunEvents - tap.stats.underrunEvents : null,
@@ -451,7 +462,9 @@ try {
       result.consoleErrors.push(m.text().slice(0, 200));
   });
   page.setDefaultTimeout(60000);
-  await page.addInitScript(setup);
+  result.latencyMode = process.env.STUDIO_BENCH_LATENCY ?? "balanced";
+  assert.ok(["low", "balanced", "playback"].includes(result.latencyMode));
+  await page.addInitScript(setup, result.latencyMode);
   await page.goto("http://127.0.0.1:" + server.address().port + "/studio");
   const id = (x) => page.getByTestId(x);
   await id("open-load-dialog").click();

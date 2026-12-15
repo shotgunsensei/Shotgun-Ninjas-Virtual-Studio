@@ -27,6 +27,12 @@ export function HelpDialog() {
   const [loadingTemplate, setLoadingTemplate] = useState(false);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const templateBusyRef = useRef(false);
+  const scrollBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The coach replaces a long list in the same scroll container. Reset its
+    // scroll position, including on iOS where the list may still be coasting.
+    if (open && scrollBox.current) scrollBox.current.scrollTop = 0;
+  }, [step, open]);
   useEffect(() => {
     if (open) {
       setStep(showOnboarding ? "mode" : "coach");
@@ -86,7 +92,8 @@ export function HelpDialog() {
 
   return (
     <Dialog open={open} onOpenChange={dismiss}>
-      <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto" data-testid="help-dialog">
+      <DialogContent ref={scrollBox} className="max-w-xl max-h-[90dvh] overflow-y-auto" data-testid="help-dialog"
+        style={{ animation: "none", overscrollBehavior: "contain" }}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             <Logo className="w-7 h-7" />
@@ -192,6 +199,7 @@ function ModeStep({
           <button
             key={m.id}
             type="button"
+            style={{ touchAction: "manipulation" }}
             data-testid={`starting-mode-${m.id}`}
             onClick={() => onPick(m.id)}
             disabled={loading}

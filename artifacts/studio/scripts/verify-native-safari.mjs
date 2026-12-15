@@ -102,13 +102,40 @@ function find(selector, text = null) {
 // Center the target and verify hit testing before the real WebDriver click.
 async function nativeClick(element) {
   if (result.simulator) {
-    await until("unobstructed iPhone tap target", () => execute(`
+    // Let the dialog settle after scrolling. Centering a moving element and
+    // immediately issuing an element click can leave iOS without a tap.
+    await execute("arguments[0].scrollIntoView({block:'center',inline:'center',behavior:'instant'})", element);
+    let lastPoint;
+    const point = await until("stable iPhone touch target", async () => {
+      const next = await execute(`
       const button = arguments[0];
-      button.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+      if (!button.isConnected) throw new Error("Detached touch target");
       const rect = button.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      return !!hit && button.contains(hit) && !button.disabled;
-    `, element), 60_000, driverStopped.signal);
+      if (!hit || !button.contains(hit) || button.disabled) return null;
+      return { x: Math.round(rect.left + rect.width/2), y: Math.round(rect.top + rect.height/2) };
+      `, element);
+      const stable = next && lastPoint?.x === next.x && lastPoint?.y === next.y;
+      lastPoint = next;
+      return stable ? next : null;
+    }, 60_000, driverStopped.signal);
+    (result.touchTargets ??= []).push({ phase: result.phase, ...point });
+    // Real WebDriver input only. Never dispatch a DOM click or fabricate activation.
+    try {
+      await command("POST", "/actions", { actions: [{
+        type: "pointer", id: "finger", parameters: { pointerType: "touch" },
+        actions: [
+          { type: "pointerMove", origin: "viewport", duration: 0, ...point },
+          { type: "pointerDown", button: 0 },
+          { type: "pause", duration: 85 },
+          { type: "pointerUp", button: 0 },
+        ],
+      }] });
+      return;
+    } catch (error) {
+      if (!["unsupported operation", "unknown command"].includes(error.driverCode)) throw error;
+      result.touchFallback = error.driverCode;
+    }
   }
   await command("POST", `/element/${element[elementKey]}/click`, {});
 }
@@ -194,6 +221,10 @@ async function launchSimulatorSafari(deviceUDID) {
   result.simulator.bootMs = Math.round(performance.now() - bootStarted);
   if (boot.stdout.trim()) console.log(boot.stdout.trim());
 
+  // Give the simulator a foreground display before requesting touch input.
+  await execFileAsync("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", deviceUDID], {
+    ...options, timeout: 30_000,
+  });
   result.phase = "MobileSafari launch";
   const launchStarted = performance.now();
   // On a cold runner, bootstatus can finish before the iOS application
@@ -246,7 +277,8 @@ async function startSimulatorOnboarding(studioUrl) {
         alert: dialog?.querySelector('[role="alert"]')?.textContent ?? null
       };
     `);
-    return result.iosStartup.afterTap.coach;
+    const { tap, coach } = result.iosStartup.afterTap;
+    return coach && tap?.trusted && tap.button === "starting-mode-blank-project";
   }, 90_000, driverStopped.signal);
 }
 
