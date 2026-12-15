@@ -2,6 +2,8 @@
 
 ## First-visit offline recovery
 
+Three repeat eviction checks on 79ebff6 failed to reopen the saved song with the original WebKit tab held open. Reading the 16 linked scripts and styles through the worker allowed the next probe to recover even with the file already present in Cache Storage. Retest on device.
+
 On the public 61c8b6c build in a 390 by 844 WebKit touch context, save completed 5.25 seconds after navigation. The Offline indicator appeared another 1.83 seconds later in that trial. A separate disconnection before the indicator left two files uncached. Network timing varies. Recheck the indicator before going offline.
 
 ## Native iOS touch baseline

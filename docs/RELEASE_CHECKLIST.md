@@ -2,6 +2,8 @@
 
 ## First-visit offline recovery
 
+For the cache repair follow-up, verify the named project reopens with the failed tab still open, including when a background cache write beats the retry. Retain the prior release at 79ebff6 for rollback. Do not delete user storage.
+
 On a cold Basic launch, save a named song. Cut connectivity before the Offline indicator and verify that a missing editor module offers recovery without clearing data. Reconnect, open a fresh Studio tab, verify the saved name and wait for the check mark before a second offline reload. Roll back to the static 61c8b6c build and its retained assets if necessary. No storage change. Dojo Cloud stays off.
 
 ## Studio voices · base 76aa7b2f

@@ -2,6 +2,8 @@
 
 ## First-visit offline recovery
 
+Forced WebKit eviction on 79ebff6 exposed a second failure. The startup file could be back in Cache Storage while WebKit continued to reuse a failed import in both tabs. An explicit read through the worker returned the file and a fresh tab restored the saved song.
+
 WebKit 26.4 on Linux with phone touch input reproduced a missing JavaScript file when a first-time visitor saved and immediately disconnected. The service worker already controlled the page. The editor cache was still filling. Reloading that tab after reconnection reproduced the import error. A new tab restored the song.
 
 ## Onboarding label selection

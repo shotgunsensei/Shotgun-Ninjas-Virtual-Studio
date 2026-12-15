@@ -2,6 +2,8 @@
 
 ## First-visit offline recovery
 
+Removed the Cache Storage shortcut from manual recovery. Recheck the loaded page's startup links when the user chooses Check startup files. This work runs only on request in the error panel. A production regression now puts the missing URL back into isolated Cache Storage before retrying.
+
 Only the active worker fills missing, validated editor JavaScript and CSS in batches of three. The installer drains one response at a time. The unit fixture blocked all writes and measured three in flight. Chromium recovered a saved song after the BasicStudio import failed. Keep physical iPhone testing separate.
 
 ## iPhone control labels
