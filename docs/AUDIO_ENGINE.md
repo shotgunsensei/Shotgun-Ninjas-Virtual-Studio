@@ -1,5 +1,13 @@
 # Studio audio engine
 
+## December 15 · Playback and offline work
+
+Dry tracks avoid unused sends and feedback paths. A fixed single biquad and pan/volume stage handle the track filter and placement. The Studio mixer still owns mute and solo. Distant strips mount controls on visibility or focus. Scrolling does not tear down open editors or create a second transport.
+
+Long modeled WAV jobs enqueue future notes in 12-second groups on one offline context with a one-second lead. Ongoing notes and tails stay on the same graph. Browsers without suspend and resume retain eager scheduling. [Reproduction and limitations](STUDIO_STRESS.md) include the full PCM allocation.
+
+[Whole-song Producer](NINJA_PRODUCER.md) uses separate bounded analysis windows with pre-roll. Its summary ends at the song boundary. [Shape](SHAPE_SYNTHS.md) interpolates sound parameters and commits an explicit edit. Vault loop scores insert ordinary notes alongside the existing audio option.
+
 ## Producer measurement and preview
 
 [Producer](NINJA_PRODUCER.md) uses the native offline export path for at most 12 seconds from a chosen bar. It renders the master and each audible, non-reference channel separately. Muted and solo-excluded tracks are skipped. An isolated contribution through the master chain can differ from that channel's contribution under full-bus dynamics. The dialog lists render limitations.

@@ -562,6 +562,14 @@ class Store {
       focus?.audioClips.some((clip) => clip.id === selectedClipId);
     const previous = this.state.project.tracks;
     this.patchProject({ tracks, ...routing, ...timeline });
+    // Applying or undoing a blend on the same instrument keeps the live voice.
+    tracks.forEach((track, index) => {
+      const old = previous[index];
+      if (track.id === old?.id && old.sound !== track.sound && track.sound &&
+          !track.sampleInstrument && track.presetId === old.presetId && track.presetId?.startsWith("shape.")) {
+        audio.setSoundParams(track.id, track.sound);
+      }
+    });
     // A producer transaction can change a whole strip at once. Clear omitted
     // settings as well on undo, including sends and previously enabled inserts.
     if (timeline) {
@@ -616,6 +624,14 @@ class Store {
       label,
       trackId,
     );
+  }
+
+  canUndoSoundEdit(trackId: string, label: string): boolean {
+    const latest = this.undoTrackEdits.at(-1);
+    if (!latest || latest.label !== label) return false;
+    const applied = latest.after.find(track => track.id === trackId)?.sound;
+    return !!applied && latest.before.find(track => track.id === trackId)?.sound !== applied &&
+      this.state.project.tracks.find(track => track.id === trackId)?.sound === applied;
   }
 
   replayTrackHistory(direction: "undo" | "redo"): boolean {

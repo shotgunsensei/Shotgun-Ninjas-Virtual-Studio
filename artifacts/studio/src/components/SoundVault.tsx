@@ -141,7 +141,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     const latest = latestPrefs.current;
     persist({ ...latest, recent: [id, ...latest.recent.filter(item => item !== id)].slice(0, 50) });
   }
-  async function run(asset: Sound, action: "preview" | "add" | "download") {
+  async function run(asset: Sound, action: "preview" | "add" | "download", loopMidi = false) {
     stop();
     setError(""); setStatus(""); setOperation(null);
     if (preview && action === "preview") return;
@@ -164,7 +164,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
       if (!current()) return;
       if (action === "add") {
         if (isRecording(asset)) insertRecording(asset, wav!, { beat });
-        else insertVaultAsset(asset, undefined, transpose);
+        else insertVaultAsset(asset, undefined, transpose, loopMidi);
         remember(asset.id);
         onClose();
         return;
@@ -255,9 +255,13 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
           </div>}
           {!recorded && selected.bpm && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={tempoSync} onChange={event => setTempoSync(event.target.checked)} />Preview at project tempo ({bpm} BPM)</label>}
           {pitched && <label className="flex flex-wrap items-center gap-2 text-xs">Transpose preview and insert (semitones)<Input type="number" className="w-20" min={-12} max={12} value={pitch} onChange={event => setPitch(Math.max(-12, Math.min(12, Math.round(Number(event.target.value)) || 0)))} /></label>}
+          {!recorded && selected.recipe.type === "audio-loop" && <p className="text-xs text-muted-foreground">
+            Add the audio or edit the notes on a new instrument track. Both follow project tempo. MIDI uses a Studio instrument and can sound different.
+          </p>}
           <div className="flex flex-wrap gap-2">
             {previewable && <Button type="button" size="sm" variant="outline" disabled={transferring && !preview} onClick={() => void run(selected, "preview")}>{preview ? "Stop preview" : "Preview"}</Button>}
             <Button type="button" size="sm" disabled={transferring} onClick={() => void run(selected, "add")}>{!recorded && selected.recipe.type === "effect" ? "Apply to selected track" : "Add to project"}</Button>
+            {!recorded && selected.recipe.type === "audio-loop" && <Button type="button" size="sm" variant="outline" disabled={transferring} onClick={() => void run(selected, "add", true)}>Add as MIDI</Button>}
             <Button type="button" size="sm" variant="outline" disabled={transferring} onClick={() => void run(selected, "download")}>Download</Button>
             <Button type="button" size="sm" variant="outline" aria-pressed={prefs.favorites.includes(selected.id)} onClick={() => persist({ ...prefs,
               favorites: prefs.favorites.includes(selected.id) ? prefs.favorites.filter(id => id !== selected.id) : [...prefs.favorites, selected.id],

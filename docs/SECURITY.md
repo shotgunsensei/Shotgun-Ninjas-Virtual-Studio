@@ -1,5 +1,11 @@
 # Studio security and privacy audit
 
+## December 15 · Local trust boundaries
+
+Startup recovery never asks listeners to erase site data. The service worker checks same-origin release resources. The [compact reader](PORTABLE_BACKUP.md) validates source references, lengths, checksums and expansion budgets before committing media. A checksum detects corruption. It cannot prove authorship. Existing saved songs keep their own IDs and media.
+
+Song analysis uses local renders. No audio goes to the optional text interpreter. The [offline model probe](NINJA_PRODUCER_AUDIO_REVIEW.md) is a developer tool with pinned file hashes, separate from the client. Its binaries, models and Python environment must stay outside public assets. No hosted configuration or credential is required for the new workflows. Keep Dojo Cloud disabled.
+
 ## Ninja Producer permissions and privacy
 
 Local rules and signal analysis require no credentials. The project is the local editor's copy. Plans have no remote write capability and cannot authorize a cloud operation. The allowlist excludes executable expressions, URLs, file access, track removal and reference edits. Schema checks bound plans to 64 operations, 12 new tracks, 512 notes per clip and 2,048 notes total. The UI checks the reviewed snapshot, required permission and transport state at commit. A changed project invalidates the draft. A saved plan is untrusted input and re-enters validation.

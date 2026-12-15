@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { audio } from "../lib/audio/engine";
+import { SynthBlend } from "./SynthBlend";
 import { getStore } from "../store";
 import {
   MELODIC_CATEGORIES,
@@ -47,7 +48,8 @@ function useFavorites(): [string[], (id: string) => void] {
 }
 
 export function PresetBrowser({ track }: { track: Track }) {
-  const [category, setCategory] = useState<MelodicPresetCategory | "All" | "Favs">(
+  const selected = !track.sampleInstrument && MELODIC_PRESETS.find(p=>p.id===track.presetId && p.id.startsWith("shape."));
+  const [category, setCategory] = useState<MelodicPresetCategory | "All" | "Favs" | "Shape">(
     "All",
   );
   const [query, setQuery] = useState("");
@@ -61,9 +63,11 @@ export function PresetBrowser({ track }: { track: Track }) {
     return MELODIC_PRESETS.filter((p) => {
       if (!p.compatibleWith.includes(track.kind)) return false;
       if (category === "Favs" && !favs.includes(p.id)) return false;
+      if (category === "Shape" && !p.id.startsWith("shape.")) return false;
       if (
         category !== "All" &&
         category !== "Favs" &&
+        category !== "Shape" &&
         p.category !== category
       ) {
         return false;
@@ -124,6 +128,7 @@ export function PresetBrowser({ track }: { track: Track }) {
         </span>
       </div>
       <UserSynthPresets track={track} />
+      {selected && <SynthBlend key={track.id+":"+selected.id} track={track} preset={selected}/>}
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -131,7 +136,7 @@ export function PresetBrowser({ track }: { track: Track }) {
         className="w-full text-[11px] font-mono px-2 py-1 bg-graphite/60 border border-border rounded focus:outline-none focus:border-primary/60"
       />
       <div className="flex flex-wrap gap-1">
-        {(["All", "Favs", ...MELODIC_CATEGORIES] as const).map((c) => (
+        {(["All", "Shape", "Favs", ...MELODIC_CATEGORIES] as const).map((c) => (
           <button
             key={c}
             onClick={() => setCategory(c)}

@@ -18,6 +18,8 @@ test("cloud browser builds reject privileged auth keys before bundling", async (
 });
 
 test("original Vault assets have unique content, deterministic downloads and explicit provenance", () => {
+  assert.equal(VAULT_ASSETS.length, 43);
+  assert.equal(new Set(VAULT_ASSETS.map((asset) => asset.id)).size, VAULT_ASSETS.length);
   const hashes = new Set<string>();
   for (const asset of VAULT_ASSETS) {
     assert.equal(asset.license, "CC0-1.0");
@@ -45,6 +47,15 @@ test("original synthesized hits have distinct, finite waveforms with clean endpo
     lengths.add(a.length);
   }
   assert.equal(lengths.size, 3);
+  const hits = VAULT_ASSETS.filter((asset) => asset.recipe.type === "one-shot");
+  assert.equal(hits.length, 10);
+  for (const hit of hits) {
+    const a = renderVaultAudio(hit, 120, 0);
+    assert.ok(Math.abs(a[0]!) === 0 && Math.abs(a.at(-1)!) === 0);
+    assert.ok(a.every(value => Number.isFinite(value) && Math.abs(value) < 1));
+    assert.ok(Math.max(...vaultWaveform(a)) > .12);
+    assert.equal(vaultClip(hit, "test", 0, 0, true), undefined);
+  }
 });
 
 test("melodic previews change tempo and pitch, and drum steps use playable MIDI voices", () => {
@@ -58,15 +69,20 @@ test("melodic previews change tempo and pitch, and drum steps use playable MIDI 
 
 test("audio loops render whole bars at source and project BPM, with no clipped samples or wrap discontinuity", () => {
   const loops = VAULT_ASSETS.filter(asset => asset.recipe.type === "audio-loop");
-  assert.equal(loops.length, 9);
-  for (const group of ["porch", "relay"]) {
+  assert.equal(loops.length, 21);
+  for (const [group, voice] of [
+    ["porch", "Synth keys"], ["relay", "Synth keys"], ["copper", "Synth guitar"],
+    ["velvet", "Synth tines"], ["quarry", "Synth bells"], ["summit", "Synth strings"],
+  ] as const) {
     const parts = searchVault(group, "audio-loop", "");
-    assert.deepEqual(parts.map(asset => asset.instrument).sort(), ["Drums", "Synth bass", "Synth keys"]);
+    assert.deepEqual(parts.map(asset => asset.instrument), ["Drums", "Synth bass", voice]);
     assert.equal(new Set(parts.map(asset => asset.bpm)).size, 1);
     assert.equal(new Set(parts.map(asset => asset.key).filter(Boolean)).size, 1);
-    const stems = parts.map(asset => renderVaultAudio(asset, asset.bpm!, 0));
-    assert.equal(new Set(stems.map(stem => stem.length)).size, 1);
-    assert.ok(stems[0]!.every((value, i) => Math.abs(value + stems[1]![i]! + stems[2]![i]!) < 1));
+    for (const bpm of [parts[0]!.bpm!, 76, 128, 172]) {
+      const stems = parts.map(asset => renderVaultAudio(asset, bpm, 0));
+      assert.equal(new Set(stems.map(stem => stem.length)).size, 1);
+      assert.ok(stems[0]!.every((value, i) => Math.abs(value + stems[1]![i]! + stems[2]![i]!) < 1), group + " at " + bpm);
+    }
   }
   for (const asset of loops) {
     if (asset.recipe.type !== "audio-loop") throw new Error("Expected an audio loop.");
@@ -87,4 +103,28 @@ test("audio loops render whole bars at source and project BPM, with no clipped s
   assert.notDeepEqual(renderVaultAudio(bass, 132, 0).slice(0, 2500), renderVaultAudio(bass, 132, 5).slice(0, 2500));
   const drums = loops.find(asset => asset.id === "switchyard-break")!;
   assert.deepEqual(vaultFile(drums, false, 132, 0).bytes, vaultFile(drums, false, 132, 5).bytes);
+});
+
+test("all original audio loops also expose editable scores without changing WAV download identity", () => {
+  const loops = searchVault("editable midi", "audio-loop", "");
+  assert.equal(loops.length, 21);
+  for (const asset of loops) {
+    const { recipe } = asset;
+    assert.equal(recipe.type, "audio-loop");
+    if (recipe.type !== "audio-loop") throw new Error(asset.id);
+    const clip = vaultClip(asset, "test", 3.5, 0, true)!;
+    const raised = vaultClip(asset, "other", 3.5, 12, true)!;
+    assert.equal(clip.start, 3.5);
+    assert.equal(clip.length, recipe.beats);
+    assert.equal(clip.notes.length, "steps" in recipe ? recipe.steps.length : recipe.notes.length);
+    assert.ok(clip.notes.every((n) => n.time >= 0 && n.duration > 0 && n.time + n.duration <= clip.length &&
+      n.velocity > 0 && n.velocity <= 1));
+    if ("steps" in recipe) assert.deepEqual(clip.notes, raised.notes);
+    else {
+      for (const [i, note] of clip.notes.entries()) {
+        assert.equal(raised.notes[i]!.note, note.note.slice(0, -1) + (Number(note.note.at(-1)) + 1));
+      }
+    }
+    assert.equal(vaultFile(asset).extension, "wav");
+  }
 });

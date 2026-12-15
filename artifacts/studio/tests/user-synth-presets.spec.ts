@@ -26,6 +26,60 @@ function trackState(page: Page) {
   });
 }
 
+test("Shape captures editable endpoints, applies a single blend and restores it through undo and redo", async ({page}) => {
+  const panel=await openStudio(page);
+  await panel.getByRole("button",{name:"Shape", exact:true}).click();
+  await expect(panel.locator('[data-testid^="preset-row-"]')).toHaveCount(6);
+  await panel.getByTestId("preset-row-shape.mica").getByRole("button",{name:"Load",exact:true}).click();
+  const before=await trackState(page);
+  expect(before.sound?.cutoff).toBe(.76);
+  const blend=panel.getByLabel("Synth blend");
+  await blend.fill("25");
+  expect((await trackState(page)).sound).toEqual(before.sound);
+  await panel.getByRole("button",{name:"Apply blend"}).click();
+  expect((await trackState(page)).sound?.cutoff).toBeCloseTo(.63);
+  await panel.getByRole("button",{name:"Capture A"}).click();
+  await panel.getByRole("button",{name:"Undo blend"}).click();
+  expect((await trackState(page)).sound).toEqual(before.sound);
+  await page.evaluate(async()=> (await import("/src/store.ts")).getStore().replayTrackHistory("redo"));
+  await blend.fill("50");
+  await panel.getByRole("button",{name:"Apply blend"}).click();
+  expect((await trackState(page)).sound?.cutoff).toBeCloseTo(.435);
+  await panel.getByRole("button",{name:"Reset pair"}).click();
+  expect((await trackState(page)).sound?.cutoff).toBeCloseTo(.435);
+  await panel.getByText("My synth presets",{exact:true}).click();
+  await panel.getByLabel("Synth preset name").fill("Mica blend");
+  await panel.getByRole("button",{name:"Save current sound"}).click();
+  const [file]=await Promise.all([page.waitForEvent("download"),panel.getByRole("button",{name:"Export Mica blend"}).click()]);
+  const saved=JSON.parse(await readFile(await file.path(),"utf8"));
+  expect(saved.presetId).toBe("shape.mica");
+  expect(saved.sound.cutoff).toBeCloseTo(.435);
+});
+
+test("Undo blend belongs only to the edited track when both use Mica", async ({page}) => {
+  const panel = await openStudio(page);
+  await panel.getByRole("button", {name:"Shape", exact:true}).click();
+  await panel.getByTestId("preset-row-shape.mica").getByRole("button",{name:"Load",exact:true}).click();
+  const original = await page.evaluate(async () => {
+    const store = (await import("/src/store.ts")).getStore();
+    const tracks = store.state.project.tracks;
+    const piano = tracks.find(t => t.presetId === "shape.mica")!;
+    store.commitTrackEdit([...tracks, {...piano, id:"second-mica", name:"Other keys", noteClips:[]}], "Second Mica", piano.id);
+    return piano.id;
+  });
+  const undo = panel.getByRole("button", {name:"Undo blend"});
+  const select = (id:string) => page.evaluate(async selectedTrackId =>
+    (await import("/src/store.ts")).getStore().set({selectedTrackId}), id);
+  await panel.getByRole("button",{name:"Apply blend"}).click();
+  await expect(undo).toBeVisible();
+  await select("second-mica");
+  await expect(undo).toHaveCount(0);
+  await expect(panel.getByLabel("Synth blend")).toBeVisible();
+  await select(original);
+  await undo.click();
+  expect((await trackState(page)).sound?.cutoff).toBe(.76);
+});
+
 test("synth presets save real controls, download, import, persist, and apply to the playable factory voice", async ({ page }) => {
   const browser = await openStudio(page);
   await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first().click();

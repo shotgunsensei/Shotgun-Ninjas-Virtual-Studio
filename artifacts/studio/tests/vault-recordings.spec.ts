@@ -22,6 +22,7 @@ test("a recorded loop previews through the master and stops without editing", as
   const vault = await open(page);
   await vault.getByLabel("Search catalog").fill(loop.name);
   await expect(vault.getByRole("img", { name: loop.name + " preview waveform" })).toBeVisible();
+  await expect(vault.getByRole("button", { name: "Add as MIDI" })).toHaveCount(0);
   const before = await page.evaluate(async () => (await import("/src/store.ts")).getStore().state.project.updatedAt);
   const level = () => page.evaluate(async () => Math.max(...(await import("/src/lib/audio/engine.ts")).audio.getMasterLevels().peakDb));
   for (const action of ["stop", "switch", "panic", "close"]) {

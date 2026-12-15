@@ -817,6 +817,37 @@ export const MELODIC_PRESETS: MelodicPresetDef[] = [
       reverbSend: 0.18,
     }),
   },
+  // Shape presets use the same voice families and parameters as saved projects.
+  {
+    id: "shape.mica", name: "Mica Keys", category: "Keys", compatibleWith: ["piano","guitar"],
+    description: "Shape · FM keys with a bright tine and a short, soft body. Try a broken ninth chord.",
+    synth: synth({engine:"fmkeys", attack:.004, decay:.32, sustain:.28, release:.19, cutoff:.76, resonance:.16, width:.58, reverbSend:.11}),
+  },
+  {
+    id: "shape.fog", name: "Fog Choir", category: "Pad", compatibleWith: ["piano","guitar"],
+    description: "Shape · AM saw pad. Hold open fifths to hear the slow swell.",
+    synth: synth({engine:"pad", attack:.36, decay:.72, sustain:.78, release:.68, cutoff:.35, resonance:.21, width:.68, chorusSend:.19, reverbSend:.29}),
+  },
+  {
+    id: "shape.cinder", name: "Cinder Bass", category: "Bass", compatibleWith: ["bass","piano"],
+    description: "Shape · Rounded sine bass with drive for a low growl. Leave space between notes.",
+    synth: synth({engine:"sub", attack:.006, decay:.27, sustain:.62, release:.065, cutoff:.23, resonance:.09, width:.5, drive:.23, reverbSend:0}),
+  },
+  {
+    id: "shape.prism", name: "Prism Bell", category: "Bell", compatibleWith: ["piano","guitar"],
+    description: "Shape · FM chime with a narrow strike and a long, quiet tail.",
+    synth: synth({engine:"bell", attack:.002, decay:.53, sustain:.04, release:.49, cutoff:.81, resonance:.11, width:.54, delaySend:.14, reverbSend:.21}),
+  },
+  {
+    id: "shape.reed", name: "Copper Reed", category: "Lead", compatibleWith: ["piano","guitar","bass"],
+    description: "Shape · Resonant saw lead with a clipped finish. Try a syncopated answer to the drums.",
+    synth: synth({engine:"monosaw", attack:.018, decay:.19, sustain:.45, release:.09, cutoff:.48, resonance:.36, drive:.13, width:.5, delaySend:.07}),
+  },
+  {
+    id: "shape.arc", name: "Arc Brass", category: "Brass", compatibleWith: ["piano","guitar"],
+    description: "Shape · Synth brass with a soft attack and firm sustain. Play two-note stabs.",
+    synth: synth({engine:"brass", attack:.075, decay:.22, sustain:.64, release:.18, cutoff:.59, resonance:.18, width:.56, drive:.085, reverbSend:.08}),
+  },
 ];
 
 export const MELODIC_CATEGORIES = [

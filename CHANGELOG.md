@@ -1,5 +1,13 @@
 # Changelog
 
+## December 15, 2026 · Studio resilience and Studio Originals 1.3
+
+- Reduced the initial Studio download, added startup retry and verified first-visit offline recovery in Basic. Advanced editors load as needed.
+- Reduced idle mixer processing and delayed future synth note construction during long WAV exports. [Playback measurements](docs/STUDIO_STRESS.md) include an outstanding underrun.
+- Added [compact project downloads](docs/PORTABLE_BACKUP.md) alongside the standard format. Ninja Producer can [scan the song](docs/NINJA_PRODUCER.md) incrementally and revisit a problem passage.
+- Added [four sets of loops, six hits and six MIDI parts](docs/VAULT_ORIGINALS.md). Bring any synthesized Vault loop into the piano roll or drum editor. Blend and save [six Shape instruments](docs/SHAPE_SYNTHS.md).
+- Screened local audio models on original synthetic signals. No weights or new providers ship. Dojo Cloud remains off.
+
 ## December 14, 2026 · Ninja Producer
 
 - Retain a single local copy of a split recording when restoring a portable backup or duplicating the song. Reuse its encoding during export and include the project details in the split size check.
