@@ -97,6 +97,8 @@ function objectValue(raw: unknown): Record<string, unknown> | null {
   return raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
 }
 
+import { readRecipe } from "../audio/synthRecipe";
+
 /** Reject an invalid custom voice rather than silently replacing its sound. */
 export function normalizeSampleInstrument(raw: unknown): Track["sampleInstrument"] {
   if (raw === undefined) return undefined;
@@ -115,7 +117,8 @@ export function normalizeSampleInstrument(raw: unknown): Track["sampleInstrument
   if (definition.assets[0].blobKey !== base.blobKey) {
     throw new Error("Invalid multisample instrument: first asset reference does not match.");
   }
-  return { ...base, definition };
+  const synthesis = readRecipe(value.synthesis);
+  return synthesis ? { ...base, definition, synthesis } : { ...base, definition };
 }
 
 /** Keep broken custom references visible to the existing sample relink wizard. */

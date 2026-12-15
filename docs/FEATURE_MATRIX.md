@@ -1,5 +1,9 @@
 # Virtual Studio feature matrix
 
+## Instrument and arrangement additions
+
+Synth Lab offers subtractive, wavetable, FM, granular and plucked-string modeling with one routable LFO. It prints 2.4 second multisamples, without continuous parameter automation or user-grain import. Eight three-track arrangement scores start at bar one at project tempo. Two VSCO instruments and four seven-pad kits load by request. Verify original MIDI, undo, local save, imported samples and offline restore in factory-voices.spec.ts.
+
 ## December 15 · Scope and acceptance
 
 | Capability | State | Evidence and limits |

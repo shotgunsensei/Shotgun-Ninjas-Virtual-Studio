@@ -1,5 +1,9 @@
 # Sample licenses and provenance
 
+## Playable orchestral and drum banks
+
+The two instruments in Sound Vault use 36 distinct unmodified VSCO 2 CE WAVs (8,418,808 bytes) from [the pinned CC0 release](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE). The archived staging manifest, attribution and license in `public/acoustic` supply each source path and hash. The matching runtime index covers 24 staccato clarinet and 12 pizzicato contrabass takes. Each zone has two velocities and two alternating takes per root. Four Stargate kit mappings reuse seven previously catalogued recordings each. Estuary and Ember add six original synthesis scores. Their MIDI and WAV versions count once. Synth Lab synthesizes its own excitation and tables without recordings or trained models.
+
 ## December 15 · Original programming and research
 
 [Studio Originals 1.3](VAULT_ORIGINALS.md) adds 12 two-bar loops, six synthesized hits and six MIDI parts under the existing CC0 dedication. The inventory records provenance and hashes. MIDI versions of the 21 generated loops, transpositions and the four combined demonstrations count as representations of existing material. The 498 on-demand recordings and their original source notices are unchanged.

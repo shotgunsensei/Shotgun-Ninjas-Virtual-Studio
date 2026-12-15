@@ -18,7 +18,7 @@ test("cloud browser builds reject privileged auth keys before bundling", async (
 });
 
 test("original Vault assets have unique content, deterministic downloads and explicit provenance", () => {
-  assert.equal(VAULT_ASSETS.length, 43);
+  assert.equal(VAULT_ASSETS.length, 49);
   assert.equal(new Set(VAULT_ASSETS.map((asset) => asset.id)).size, VAULT_ASSETS.length);
   const hashes = new Set<string>();
   for (const asset of VAULT_ASSETS) {
@@ -69,10 +69,10 @@ test("melodic previews change tempo and pitch, and drum steps use playable MIDI 
 
 test("audio loops render whole bars at source and project BPM, with no clipped samples or wrap discontinuity", () => {
   const loops = VAULT_ASSETS.filter(asset => asset.recipe.type === "audio-loop");
-  assert.equal(loops.length, 21);
+  assert.equal(loops.length, 27);
   for (const [group, voice] of [
     ["porch", "Synth keys"], ["relay", "Synth keys"], ["copper", "Synth guitar"],
-    ["velvet", "Synth tines"], ["quarry", "Synth bells"], ["summit", "Synth strings"],
+    ["velvet", "Synth tines"], ["quarry", "Synth bells"], ["summit", "Synth strings"], ["estuary","Synth guitar"], ["ember","Synth tines"],
   ] as const) {
     const parts = searchVault(group, "audio-loop", "");
     assert.deepEqual(parts.map(asset => asset.instrument), ["Drums", "Synth bass", voice]);
@@ -107,7 +107,7 @@ test("audio loops render whole bars at source and project BPM, with no clipped s
 
 test("all original audio loops also expose editable scores without changing WAV download identity", () => {
   const loops = searchVault("editable midi", "audio-loop", "");
-  assert.equal(loops.length, 21);
+  assert.equal(loops.length, 27);
   for (const asset of loops) {
     const { recipe } = asset;
     assert.equal(recipe.type, "audio-loop");

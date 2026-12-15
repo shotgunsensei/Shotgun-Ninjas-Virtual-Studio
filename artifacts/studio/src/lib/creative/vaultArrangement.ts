@@ -15,7 +15,7 @@ export function canInsertVault(asset: VaultAsset, track: Track) {
 
 // The MIDI option reuses the original score, never estimates notes from a
 // recording. Choose an editable local instrument with a matching role.
-function midiTrack(asset: VaultAsset): Track {
+export function midiTrack(asset: VaultAsset): Track {
   const { recipe, name } = asset;
   if ("steps" in recipe) {
     const track = makeTrack("drums", name, asset.genre === "Trap" ? "trap" : "acoustic");

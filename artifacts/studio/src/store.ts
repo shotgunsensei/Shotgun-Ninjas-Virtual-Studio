@@ -796,6 +796,7 @@ class Store {
     trackId: string,
     instrument: NonNullable<Track["sampleInstrument"]>,
     samples: SampleLibraryItem[],
+    undoLabel?: string,
   ): boolean {
     const project = this.state.project;
     const track = project.tracks.find((item) => item.id === trackId);
@@ -813,12 +814,12 @@ class Store {
     }
     const ownedInstrument = { ...instrument, blobKey, definition: { ...definition, assets } };
     // Publish the mapping and project-owned media together.
-    this.patchProject({
-      tracks: project.tracks.map((item) => item.id === trackId
-        ? { ...item, sampleInstrument: ownedInstrument, presetId: undefined, sound: undefined }
-        : item),
-      samples: [...(project.samples ?? []), ...ownedSamples],
-    });
+    const tracks = project.tracks.map((item) => item.id === trackId
+      ? { ...item, sampleInstrument: ownedInstrument, presetId: undefined, sound: undefined }
+      : item);
+    const library = [...(project.samples ?? []), ...ownedSamples];
+    if (undoLabel) return this.commitTrackEdit(tracks, undoLabel, trackId, undefined, { samples: library });
+    this.patchProject({ tracks, samples: library });
     return true;
   }
 

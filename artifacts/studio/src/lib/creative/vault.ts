@@ -147,6 +147,21 @@ const authored: readonly Entry[] = [
       [4,55,1.61,.54],[4.13,64,1.56,.58],[4.28,72,1.36,.64],[5.75,71,.95,.5],[6,57,1.29,.48],[6,65,1.25,.53],
       [6.85,69,.49,.59],[7.5,64,.44,.63],[7.5,59,.44,.41]] } },
 
+  { id: "estuary-rhythm", name: "Estuary cross rhythm", genre: "Afro house", bpm: 116, instrument: "Drums", mood: "Rolling", tags: ["loop","syncopated"], recipe: { type:"audio-loop", beats:8, steps:[
+    [0,"kick",.9],[1,"kick",.8],[2,"kick",.84],[3,"kick",.75],[4,"kick",.88],[5,"kick",.74],[6,"kick",.9],[7,"kick",.76],
+    [.75,"tomHigh",.56],[1.5,"clap",.68],[2.25,"tomLow",.62],[3.5,"clap",.7],[4.75,"tomHigh",.6],[5.5,"clap",.68],[6.25,"tomLow",.56],[7.25,"tomHigh",.51],[7.5,"clap",.7],
+    ...Array.from({length:8},(_,i)=>[i+.5,"closedHat",i%2?.36:.49] as const)] } },
+  { id: "estuary-tide", name: "Estuary tide", genre: "Afro house", bpm:116, key:"D minor", instrument:"Synth bass", mood:"Rolling", tags:["loop","syncopated"], recipe:{type:"audio-loop",beats:8,voice:"finger",notes:[
+    [0,38,.48,.7],[.75,38,.25,.52],[1.5,45,.42,.6],[2.75,48,.44,.6],[3.5,45,.29,.49],[4,34,.55,.68],[4.75,41,.21,.59],[5.5,46,.58,.6],[6.5,36,.4,.61],[7.25,43,.55,.57]] } },
+  { id: "estuary-spray", name: "Estuary spray", genre: "Afro house", bpm:116, key:"D minor", instrument:"Synth guitar", mood:"Rolling", tags:["loop","syncopated"], recipe:{type:"audio-loop",beats:8,voice:"guitar",notes:[
+    [.25,65,.26,.6],[.5,69,.36,.51],[1.25,72,.37,.6],[2,74,.28,.55],[2.5,69,.62,.57],[3.25,65,.41,.52],[4.25,62,.29,.55],[4.5,65,.42,.56],[5.25,69,.35,.57],[6,67,.26,.52],[6.75,64,.33,.51],[7.5,60,.27,.49]] } },
+  { id: "ember-shuffle", name: "Ember shuffle", genre:"Blues", bpm:96, instrument:"Drums", mood:"Loose", tags:["loop","shuffle"], recipe:{type:"audio-loop",beats:8,steps:[
+    [0,"kick",.85],[1,"snare",.79],[1.67,"kick",.6],[2,"kick",.75],[3,"snare",.81],[4,"kick",.82],[5,"snare",.79],[5.67,"kick",.68],[6.33,"kick",.7],[7,"snare",.8],[7.67,"tomLow",.64],
+    ...Array.from({length:16},(_,i)=>[Math.floor(i/2)+(i%2?2/3:0),"closedHat",i%2?.32:.54] as const)] } },
+  { id:"ember-walk", name:"Ember stairs", genre:"Blues", bpm:96, key:"A major", instrument:"Synth bass", mood:"Loose", tags:["loop","shuffle"], recipe:{type:"audio-loop",beats:8,voice:"finger",notes:[
+    [0,33,.8,.74],[1,37,.71,.62],[2,40,.84,.68],[3,42,.58,.56],[3.67,43,.28,.52],[4,38,.75,.67],[5,42,.55,.62],[5.67,43,.28,.52],[6,45,.87,.72],[7,44,.54,.59],[7.67,40,.25,.58]] } },
+  { id:"ember-reply", name:"Ember reply", genre:"Blues", bpm:96, key:"A major", instrument:"Synth tines", mood:"Loose", tags:["loop","shuffle"], recipe:{type:"audio-loop",beats:8,voice:"tines",notes:[
+    [0,61,.6,.54],[0,67,.62,.45],[.67,69,.29,.62],[1.67,72,.22,.46],[2,73,.71,.59],[3,69,.32,.55],[3.67,67,.24,.5],[4,66,.62,.52],[4,72,.57,.44],[5.67,69,.22,.57],[6,66,.8,.58],[7.33,64,.25,.51],[7.67,62,.23,.49]] } },
   { id: "courtyard-clap", name: "Courtyard clap", genre: "Trap", instrument: "Clap", mood: "Wide", tags: ["drum", "flam"], recipe: { type: "one-shot", drum: "clap" } },
   { id: "foil-open-hat", name: "Foil open hat", genre: "House", instrument: "Hi-hat", mood: "Bright", tags: ["drum", "metallic"], recipe: { type: "one-shot", drum: "ohat" } },
   { id: "cedar-floor-tom", name: "Cedar floor tom", genre: "Cinematic", instrument: "Low tom", mood: "Deep", tags: ["drum", "shell"], recipe: { type: "one-shot", drum: "tomLow" } },

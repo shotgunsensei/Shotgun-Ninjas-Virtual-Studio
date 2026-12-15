@@ -1,0 +1,16 @@
+vsco-ce-cc0 — CC0-1.0
+Creator: Versilian Studios LLC / Sam Gossner
+VSCO 2 Community Edition by Versilian Studios LLC. https://versilian-studios.com/vsco-community/
+Covered recordings: Pinned original raw WAV takes under Woodwinds/Clarinet/stac and Strings/Solo Contrabass/Pizz selected in this manifest. Free redistribution, with upstream credit retained.
+Source terms: https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+Source audio files are unmodified.
+
+previews/clarinet-staccato-7b5fefae6a1af6bf8a1702cddaedd206d8da39981765d763964d78c342de23be.wav
+Source: Woodwinds/Clarinet/stac/DCClar_stac_D3_v3_rr1_sum.wav (vsco-ce-cc0)
+Changes: Cropped PCM with short linear fades at both ends.
+
+previews/contrabass-pizzicato-069562a8c264ce0ebdf58bcef7e6d032c7b62473d81d55361adb935a2c72663d.wav
+Source: Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v3_rr1.wav (vsco-ce-cc0)
+Changes: Cropped PCM with short linear fades at both ends.

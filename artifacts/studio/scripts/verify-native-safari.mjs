@@ -221,8 +221,11 @@ async function launchSimulatorSafari(deviceUDID) {
   result.simulator.bootMs = Math.round(performance.now() - bootStarted);
   if (boot.stdout.trim()) console.log(boot.stdout.trim());
 
-  // Give the simulator a foreground display before requesting touch input.
-  await execFileAsync("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", deviceUDID], {
+  // Select the active Xcode's Simulator app. Opening the global application
+  // by name can choose another installed Xcode on multi-runtime runners.
+  const developer = await execFileAsync("xcode-select", ["-p"], options);
+  const simulator = path.join(developer.stdout.trim(), "Applications", "Simulator.app");
+  await execFileAsync("open", [simulator, "--args", "-CurrentDeviceUDID", deviceUDID], {
     ...options, timeout: 30_000,
   });
   result.phase = "MobileSafari launch";
@@ -260,6 +263,12 @@ async function startSimulatorOnboarding(studioUrl) {
   result.iosStartup.readyMs = Math.round(performance.now() - started);
   result.phase = "iPhone Studio onboarding click";
   await execute(`
+    window.__studioTapEvents = [];
+    for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "click"]) {
+      document.addEventListener(name, event => {
+        window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid]);
+      }, {capture:true, once:true, passive:true});
+    }
     document.addEventListener('click', event => {
       const target = event.target.closest("button");
       window.__studioFirstTap = { trusted: event.isTrusted, button: target?.dataset.testid ?? null };
@@ -271,7 +280,8 @@ async function startSimulatorOnboarding(studioUrl) {
     result.iosStartup.afterTap = await execute(`
       const dialog = document.querySelector('[data-testid="help-dialog"]');
       return {
-        tap: window.__studioFirstTap ?? null,
+        tap: window.__studioFirstTap ?? null, events: window.__studioTapEvents,
+        visibility: document.visibilityState, focused: document.hasFocus(),
         mode: !!dialog?.querySelector('[data-testid="onboarding-mode-step"]'),
         coach: !!dialog?.querySelector('[data-testid="onboarding-coach-step"]'),
         alert: dialog?.querySelector('[role="alert"]')?.textContent ?? null
