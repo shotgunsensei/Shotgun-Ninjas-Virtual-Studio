@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+### Skip the landing preview on direct launches
+
+Hide only the server-generated landing snapshot on the Studio path before initial layout. Its lazy image need never load there. The first-visit browser regression checks the request list both online and offline.
+
 ## December 15 · Recovery and render cost
 
 Split Advanced panels at their use sites and check the active worker cache after startup. Offer a manual retry on module failure, preserving site storage. Dry tracks now attach sends and feedback on demand. A single biquad and pan/volume stage replace redundant per-strip nodes. Defer unseen mixer controls. Long native synth renders enqueue 12-second note batches on the same offline clock. [Measurement limits](../../docs/STUDIO_STRESS.md) include a nonzero glitch count. [Compact export](../../docs/PORTABLE_BACKUP.md) limits duplicated media in optional portable files.

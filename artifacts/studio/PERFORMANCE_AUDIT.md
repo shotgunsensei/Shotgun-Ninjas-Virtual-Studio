@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+### Static fallback on direct Studio visits
+
+The static host serves the landing HTML for editor navigation. With only the landing preview removed from a disposable browser cache, the service worker returned 504 for the picture and 200 for the offline editor. Warm visits could conceal this request.
+
 ## December 15 · Startup and sustained playback
 
 The first Studio load could finish before the service worker took control. The entry shell alone could not restore the editor offline. The shared route included Advanced browser, timeline and inspector code even in Basic. The audio graph allocated dry feedback paths, idle sends and redundant control nodes. Opening the mixer mounted controls for every strip. Offline rendering scheduled an entire long score at once. The [stress report](../../docs/STUDIO_STRESS.md) separates page timing, audio time, underruns and file measurements.

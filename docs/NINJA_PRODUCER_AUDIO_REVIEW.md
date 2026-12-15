@@ -1,5 +1,11 @@
 # Ninja Producer audio technology review
 
+### Additional synthetic checks · December 15
+
+A separate 49-window probe used 198 note events across unfamiliar pitches and overlapping synthetic voices. With a fixed activation decoder, exact pitch and a 50 ms onset tolerance, Basic Pitch matched 179 starts, missed 19 and added 115. Onset F1 was 72.76%, falling to 69.11% with end timing. These measurements cover this decoder on these probes. Evaluate an onset-aware decoder next.
+
+An unfamiliar synthetic vowel turned the separation gain from +15.54 dB to −1.19 dB. The median gain across five independent noise trials fell from +9.62 dB on steady hiss to +0.28 dB after a switch to motor noise. A four-millisecond repair at a new chord scored −14.98 dB versus −2.59 dB for interpolation. Keep these methods in evaluation.
+
 ## December 15 · Local qualification on original signals
 
 The [offline test program](../scripts/producer/qualify-audio.py) checks exact SHA-256 hashes before inference. It accepts a local directory, generates its probes mathematically and uses a temporary folder for speech enhancement. It never reads a song or downloads files. No weights, binary runtimes or training recordings enter the Studio bundle. These are screening tests. Real multitrack material with known rights, human listening, memory profiles and device testing remain necessary for general release.

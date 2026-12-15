@@ -13,9 +13,19 @@ let template = readFileSync(resolve(publicDir, "index.html"), "utf-8");
 
 const appHtml = render("/");
 
-const html = template.replace(
+// The static host also serves index.html for /studio. Suppress the landing
+// snapshot before layout there, so its lazy preview cannot start a download
+// while the app module is loading. React replaces both snapshot nodes.
+const html = template.replace("</head>", `
+  <style>
+    #studio-start { display: none }
+    .direct-studio #studio-start { display: block; padding: 2rem }
+    .direct-studio #landing-snapshot { display: none }
+  </style>
+  <script>if (location.pathname.replace(/\\/+$/, "").endsWith("/studio")) document.documentElement.classList.add("direct-studio");</script>
+</head>`).replace(
   '<div id="root"></div>',
-  `<div id="root">${appHtml}</div>`,
+  `<div id="root"><div id="studio-start" role="status">Loading Studio…</div><div id="landing-snapshot">${appHtml}</div></div>`,
 );
 
 writeFileSync(resolve(publicDir, "index.html"), html);

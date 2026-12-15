@@ -6,9 +6,10 @@ test.skip(
 );
 
 test("first Studio visit caches Basic for offline reload without opening Advanced panels", async ({ page, context }) => {
-  const advanced: string[] = [];
+  const unexpected: string[] = [];
   page.on("request", request => {
-    if (/\/(Timeline|LeftBrowser|MelodicInspector|NinjaProducer|SoundVault)-/.test(request.url())) advanced.push(request.url());
+    if (/\/(Timeline|LeftBrowser|MelodicInspector|NinjaProducer|SoundVault)-/.test(request.url()) ||
+        new URL(request.url()).pathname.endsWith("/images/studio-workspace.png")) unexpected.push(request.url());
   });
   await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
   await page.goto("/studio");
@@ -19,7 +20,7 @@ test("first Studio visit caches Basic for offline reload without opening Advance
     await page.reload({waitUntil:"domcontentloaded"});
     await expect(page.getByTestId("basic-studio")).toBeVisible();
     await expect(page.getByTestId("project-name-input")).toBeEditable();
-    expect(advanced).toEqual([]);
+    expect(unexpected).toEqual([]);
   } finally {
     await context.setOffline(false);
   }
