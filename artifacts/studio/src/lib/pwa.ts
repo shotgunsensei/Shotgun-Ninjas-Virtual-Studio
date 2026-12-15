@@ -220,16 +220,6 @@ export function initPwa() {
       console.warn("[pwa] service worker registration failed", err);
     });
 
-  navigator.serviceWorker.addEventListener("message", (event) => {
-    if (event.data?.type === "SW_ACTIVATED") {
-      patch({ offlineReady: true });
-    }
-  }, { signal });
-
-  navigator.serviceWorker.ready
-    .then(() => { if (!signal.aborted) patch({ offlineReady: true }); })
-    .catch(() => undefined);
-
   // Periodically poll for an updated SW so long-lived sessions discover
   // new builds without requiring a manual reload.
   const POLL_MS = 60 * 60 * 1000; // 1 hour
@@ -244,6 +234,48 @@ export function initPwa() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") checkForUpdates();
   }, { signal });
+}
+
+// A direct, first visit to /studio often loads the editor *before* the worker
+// claims the tab. Ask the active worker to fill only the missed code and CSS.
+// A landing-page visit, sample files and unopened editors are never included.
+export function confirmStudioCache() {
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  let disposed = false;
+  let timer: number | undefined;
+  let channel: MessageChannel | undefined;
+  const workers = navigator.serviceWorker;
+  function schedule() {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      const worker = workers.controller;
+      if (!worker || disposed || controllerChanged()) return;
+      const urls = new Set(performance.getEntriesByType("resource")
+        .map(entry => entry.name)
+        .filter(name => name.startsWith(location.origin + "/") && /\/(?:assets)\/[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(name)));
+      if (![...urls].some(url => url.includes("/App-") && url.endsWith(".js"))) return;
+      channel?.port1.close();
+      channel = new MessageChannel();
+      channel.port1.onmessage = event => {
+        if (!disposed && workers.controller === worker) patch({offlineReady: event.data === true});
+        channel?.port1.close();
+      };
+      try {
+        worker.postMessage({ type: "CHECK_STUDIO_CACHE", urls: [...urls] }, [channel.port2]);
+      } catch { channel.port1.close(); }
+    }, 750);
+  }
+  workers.addEventListener("controllerchange", schedule);
+  window.addEventListener("online", schedule);
+  schedule();
+  return () => {
+    disposed = true;
+    clearTimeout(timer);
+    channel?.port1.close();
+    workers.removeEventListener("controllerchange", schedule);
+    window.removeEventListener("online", schedule);
+    patch({ offlineReady: false });
+  };
 }
 
 export function disposePwaRuntime() {

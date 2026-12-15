@@ -147,12 +147,12 @@ function disposeTrackEffect(effect: Tone.FeedbackDelay | Tone.Distortion | Tone.
 
 interface TrackVoice {
   readonly trackId: string;
-  channel: Tone.Channel;
+  channel: Tone.PanVol;
   preFader: Tone.Gain;
   meter: Tone.Meter;
   signalMeter: ReturnType<typeof createStereoSignalMeter>;
-  delay: Tone.FeedbackDelay;
-  filter: Tone.Filter;
+  delay?: Tone.FeedbackDelay;
+  filter: Tone.BiquadFilter;
   /** v2 sound-shaping nodes inserted in the per-track chain after the
    *  filter so per-voice sound params (drive, chorus, width) are
    *  audible without rebuilding the voice. Created lazily when enabled. */
@@ -806,7 +806,7 @@ class AudioEngine {
     this.leanDrumVoices.get(trackId)?.setSend(busId, amount);
     const v = this.voices.get(trackId);
     if (!v?.sends) return;
-    const g = v.sends.get(busId);
+    const g = this.sendForLevel(v, busId, amount);
     if (!g) return;
     g.gain.rampTo(Math.max(0, Math.min(1, amount)), 0.03);
   }
@@ -860,7 +860,7 @@ class AudioEngine {
         }
         return;
       case "delay":
-        if (v.delay) v.delay.wet.rampTo(enabled ? amount : 0, 0.05);
+        this.delayForLevel(v, enabled ? amount : 0)?.wet.rampTo(enabled ? amount : 0, 0.05);
         return;
       case "reverb":
         this.setTrackReverbWet(v, enabled ? amount : 0, 0.05);
@@ -1841,8 +1841,10 @@ class AudioEngine {
       pan: voice.channel.pan.value,
       hasEq: Boolean(voice.eq3 || voice.hpf),
       hasCompressor: Boolean(voice.comp),
+      hasDelay: Boolean(voice.delay),
+      allocatedSends: voice.sends?.size ?? 0,
       sends: Object.fromEntries(
-        Array.from(voice.sends?.entries() ?? []).map(([id, gain]) => [id, gain.gain.value]),
+        SEND_BUS_IDS.map(id => [id, voice.sends?.get(id)?.gain.value ?? 0]),
       ) as Partial<Record<SendBusId, number>>,
     }));
     const toneTrackIds = new Set(toneEntries.map((entry) => entry.trackId));
@@ -1966,7 +1968,7 @@ class AudioEngine {
     v.channel.pan.rampTo(track.pan, 0.05);
 
     this.setTrackReverbWet(v, track.fx.reverb, 0.05);
-    v.delay.wet.rampTo(track.fx.delay, 0.05);
+    this.delayForLevel(v, track.fx.delay)?.wet.rampTo(track.fx.delay, 0.05);
     const cutoff = 200 + track.fx.filter ** 2 * 17800;
     v.filter.frequency.rampTo(cutoff, 0.05);
   }
@@ -2008,12 +2010,12 @@ class AudioEngine {
 
   private setTrackReverbWet(v: TrackVoice, amount: number, rampSec: number): void {
     const bounded = Math.max(0, Math.min(1, amount));
-    v.sends?.get("roomReverb")?.gain.rampTo(bounded, rampSec);
+    this.sendForLevel(v, "roomReverb", bounded)?.gain.rampTo(bounded, rampSec);
   }
 
   private setTrackReverbWetImmediate(v: TrackVoice, amount: number): void {
     const bounded = Math.max(0, Math.min(1, amount));
-    const send = v.sends?.get("roomReverb");
+    const send = this.sendForLevel(v, "roomReverb", bounded);
     if (send) send.gain.value = bounded;
   }
 
@@ -2021,17 +2023,17 @@ class AudioEngine {
     switch (preset) {
       case "clean":
         this.setTrackReverbWetImmediate(v, 0.05);
-        v.delay.wet.value = 0;
+        if (v.delay) v.delay.wet.value = 0;
         v.filter.frequency.value = 18000;
         break;
       case "warm":
         this.setTrackReverbWetImmediate(v, 0.45);
-        v.delay.wet.value = 0.15;
+        this.delayForLevel(v, 0.15)!.wet.value = 0.15;
         v.filter.frequency.value = 12000;
         break;
       case "lofi":
         this.setTrackReverbWetImmediate(v, 0.2);
-        v.delay.wet.value = 0.1;
+        this.delayForLevel(v, 0.1)!.wet.value = 0.1;
         v.filter.frequency.value = 3500;
         break;
     }
@@ -2276,7 +2278,7 @@ class AudioEngine {
       if (track) this.rehydrateTrackVoice(track);
       else {
         this.setTrackReverbWet(v, def.synth.reverbSend, 0.05);
-        v.delay.wet.rampTo(def.synth.delaySend, 0.05);
+        this.delayForLevel(v, def.synth.delaySend)?.wet.rampTo(def.synth.delaySend, 0.05);
       }
       this.maybeAttachMelodicSampler(v, def, presetId);
     } catch (error) {
@@ -2527,7 +2529,7 @@ class AudioEngine {
       this.setTrackReverbWet(v, partial.reverbSend, 0.05);
     }
     if (partial.delaySend !== undefined) {
-      v.delay.wet.rampTo(Math.max(0, Math.min(1, partial.delaySend)), 0.05);
+      this.delayForLevel(v, partial.delaySend)?.wet.rampTo(Math.max(0, Math.min(1, partial.delaySend)), 0.05);
     }
     if (partial.resonance !== undefined) {
       v.filter.Q.rampTo(Math.max(0.1, partial.resonance * 16), 0.05);
@@ -2777,10 +2779,10 @@ class AudioEngine {
           v.filter.frequency.linearRampToValueAtTime(200 + Math.pow(value, 2) * 17800, rampEnd);
           break;
         case "reverbSend":
-          v.sends?.get("roomReverb")?.gain.linearRampToValueAtTime(value, rampEnd);
+          this.sendForLevel(v, "roomReverb", value)?.gain.linearRampToValueAtTime(value, rampEnd);
           break;
         case "delaySend":
-          v.delay.wet.linearRampToValueAtTime(value, rampEnd);
+          this.delayForLevel(v, value)?.wet.linearRampToValueAtTime(value, rampEnd);
           break;
         case "distortionAmount":
           if (value > 0) this.ensureDriveNode(v);
@@ -3707,6 +3709,31 @@ class AudioEngine {
   }
 
   // ---- voice construction ----
+  // A zero wet setting doesn't stop the feedback graph from processing.
+  // Create it only on first use, then retain the same node for tails and ramps.
+  private delayForLevel(v: TrackVoice, amount: number) {
+    if (!v.delay && amount > 0) {
+      firstPlayMark("effect-node:create", { kind: "delay", trackId: v.trackId });
+      v.delay = new Tone.FeedbackDelay({ delayTime: "8n", feedback: 0.35, wet: 0 });
+      trackToneCreate("effectModule", "delay");
+      this.rewireTrackFxChain(v);
+    }
+    return v.delay;
+  }
+
+  private sendForLevel(v: TrackVoice, busId: SendBusId, amount: number) {
+    const existing = v.sends?.get(busId);
+    if (existing || !v.sends || !(amount > 0) || !SEND_BUS_IDS.includes(busId)) return existing;
+    const bus = this.masterChain.getBus(busId);
+    if (!bus) return;
+    firstPlayMark("audio-node:create", { kind: "send-gain", trackId: v.trackId, busId });
+    const gain = new Tone.Gain(0);
+    v.channel.connect(gain);
+    gain.connect(bus.input);
+    v.sends.set(busId, gain);
+    return gain;
+  }
+
   private rewireTrackFxChain(v: TrackVoice) {
     const maybeChain: Array<Tone.ToneAudioNode | undefined> = [
       v.filter,
@@ -3807,23 +3834,17 @@ class AudioEngine {
     const untrackVoice = trackAudioResource("track-voice");
     trackToneCreate("trackVoice", `${track.kind}:${track.id}`);
     firstPlayMark("audio-node:create", { kind: "channel", trackId: track.id });
-    const channel = new Tone.Channel({ volume: 0 });
+    // Track solo and trim already run at the pre-fader. Avoid a second
+    // global Tone.Solo membership and unity gain stage on every strip.
+    const channel = new Tone.PanVol({ volume: 0, channelCount: 1 });
     const preFader = new Tone.Gain(!track.muted && (this.soloSet.size === 0 || track.solo) ? trackTrimGain(track) : 0);
-    // Freeverb is an algorithmic reverb (Schroeder/Moorer) — instantaneous
-    // to create unlike Tone.Reverb which generates a convolution IR buffer
-    // via OfflineAudioContext and blocks the main thread for ~6-8 s per
-    // instance. With 5+ tracks this was causing a 45-50 s freeze on load.
-    firstPlayMark("effect-node:create", { kind: "delay", trackId: track.id });
-    const delay = new Tone.FeedbackDelay({
-      delayTime: "8n",
-      feedback: 0.35,
-      wet: 0,
-    });
     firstPlayMark("effect-node:create", { kind: "filter", trackId: track.id });
-    const filter = new Tone.Filter({
+    // Fixed 12 dB/octave topology. Direct AudioParams avoid keeping four
+    // Tone signals and two extra gain nodes running for every static filter.
+    const filter = new Tone.BiquadFilter({
       frequency: 18000,
       type: "lowpass",
-      rolloff: -12,
+      Q: 1,
     });
     firstPlayMark("analyser-node:create", { kind: "meter", trackId: track.id });
     const meter = new Tone.Meter({ smoothing: 0.7 });
@@ -3831,20 +3852,11 @@ class AudioEngine {
     // Default chain is intentionally lean. Optional mixer/effect nodes are
     // inserted lazily by the setters above when a real non-default setting
     // needs them; eager creation was the largest runtime click/load stall.
-    filter.connect(delay);
-    delay.connect(preFader);
+    filter.connect(preFader);
     preFader.connect(channel);
     channel.connect(meter);
-    // v2 sends — one gain per named bus, tapped post-fader off the channel.
+    // Post-fader sends are attached on the first non-zero value.
     const sends = new Map<SendBusId, Tone.Gain>();
-    for (const busId of SEND_BUS_IDS) {
-      firstPlayMark("audio-node:create", { kind: "send-gain", trackId: track.id, busId });
-      const g = new Tone.Gain(0);
-      channel.connect(g);
-      const bus = this.masterChain.getBus(busId);
-      if (bus) g.connect(bus.input);
-      sends.set(busId, g);
-    }
     let releaseOutput: (() => void) | undefined;
     const voice: TrackVoice = {
       trackId: track.id,
@@ -3852,7 +3864,6 @@ class AudioEngine {
       preFader,
       meter,
       signalMeter,
-      delay,
       filter,
       sends,
       instrumentGeneration: 0,
@@ -3898,7 +3909,10 @@ class AudioEngine {
           disposeTrackEffect(voice.widener);
           trackToneDispose("effectModule", "widener");
         }
-        disposeTrackEffect(delay);
+        if (voice.delay) {
+          disposeTrackEffect(voice.delay);
+          trackToneDispose("effectModule", "delay");
+        }
         if (voice.hpf) {
           voice.hpf.dispose();
           trackToneDispose("effectModule", "hpf");
@@ -3983,7 +3997,9 @@ class AudioEngine {
       return;
     }
     if (kind === "vocals") {
-      this.applyVocalPresetSettings(v, preset as VocalsPreset);
+      // The initial mix is restored immediately by rehydrateTrackVoice.
+      // Do not allocate a reverb send just to cancel it on a dry track.
+      if (preset !== "clean" || !track.fx) this.applyVocalPresetSettings(v, preset as VocalsPreset);
       firstPlayMeasure("attachInstrument", started, performance.now(), {
         trackId: track.id,
         kind,

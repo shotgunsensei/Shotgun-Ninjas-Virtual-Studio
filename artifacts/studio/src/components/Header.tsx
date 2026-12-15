@@ -551,7 +551,9 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
       const proj = getStore().state.project;
       const text = await projectToJson(proj, mode);
       const blob = new Blob([text], { type: "application/json" });
-      const filename = studioProjectFilename(proj.name);
+      const filename = mode === "project-compact"
+        ? studioProjectFilename(proj.name).replace(/\.snproj\.json$/, ".compact.snproj.json")
+        : studioProjectFilename(proj.name);
       let saved = false;
       if (fsSaveSupported) {
         try {
@@ -570,9 +572,11 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
       if (!saved) {
         downloadBlob(blob, filename);
         getStore().setStatus(
-          mode === "project-with-samples"
-            ? "Project + samples exported"
-            : "Project exported",
+          mode === "project-compact"
+            ? "Compact backup exported"
+            : mode === "project-with-samples"
+              ? "Project + samples exported"
+              : "Project exported",
           "info",
         );
       }
@@ -1626,13 +1630,29 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                     <FileText className="w-3.5 h-3.5" /> {basicMode ? "Download project backup (JSON)" : "Export project + samples"}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {basicMode ? "Keep your notes, settings, and imported sounds together. Open this file with Load to keep making music." : "Self-contained .snproj.json with embedded sample audio."}
+                    {basicMode ? "Keep your notes, settings, and imported sounds together. Open this file with Load to keep making music." : "Self-contained .snproj.json with embedded audio. Choose this v2 format for older Studio versions."}
                   </div>
                 </button>
               </div>
 
               <details key={basicMode ? "basic-export" : "advanced-export"} open={!basicMode} className="space-y-3">
                 <summary className="cursor-pointer rounded-md border border-border px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Advanced export options</summary>
+                <button
+                  type="button"
+                  data-testid="export-project-compact"
+                  onClick={() => {
+                    onJsonExport("project-compact");
+                    setExportModalOpen(false);
+                  }}
+                  className="w-full text-left border border-border rounded-md p-3 bg-background hover:bg-accent/40 transition-colors"
+                >
+                  <div className="font-mono text-sm flex items-center gap-1">
+                    <FileText className="w-3.5 h-3.5" /> Compact backup
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Save a split recording once with all its edits. Open this v3 file in a Studio version with compact backup support.
+                  </div>
+                </button>
                 <button
                   type="button"
                   data-testid="export-project-only"

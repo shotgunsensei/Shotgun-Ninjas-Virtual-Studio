@@ -1,5 +1,21 @@
 # Studio Release Checklist
 
+## December 15, 2026 · Studio resilience
+
+Branch `codex/studio-resilience` started from `e3e73f7`. Run the pinned frozen workspace installation, both audits and `pnpm verify:release` as described below. Use a stable checkout for the complete run. Changing scanned Markdown during Vite tests can trigger navigation. A mid-run failure in drum ownership passed all nine checks on three repetitions. The workspace has no separate lint command. Keep the simulated provider suite credential-free.
+
+| Candidate checks | Evidence and release procedure |
+|---|---|
+| Load and recovery | The built shell passed missing entry and route retry and first-visit Basic offline reload. Recheck recovery for HTML served as a script, redirected scripts and unavailable analysis workers. Preserve local data. |
+| Transport and editing | Development checks passed demo playback, Enable Audio, Stop, Panic, mixer routing, instrument changes and single scheduler ownership through project replacement. Run the separate ten-minute production playback check, Space pause and resume, visualizer visibility, Performance Mode and instrument memory checks on the release. |
+| Saving and exports | Manual-save automation skipped redundant writes. [Backup checks](PORTABLE_BACKUP.md) include WAV import, local save and load, JSON, v3 restore and previous v2 reader. [Stress checks](STUDIO_STRESS.md) include a ten-minute WAV and a 128-track trial with a remaining underrun. Compare production and development startup on the same device. |
+| Producer | Passed offline accept with unopened editor, undo and redo, split persistence, passage navigation and a 112-bar synthetic scan. Recheck failure, cancellation and retry, including a blocked worker request. See [model limits](NINJA_PRODUCER_AUDIO_REVIEW.md). |
+| Sound Vault and Shape | [Twenty-four new previews and 21 editable loop scores](VAULT_ORIGINALS.md) passed with no recording download. [Six presets](SHAPE_SYNTHS.md) passed live and offline signal checks. Two tracks using the same preset kept independent blend controls. Verify the 498-file inventory, source notices and network behavior again on the public origin. |
+
+Compare the active asset manifest on OperatorOS and Replit. Retain predecessor assets. Update two existing browser tabs individually and verify a saved project survives. Verify the production cloud route stays unavailable and the editor sends no provider or account requests. Test real hardware latency, physical Safari and musical quality separately.
+
+For rollback, keep both releases available, reopen compact downloads with the current reader, then verify a standard v2 copy using the [rollback procedure](PORTABLE_BACKUP.md). Export new timbres as WAV for older players. No database changes or hosted migration are involved.
+
 ## December 14, 2026 · Ninja Producer
 
 The backup follow-up passed 295 Studio unit and storage cases, including the four split-media regressions and two portable size checks. Keep the v2 format and verify both v1 and v2 imports. The iOS simulator initially timed out launching MobileSafari before it navigated to Studio. The runner now allows up to 180 seconds for that launch. The application checks and their timeouts are unchanged. The following table describes the initial candidate.

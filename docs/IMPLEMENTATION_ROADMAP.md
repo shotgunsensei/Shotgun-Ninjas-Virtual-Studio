@@ -1,5 +1,14 @@
 # Virtual Studio implementation roadmap
 
+## December 15 · Follow-up priorities
+
+1. Reproduce and eliminate the last [128-track underrun](STUDIO_STRESS.md). Repeat with dense synth and insert sessions, physical interfaces and longer runs. Retain the zero-underrun criterion. Profile memory on smaller devices before expanding the WAV limits.
+2. Test first-use recovery on physical iPhone Safari, slow storage and constrained networks. Keep earlier release assets for returning tabs. Observe initial CSS headroom.
+3. Evaluate [whole-song analysis](NINJA_PRODUCER.md) on long releases and reverb tails. Measure timing and false positives against licensed multitracks. Evaluate onsets, note lengths and restoration artifacts before offering [model tools](NINJA_PRODUCER_AUDIO_REVIEW.md). Check the exact redistribution terms separately.
+4. Listen to the [new presets](SHAPE_SYNTHS.md) and [loop sets](VAULT_ORIGINALS.md) on speakers and headphones. Track unique material separately from MIDI representations and variations.
+
+Portable v2 remains the default. The [v3 compatibility procedure](PORTABLE_BACKUP.md) needs no database migration. Hosted Dojo acceptance remains separate and production stays local.
+
 ## December 14, 2026 · Production assistance
 
 - **Implemented for local review** — [Ninja Producer](NINJA_PRODUCER.md) works with the existing engine, editor, project storage and free exports. The release checks include signal fixtures, editing and companion simulations. No hosted database migration accompanies this change.

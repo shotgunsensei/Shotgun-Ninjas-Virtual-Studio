@@ -1,0 +1,55 @@
+# Studio playback, mixer and WAV benchmarks
+
+## Reproduce
+
+Use the pinned pnpm workspace and the release build. Run the two commands separately on a quiet machine. Each starts a temporary loopback static server, uses a fresh headless Chromium profile, imports an original project through the normal Studio picker and writes one JSON report to the indicated path. The server and temporary browser profile close at the end. No account, microphone, model, licensed samples or external site is needed.
+
+```sh
+pnpm --filter @workspace/studio run build
+node artifacts/studio/scripts/bench-studio.mjs playback 120 playback.json
+node artifacts/studio/scripts/bench-studio.mjs wav 600 wav.json
+```
+
+Use an even duration between 10 and 1,200 seconds. Omitting the duration selects 600. For a longer audio trial use `playback 600`. Set `STUDIO_CHROMIUM_EXECUTABLE_PATH` to a local Chromium or Chrome executable if the Playwright browser is unavailable. For repeat measurements on a frozen copy, set `STUDIO_BENCH_BUILD` to a copy of the built public directory with its release manifest. The report records the manifest hash, browser version, project hash, wall time, hardware and observed failures.
+
+### Playback
+
+The project sends 128 independent four-second mono recordings through 128 unmuted tracks at 120 BPM. Each track carries a different sine frequency from 224 to 4,288 Hz in 32 Hz steps. Gain stays at 10% per channel and 60% on the master. The loop retriggers all recordings every four seconds. This checks decoding, simultaneous mixing and transport callbacks. Dense polyphonic synthesis, live inputs and stacks of inserts need separate tests.
+
+The probe adds passive analyser taps to the existing browser destination feeds. Every 200 ms it counts the most distinct tones heard together on a single feed. Each expected spectral peak must exceed −75 dB and both adjacent halfway points by 9 dB. The feed with the most detected tones supplies the audio clock and Chromium playback statistics. The report compares that clock against wall time after an 850 ms warmup. A healthy spectrum by itself cannot establish uninterrupted playback.
+
+The mixer opens and closes every 15 seconds, or more frequently for short runs. The report separates browser click-to-paint estimates from the longer Playwright operation. The former measures from the native click to the second animation frame once the first mixer control or the closed drawer is present. It also records the worst main-thread task of at least 50 ms. These measurements exclude physical input and display latency.
+
+Treat a failed report as evidence to investigate. The playback probe requires an advancing transport, at least three measurements per second, all 128 tones in at least 95% of observations, a clock within 2% of elapsed wall time, zero reported underruns and no browser errors. A browser without playback statistics cannot confirm the last audio requirement. No audio qualification follows from a pass on one machine.
+
+### Export
+
+The WAV fixture is a separate four-part piano arrangement with one note every second per part. The 600-second test contains 2,400 overlapping note events over 300 bars. It measures the export action through availability of the downloaded file. It scans the file in 64 KiB blocks, checking RIFF dimensions, stereo 44.1 kHz 16-bit PCM, exact duration, zero full-scale samples and signal in both channels for every one-second interval. The download is discarded with the browser profile. The report retains the file hash.
+
+The offline engine defers construction of future modeled voices on long renders in browsers that support offline suspend and resume. It schedules 12-second groups on the original sample clock, with a second of lead time. Existing notes, routing, filters, automation and effect tails keep running on the same graph. The progress indicator uses rendered frames at each suspension. Browsers without these methods use the previous eager scheduling path. Short exports, sampled instruments, timeline recordings and drum scheduling retain their existing paths. The full PCM buffer is still allocated. The existing time and memory checks still apply.
+
+## Observations on OperatorOS
+
+Chrome 158.0.8127.108 on Windows, Core i9-10900X with 20 logical processors and 32 GiB of RAM. These are individual runs on a shared development machine. Exact timing and reported underruns vary with browser, driver and concurrent load.
+
+These are local build snapshots during development. The release manifest may change as other work lands. The two columns after PR #18 identify successive optimizations and the third measurement overlapped another browser test during the last 20 seconds.
+
+| 120-second playback trial | PR #18 baseline | Deferred controls and unused effects | Further audio graph changes |
+|---|---:|---:|---:|
+| Manifest prefix | `c22324a9` | `906f35c3` | `6bdfee32` |
+| Master clock / wall time | 47.13 / 121.73 s | 116.00 / 120.02 s | 120.02 / 120.01 s |
+| Clock ratio | 38.71% | 96.66% | 100.004% |
+| Complete 128-frequency observations | 540 of 543 | 600 of 600 | 600 of 600 |
+| Browser-reported underrun events during measurement | 10,163 | 1,142 | 1 (11.8 ms) |
+| Mixer open, click to paint | 988–1,639 ms | 91–102 ms | 82–99 ms |
+| Mixer close, click to paint | 243–269 ms | 45–47 ms | 46–51 ms |
+| Longest main-thread task | 1,447 ms | 82 ms | 73 ms |
+| Result | Failed | Failed | Failed |
+
+The separate quiet retry on `6bdfee32` advanced 120.301 seconds in 120.295 wall seconds. All 601 observations contained all 128 frequencies. Mixer paint took 84–95 ms to open and 43–51 ms to close. The longest main-thread task was 75 ms. Chrome reported one 7.7 ms underrun. The strict zero-underrun test remains open. These data establish sustained clock movement and concurrent output on this configuration. They cannot establish glitch-free playback under load.
+
+The revised mixer defers controls on distant strips above 16 tracks. Every track retains its anchor, name and scroll target. Focus or horizontal scrolling reveals controls. Previously opened controls remain mounted to retain edits and floating windows. Their meters skip offscreen reads. The wide-project regression covers keyboard access, automation visibility, distant mute edits and an open effects window during scroll.
+
+The original WAV render was still mixing at the initial 300-second watchdog. The same fixture completed in 57.80 seconds on build `98ac519d`, including 51.29 seconds inside the native renderer. The 26,460,000-frame stereo file was 105,840,044 bytes. It contained no clipped samples or silent one-second windows. The output PCM allocation was 211,680,000 bytes. Windows reported a peak renderer working set of 639,262,720 bytes, including the browser page and rendering work. JavaScript heap measurements alone omit native allocations.
+
+The windowed-render regression compares every stereo PCM sample with the eager fallback over 32 seconds, including overlapping notes, a long note across both boundaries, a retrigger, an off-grid onset and delay. Its tolerance is one 16-bit quantization step. It also checks cancellation at the first suspension. Device listening, end-to-end physical latency and real recording sessions remain separate acceptance work.

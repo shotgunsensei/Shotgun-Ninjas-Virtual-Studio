@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Regression coverage for large sessions
+
+Run the [stress checks](docs/STUDIO_STRESS.md) separately from competing browser suites when measuring underruns. Keep the [older-reader backup](docs/PORTABLE_BACKUP.md) and compact restoration fixtures. New [Shape](docs/SHAPE_SYNTHS.md) presets need live and offline signal checks. Keep [Vault](docs/VAULT_ORIGINALS.md) score variants separate from sound counts. The audio evaluation script is opt-in, has no installer and must stay outside the client.
+
 ## Ninja Producer checks
 
 Keep the [Producer guide](docs/NINJA_PRODUCER.md), [audio review](docs/NINJA_PRODUCER_AUDIO_REVIEW.md) and [optional companion](scripts/producer/README.md) aligned with implemented capabilities. Preserve the offline path, restricted operations, permission for each plan, undo, mix evidence and original media. Test an offline accept with an unopened instrument editor and verify a split survives save and restore. Run the simulated companion cases without credentials. Keep provider keys out of the client and keep text consent separate from any future recording workflow.

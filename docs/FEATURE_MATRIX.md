@@ -1,5 +1,18 @@
 # Virtual Studio feature matrix
 
+## December 15 · Scope and acceptance
+
+| Capability | State | Evidence and limits |
+|---|---|---|
+| Startup recovery | Available | Missing entry and missing Studio chunk retry, offline first Basic reload. Unvisited tools can still require a connection. |
+| 128 simultaneous recordings | Partial | All tones detected across 601 observations, one reported underrun. [Conditions](STUDIO_STRESS.md) |
+| Long modeled WAV | Available within existing budgets | Four parts, 600 seconds at stereo 44.1 kHz. Full PCM memory still required. |
+| Compact project download | Available by choice | [Offline restore, source deletion and v2 rollback](PORTABLE_BACKUP.md) |
+| Whole-song Producer analysis | Available | Master or master plus tracks, bar navigation, cancellation. Detailed edits and transcription remain passage based. |
+| Separation, denoising, restoration, polyphonic transcription | Research | [Local signal trials](NINJA_PRODUCER_AUDIO_REVIEW.md). No general production qualification or automatic downloads. |
+| Studio Originals 1.3 | Available | 24 additions, 43 original items overall. All 21 synthesized loops support MIDI insertion. |
+| Shape presets | Available | Six editable recipes on existing engines. Compare live and offline signals and save applied controls. |
+
 ## Ninja Producer · December 14, 2026
 
 See [usage](NINJA_PRODUCER.md), [verification](PERFORMANCE_BENCHMARKS.md) and [model review](NINJA_PRODUCER_AUDIO_REVIEW.md).

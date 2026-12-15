@@ -66,6 +66,66 @@ test("Sound Vault catalog fits and works at a 320px phone viewport", async ({ pa
   await vault.getByLabel("Search catalog").fill("SUB KICK");
   await expect(vault.getByRole("img", { name: "Sub kick preview waveform" })).toBeVisible();
   await vault.screenshot({ path: info.outputPath("vault-phone.png"), animations: "disabled" });
+  await vault.getByLabel("Search catalog").fill("Summit strings");
+  await expect(vault.getByRole("button", { name: "Add as MIDI" })).toBeVisible();
+  await expect.poll(() => vault.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+});
+
+test("original loops insert editable instrument clips at project tempo with reversible timeline extension", async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  const recordings: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => { if (request.url().includes("/vault/audio/")) recordings.push(request.url()); });
+  await page.goto("/studio?disableAudio=1");
+  await page.getByRole("button", { name: "Sound Vault", exact: true }).click();
+  const vault = page.getByRole("dialog", { name: "Sound Vault catalog" });
+  const examples = [
+    ["Summit march", "drums", 0, "tomLow", "cinematic"],
+    ["Copper twang", "guitar", 2, "C#4", "guitar.clean"],
+    ["Velvet voicings", "piano", 0, "F3", "keys.electric"],
+    ["Quarry floor", "bass", 7, "G#1", "bass.808"],
+  ] as const;
+  await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    getStore().patchProject({ bars: 1, loopEndBeat: 4, bpm: 109, tracks: [] });
+  });
+  for (const [name, kind, transpose, note, preset] of examples) {
+    await page.getByRole("button", { name: "Browse Sound Vault catalog" }).click();
+    await vault.getByLabel("Search catalog").fill(name);
+    if (kind !== "drums") await vault.getByLabel("Transpose preview and insert (semitones)").fill(String(transpose));
+    await vault.getByRole("button", { name: "Add as MIDI", exact: true }).click();
+    await expect(vault).toBeHidden();
+    const score = await page.evaluate(async () => {
+      const store = (await import("/src/store.ts")).getStore();
+      const project = store.state.project;
+      const track = project.tracks.at(-1)!;
+      const clip = track.noteClips[0]!;
+      const undo = store.replayTrackHistory("undo");
+      const oldBars = store.state.project.bars;
+      const removed = !store.state.project.tracks.some(t => t.id === track.id);
+      const redo = store.replayTrackHistory("redo");
+      return {
+        name: track.name, kind: track.kind, preset: track.presetId ?? track.kitId, audio: track.audioClips.length,
+        note: clip.notes[0]?.note, beats: clip.length, bpm: project.bpm, undo, oldBars, removed, redo,
+        bars: store.state.project.bars, retained: store.state.project.tracks.at(-1)?.id === track.id,
+      };
+    });
+    expect(score).toEqual({ name, kind, preset, audio: 0, note, beats: 8, bpm: 109, undo: true, removed: true,
+      oldBars: kind === "drums" ? 1 : 2, redo: true, bars: 2, retained: true });
+  }
+  const recovered = await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    const db = await import("/src/lib/storage/db.ts");
+    const project = getStore().state.project;
+    await db.saveProject(project);
+    const loaded = (await db.loadProject(project.id))!;
+    const imported = db.parseProjectJson(await db.projectToJson(loaded, "project-compact"));
+    return imported.tracks.map(t => [t.name, t.kind, t.noteClips[0]?.notes[0]?.note]);
+  });
+  expect(recovered).toEqual(examples.map(([name, kind, , note]) => [name, kind, note]));
+  expect(recordings).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test("a Vault preview reaches the master bus and stops without touching the arrangement", async ({ page }) => {

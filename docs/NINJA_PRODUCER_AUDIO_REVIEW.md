@@ -1,5 +1,25 @@
 # Ninja Producer audio technology review
 
+### Additional synthetic checks · December 15
+
+A separate 49-window probe used 198 note events across unfamiliar pitches and overlapping synthetic voices. With a fixed activation decoder, exact pitch and a 50 ms onset tolerance, Basic Pitch matched 179 starts, missed 19 and added 115. Onset F1 was 72.76%, falling to 69.11% with end timing. These measurements cover this decoder on these probes. Evaluate an onset-aware decoder next.
+
+An unfamiliar synthetic vowel turned the separation gain from +15.54 dB to −1.19 dB. The median gain across five independent noise trials fell from +9.62 dB on steady hiss to +0.28 dB after a switch to motor noise. A four-millisecond repair at a new chord scored −14.98 dB versus −2.59 dB for interpolation. Keep these methods in evaluation.
+
+## December 15 · Local qualification on original signals
+
+The [offline test program](../scripts/producer/qualify-audio.py) checks exact SHA-256 hashes before inference. It accepts a local directory, generates its probes mathematically and uses a temporary folder for speech enhancement. It never reads a song or downloads files. No weights, binary runtimes or training recordings enter the Studio bundle. These are screening tests. Real multitrack material with known rights, human listening, memory profiles and device testing remain necessary for general release.
+
+| Candidate | Measured outcome on OperatorOS | Decision |
+|---|---|---|
+| Original two-source nonnegative matrix factorization with 66 synthetic spectral templates and 40 iterations | Four seconds of synthesized vowel plus keys. Vowel reconstruction improved from 2.81 to 19.71 dB signal-to-error ratio, keys from −2.81 to 16.90 dB. | Retain as a local reference. The test generators share the templates' timbres. It cannot establish singing-voice separation quality. [Demucs](https://github.com/facebookresearch/demucs) and [Spleeter](https://github.com/deezer/spleeter/issues/898) were screened without fetching checkpoints. Require explicit clearance of the selected weights and training provenance. |
+| Original noise-profile spectral gain estimator | Independent stationary noise sample. The four-second fixture improved from 8.73 to 18.42 dB. | Candidate for steady hiss only. Changing noise, consonants and music tails remain unqualified. [RNNoise's model terms](https://github.com/xiph/rnnoise/issues/284) need clarification before packaging. |
+| DeepFilterNet3 with the official Windows CPU runner | The same musical test fell to 0.01 dB and returned 190,560 of 192,000 frames with delay compensation. | Reject for automatic music repair. This result says little about speech. The [upstream clarification](https://github.com/Rikorose/DeepFilterNet/commit/7b14b895fe7fc42cab72b4a4c1e49c982bd6404b) explicitly includes repository model weights under the MIT or Apache 2.0 options. Preserve applicable notices and review runner dependencies separately. |
+| Original bidirectional linear predictor, order 384 | On a sustained chord, 1, 4 and 20 ms repairs scored 51.87, 38.27 and 36.26 dB. At a chord transition, 4 ms scored −15.98 dB against −5.64 dB with interpolation. | Unsuitable for unconstrained restoration. A future preview would need a transient rejection test, explicit region selection and reversible output. |
+| Spotify Basic Pitch ONNX on CPU | The 230,444-byte model found all ten note pitches in three held synthetic chords with no extra pitches and none on silence. Raw note activation threshold 0.35, median over frames 9–54. | Promising for further polyphonic tests. This checks pitch sets only. Overlapping attacks, bends, durations and accuracy on recordings remain open. The [project license](https://github.com/spotify/basic-pitch/blob/main/LICENSE) is Apache 2.0. Verify the exact model distribution, [notices](https://github.com/spotify/basic-pitch/blob/main/NOTICE) and dataset record before shipping. |
+
+Reproduce locally on Windows x64 with Python 3.13, NumPy 2.5.5, SciPy 1.18.1, ONNX Runtime 1.32.0 CPU and SoundFile 0.14.0. Supply the [Basic Pitch model](https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx) as `basic.onnx`, [DeepFilterNet3 ONNX archive](https://github.com/Rikorose/DeepFilterNet/blob/7b14b895fe7fc42cab72b4a4c1e49c982bd6404b/models/DeepFilterNet3_onnx.tar.gz) as `df.tar.gz` (7,983,136 bytes) and [deep-filter 0.5.6 for Windows x64](https://github.com/Rikorose/DeepFilterNet/releases/tag/v0.5.6) as `deepfilter.exe` (26,912,256 bytes). Use `python scripts/producer/qualify-audio.py LOCAL_DIRECTORY`. The additional Python environment requires separate disk space. No GPU was required in this run.
+
 December 14, 2026 · Engineering selection for the free Studio
 
 Studio uses original deterministic signal processing and its existing Web Audio renderer. It ships no model weights, datasets, Python runtimes or new client dependencies in this milestone. The assessment below is a source and deployment review. It does not establish model quality on Studio material, clear individual checkpoints, or grant redistribution rights.

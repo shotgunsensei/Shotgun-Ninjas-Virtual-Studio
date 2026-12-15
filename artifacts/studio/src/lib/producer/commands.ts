@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { AnyPreset, InstrumentKind, Project, Track } from "../../types";
 import { VOCAL_MIX_PRESETS, vocalMixPresetPatch } from "../audio/vocalMixPresets";
 import { MAX_JSON_IMPORT_BYTES } from "../storage/importValidation";
-import { projectEnvelope } from "../storage/projectEnvelope";
+import { compactBackupPlan, compactRestoreBytes, projectEnvelope } from "../storage/projectEnvelope";
 
 // A v2 portable backup embeds each region independently. Count its base64
 // bytes arithmetically, then measure only the UTF-8 metadata with empty
@@ -380,15 +380,18 @@ export function planChanges(source: Project, data: unknown, rights: Permission, 
     summaries.push("Timeline · " + source.bars + " → " + project.bars + " bars");
   }
   if (ops.some((op) => op.op === "split")) {
-    const bytes = portableBackupBytes(project);
+    const { bytes, complete, payload } = compactBackupPlan(project);
+    const compatible = portableBackupBytes(project);
     check(
-      bytes <= MAX_JSON_IMPORT_BYTES,
-      "These regions would exceed the 150 MiB portable backup limit. Try fewer manual splits or use a shorter source recording.",
+      (complete ? bytes : compatible) <= MAX_JSON_IMPORT_BYTES && compactRestoreBytes(payload) <= MAX_JSON_IMPORT_BYTES,
+      "These regions would exceed the 150 MiB backup or restore limit. Try a shorter recording.",
     );
     summaries.push(
-      "Local regions share their source. A portable backup repeats the source per region and will use about " +
-        (bytes / 1048576).toFixed(1) +
-        " MiB including project details.",
+      !complete ? "Relink missing audio before making a full backup. The v2 backup omits unavailable audio." :
+      `Choose Compact backup in Advanced export options for a portable backup of about ${(bytes / 1048576).toFixed(1)} MiB. ` +
+      (compatible > MAX_JSON_IMPORT_BYTES
+        ? "The older v2 export would exceed 150 MiB."
+        : `The older v2 format repeats audio and uses about ${(compatible / 1048576).toFixed(1)} MiB.`),
     );
   }
   const allowed = rights.mode === "edit" || (rights.mode === "add" && !needsEdit);

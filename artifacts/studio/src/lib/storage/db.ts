@@ -12,11 +12,11 @@ import {
   projectWriteSchemaVersion,
 } from "./migrate";
 import { APP_VERSION } from "../version";
-import { projectEnvelope } from "./projectEnvelope";
+import { compactBackupPlan, compactRestoreBytes, projectEnvelope } from "./projectEnvelope";
 import { countPerf, timePerfAsync } from "../../utils/performanceDiagnostics";
 import { blobContentFingerprint } from "./performanceGuards";
 import { markSampleImport, timeSampleImport } from "../performance/sampleImportTrace";
-import { MAX_JSON_IMPORT_BYTES, validateProjectImport } from "./importValidation";
+import { MAX_JSON_IMPORT_BYTES, mediaChecksum, validateMediaTable, validateProjectImport } from "./importValidation";
 
 const DB_NAME = "shotgun-ninjas-studio";
 /** v1 — initial projects/blobs/meta stores.
@@ -667,41 +667,35 @@ export interface ProjectJsonBrand {
   /** Project schema version (mirrors `project.schemaVersion`). */
   schemaVersion: number;
   exportedAt: number;
-  /** "project-only" omits embedded blobs; "project-with-samples"
-   *  embeds base64 sample blobs alongside the references. */
-  exportMode: "project-only" | "project-with-samples";
+  exportMode: ProjectExportMode;
 }
 
-export interface ProjectJsonV1 {
+interface PortableMedia {
+  mimeType?: string;
+  base64?: string;
+  mediaIndex?: number;
+}
+
+export interface ProjectJson {
   format: "shotgun-ninjas-studio-project";
   /** v1 = legacy (no brand block).
-   *  v2 = adds `brand`, optional embedded blobs gated on exportMode. */
-  version: 1 | 2;
+   *  v2 = includes brand, optional inline audio.
+   *  v3 = compact JSON with a shared source table. */
+  version: 1 | 2 | 3;
   brand?: ProjectJsonBrand;
+  sources?: Array<{ bytes: number; mimeType: string; base64: string; checksum: string }>;
   project: Omit<Project, "tracks" | "samples" | "chopLab"> & {
     tracks: Array<
       Omit<Project["tracks"][number], "audioClips"> & {
-        audioClips: Array<{
-          id: string;
-          start: number;
-          durationSec: number;
-          offsetSec?: number;
-          sourceDurationSec?: number;
-          blobKey?: string;
-          mimeType?: string;
-          base64?: string;
-        }>;
+        audioClips: Array<Omit<Track["audioClips"][number], "blob"> & PortableMedia>;
       }
     >;
-    samples?: Array<Omit<SampleLibraryItem, "blob"> & { mimeType?: string; base64?: string }>;
-    chopLab?: Omit<ChopLabPersistedState, "sampleBlob"> & {
-      mimeType?: string;
-      base64?: string;
-    };
+    samples?: Array<Omit<SampleLibraryItem, "blob"> & PortableMedia>;
+    chopLab?: Omit<ChopLabPersistedState, "sampleBlob"> & PortableMedia;
   };
 }
 
-export type ProjectExportMode = "project-only" | "project-with-samples";
+export type ProjectExportMode = "project-only" | "project-with-samples" | "project-compact";
 
 /** Summary of an incoming JSON file used to populate the Import Summary
  *  modal so the user can review before replacing the active project. */
@@ -755,6 +749,7 @@ function base64ToBlob(base64: string, mimeType: string): Blob {
  *
  *   "project-with-samples" — embeds every audio-clip and sample-library
  *      blob as base64 so the file is fully portable.
+ *   "project-compact" — stores each shared source once in a v3 table.
  *   "project-only" — keeps the project structure but strips embedded
  *      audio so the file stays small (collaborators will need to relink
  *      missing samples on the other side).
@@ -764,9 +759,22 @@ export async function projectToJson(
   mode: ProjectExportMode = "project-with-samples",
 ): Promise<string> {
   return timePerfAsync("json-export", async () => {
+    if (mode === "project-compact") {
+      const { payload, blobs, bytes, complete } = compactBackupPlan(project);
+      if (!complete) throw new Error("Relink missing or empty audio before making a compact backup.");
+      if (bytes > MAX_JSON_IMPORT_BYTES) throw new Error("This compact backup exceeds Studio's 150 MiB import limit.");
+      if (compactRestoreBytes(payload) > MAX_JSON_IMPORT_BYTES) throw new Error("Restoring this backup would require over 150 MiB of local audio.");
+      for (const [i, blob] of blobs.entries()) {
+        const { base64, mimeType } = await blobToBase64(blob);
+        payload.sources[i].base64 = base64;
+        payload.sources[i].checksum = mediaChecksum(mimeType, base64);
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      }
+      return JSON.stringify(payload);
+    }
     const embed = mode === "project-with-samples";
     const sizeError = () => new Error(embed
-      ? "This portable backup exceeds Studio's 150 MiB import limit. Save locally or export JSON without samples."
+      ? "This portable backup exceeds Studio's 150 MiB import limit. Try Compact backup under Advanced export options."
       : "This project exceeds Studio's 150 MiB JSON import limit.");
     if (embed) {
       let encodedBytes = 0;
@@ -787,9 +795,9 @@ export async function projectToJson(
       encoded.set(blob, pending);
       return pending;
     }
-    const tracks: ProjectJsonV1["project"]["tracks"] = [];
+    const tracks: ProjectJson["project"]["tracks"] = [];
     for (const t of project.tracks) {
-      const audioClips: ProjectJsonV1["project"]["tracks"][number]["audioClips"] = [];
+      const audioClips: ProjectJson["project"]["tracks"][number]["audioClips"] = [];
       for (const c of t.audioClips) {
         if (!c.blob || !embed) {
           const { blob: _b, ...rest } = c;
@@ -805,7 +813,7 @@ export async function projectToJson(
       tracks.push({ ...t, audioClips });
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
-    const samples: ProjectJsonV1["project"]["samples"] = [];
+    const samples: ProjectJson["project"]["samples"] = [];
     for (const s of project.samples ?? []) {
         if (!s.blob || !embed) {
           const { blob: _b, ...rest } = s;
@@ -819,7 +827,7 @@ export async function projectToJson(
         }
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
-    let chopLab: ProjectJsonV1["project"]["chopLab"];
+    let chopLab: ProjectJson["project"]["chopLab"];
     if (project.chopLab) {
       const { sampleBlob, ...persisted } = project.chopLab;
       if (embed && sampleBlob) {
@@ -866,10 +874,14 @@ export function projectHasUnembeddableSamples(project: Project): {
   return { hasMissing: missing.length > 0, missingNames: missing };
 }
 
-function parseEnvelope(text: string): ProjectJsonV1 {
-  let data: ProjectJsonV1;
+function parseEnvelope(text: string): ProjectJson {
+  if (text.length > MAX_JSON_IMPORT_BYTES ||
+      (text.length > MAX_JSON_IMPORT_BYTES / 3 && new Blob([text]).size > MAX_JSON_IMPORT_BYTES)) {
+    throw new Error("This project exceeds Studio's 150 MiB JSON import limit.");
+  }
+  let data: ProjectJson;
   try {
-    data = JSON.parse(text) as ProjectJsonV1;
+    data = JSON.parse(text) as ProjectJson;
   } catch (err) {
     throw new Error(`File is not valid JSON: ${(err as Error).message}`);
   }
@@ -877,13 +889,17 @@ function parseEnvelope(text: string): ProjectJsonV1 {
     !data ||
     typeof data !== "object" ||
     data.format !== "shotgun-ninjas-studio-project" ||
-    (data.version !== 1 && data.version !== 2) ||
+    (data.version !== 1 && data.version !== 2 && data.version !== 3) ||
     !data.project ||
     !Array.isArray((data.project as { tracks?: unknown[] }).tracks)
   ) {
     throw new Error("Not a valid Shotgun Ninjas Studio project file");
   }
   validateProjectImport(data.project, data.brand);
+  validateMediaTable(data);
+  if (data.version === 3 && compactRestoreBytes(data) > MAX_JSON_IMPORT_BYTES) {
+    throw new Error("Restoring this backup would require over 150 MiB of local audio.");
+  }
   return data;
 }
 
@@ -902,16 +918,16 @@ export function summarizeProjectJson(text: string): ProjectImportSummary {
     noteClipCount += Array.isArray(t.noteClips) ? t.noteClips.length : 0;
     audioClipCount += Array.isArray(t.audioClips) ? t.audioClips.length : 0;
     for (const c of t.audioClips ?? []) {
-      if (!c.base64) missingSampleNames.push(`${t.name} clip`);
+      if (!c.base64 && c.mediaIndex === undefined) missingSampleNames.push(`${t.name} clip`);
     }
   }
   for (const s of data.project.samples ?? []) {
-    if (!s.base64) missingSampleNames.push(s.name);
+    if (!s.base64 && s.mediaIndex === undefined) missingSampleNames.push(s.name);
   }
   for (const sample of missingInstrumentSamplePlaceholders(data.project.tracks, data.project.samples ?? [])) {
     missingSampleNames.push(sample.name);
   }
-  if (data.project.chopLab?.sampleName && !data.project.chopLab.base64) {
+  if (data.project.chopLab?.sampleName && !data.project.chopLab.base64 && data.project.chopLab.mediaIndex === undefined) {
     missingSampleNames.push(`Chop Lab: ${data.project.chopLab.sampleName}`);
   }
   const isOlderAppVersion =
@@ -945,12 +961,15 @@ export function parseProjectJson(text: string): Project {
   return projectFromEnvelope(data, true);
 }
 
-function projectFromEnvelope(data: ProjectJsonV1, hydrateBlobs: boolean): Project {
+function projectFromEnvelope(data: ProjectJson, hydrateBlobs: boolean): Project {
   const newId = `${Date.now().toString(36)}-${Math.random()
     .toString(36)
     .slice(2, 8)}`;
   const p = data.project;
-  const sourceSamples: NonNullable<ProjectJsonV1["project"]["samples"]> = [
+  // The summary never decodes a source. On confirmed import the source
+  // table is decoded once, regardless of the number of region references.
+  const decoded = hydrateBlobs ? data.sources?.map((s) => base64ToBlob(s.base64, s.mimeType)) : undefined;
+  const sourceSamples: NonNullable<ProjectJson["project"]["samples"]> = [
     ...(p.samples ?? []),
     ...missingInstrumentSamplePlaceholders(p.tracks, p.samples ?? []),
   ];
@@ -964,11 +983,16 @@ function projectFromEnvelope(data: ProjectJsonV1, hydrateBlobs: boolean): Projec
       destinationKey,
     ]),
   );
-  const tracks = p.tracks.map((t) => {
+  const tracks = p.tracks.map((t, trackIndex) => {
     // A file's source key alone is untrusted. Require identical embedded
     // bytes and MIME type on this track, and always issue a fresh local key.
     const sources = new Map<string, { base64: string; mimeType: string; blob: Blob; blobKey: string }>();
-    const audioClips = (t.audioClips ?? []).map(({ base64, mimeType, ...rest }) => {
+    const audioClips = (t.audioClips ?? []).map(({ base64, mimeType, mediaIndex, ...rest }) => {
+      if (mediaIndex !== undefined) {
+        // File-local numeric indices keep user-supplied track and clip IDs
+        // out of the storage namespace used by sample and Chop Lab owners.
+        return { ...rest, blob: decoded?.[mediaIndex], blobKey: `${newId}:audio:${trackIndex}:${mediaIndex}` };
+      }
       const blobKey = `${newId}:${t.id}:${rest.id}`;
       if (!hydrateBlobs || !base64 || !mimeType) return { ...rest, blob: undefined, blobKey };
       const key = rest.blobKey;
@@ -988,23 +1012,17 @@ function projectFromEnvelope(data: ProjectJsonV1, hydrateBlobs: boolean): Projec
     };
   });
   const samples = samplePlans.map(({ source: s, destinationKey }) => {
-    const blob =
-      hydrateBlobs && s.base64 && s.mimeType ? base64ToBlob(s.base64, s.mimeType) : undefined;
-    const { base64: _b, mimeType: _m, ...rest } = s;
-    void _b;
-    void _m;
+    const { base64, mimeType, mediaIndex, ...rest } = s;
+    const blob = mediaIndex !== undefined ? decoded?.[mediaIndex]
+      : hydrateBlobs && base64 && mimeType ? base64ToBlob(base64, mimeType) : undefined;
     return { ...rest, blob, blobKey: destinationKey } as SampleLibraryItem;
   });
   let chopLab: ChopLabPersistedState | undefined;
   if (p.chopLab) {
-    const sampleBlob =
-      hydrateBlobs && p.chopLab.base64 && p.chopLab.mimeType
-        ? base64ToBlob(p.chopLab.base64, p.chopLab.mimeType)
-        : undefined;
+    const { base64, mimeType, mediaIndex, ...persisted } = p.chopLab;
+    const sampleBlob = mediaIndex !== undefined ? decoded?.[mediaIndex]
+      : hydrateBlobs && base64 && mimeType ? base64ToBlob(base64, mimeType) : undefined;
     const sampleBlobKey = `${newId}:choplab`;
-    const { base64: _base64, mimeType: _mimeType, ...persisted } = p.chopLab;
-    void _base64;
-    void _mimeType;
     chopLab = { ...persisted, sampleBlob, sampleBlobKey };
   }
   // Funnel imported JSON through the migrator so old exports get the

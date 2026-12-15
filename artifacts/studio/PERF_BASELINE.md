@@ -1,5 +1,13 @@
 # Performance Baseline
 
+### Offline launch check
+
+A direct Studio visit sometimes requested the 133,133-byte landing preview before React replaced the static page. A missing image returned 504 offline while the same saved song reopened correctly.
+
+## December 15 · Cold startup and sustained sessions
+
+Baseline `e3e73f7` on OperatorOS. Studio's initial script cost was 379.91 kB gzip and the landing route was 74.79 kB. A 120-second, 128-frequency recording project advanced 47.125 seconds in 121.730 seconds. Opening the mixer cost 988–1,639 ms. A 600-second synthetic export was still mixing after 300 seconds. See [fixture and results](../../docs/STUDIO_STRESS.md).
+
 ## December 14, 2026 · Ninja Producer
 
 The starting commit `c8c32e6` used 379.16 kB gzip of initial Studio JavaScript. The existing Producer shortcut opened The Dojo. Native offline rendering used static levels where an arrangement could contain fader automation. An early Producer candidate also reproduced a WebKit crash after accepting a plan offline. Its automatic drum track selection triggered an uncached Drum Pads module request. The corrected build keeps the original selection.

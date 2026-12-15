@@ -38,7 +38,10 @@ self.addEventListener("install", (event) => {
       for (const url of SHELL_URLS) {
         const request = new Request(url, { cache: "reload" });
         const response = await fetch(request);
-        if (!response.ok) throw new Error(`Failed to precache ${url}: ${response.status}`);
+        const target = new URL(request.url);
+        if (!response.ok || (isFingerprintedBuildAsset(target) && !validBuildResponse(target, response))) {
+          throw new Error(`Failed to precache ${url}: ${response.status}`);
+        }
         await cache.put(request, response);
       }
     })(),
@@ -79,6 +82,16 @@ function isFingerprintedBuildAsset(url) {
     /^[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(url.pathname.slice(BUILD_ASSET_ROOT.length));
 }
 
+// Hosts can return an HTML fallback with status 200 during a rollout. Never
+// promote one to an immutable hit, even if an earlier worker cached it.
+function validBuildResponse(url, response) {
+  if (!response || response.status !== 200 || response.redirected) return false;
+  const mime = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  return url.pathname.endsWith(".js")
+    ? /^(?:application|text)\/(?:x-)?(?:java|ecma)script$/.test(mime)
+    : mime === "text/css";
+}
+
 async function retainPreviousAssets(previousRuntime) {
   try {
     await caches.delete(PREVIOUS_ASSET_CACHE);
@@ -90,14 +103,38 @@ async function retainPreviousAssets(previousRuntime) {
     const retained = await caches.open(PREVIOUS_ASSET_CACHE);
     for (const request of requests) {
       const response = await source.match(request);
-      if (response) await retained.put(request, response);
+      if (validBuildResponse(new URL(request.url), response)) await retained.put(request, response);
     }
   } catch {
     // Cache eviction or quota pressure must not prevent a working upgrade.
   }
 }
 
+async function fillStudioCache(urls) {
+  if (!Array.isArray(urls) || !urls.length || urls.length > 160) return false;
+  const cache = await caches.open(RUNTIME_CACHE);
+  const shell = await caches.open(SHELL_CACHE);
+  for (const name of new Set(urls)) {
+    const url = new URL(name);
+    if (!isFingerprintedBuildAsset(url) || url.search || url.hash || url.username || url.password) return false;
+    const request = new Request(url.href, { cache: "force-cache", mode: "same-origin" });
+    if (validBuildResponse(url, await shell.match(request)) ||
+        validBuildResponse(url, await cache.match(request))) continue;
+    const response = await fetch(request);
+    if (!validBuildResponse(url, response)) return false;
+    await cache.put(request, response);
+  }
+  return true;
+}
+
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "CHECK_STUDIO_CACHE") {
+    const port = event.ports?.[0];
+    if (!port || event.origin !== self.location.origin || event.source?.type !== "window" ||
+        !event.source.url.startsWith(self.registration.scope)) return;
+    event.waitUntil(fillStudioCache(event.data.urls).catch(() => false).then(ok => port.postMessage(ok)));
+    return;
+  }
   if (event.data?.type !== "SKIP_WAITING" || event.origin !== self.location.origin) return;
   const source = event.source;
   if (source?.type !== "window" || !source.url.startsWith(self.registration.scope)) return;
@@ -217,13 +254,23 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       const shellCache = await caches.open(SHELL_CACHE);
       const shellCached = await shellCache.match(request);
-      if (shellCached) return shellCached;
+      const immutable = isFingerprintedBuildAsset(url);
+      if (shellCached && (!immutable || validBuildResponse(url, shellCached))) return shellCached;
 
       const cache = await caches.open(RUNTIME_CACHE);
       const cached = await cache.match(request);
-      if (!cached && isFingerprintedBuildAsset(url)) {
+      if (immutable) {
+        if (validBuildResponse(url, cached)) return cached;
         const previous = await caches.match(request, { cacheName: PREVIOUS_ASSET_CACHE });
-        if (previous) return previous;
+        if (validBuildResponse(url, previous)) return previous;
+        // A stale HTTP cache entry can survive clearing Cache Storage. On a
+        // miss refresh both on this attempt so the next reload can recover.
+        const response = await fetch(request, { cache: "reload" }).catch(() => null);
+        if (!response) return new Response("", { status: 504, statusText: "Offline" });
+        if (!response.ok) return response;
+        if (!validBuildResponse(url, response)) return new Response("", { status: 502, statusText: "Invalid build asset" });
+        event.waitUntil(cache.put(request, response.clone()).catch(() => undefined));
+        return response;
       }
       const network = fetch(request)
         .then((res) => {

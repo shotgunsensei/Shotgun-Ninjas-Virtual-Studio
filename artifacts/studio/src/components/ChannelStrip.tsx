@@ -161,11 +161,13 @@ export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
         role={expanded ? "region" : undefined} aria-label={expanded ? "Channel strips" : undefined}
         tabIndex={expanded ? 0 : undefined}
         className={`flex min-w-0 flex-1 ${expanded ? "min-h-0 items-start overflow-auto" : "overflow-x-auto"}`}>
-        {tracks.map((t) => (
+        {tracks.map((t, index) => (
           <ChannelStrip
             key={t.id}
             track={t}
             buses={buses}
+            observe={tracks.length > 16}
+            initial={index < 4}
             selected={selectedTrackId === t.id}
             midiFlash={midiFlashId === t.id}
             expanded={expanded}
@@ -186,12 +188,16 @@ export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
 const ChannelStrip = memo(function ChannelStrip({
   track,
   buses,
+  observe,
+  initial,
   selected,
   midiFlash,
   expanded,
 }: {
   track: Track;
   buses: readonly MixerBus[];
+  observe: boolean;
+  initial: boolean;
   selected: boolean;
   midiFlash?: boolean;
   expanded: boolean;
@@ -199,6 +205,29 @@ const ChannelStrip = memo(function ChannelStrip({
   const uiMode = useSettings((s) => s.uiMode);
   const isBeginnerMode = uiMode === "beginner";
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Keep every strip's fixed-width anchor for clip-history jumps, tab order
+  // and scroll geometry. Once mounted, controls and portals retain their
+  // state offscreen. Only their visual meter stops sampling.
+  const anchor = useRef<HTMLDivElement>(null);
+  const deferred = observe && typeof IntersectionObserver !== "undefined";
+  const [loaded, setLoaded] = useState(!deferred || initial);
+  const [nearby, setNearby] = useState(initial);
+  const showControls = !deferred || loaded;
+  const meterActive = !deferred || nearby;
+  useEffect(() => {
+    const element = anchor.current;
+    if (!deferred || !element) {
+      setLoaded(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const show = entries[entries.length - 1]?.isIntersecting ?? false;
+      setNearby(show);
+      if (show) setLoaded(true);
+    }, { root: element.parentElement, rootMargin: "0px 192px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [deferred]);
 
   const armOther = (armed: boolean) => {
     if (armed) {
@@ -223,6 +252,11 @@ const ChannelStrip = memo(function ChannelStrip({
 
   return (
     <div
+      ref={anchor}
+      role={deferred ? "group" : undefined}
+      aria-label={deferred ? `${track.name} channel controls` : undefined}
+      tabIndex={deferred ? (loaded ? -1 : 0) : undefined}
+      onFocus={!showControls ? () => setLoaded(true) : undefined}
       onClick={() => getStore().set({ selectedTrackId: track.id })}
       data-testid={`channel-strip-${track.id}`}
       data-console-channel
@@ -259,6 +293,7 @@ const ChannelStrip = memo(function ChannelStrip({
         <span>{kindLabel(track.kind)}</span>
       </div>
 
+      {showControls && <>
       <Select
         value={track.sampleInstrument ? "custom-sample" : melodicPreset ? `factory:${melodicPreset.id}` : track.preset}
         onValueChange={(v) => getStore().applyLegacyPreset(track.id, v as AnyPreset)}
@@ -283,7 +318,7 @@ const ChannelStrip = memo(function ChannelStrip({
 
       {expanded ? (
         <>
-          <TrackMeter track={track} />
+          <TrackMeter track={track} active={meterActive} />
           <div className="grid grid-cols-2 gap-2">
             <MixerRange appearance="fader" label="LEVEL" accessibleName={`${track.name} volume`}
               value={track.volume} format={formatLevel} live
@@ -326,7 +361,7 @@ const ChannelStrip = memo(function ChannelStrip({
             <MidiLearnButton target={{ kind: "track-volume", trackId: track.id }} small />
           </div>
 
-          <TrackMeter track={track} />
+          <TrackMeter track={track} active={meterActive} />
 
           <div className="flex items-center gap-1">
             <span className="text-[9px] text-muted-foreground w-6">PAN</span>
@@ -476,12 +511,13 @@ const ChannelStrip = memo(function ChannelStrip({
           Clr
         </Button>
       </div>
+      </>}
     </div>
   );
 });
 
-function TrackMeter({ track: { id, name } }: { track: Track }) {
-  const getLevels = useCallback(() => audio.getTrackLevels(id), [id]);
+function TrackMeter({ track: { id, name }, active }: { track: Track; active: boolean }) {
+  const getLevels = useCallback(() => active ? audio.getTrackLevels(id) : undefined, [id, active]);
   const resetKey = useStore((s) => s.trackClipResetKey);
   return <StereoMeter getLevels={getLevels} label="RMS" accessibleLabel={`${name} level`} showRms showClip resetKey={resetKey} />;
 }

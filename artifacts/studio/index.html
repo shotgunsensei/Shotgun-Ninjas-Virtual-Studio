@@ -63,6 +63,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // The React boundary cannot run if the entry module itself was unavailable.
+      window.addEventListener("error", function (event) {
+        const el = event.target;
+        if (!(el instanceof HTMLScriptElement) || el.type !== "module" ||
+            !/\/assets\/index-[\w-]{8}\.js$/.test(el.src)) return;
+        const retry = document.createElement("button");
+        retry.textContent = "Retry Studio";
+        retry.onclick = function () { location.reload(); };
+        const message = document.createElement("main");
+        message.setAttribute("role", "alert");
+        message.style.cssText = "padding:2rem;font:16px system-ui;color:white;background:#13151b";
+        message.textContent = "Studio could not load. Reconnect and retry. Keep your browser data to preserve local projects. ";
+        message.append(retry);
+        document.getElementById("root").replaceChildren(message);
+      }, true);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

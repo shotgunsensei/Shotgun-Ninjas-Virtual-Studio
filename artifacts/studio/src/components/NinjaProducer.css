@@ -72,6 +72,12 @@
   width: 1rem;
   height: 1rem;
 }
+.np .np-block input[type="range"] {
+  padding: 0;
+  min-height: 2rem;
+  accent-color: hsl(var(--primary));
+  cursor: pointer;
+}
 .np .np-row,
 .np nav {
   display: flex;

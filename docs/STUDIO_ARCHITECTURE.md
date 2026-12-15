@@ -1,5 +1,11 @@
 # Studio architecture
 
+## December 15 · Loading, scanning and recovery
+
+The HTML shell and route error boundary can display recovery instructions before Studio initializes. A loaded Studio asks its controlling worker to verify already requested release assets. The offline indicator follows the acknowledgement. Open optional panels while connected to cache their code. The timeline, left browser and melodic inspector load on demand. These boundaries share the existing store and audio clock.
+
+Ninja Producer renders consecutive, bar-aligned windows, transfers analysis buffers to its worker serially and retains summaries. Cancellation and project replacement invalidate pending results. [Portable v3](PORTABLE_BACKUP.md) is a download format only. No IndexedDB schema, account, migration, service or remote revision protocol changed. The browser renders [Studio Originals](VAULT_ORIGINALS.md) and selects the existing synthesis engines for [Shape presets](SHAPE_SYNTHS.md).
+
 ## Ninja Producer
 
 Read the [workflow and rollback guide](NINJA_PRODUCER.md). The Advanced workspace, Learn menu and phone menu share the Header's lazy dialog. The Dojo remains separate. The producer uses the existing local store and project. Accepted content stays editable from the regular Studio tools.

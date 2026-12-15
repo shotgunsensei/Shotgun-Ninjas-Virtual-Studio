@@ -1,5 +1,11 @@
 # Sample licenses and provenance
 
+## December 15 · Original programming and research
+
+[Studio Originals 1.3](VAULT_ORIGINALS.md) adds 12 two-bar loops, six synthesized hits and six MIDI parts under the existing CC0 dedication. The inventory records provenance and hashes. MIDI versions of the 21 generated loops, transpositions and the four combined demonstrations count as representations of existing material. The 498 on-demand recordings and their original source notices are unchanged.
+
+[Six Shape recipes](SHAPE_SYNTHS.md) use existing modeled instruments. They add no recordings, cloned voices or external training data. [Local qualification](NINJA_PRODUCER_AUDIO_REVIEW.md) uses generated probes. No third-party checkpoint or inference executable is included in factory content.
+
 ## Ninja Producer · December 14, 2026
 
 No factory recordings, datasets, model weights or third-party voices were added. Original rule-based patterns use existing Studio instruments. Cinematic brass is a synthesis preset. Generated events, harmony parts, transcriptions and alternate voicings do not increase the count of licensed source recordings. Analysis tests use original synthetic signals. Recording splits reuse the user's media and do not change its rights.

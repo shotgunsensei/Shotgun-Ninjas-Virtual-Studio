@@ -1,5 +1,13 @@
 # Studio Performance Benchmarks
 
+## December 15 · OperatorOS measurements
+
+Compared with e3e73f7, initial Studio JavaScript fell from 1,301.57 to 1,227.13 kB raw and 379.91 to 359.62 kB gzip. Landing JavaScript increased from 74.79 to 75.37 kB gzip with startup recovery. Shared CSS measured 159.80 kB raw against 160 kB. These are bundle measurements. Network and device timing will vary.
+
+[Playback and export](STUDIO_STRESS.md) compare the clock, spectrum, underruns, mixer paint and memory separately. [Compact backup](PORTABLE_BACKUP.md) saved 87.3% with eight regions sharing one source.
+
+A 112-bar, 145 BPM original project covered 185.38 seconds in 16 song windows. Master plus three tracks required 64 renders and 148.44 seconds on this host. The meter read −14.25 LUFS and −2.42 dBTP. No external requests or project changes were observed. Full track scans scale with the number of tracks.
+
 ## December 14, 2026 · Ninja Producer
 
 The backup follow-up produced manifest `c22324a91eb694ba5269299dd1d265356bbd627b7d21a8fe73be9cd13c8f54e4`. Initial JS measured 379.91 kB gzip. The deferred Producer module measured 45.55 kB gzip. In the storage tests, eight matching regions now restore to one new local recording and one write. The duplicate retains its own recording after deletion of the original. Distinct bytes, MIME types, tracks and missing keys stay separate. The size review matched the actual UTF-8 export including sample and Chop Lab media. It rejected an eight-region backup that previously left only 32 bytes for all project details.
