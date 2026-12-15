@@ -434,6 +434,15 @@ html.studio-reduce-motion .studio-clip-led {
  * and the timeline should not double-tap-zoom, accidentally select text,
  * or rubber-band the page while the user is performing.
  */
+/* A held iPhone tap on a nested label can start text selection and swallow
+   the button release. Keep native selection in text fields and project names. */
+button,
+button :is(div, span, strong, small) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .touch-pad,
 [data-step],
 [data-pad-trigger] {

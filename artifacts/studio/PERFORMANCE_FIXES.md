@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## iPhone control labels
+
+Suppress selection and the WebKit callout on buttons and nested label spans. Keep selection on project name inputs. Test the actual starter label and a trusted tap, and retain the separate Apple runtime checks.
+
 ## Dense Mix
 
 Request 80 ms only with explicit selection in Settings. Low, Balanced and Playback remain available. Apply after saving and reloading to preserve a single live clock. Confirm baseLatency on the test device.

@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Native iOS touch baseline
+
+iOS 18.5 on iPhone 16e Simulator recorded trusted pointerdown and touchstart without release. The captured screen shows selection handles on the word Project and the system magnifier. iOS 26.5 did not consistently deliver touch events.
+
 ## Dense Mix experiment
 
 The standard Playback trial with finite loop renewal retained 2,999 complete spectra across 2,999 checks with eight underruns totaling 67.4 ms under concurrent load. A separate two-minute 80 ms buffer trial produced 599 complete spectra and no underruns. Output latency measured 112 ms. Do not present that as live-key latency or a hardware guarantee.

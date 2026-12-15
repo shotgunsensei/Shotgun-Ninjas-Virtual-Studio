@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Onboarding label selection
+
+A held simulator tap can enter iOS text selection on a nested button label before the click. This is a separate issue from a completely missing input event on the runner.
+
 ## Output deadlines
 
 Reducing source churn preserved spectral coverage but did not eliminate output interruptions on a busy host. Test a larger buffer separately from live-key latency. The system can still miss deadlines when heavily loaded.
