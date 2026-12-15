@@ -463,7 +463,7 @@ try {
   });
   page.setDefaultTimeout(60000);
   result.latencyMode = process.env.STUDIO_BENCH_LATENCY ?? "balanced";
-  assert.ok(["low", "balanced", "playback"].includes(result.latencyMode));
+  assert.ok(["low", "balanced", "playback", "dense"].includes(result.latencyMode));
   await page.addInitScript(setup, result.latencyMode);
   await page.goto("http://127.0.0.1:" + server.address().port + "/studio");
   const id = (x) => page.getByTestId(x);

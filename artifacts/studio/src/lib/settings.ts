@@ -8,7 +8,7 @@ import { visualTicker } from "./visualTicker";
  * every project the user opens.
  */
 
-export type LatencyMode = "balanced" | "low" | "playback";
+export type LatencyMode = "balanced" | "low" | "playback" | "dense";
 export type WorkspaceView = "compose" | "mix" | "perform";
 export type UIMode = "beginner" | "expert";
 export type RecordingInputChannels = "device" | "mono" | "stereo";

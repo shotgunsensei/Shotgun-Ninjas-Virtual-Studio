@@ -120,6 +120,19 @@ async function nativeClick(element) {
       return stable ? next : null;
     }, 60_000, driverStopped.signal);
     (result.touchTargets ??= []).push({ phase: result.phase, ...point });
+    // Some simulator builds report touchstart without ever releasing a
+    // W3C finger. Ask SafariDriver for an atomic element tap first. Retry by
+    // coordinates only for an untouched, unchanged first onboarding target.
+    await command("POST", `/element/${element[elementKey]}/click`, {});
+    if (result.phase !== "iPhone Studio onboarding click") return;
+    await new Promise(resolve => setTimeout(resolve, 1250));
+    const untouched = await execute(`
+      const target = document.querySelector('[data-testid="starting-mode-blank-project"]');
+      return !window.__studioTapEvents.length && !window.__studioFirstTap && target &&
+        !target.disabled && target.contains(document.elementFromPoint(arguments[0], arguments[1]));
+    `, point.x, point.y);
+    if (!untouched) return;
+    result.simulator.retryWithTouch = true;
     // Real WebDriver input only. Never dispatch a DOM click or fabricate activation.
     try {
       await command("POST", "/actions", { actions: [{

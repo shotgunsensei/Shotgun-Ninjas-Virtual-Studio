@@ -7,6 +7,7 @@ import { audioLatencyHint } from "../src/lib/audio/latency";
 test("honor the requested buffer hint on boot even without the settings UI", () => {
   assert.equal(audioLatencyHint(() => '{"latencyMode":"low"}'), "interactive");
   assert.equal(audioLatencyHint(() => '{"latencyMode":"playback"}'), "playback");
+  assert.equal(audioLatencyHint(() => '{"latencyMode":"dense"}'), .08);
   assert.equal(audioLatencyHint(() => "invalid"), "balanced");
   assert.equal(audioLatencyHint(() => { throw Error(); }), "balanced");
 });

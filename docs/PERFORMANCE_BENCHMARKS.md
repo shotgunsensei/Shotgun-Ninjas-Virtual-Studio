@@ -1,5 +1,9 @@
 # Studio Performance Benchmarks
 
+## Dense Mix comparison
+
+Use STUDIO_BENCH_LATENCY=dense with the same 600 second production workload. Measure base latency, observed output latency, missing spectra and interruption time. The operating system and browser may not honor the requested buffer. Keep measurement of interactive monitoring separate.
+
 ## Dense timeline diagnostic
 
 Run the playback probe with STUDIO_BENCH_LATENCY set to balanced, low or playback. Compare observed baseLatency and outputLatency separately. Glitches include elapsed time, beat, cumulative count and mixer visibility at the next 200 ms poll. This does not prove a particular UI action caused a glitch.

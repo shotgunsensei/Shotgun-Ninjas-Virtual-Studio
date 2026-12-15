@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Dense Mix
+
+Request 80 ms only with explicit selection in Settings. Low, Balanced and Playback remain available. Apply after saving and reloading to preserve a single live clock. Confirm baseLatency on the test device.
+
 ## Offline recovery
 
 Bundle the small confirmation dialog with the Studio header so users can review a backup on the first offline import. Extend the compact-backup test to exercise the file chooser and summary while disconnected.

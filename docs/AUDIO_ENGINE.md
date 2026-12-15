@@ -1,5 +1,9 @@
 # Studio audio engine
 
+## Dense Mix option
+
+For large playback-only sessions select Dense Mix in Settings, save and reload. The app requests a numeric 80 ms latency hint. Select Low and reopen before live monitoring or playing a controller. Default Balanced is unchanged.
+
 ## Region playback
 
 A decoded recording feeds the existing filter through a native buffer source in the single Tone context. When the loop period equals the available region length within one sample, the source loops with a finite scheduled stop. Each transport callback extends that stop one cycle. BPM or loop changes stop renewal, and Stop, seek, pause and disposal disconnect the sources. The shared transport start hook observes offsets inside regions on resume. The user can choose Playback in Settings for dense mixes and Low for live keys. Save and reload before measuring browser-dependent latency.

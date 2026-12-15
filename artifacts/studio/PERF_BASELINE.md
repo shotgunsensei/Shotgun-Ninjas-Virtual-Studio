@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Dense Mix experiment
+
+The standard Playback trial with finite loop renewal retained 2,999 complete spectra across 2,999 checks with eight underruns totaling 67.4 ms under concurrent load. A separate two-minute 80 ms buffer trial produced 599 complete spectra and no underruns. Output latency measured 112 ms. Do not present that as live-key latency or a hardware guarantee.
+
 ## Offline restore baseline
 
 The candidate with a 360.59 kB compressed Studio graph crashed on the first offline import summary. Repeat the real file chooser test without a prior online import and keep startup within the existing budget.

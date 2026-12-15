@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Output deadlines
+
+Reducing source churn preserved spectral coverage but did not eliminate output interruptions on a busy host. Test a larger buffer separately from live-key latency. The system can still miss deadlines when heavily loaded.
+
 ## Offline first import
 
 An offline 104-source compact backup restored via the storage API but failed in the browser when first opening the import confirmation. Reproduced a dynamic import failure for ImportSummaryDialog.
