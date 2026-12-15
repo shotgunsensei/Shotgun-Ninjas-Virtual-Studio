@@ -160,12 +160,13 @@ export function SettingsModal({
             />
             <SelectRow
               label="Latency mode"
-              hint="Trade latency vs CPU. Takes effect on next audio start."
+              hint="Dense Mix requests 80 ms of buffering and can delay live keys and monitoring. Use Low for recording. Save and reload to switch. Browser support varies."
               value={s.latencyMode}
               options={[
                 { value: "balanced", label: "Balanced" },
                 { value: "low", label: "Low (live play)" },
-                { value: "playback", label: "Playback (smoothest)" },
+                { value: "playback", label: "Playback" },
+                { value: "dense", label: "Dense Mix (80 ms)" },
               ]}
               onChange={(v) =>
                 setSettings({

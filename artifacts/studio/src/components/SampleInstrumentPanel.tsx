@@ -6,6 +6,7 @@ import type { SampleLibraryItem, Track } from "../types";
 
 const EMPTY_SAMPLES: SampleLibraryItem[] = [];
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const SynthLab = lazy(() => import("./SynthLab"));
 const InstrumentImportDialog = lazy(() => import("./InstrumentImportDialog"));
 
 export function SourceNoteSelect({ value, onChange, disabled = false }: {
@@ -57,6 +58,7 @@ export function SampleInstrumentPanel({ track }: { track: Track }) {
   const samples = useStore((state) => state.project.samples ?? EMPTY_SAMPLES);
   const audioUnlocked = useStore((state) => state.audioUnlocked);
   const projectId = useStore((state) => state.project.id);
+  const [lab, setLab] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [, refresh] = useState(0);
   useEffect(() => {
@@ -90,6 +92,10 @@ export function SampleInstrumentPanel({ track }: { track: Track }) {
         className="ml-2 rounded border border-primary/50 px-2 py-1 text-xs font-mono text-primary hover:bg-primary/10">
         Import SF2 or SFZ
       </button>
+      <button type="button" className="ml-2 rounded border border-primary/50 px-2 py-1 text-xs text-primary" onClick={() => setLab(true)}>Synth Lab</button>
+      {lab && <Suspense fallback={<p role="status">Opening Synth Lab…</p>}>
+        <SynthLab key={projectId+track.id} track={track} close={() => setLab(false)} />
+      </Suspense>}
       {importOpen && <Suspense fallback={<p role="status" className="text-xs">Opening instrument import…</p>}>
         <InstrumentImportDialog key={`${projectId}:${track.id}`} trackId={track.id} projectId={projectId}
           close={() => setImportOpen(false)} />

@@ -1,5 +1,9 @@
 # Studio architecture
 
+## Synth Lab compatibility and rollback
+
+The editor renders eight finite PCM roots in a disposable worker. Existing SFZ mappings, sample storage, history and offline export carry them. An optional validated synthesis recipe on the sample instrument reopens the controls. No DB, backup or project version change. A previous build can play the samples but can drop the new recipe on save. Keep a compact backup before downgrade. Revert the source changes to remove the editors and keep the project WAVs.
+
 ## December 15 · Loading, scanning and recovery
 
 The HTML shell and route error boundary can display recovery instructions before Studio initializes. A loaded Studio asks its controlling worker to verify already requested release assets. The offline indicator follows the acknowledgement. Open optional panels while connected to cache their code. The timeline, left browser and melodic inspector load on demand. These boundaries share the existing store and audio clock.

@@ -1,5 +1,11 @@
 # Ninja Producer audio technology review
 
+## Local file tool qualification
+
+Rechecked original fixture windows at 22,050 Hz with the pinned Basic Pitch CPU model. A nine-frame minimum, 0.35 sustain threshold and 0.60 peak threshold yielded 176 matched starts, 21 extras and 22 misses among 198 reference notes (89.11% onset F1 and 85.57% with offsets). These are tuning results on the same windows as the previous 72.76% onset baseline. On a separate six-second overlapping-window probe, 10 of 11 starts matched within 50 ms without extras. Repeated short notes and unfamiliar recordings need more tests.
+
+The [signal test](../scripts/producer/test-audio.py) also measured an 11.57 dB improvement for a sustained tone against bursts, 6.68 dB improvement for steady hiss, and maximum absolute summed-stem error of 1.20e-7. Original median-filter separation uses no weights. It separates harmonic and percussive energy, with no claims about vocal isolation. The [Basic Pitch code license](https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/LICENSE) and a verified model identity do not independently establish training-data rights. Supply an authorized file separately. No external weights or datasets shipped.
+
 ### Additional synthetic checks · December 15
 
 A separate 49-window probe used 198 note events across unfamiliar pitches and overlapping synthetic voices. With a fixed activation decoder, exact pitch and a 50 ms onset tolerance, Basic Pitch matched 179 starts, missed 19 and added 115. Onset F1 was 72.76%, falling to 69.11% with end timing. These measurements cover this decoder on these probes. Evaluate an onset-aware decoder next.

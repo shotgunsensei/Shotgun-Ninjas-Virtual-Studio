@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import * as Tone from "tone";
 import { audio } from "../lib/audio/engine";
+import type { ClipPlayer } from "../lib/audio/clipPlayer";
 import { ticksToQuarterNotes } from "../lib/audio/musicalTime";
 import { getStore, useStore, makeId } from "../store";
 import { cancelAllRecorders, clearCountInTimers, noteRecorder, vocalRecorder } from "../lib/audio/recorder";
@@ -61,7 +62,7 @@ function useTransportController(): TransportActions {
   // or BPM actually changes (scheduleKey), not on every fader/mute move.
   const scheduledRef = useRef<{
     noteIds: number[];
-    audioPlayers: Array<Tone.Player>;
+    audioPlayers: Array<ClipPlayer>;
     audioIds: number[];
   }>({
     noteIds: [],
@@ -178,7 +179,7 @@ function useTransportController(): TransportActions {
         : allTracks;
       const keepTrackIds = new Set(allTracks.map((track) => track.id));
       const noteIds: number[] = [];
-      const audioPlayers: Tone.Player[] = [];
+      const audioPlayers: ClipPlayer[] = [];
       const audioIds: number[] = [];
       const audioReady: Promise<void>[] = [];
       const yieldToBrowser = () =>

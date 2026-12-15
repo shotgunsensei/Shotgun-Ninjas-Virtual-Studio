@@ -6,7 +6,8 @@ const { devices } = JSON.parse(execFileSync("xcrun", [
 ], { encoding: "utf8" }));
 
 const selection = Object.entries(devices)
-  .filter(([runtime]) => runtime.includes(".iOS-"))
+  .filter(([runtime]) => runtime.includes(".iOS-") &&
+    (!process.env.STUDIO_IOS_MAJOR || runtime.includes(`.iOS-${process.env.STUDIO_IOS_MAJOR}-`)))
   .sort(([a], [b]) => b.localeCompare(a, "en", { numeric: true }))
   .map(([runtime, runtimeDevices]) => ({
     runtime,

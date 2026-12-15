@@ -114,6 +114,9 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
+// The first restore may be offline and cannot fetch an unseen lazy dialog.
+import { ImportSummaryDialog } from "./ImportSummaryDialog";
+
 const loadAudioExporter = () => import("../lib/audio/export");
 const ShortcutOverlay = lazy(() =>
   import("./ShortcutOverlay").then((module) => ({ default: module.ShortcutOverlay })),
@@ -142,9 +145,7 @@ const ShortcutsPanel = lazy(() =>
 const ProjectInfoDialog = lazy(() =>
   import("./ProjectInfoDialog").then((module) => ({ default: module.ProjectInfoDialog })),
 );
-const ImportSummaryDialog = lazy(() =>
-  import("./ImportSummaryDialog").then((module) => ({ default: module.ImportSummaryDialog })),
-);
+
 const ShareCardModal = lazy(() =>
   import("./ShareCardModal").then((module) => ({ default: module.ShareCardModal })),
 );

@@ -68,5 +68,10 @@ test("offline compact download restores eight edits and an independent v2 copy",
     offsets: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
   });
   expect(result.v3Bytes).toBeLessThan(result.v2Bytes / 6);
+  // Exercise the first UI import without warming the confirmation dialog.
+  await page.getByTestId("open-load-dialog").click();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("load-project-backup").click()]);
+  await chooser.setFiles({ name:download.suggestedFilename(), mimeType:"application/json", buffer:Buffer.from(json) });
+  await expect(page.getByTestId("import-summary-confirm")).toBeVisible();
   expect(errors).toEqual([]);
 });

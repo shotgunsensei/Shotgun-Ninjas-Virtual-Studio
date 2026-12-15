@@ -52,6 +52,8 @@ jobs:
             runner: macos-15
           - target: ios
             runner: macos-26
+          - target: ios-18
+            runner: macos-15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -66,7 +68,9 @@ jobs:
       - name: Enable Apple's SafariDriver
         run: sudo safaridriver --enable
       - name: Select the iPhone simulator
-        if: matrix.target == 'ios'
+        if: startsWith(matrix.target, 'ios')
+        env:
+          STUDIO_IOS_MAJOR: ${{ matrix.target == 'ios-18' && '18' || '' }}
         run: node artifacts/studio/scripts/prepare-ios-safari-simulator.mjs
       - name: Verify startup, playback and two-tab update
         run: node artifacts/studio/scripts/verify-native-safari.mjs

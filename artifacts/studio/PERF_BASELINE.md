@@ -1,5 +1,25 @@
 # Performance Baseline
 
+## Native iOS touch baseline
+
+iOS 18.5 on iPhone 16e Simulator recorded trusted pointerdown and touchstart without release. The captured screen shows selection handles on the word Project and the system magnifier. iOS 26.5 did not consistently deliver touch events.
+
+## Dense Mix experiment
+
+The standard Playback trial with finite loop renewal retained 2,999 complete spectra across 2,999 checks with eight underruns totaling 67.4 ms under concurrent load. A separate two-minute 80 ms buffer trial produced 599 complete spectra and no underruns. Output latency measured 112 ms. Do not present that as live-key latency or a hardware guarantee.
+
+## Offline restore baseline
+
+The candidate with a 360.59 kB compressed Studio graph crashed on the first offline import summary. Repeat the real file chooser test without a prior online import and keep startup within the existing budget.
+
+## Latency mode comparison
+
+On the intermediate build two minutes of Balanced requested a 10 ms base buffer on this host and recorded two underruns. Playback measured 20 ms and zero across 600 complete spectra. The longer concurrent run still observed eight interruptions. Retain the strict zero-underrun target and explicitly record the browser and workload.
+
+## OperatorOS 128-channel reproduction on 76aa7b2f
+
+A two-minute production run observed 599/599 complete 128-tone spectra and 22 playbackStats underruns totaling 217.1 ms. Worst observed main-thread task was 157 ms. Track presence and uninterrupted hardware delivery are separate checks.
+
 ### Offline launch check
 
 A direct Studio visit sometimes requested the 133,133-byte landing preview before React replaced the static page. A missing image returned 504 offline while the same saved song reopened correctly.

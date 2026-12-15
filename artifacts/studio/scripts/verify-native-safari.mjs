@@ -102,13 +102,52 @@ function find(selector, text = null) {
 // Center the target and verify hit testing before the real WebDriver click.
 async function nativeClick(element) {
   if (result.simulator) {
-    await until("unobstructed iPhone tap target", () => execute(`
+    // Let the dialog settle after scrolling. Centering a moving element and
+    // immediately issuing an element click can leave iOS without a tap.
+    await execute("arguments[0].scrollIntoView({block:'center',inline:'center',behavior:'instant'})", element);
+    let lastPoint;
+    const point = await until("stable iPhone touch target", async () => {
+      const next = await execute(`
       const button = arguments[0];
-      button.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+      if (!button.isConnected) throw new Error("Detached touch target");
       const rect = button.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      return !!hit && button.contains(hit) && !button.disabled;
-    `, element), 60_000, driverStopped.signal);
+      if (!hit || !button.contains(hit) || button.disabled) return null;
+      return { x: Math.round(rect.left + rect.width/2), y: Math.round(rect.top + rect.height/2) };
+      `, element);
+      const stable = next && lastPoint?.x === next.x && lastPoint?.y === next.y;
+      lastPoint = next;
+      return stable ? next : null;
+    }, 60_000, driverStopped.signal);
+    (result.touchTargets ??= []).push({ phase: result.phase, ...point });
+    // Some simulator builds report touchstart without ever releasing a
+    // W3C finger. Ask SafariDriver for an atomic element tap first. Retry by
+    // coordinates only for an untouched, unchanged first onboarding target.
+    await command("POST", `/element/${element[elementKey]}/click`, {});
+    if (result.phase !== "iPhone Studio onboarding click") return;
+    await new Promise(resolve => setTimeout(resolve, 1250));
+    const untouched = await execute(`
+      const target = document.querySelector('[data-testid="starting-mode-blank-project"]');
+      return !window.__studioTapEvents.length && !window.__studioFirstTap && target &&
+        !target.disabled && target.contains(document.elementFromPoint(arguments[0], arguments[1]));
+    `, point.x, point.y);
+    if (!untouched) return;
+    result.simulator.retryWithTouch = true;
+    // Real WebDriver input only. Never dispatch a DOM click or fabricate activation.
+    try {
+      await command("POST", "/actions", { actions: [{
+        type: "pointer", id: "finger", parameters: { pointerType: "touch" },
+        actions: [
+          { type: "pointerMove", origin: "viewport", duration: 0, ...point },
+          { type: "pointerDown", button: 0 },
+          { type: "pointerUp", button: 0 },
+        ],
+      }] });
+      return;
+    } catch (error) {
+      if (!["unsupported operation", "unknown command"].includes(error.driverCode)) throw error;
+      result.touchFallback = error.driverCode;
+    }
   }
   await command("POST", `/element/${element[elementKey]}/click`, {});
 }
@@ -194,6 +233,13 @@ async function launchSimulatorSafari(deviceUDID) {
   result.simulator.bootMs = Math.round(performance.now() - bootStarted);
   if (boot.stdout.trim()) console.log(boot.stdout.trim());
 
+  // Select the active Xcode's Simulator app. Opening the global application
+  // by name can choose another installed Xcode on multi-runtime runners.
+  const developer = await execFileAsync("xcode-select", ["-p"], options);
+  const simulator = path.join(developer.stdout.trim(), "Applications", "Simulator.app");
+  await execFileAsync("open", [simulator, "--args", "-CurrentDeviceUDID", deviceUDID], {
+    ...options, timeout: 30_000,
+  });
   result.phase = "MobileSafari launch";
   const launchStarted = performance.now();
   // On a cold runner, bootstatus can finish before the iOS application
@@ -229,6 +275,12 @@ async function startSimulatorOnboarding(studioUrl) {
   result.iosStartup.readyMs = Math.round(performance.now() - started);
   result.phase = "iPhone Studio onboarding click";
   await execute(`
+    window.__studioTapEvents = [];
+    for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "pointercancel", "touchcancel", "contextmenu", "click"]) {
+      document.addEventListener(name, event => {
+        window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid]);
+      }, {capture:true, once:true, passive:true});
+    }
     document.addEventListener('click', event => {
       const target = event.target.closest("button");
       window.__studioFirstTap = { trusted: event.isTrusted, button: target?.dataset.testid ?? null };
@@ -240,13 +292,15 @@ async function startSimulatorOnboarding(studioUrl) {
     result.iosStartup.afterTap = await execute(`
       const dialog = document.querySelector('[data-testid="help-dialog"]');
       return {
-        tap: window.__studioFirstTap ?? null,
+        tap: window.__studioFirstTap ?? null, events: window.__studioTapEvents,
+        visibility: document.visibilityState, focused: document.hasFocus(),
         mode: !!dialog?.querySelector('[data-testid="onboarding-mode-step"]'),
         coach: !!dialog?.querySelector('[data-testid="onboarding-coach-step"]'),
         alert: dialog?.querySelector('[role="alert"]')?.textContent ?? null
       };
     `);
-    return result.iosStartup.afterTap.coach;
+    const { tap, coach } = result.iosStartup.afterTap;
+    return coach && tap?.trusted && tap.button === "starting-mode-blank-project";
   }, 90_000, driverStopped.signal);
 }
 

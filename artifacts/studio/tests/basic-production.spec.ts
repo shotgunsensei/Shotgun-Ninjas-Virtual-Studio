@@ -22,7 +22,9 @@ async function openBlankStudio(page: Page) {
   });
   await page.goto("/studio", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("onboarding-version-beginner")).toHaveAttribute("aria-pressed", "true");
-  await page.getByTestId("starting-mode-blank-project").click();
+  const starter = page.getByTestId("starting-mode-blank-project");
+  await expect(starter.locator("span").first()).toHaveCSS("user-select", "none");
+  await starter.click();
   await page.getByRole("button", { name: /let.?s go/i }).click();
   await expect(page.getByTestId("basic-studio")).toBeVisible();
   expect(sourceRequests, "Production must load built assets, not source modules").toEqual([]);

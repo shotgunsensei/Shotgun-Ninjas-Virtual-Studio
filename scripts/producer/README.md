@@ -1,5 +1,19 @@
 # Optional Ninja Producer companion
 
+## File-only audio tool
+
+Download [producer-audio.py](../../artifacts/studio/public/producer-audio.py) through Providers or run that file locally. The optional tool needs 64-bit Python, NumPy, SciPy and SoundFile. For transcription add ONNX Runtime CPU and a separately authorized [230,444-byte Basic Pitch ONNX file](https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx). Use a dedicated environment. The tool has no automatic installation, network use, pairing or credentials. No GPU is required. Allow space for two stereo PCM24 files, about 30.3 MiB per minute at 44.1 kHz. Transcription holds overlapping windows and accumulated activations in memory.
+
+```sh
+python producer-audio.py status
+python producer-audio.py status --model nmp.onnx
+python producer-audio.py separate mix.wav
+python producer-audio.py denoise hiss-first.wav
+python producer-audio.py transcribe mix.wav --model nmp.onnx --bpm 120
+```
+
+Denoise only when the first 0.5 seconds contain steady noise alone. Each run writes a fresh folder under the current directory or --out. Audition the new files against the original and edit MIDI at matching tempo. To uninstall, remove your local tool and model copies. Test from the repository root with `python scripts/producer/test-audio.py` and optionally add `--model nmp.onnx`.
+
 The optional text companion never receives the song analysis or recordings. [Audio model qualification](../../docs/NINJA_PRODUCER_AUDIO_REVIEW.md) is a separate, manually provisioned engineering test. Its Python packages, Windows executable and weights are unnecessary for Studio or the companion.
 
 Studio's local rules, project editing, analysis, saving and exports work without this service. The companion adds interpretation of short instructions in other languages or unfamiliar wording. It can ask an installed Ollama model or OpenAI to choose a supported musical instruction. Studio builds the actual edit locally. Review it before applying.

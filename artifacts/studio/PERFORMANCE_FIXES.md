@@ -1,5 +1,25 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## iPhone control labels
+
+Suppress selection and the WebKit callout on buttons and nested label spans. Keep selection on project name inputs. Test the actual starter label and a trusted tap, and retain the separate Apple runtime checks.
+
+## Dense Mix
+
+Request 80 ms only with explicit selection in Settings. Low, Balanced and Playback remain available. Apply after saving and reloading to preserve a single live clock. Confirm baseLatency on the test device.
+
+## Offline recovery
+
+Bundle the small confirmation dialog with the Studio header so users can review a backup on the first offline import. Extend the compact-backup test to exercise the file chooser and summary while disconnected.
+
+## Sustained loop follow-up
+
+The first ten-minute Playback run still missed two complete spectra. Exact-duration regions can now keep the same source across seams, with transport-renewed finite stops. Pause and seek release scheduled sources. A shared start listener resumes inside regions and detaches with the last region. Measure scheduler continuity separately from output underruns.
+
+## Playback and onboarding
+
+Request the saved browser latency hint before Tone initialization, reuse decoded media, schedule one native source per region start, prime automated sends and reuse meter arrays. Record glitch timing and mixer state in the opt-in benchmark. Settle onboarding scroll and use native touch actions in Simulator. Retain strict zero-underrun and trusted input assertions. Roll back by reverting these source changes. No migration or automatic reload.
+
 ### Skip the landing preview on direct launches
 
 Hide only the server-generated landing snapshot on the Studio path before initial layout. Its lazy image need never load there. The first-visit browser regression checks the request list both online and offline.

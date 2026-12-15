@@ -1,5 +1,25 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Onboarding label selection
+
+A held simulator tap can enter iOS text selection on a nested button label before the click. This is a separate issue from a completely missing input event on the runner.
+
+## Output deadlines
+
+Reducing source churn preserved spectral coverage but did not eliminate output interruptions on a busy host. Test a larger buffer separately from live-key latency. The system can still miss deadlines when heavily loaded.
+
+## Offline first import
+
+An offline 104-source compact backup restored via the storage API but failed in the browser when first opening the import confirmation. Reproduced a dynamic import failure for ImportSummaryDialog.
+
+## Stress limitations
+
+In the first 600-second concurrent test on this branch 2,998 of 3,000 spectra were complete. Eight underruns totaled 78.7 ms. Several events occurred with the mixer closed. The correlation log does not isolate a UI cause. Hardware certification remains open.
+
+## Dense session and touch audit
+
+The native context ignored all three saved latency settings. Each audio region instantiated an additional player graph despite existing downstream gain and mixing. Meter reads allocated per track. Automation could allocate a delay on a render boundary. Mobile WebDriver reported a successful element click without a trusted event in the previous run. Track the hit target and require a trusted response before claiming a pass.
+
 ### Static fallback on direct Studio visits
 
 The static host serves the landing HTML for editor navigation. With only the landing preview removed from a disposable browser cache, the service worker returned 504 for the picture and 200 for the offline editor. Warm visits could conceal this request.

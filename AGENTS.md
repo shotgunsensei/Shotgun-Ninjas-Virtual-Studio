@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Dense playback, factory banks and audio tools
+
+Verify the selected browser latency hint, exact-loop cutoffs, pause and resume, visibility of mixer strips, spectra and hardware underruns separately. Test the eight multisamples and their optional recipe on restore. Check acoustic files against the pinned CC0 evidence and protect the on-demand path. Run scripts/producer/test-audio.py with local dependencies and, when available, an authorized model file. Never put a model or private WAV in the distribution.
+
 ## Regression coverage for large sessions
 
 Run the [stress checks](docs/STUDIO_STRESS.md) separately from competing browser suites when measuring underruns. Keep the [older-reader backup](docs/PORTABLE_BACKUP.md) and compact restoration fixtures. New [Shape](docs/SHAPE_SYNTHS.md) presets need live and offline signal checks. Keep [Vault](docs/VAULT_ORIGINALS.md) score variants separate from sound counts. The audio evaluation script is opt-in, has no installer and must stay outside the client.

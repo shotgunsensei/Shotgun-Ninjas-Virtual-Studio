@@ -1,0 +1,202 @@
+"""Shotgun Ninjas local audio tools. No server, model downloader or project writes.
+Use --help. Requires numpy, scipy and soundfile. Only transcription needs onnxruntime.
+"""
+import argparse
+from contextlib import ExitStack
+import hashlib
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import shutil
+import struct
+import sys
+import tempfile
+
+MODEL = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+MODEL_BYTES = 230444
+RATE, FRAMES, HOP = 22050, 43844, 256
+
+
+def check(path):
+    if not path or not path.is_file() or path.stat().st_size != MODEL_BYTES:
+        raise ValueError("Choose the 230,444 byte Basic Pitch ONNX file.")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != MODEL:
+        raise ValueError("Unrecognized model. Refusing to load.")
+    return data
+
+
+def session(path):
+    data = check(path)
+    import onnxruntime as ort
+    opt = ort.SessionOptions()
+    opt.intra_op_num_threads = opt.inter_op_num_threads = 1
+    return ort.InferenceSession(data, opt, providers=["CPUExecutionProvider"])
+
+
+def decode(raw):
+    import numpy as np
+    if raw.ndim != 2 or raw.shape[1] != 88 or not np.isfinite(raw).all():
+        raise ValueError("Unexpected note tensor")
+    events = []
+    for pitch, activity in enumerate(raw.T):
+        edges = np.flatnonzero(np.diff(np.r_[0, (activity >= .35).astype(int), 0]))
+        for start, stop in edges.reshape(-1, 2):
+            peak = float(activity[start:stop].max())
+            if stop-start >= 9 and peak >= .60:
+                events.append((pitch+21, start*HOP/RATE, stop*HOP/RATE, round(110*min(peak, 1))))
+    return events
+
+
+def transcribe(source, model):
+    """Overlap by half a window. Keep the center before deriving events across seams."""
+    import numpy as np
+    from scipy.signal import resample_poly
+    runner = session(model)
+    ratio = math.gcd(source.samplerate, RATE)
+    hop = 86*HOP
+    count = math.ceil(source.frames*RATE/source.samplerate/hop)
+    chunks = []
+    for i in range(count):
+        start = i*hop - hop//2
+        first = round(start*source.samplerate/RATE)
+        source.seek(max(0, first))
+        need = math.ceil(FRAMES*source.samplerate/RATE)
+        x = source.read(need+min(0, first), dtype="float32", always_2d=True).mean(axis=1)
+        x = np.pad(x, (max(0, -first), max(0, need+min(0, first)-len(x))))
+        x = resample_poly(x, RATE//ratio, source.samplerate//ratio)[:FRAMES]
+        raw = runner.run(["StatefulPartitionedCall:1"], {runner.get_inputs()[0].name:x[None,:,None]})[0]
+        if raw.shape != (1,172,88):
+            raise ValueError("Invalid Basic Pitch result")
+        chunks.append(raw[0,43:129].copy())
+    end = source.frames/source.samplerate
+    return [(p,a,min(b,end),v) for p,a,b,v in decode(np.concatenate(chunks)) if a < end]
+
+
+def variable(n):
+    out = [n & 127]
+    while n >= 128:
+        n >>= 7
+        out.insert(0, 128 | (n & 127))
+    return bytes(out)
+
+
+def midi(notes, bpm):
+    # Preserve real time and allow the listener to match the Studio project grid.
+    tempo = round(60_000_000 / bpm)
+    body = bytearray(b"\x00\xff\x51\x03" + tempo.to_bytes(3, "big"))
+    events = []
+    for pitch, start, stop, velocity in notes:
+        a = round(start*480_000_000/tempo)
+        b = max(a+1, round(stop*480_000_000/tempo))
+        events += [(a,144,pitch,velocity),(b,128,pitch,0)]
+    last = 0
+    for tick, status, note, vel in sorted(events):
+        body.extend(variable(tick-last) + bytes([status,note,vel]))
+        last = tick
+    body.extend(b"\x00\xff\x2f\x00")
+    return b"MThd"+struct.pack(">IHHH",6,0,1,480)+b"MTrk"+struct.pack(">I",len(body))+body
+
+
+def separate(x, profile=None):
+    """Stereo-linked soft masks on original phase. No learned parameters."""
+    import numpy as np
+    from scipy import signal, ndimage
+    cfg = dict(nperseg=2048, noverlap=1536)
+    bins = signal.stft(x.T, **cfg)[2]
+    level = np.sqrt((np.abs(bins)**2).mean(axis=0))
+    if profile is None:
+        stable = ndimage.median_filter(level, size=(1,17))**2
+        burst = ndimage.median_filter(level, size=(17,1))**2
+        gain = stable / (stable+burst+1e-16)
+    else:
+        gain = np.clip(1-profile/(level**2+1e-16), .12, 1)
+    return signal.istft(bins*gain, **cfg)[1].T[:len(x)]
+
+
+def process(source, folder, action):
+    import numpy as np
+    import soundfile as sf
+    rate = source.samplerate
+    names = ["harmonic","percussive"] if action == "separate" else ["denoised"]
+    profile = None
+    if action == "denoise":
+        from scipy.signal import stft
+        if source.frames < rate:
+            raise ValueError("Need a half second of noise alone before the sound.")
+        noise = source.read(rate//2, always_2d=True, dtype="float32")
+        profile = (np.abs(stft(noise.T,nperseg=2048,noverlap=1536)[2])**2).mean(axis=(0,2))[:,None]
+    with ExitStack() as stack:
+        writers = [stack.enter_context(sf.SoundFile(folder/(name+".wav"), "x", rate,
+                   source.channels, subtype="PCM_24")) for name in names]
+        # Context covers the median filter support and the STFT window at both seams.
+        edge = 8192
+        step = 131072
+        for first in range(0,source.frames,step):
+            before = min(edge, first)
+            source.seek(first-before)
+            x = source.read(step+before+edge, always_2d=True, dtype="float32")
+            count = min(step,source.frames-first)
+            padded = np.pad(x, ((edge-before, max(0, count+before+edge-len(x))),(0,0)))
+            stable = separate(padded,profile)[edge:edge+count]
+            for dest, block in zip(writers, [stable, x[before:before+count]-stable]):
+                if not np.isfinite(block).all() or np.max(np.abs(block)) >= 1:
+                    raise ValueError("Risk of output clipping. Reduce input level and retry.")
+                dest.write(block)
+    return names
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["status","transcribe","separate","denoise"])
+    parser.add_argument("wav", type=Path, nargs="?")
+    parser.add_argument("--model", type=Path, help="Owner-supplied Basic Pitch ONNX, 230444 bytes")
+    parser.add_argument("--bpm", type=int, default=120)
+    parser.add_argument("--out", type=Path, default=Path.cwd())
+    a = parser.parse_args()
+    if a.action == "status":
+        print(json.dumps(dict(cpu=platform.machine(), logical_cores=os.cpu_count(), bits=8*struct.calcsize("P"),
+              free_bytes=shutil.disk_usage(a.out).free, model_bytes=MODEL_BYTES, sha256=MODEL,
+              installed={k:importlib.util.find_spec(k) is not None for k in ["numpy","scipy","soundfile","onnxruntime"]},
+              verified=bool(check(a.model)) if a.model else False),indent=2))
+        return
+    if not a.wav or not a.wav.is_file() or not 20 <= a.bpm <= 400:
+        parser.error("Choose a local WAV and a tempo between 20 and 400 BPM.")
+    if sys.maxsize <= 2**32:
+        raise ValueError("Requires 64-bit Python.")
+    import soundfile as sf
+    with sf.SoundFile(a.wav) as source:
+        if source.format not in ("WAV","WAVEX") or source.channels not in (1,2) or not 8000 <= source.samplerate <= 192000 or source.frames <= 0:
+            raise ValueError("Choose a mono or stereo WAV from 8 to 192 kHz.")
+        size = source.channels*source.frames*3
+        if a.action != "transcribe" and size >= 4_294_960_000:
+            raise ValueError("Split the input before writing a RIFF file over 4 GiB.")
+        need = 2*size if a.action != "transcribe" else 1024*1024 + source.frames*512//source.samplerate
+        if shutil.disk_usage(a.out).free < need:
+            raise ValueError("Insufficient output disk space.")
+        if a.action == "transcribe":
+            notes = transcribe(source,a.model)
+            if not notes:
+                raise ValueError("No confident notes found.")
+        folder = Path(tempfile.mkdtemp(prefix="Studio-",dir=a.out))
+        try:
+            if a.action == "transcribe":
+                with (folder/"notes.mid").open("xb") as dest:
+                    dest.write(midi(notes,a.bpm))
+                print(len(notes),"estimated notes")
+            else:
+                process(source,folder,a.action)
+        except Exception:
+            # Remove only new outputs from this invocation.
+            for name in ("harmonic.wav","percussive.wav","denoised.wav","notes.mid"):
+                (folder/name).unlink(missing_ok=True)
+            folder.rmdir()
+            raise
+        print(folder)
+
+
+if __name__ == "__main__":
+    main()

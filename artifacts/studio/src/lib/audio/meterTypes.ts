@@ -3,6 +3,29 @@ export interface LevelMeter {
   getValue(): number | number[] | Float32Array;
 }
 
+// A single post-fader RMS analyser for the clip log. Reuse its window each
+// tick. The separate stereo peak meter remains available for mixer strips.
+export function createClipMeter(output: AudioNode) {
+  const analyser = output.context.createAnalyser();
+  analyser.fftSize = 512;
+  const samples = new Float32Array(256);
+  let held = 0;
+  output.connect(analyser);
+  return {
+    getValue() {
+      analyser.getFloatTimeDomainData(samples);
+      let power = 0;
+      for (let n = 0; n < samples.length; n++) power += samples[n] * samples[n];
+      held = Math.max(held * 0.7, Math.sqrt(power / samples.length));
+      return 20 * Math.log10(held);
+    },
+    dispose() {
+      try { output.disconnect(analyser); } catch { /* already detached */ }
+      analyser.disconnect();
+    },
+  };
+}
+
 export interface StereoSignalLevels {
   peakDb: [number, number];
   rmsDb: [number, number];

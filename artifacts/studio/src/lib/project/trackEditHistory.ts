@@ -1,6 +1,6 @@
 import type { MixerBus, Project, Track } from "../../types";
 
-export type TimelineEdit = Partial<Pick<Project, "sections" | "bars" | "loopEndBeat" | "bpm" | "masterVolume">>;
+export type TimelineEdit = Partial<Pick<Project, "sections" | "bars" | "loopEndBeat" | "bpm" | "masterVolume" | "samples">>;
 
 export interface TrackEdit {
   label: string;

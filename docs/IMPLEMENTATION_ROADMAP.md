@@ -1,5 +1,12 @@
 # Virtual Studio implementation roadmap
 
+## Playback and voice qualification
+
+1. Repeat sustained 128-track playback with mixer changes on target audio hardware and under contention. Require zero browser underruns, uninterrupted transport and full spectral presence.
+2. Repeat trusted iPhone onboarding, playback, save, offline restore and two-tab updates on actual hardware. Simulator setup and emulated WebKit results must remain distinct.
+3. The five finite voice generators, modulation recall, SFZ and kit mappings and arrangement scores are implemented. Continue listening tests and velocity balancing.
+4. The CPU file tool requires separate authorization for the model. Evaluate real approved multitracks before claiming vocal isolation, general restoration or transcription accuracy.
+
 ## December 15 · Follow-up priorities
 
 1. Reproduce and eliminate the last [128-track underrun](STUDIO_STRESS.md). Repeat with dense synth and insert sessions, physical interfaces and longer runs. Retain the zero-underrun criterion. Profile memory on smaller devices before expanding the WAV limits.
