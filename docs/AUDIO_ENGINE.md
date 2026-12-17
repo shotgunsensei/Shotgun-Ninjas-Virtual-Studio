@@ -1,5 +1,9 @@
 # Studio audio engine
 
+## Production audio clock · December 17
+
+Track contexts from before the bundle loads. Studio's own context marker misses earlier clocks. The native bootstrap precedes Tone's singleton exports in the production bundle. Compatibility fallback remains available.
+
 ## Stereo meter ownership and resume
 
 Stereo meter readers are reference counted by track ID. A hidden or unmounted final strip releases both channels of its observation graph, including the splitter. A later visible read recreates them. The clip history path remains independent. The release method tolerates a second cleanup and follows voice replacement.

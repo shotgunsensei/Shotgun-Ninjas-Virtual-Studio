@@ -1,5 +1,9 @@
 # Changelog
 
+## Production audio clock · December 17
+
+The compiled app now initializes Studio's selected clock before Tone can start its default clock. A production regression check measures open browser contexts during audible playback.
+
 ## 2026-12-17 · first-save recovery
 
 - Retry Studio now refreshes missing application preloads before reloading, including after an interrupted first cache check.

@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Production audio clock · December 17
+
+Run basic-production.spec.ts on the compiled site. Require one running context during audible playback and repeat on mobile WebKit around suspension. Retain 9868526 assets for existing tabs. Roll back to the 9868526 static build and its retained assets with Dojo Cloud off if startup regresses. No project migration is involved.
+
 ## Native Safari input control
 
 On the selected iOS simulator, compare the plain setup button's trusted event sequence with the Blank Project sequence. The setup document has no Studio imports. Record incomplete gestures and any driver reset errors separately. A passing control alone cannot satisfy onboarding or physical device acceptance.

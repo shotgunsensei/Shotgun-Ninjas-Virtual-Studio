@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Production audio clock · December 17
+
+Vite now groups the native context bootstrap and latency reader with Tone. Production Chromium and Firefox reported one open context during playback. Mobile WebKit kept the same single clock through suspension and resume.
+
 ## Early offline failure
 
 Both application startup and editor recovery share the same bounded, user-initiated refresh. Mobile WebKit 26.4 passed a cold retry and second offline reopen after the initial cache request was held and the network disconnected. The Chromium static suite also requires a fresh App fetch on retry.
