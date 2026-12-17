@@ -1,5 +1,11 @@
 # Optional Ninja Producer companion
 
+## Optional click repair
+
+Use `python producer-audio.py declick mix.wav` from the directory containing the downloaded tool to create a separate 24-bit declicked.wav. This local NumPy, SciPy and SoundFile operation interpolates isolated spikes that jump and immediately return against a quiet neighborhood. Compare the new audio with the original. Sharp transients can be mistaken for clicks and longer scratches will remain. No model or network is needed.
+
+Run test-multitrack.py with the local dependencies to measure known click edits and compare piano, cello and drums from the licensed banks. Add `--model PATH` only for an independently authorized Basic Pitch file. The test downloads nothing.
+
 ## File-only audio tool
 
 Download [producer-audio.py](../../artifacts/studio/public/producer-audio.py) through Providers or run that file locally. The optional tool needs 64-bit Python, NumPy, SciPy and SoundFile. For transcription add ONNX Runtime CPU and a separately authorized [230,444-byte Basic Pitch ONNX file](https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx). Use a dedicated environment. The tool has no automatic installation, network use, pairing or credentials. No GPU is required. Allow space for two stereo PCM24 files, about 30.3 MiB per minute at 44.1 kHz. Transcription streams overlapping windows and holds active pitches and completed note events. Severely cancelling stereo windows use the side signal.

@@ -134,20 +134,54 @@ export async function encodeWav(
   signal?: AbortSignal,
 ): Promise<{ blob: Blob; sourcePeak: number; nonFiniteSamples: number }> {
   signal?.throwIfAborted();
-  const { bitDepth = 16, normalize = false, dither = false } = options;
   const { numberOfChannels, length, sampleRate } = source;
-  const frames = length - firstFrame;
+  if (!Number.isSafeInteger(firstFrame) || firstFrame < 0) throw new Error("Invalid first PCM frame.");
+  return encodeWavWindows(length - firstFrame, sampleRate, numberOfChannels, async function* () {
+    yield Array.from({ length: numberOfChannels }, (_, c) => source.getChannelData(c).subarray(firstFrame));
+  }, options, onProgress, signal);
+}
+
+/** Pull bounded planar PCM windows. One header, peak, dither sequence and
+ * padding byte belong to the whole file, regardless of window boundaries.
+ * Normalization replays the source instead of keeping all PCM in memory. */
+export async function encodeWavWindows(
+  frames: number,
+  sampleRate: number,
+  numberOfChannels: number,
+  windows: () => AsyncIterable<readonly Float32Array[]>,
+  options: WavExportOptions = {},
+  onProgress?: (progress: number) => void,
+  signal?: AbortSignal,
+): Promise<{ blob: Blob; sourcePeak: number; nonFiniteSamples: number }> {
+  signal?.throwIfAborted();
+  const { bitDepth = 16, normalize = false, dither = false } = options;
   const metadata = encodeMetadata(options.metadata);
   const fileSize = wavFileSize(frames, numberOfChannels, bitDepth) + (metadata?.length ?? 0);
   if (!WAV_BIT_DEPTHS.includes(bitDepth) || ![1, 2].includes(numberOfChannels) ||
-    !Number.isSafeInteger(firstFrame) || firstFrame < 0 || !Number.isSafeInteger(frames) || frames < 1 ||
+    !Number.isSafeInteger(frames) || frames < 1 ||
     !Number.isInteger(sampleRate) || sampleRate < 8000 || sampleRate > 192000 ||
     fileSize - 8 > 0xffffffff) {
     throw new Error("The rendered PCM cannot be stored as a supported RIFF WAV file.");
   }
   if (dither && bitDepth === 32) throw new Error("Dither is available for 16-bit and 24-bit PCM only.");
-  const channels = Array.from({ length: numberOfChannels }, (_, channel) => source.getChannelData(channel).subarray(firstFrame));
-  if (channels.some((data) => data.length !== frames)) throw new Error("The rendered PCM has incomplete channels.");
+
+  async function* chunks() {
+    let cursor = 0;
+    for await (const channels of windows()) {
+      signal?.throwIfAborted();
+      const length = channels[0]?.length;
+      if (channels.length !== numberOfChannels || !length || cursor + length > frames ||
+          channels.some(data => data.length !== length)) {
+        throw new Error("The rendered PCM has incomplete channels.");
+      }
+      for (let first = 0; first < length; first += FRAMES_PER_CHUNK) {
+        const end = Math.min(length, first + FRAMES_PER_CHUNK);
+        cursor += end - first;
+        yield { channels, first, end, cursor };
+      }
+    }
+    if (cursor !== frames) throw new Error("The rendered PCM has incomplete channels.");
+  }
 
   let sourcePeak = 0;
   let nonFiniteSamples = 0;
@@ -159,14 +193,13 @@ export async function encodeWav(
     signal?.throwIfAborted();
   };
   if (normalize) {
-    for (let first = 0; first < frames; first += FRAMES_PER_CHUNK) {
-      const end = Math.min(frames, first + FRAMES_PER_CHUNK);
+    for await (const { channels, first, end, cursor } of chunks()) {
       for (const channel of channels) {
         for (let frame = first; frame < end; frame++) {
           if (Number.isFinite(channel[frame])) sourcePeak = Math.max(sourcePeak, Math.abs(channel[frame]));
         }
       }
-      await reportChunk(end);
+      await reportChunk(cursor);
     }
   }
   const gain = normalize && sourcePeak > 0 ? NORMALIZED_PEAK / sourcePeak : 1;
@@ -174,8 +207,7 @@ export async function encodeWav(
   const blockAlign = numberOfChannels * bytesPerSample;
   const noise = dither ? ditherGenerator() : undefined;
   const parts: BlobPart[] = [waveHeader(frames, numberOfChannels, sampleRate, bitDepth, metadata)];
-  for (let first = 0; first < frames; first += FRAMES_PER_CHUNK) {
-    const end = Math.min(frames, first + FRAMES_PER_CHUNK);
+  for await (const { channels, first, end, cursor } of chunks()) {
     const bytes = new ArrayBuffer((end - first) * blockAlign);
     const view = new DataView(bytes);
     let offset = 0;
@@ -206,7 +238,7 @@ export async function encodeWav(
     // Each Blob owns its small segment. Joining Blobs avoids retaining a
     // second contiguous copy of the entire encoded mix while it is assembled.
     parts.push(new Blob([bytes]));
-    if (end < frames) await reportChunk(end + (normalize ? frames : 0));
+    if (cursor < frames) await reportChunk(cursor + (normalize ? frames : 0));
   }
   if ((frames * blockAlign) % 2) parts.push(new ArrayBuffer(1));
   signal?.throwIfAborted();

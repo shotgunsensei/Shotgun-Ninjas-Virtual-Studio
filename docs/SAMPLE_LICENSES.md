@@ -1,5 +1,11 @@
 # Sample licenses and provenance
 
+## Afterglow playback in Studio
+
+The two selectable [Afterglow](AFTERGLOW.md) banks reuse the same 40 processed WAVs in the archive. The 14 upright piano files and 26 cello files occupy 23,333,948 bytes before HTTP compression. Count them once. They are separate from the 498 Vault recordings and the 36 acoustic files. The four synthesis recipes do not add recordings.
+
+Run `python scripts/afterglow/verify.py` to compare the ZIP, notices, mapping, rights evidence and individual WAV hashes. The explicit `--write-banks` mode regenerates the extracted set from the checked archive. Preserve all five evidence files under `public/afterglow` with the samples.
+
 ## Afterglow
 
 See the [Afterglow inventory and download](AFTERGLOW.md) for the opt-in score and patch archive. Verify its digest, embedded WAVs and credits with `python scripts/afterglow/verify.py`. The two score files share 40 distinct CC0 takes. The existing Vault and in-app acoustic bank are unchanged.

@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Long mix release checks
+
+Keep the 128 compressor plus eight synth stress case separate from the clean, compressor-only, synth-only and WAV runs. Record the actual audio quantum where available. Keep the native Safari input control independent of Studio. Check stereo continuity across long WAV joins and test the archived Afterglow patches against their in-app render and compact restore. Never include loopback captures in evidence.
+
 ## Production audio clock · December 17
 
 Keep the context bootstrap and latency reader in the same production chunk as Tone. Count all browser audio contexts from before imports, including those outside Studio diagnostics.

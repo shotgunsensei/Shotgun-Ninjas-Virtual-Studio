@@ -1,5 +1,11 @@
 # Studio playback, mixer and WAV benchmarks
 
+## Combined effects and long output
+
+After the independent trials, enable both `STUDIO_BENCH_INSERTS=1` and `STUDIO_BENCH_SYNTHS=1` with Dense Mix. Run playback for 120 s on the production build without the profiler. Capture actual quantum, live synth starts and the browser underrun counter even when all spectra pass. Clear the extra variables before testing a clean mix. Record browser, sample rate and endpoint.
+
+Run `wav 1800` and `wav 3600` separately. Check exact frame count, both channels each second, clipping, largest offline master allocation and JS heap. These measure different things. Leave at least 1 GiB of temporary disk space for the one-hour file plus working room for the browser. A helper-level join fixture complements the sustained stereo browser test.
+
 ## Live oscillator load
 
 Set `STUDIO_BENCH_SYNTHS=1` for an independent playback trial. Eight of the 128 strips each play four staggered synth notes per loop while keeping their original reference recordings. A separate counter checks live oscillator starts after warm-up. Each layer should trigger once a second, with a one-second allowance at the boundaries. The original spectral, clock and zero-underrun gates remain active. Run this separately from the insert profile to identify which workload consumes the available time.

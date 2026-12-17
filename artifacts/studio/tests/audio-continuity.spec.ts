@@ -85,6 +85,30 @@ test("a denied phone microphone leaves the song editable and releases recording 
   expect(after).toEqual({ tracks: before, name: "Still editable", recording: false, busy: false });
 });
 
+test("bypassing a compressor removes its lookahead and re-enabling creates one live insert", async ({ page }) => {
+  await openRealAudioStudio(page);
+  const result = await page.evaluate(async () => {
+    const { audio } = await import("/src/lib/audio/engine.ts");
+    const { getStore } = await import("/src/store.ts");
+    const track = { ...getStore().state.project.tracks.find(t => t.kind !== "drums")!, id: "bypass-fixture", fxRack: {} };
+    audio.ensureTrack(track);
+    const voice = (audio as unknown as {voices: Map<string, {comp?: { disposed: boolean }}>}).voices.get(track.id)!;
+    const set = (enabled: boolean) => audio.setEffectModule(track.id, "compressor", { enabled, amount: 0.6 });
+    set(true);
+    const first = voice.comp!;
+    set(false);
+    set(false);
+    const detached = !voice.comp && first.disposed;
+    set(true);
+    const next = voice.comp!;
+    set(true);
+    const shared = next === voice.comp && next !== first;
+    set(false);
+    return { detached, shared, disposed: next.disposed };
+  });
+  expect(result).toEqual({ detached: true, shared: true, disposed: true });
+});
+
 test("the last mixer reader releases both stereo analysers and a later reader can reconnect", async ({ page }) => {
   await openRealAudioStudio(page);
   const counts = await page.evaluate(async () => {

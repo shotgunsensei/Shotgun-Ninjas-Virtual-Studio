@@ -58,6 +58,7 @@ test("Producer previews, compares, saves a preset and reverts one editable trans
   const { panel, errors, outbound, requests, button } = await open(page);
   await button("Providers").click();
   await panel.getByText("Local audio tools and model check").click();
+  await expect(panel.getByText("python producer-audio.py declick mix.wav", { exact: true })).toBeVisible();
   await panel.getByLabel("Verify local ONNX file").setInputFiles({
     name: "untrusted.onnx", mimeType: "application/octet-stream", buffer: Buffer.alloc(230444),
   });

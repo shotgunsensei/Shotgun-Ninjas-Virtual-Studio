@@ -1,5 +1,23 @@
 # Studio Performance Benchmarks
 
+## December 17 · long mix pass
+
+Chrome 159 on OperatorOS at 48 kHz. These timed runs were isolated from builds, browser suites and other audio trials. Tests measure the master, transport, native callbacks and mixer independently.
+
+| Dense Mix trial | Wall time | Complete master spectra | Synth starts | Audio / wall | Browser underruns |
+|---|---:|---:|---:|---:|---:|
+| Previous build, 128 compressors and eight synth layers | 120 s | 599/599 | 738 | 0.7682 | 63, 5.04 s |
+| Candidate, same workload | 120 s | 600/600 | 960 | 1.0000 | 0 |
+
+The candidate used 768 frames and 80 ms base latency. The slowest measured mixer open paint fell from 451 to 167 ms across four opens per trial. End-to-end automation round trips still ranged from 460 to 616 ms. Reported output latency was 112 ms. Hardware timing still needs output-to-input cable measurement. The separate 48 kHz WASAPI pilot found all 128 tones in both channels in 100 of 100 windows on each of Realtek and AudioBox USB iTwo. Those short endpoint checks use a generated signal independent of Studio.
+
+| Stereo WAV, 44.1 kHz PCM16 | Frames | File bytes | Elapsed | Sections | Largest master allocation | Peak observed JS heap |
+|---|---:|---:|---:|---:|---:|---:|
+| 30 minutes | 79,380,000 | 317,520,044 | 213.55 s | 20 | 35,113,400 B | 131,315,497 B |
+| 60 minutes | 158,760,000 | 635,040,044 | 429.44 s | 40 | 35,113,400 B | 182,878,016 B |
+
+Both four-track files passed full duration, stereo energy each second and zero clipped samples. Separate sustained stereo coverage crossed joins at 90 and 180 seconds. Peak main-thread tasks reached 565 and 870 ms respectively. A single buffer size and the JS heap are partial measurements. Decoded assets, browser native storage and final file memory can increase independently. These runs used the long WAV implementation before an additional pre-roll allowance for nonzero range starts. The full-song path is unchanged.
+
 ## Production audio clock · December 17
 
 Mobile WebKit 26.4 with a browser constructor probe found two running contexts before and after a suspension on 9868526. The next static build reported one in both cases. Check hardware underruns separately.

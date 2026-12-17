@@ -1,5 +1,9 @@
 # Studio architecture
 
+## Long mixes and optional banks
+
+Dense Mix makes a buffer request on the one native clock. Visible mixer strips share an observer. Long WAV renders reuse decoded media across offline graphs, then write one RIFF file. See [audio engine](AUDIO_ENGINE.md) for bounds. Afterglow uses the existing pack importer and Synth Lab worker. Rendered zones travel with the project. The optional recipe only controls re-editing. No storage upgrade or cloud configuration is involved.
+
 ## Production audio clock · December 17
 
 The audio vendor module includes toneContext.ts and latency.ts to preserve bootstrap order before Tone reads its legacy singleton exports. Keep these modules independent of the UI and store.

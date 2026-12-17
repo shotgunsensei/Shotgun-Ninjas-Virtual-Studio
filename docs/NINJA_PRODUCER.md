@@ -1,5 +1,9 @@
 # Ninja Producer
 
+## Local restoration
+
+Open the local audio tools instructions and download the Python helper if desired. For isolated digital spikes use `python producer-audio.py declick mix.wav`. Listen to the separate declicked.wav and import it manually if useful. The helper never replaces a project clip. Check percussion closely. Adjacent faults, clipping and scratches require other repair techniques. See the [audio review](NINJA_PRODUCER_AUDIO_REVIEW.md) for the measured scope.
+
 ## Offline transcription and restoration
 
 The optional file utility streams model predictions, so the open-note state is bounded to 88 pitches. Completed events, MIDI data and the local model still use memory. Severe stereo cancellation switches analysis of that window to the difference channel. The original recording is unchanged.

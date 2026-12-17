@@ -852,19 +852,25 @@ class AudioEngine {
         if (v.hpf && !enabled) v.hpf.frequency.rampTo(20, 0.03);
         return;
       case "compressor":
-        if (enabled) this.ensureCompressorNode(v);
+        if (!enabled) {
+          if (!v.comp) return;
+          // Ratio one still runs the detector and adds compressor lookahead.
+          // Return to the same topology as a track loaded with this insert off.
+          const previous = v.comp;
+          v.comp = undefined;
+          this.rewireTrackFxChain(v);
+          previous.dispose();
+          trackToneDispose("effectModule", "compressor");
+          return;
+        }
+        this.ensureCompressorNode(v);
         if (v.comp) {
-          if (!enabled) {
-            v.comp.threshold.value = 0;
-            v.comp.ratio.value = 1;
-          } else {
-            const thrNorm = typeof params.threshold === "number" ? params.threshold : amount;
-            const ratNorm = typeof params.ratio === "number" ? params.ratio : amount;
-            v.comp.threshold.value = -6 - 24 * Math.max(0, Math.min(1, thrNorm));
-            v.comp.ratio.value = 1.5 + 8.5 * Math.max(0, Math.min(1, ratNorm));
-            v.comp.attack.value = 0.005 + 0.04 * (1 - amount);
-            v.comp.release.value = 0.08 + 0.4 * amount;
-          }
+          const thrNorm = typeof params.threshold === "number" ? params.threshold : amount;
+          const ratNorm = typeof params.ratio === "number" ? params.ratio : amount;
+          v.comp.threshold.value = -6 - 24 * Math.max(0, Math.min(1, thrNorm));
+          v.comp.ratio.value = 1.5 + 8.5 * Math.max(0, Math.min(1, ratNorm));
+          v.comp.attack.value = 0.005 + 0.04 * (1 - amount);
+          v.comp.release.value = 0.08 + 0.4 * amount;
         }
         return;
       case "saturation":

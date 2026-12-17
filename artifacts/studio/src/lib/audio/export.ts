@@ -51,6 +51,7 @@ import {
   WAV_BIT_DEPTHS,
   WAV_SAMPLE_RATES,
   encodeWav,
+  encodeWavWindows,
   wavFileSize,
   type WavExportOptions,
 } from "../export/wav";
@@ -318,13 +319,13 @@ async function renderMixPcm(
   onProgress?: (p: RenderProgress) => void,
   options: RenderOptions = {},
   target?: RoutingTarget,
+  plan = createExportPlan(project, format, options, target),
 ): Promise<RenderedProjectPcm & { plan: ExportPlan }> {
   const { signal } = options;
   signal?.throwIfAborted();
   if (typeof OfflineAudioContext === "undefined") {
     throw new Error("Offline audio export is unavailable in this browser.");
   }
-  const plan = createExportPlan(project, format, options, target);
   recordExportTrace("preflight", {
     format,
     route: plan.route,
@@ -365,6 +366,88 @@ async function renderMixPcm(
   return { buffer, startFrame: plan.preRollFrames + plan.delayCompensation.masterLatencySamples, warnings: plan.warnings, plan };
 }
 
+// Bound the largest master PCM allocation. Keep the existing single graph
+// for shorter bounces, including PCM analysis and MP3. A small overlap is
+// blended at unity sum after warming the next graph from the same timeline.
+const WAV_WINDOW_SECONDS = 90;
+
+async function encodeLongWav(
+  project: Project,
+  plan: ExportPlan,
+  options: RenderOptions,
+  onProgress?: (p: RenderProgress) => void,
+): Promise<ExportResult> {
+  const { signal, wav } = options;
+  const { sampleRate, outputFrames, warnings, audibleTracks } = plan;
+  const delay = plan.delayCompensation.masterLatencySamples;
+  const step = WAV_WINDOW_SECONDS * sampleRate;
+  const overlap = Math.round(sampleRate * 0.025);
+  if (!Number.isSafeInteger(outputFrames) || plan.estimatedWavBytes - 8 > 0xffffffff) {
+    throw new Error("This WAV would exceed the RIFF size limit. Choose a smaller range or lower resolution.");
+  }
+  onProgress?.({ phase: "decoding", progress: null });
+  const decoded = await decodeAudioClips(project, plan, signal);
+  signal?.throwIfAborted();
+  const banks = await decodeNativeSampleBanks(audibleTracks, decoded, warnings, signal);
+  signal?.throwIfAborted();
+  // Never replay inputs before the selected range's original render origin.
+  const origin = plan.timelineOriginFrame ?? Math.round(plan.startBeat * 60 / project.bpm * sampleRate);
+  const first = origin + plan.preRollFrames;
+  const beatAt = (frame: number) => frame / sampleRate * project.bpm / 60;
+  const tailFrames = Math.max(0, outputFrames - Math.round((plan.endBeat - beatAt(first)) * 60 / project.bpm * sampleRate));
+  warnings.push("Long WAV rendered in sections. Extended effect tails can sound different near joins.");
+  recordExportTrace("route", { format: "wav", route: plan.route });
+  async function* windows() {
+    let previous: Float32Array[] | undefined;
+    for (let cursor = 0; cursor < outputFrames; cursor += step) {
+      signal?.throwIfAborted();
+      const remaining = outputFrames - cursor;
+      // Keep the final release tail entirely within the final section.
+      const final = remaining <= step + Math.max(tailFrames, sampleRate) + overlap;
+      const count = final ? remaining : step;
+      const extra = final ? 0 : overlap;
+      const start = first + cursor;
+      const warm = Math.max(origin, start - MAX_BUS_PREROLL_SECONDS * sampleRate);
+      const onset = cursor === 0 ? origin : earliestSustainedOnsetFrame(project, audibleTracks, warm, sampleRate);
+      const from = Math.max(origin, Math.floor(onset / RENDER_QUANTUM_FRAMES) * RENDER_QUANTUM_FRAMES);
+      const preRollFrames = start - from;
+      const frames = count + extra + preRollFrames + delay;
+      if (frames * CHANNELS * 4 > MAX_RENDER_PCM_BYTES) {
+        throw new Error("A sustained voice needs too much history. Export the affected passage separately.");
+      }
+      // Leave room past the overlap for early groove attacks and clip fades.
+      const endBeat = final ? plan.endBeat : Math.min(plan.endBeat, beatAt(start + count + extra + sampleRate));
+      const section: ExportPlan = {
+        ...plan, startBeat: cursor ? beatAt(from) : plan.startBeat, endBeat,
+        outputFrames: count + extra, preRollFrames, timelineOriginFrame: from,
+        projectSec: (endBeat - beatAt(from)) * 60 / project.bpm,
+        renderSec: (count + extra + preRollFrames) / sampleRate,
+      };
+      const buffer = await renderNativeMix(project, decoded, banks, section, signal);
+      signal?.throwIfAborted();
+      const offset = preRollFrames + delay;
+      const channels = Array.from({ length: CHANNELS }, (_, c) =>
+        buffer.getChannelData(c).subarray(offset, offset + count));
+      if (previous) {
+        for (let c = 0; c < CHANNELS; c++) {
+          for (let i = 0; i < overlap; i++) {
+            const weight = i / (overlap - 1);
+            channels[c][i] = previous[c][i] * (1 - weight) + channels[c][i] * weight;
+          }
+        }
+      }
+      previous = final ? undefined : channels.map((_, c) =>
+        buffer.getChannelData(c).slice(offset + count, offset + count + extra));
+      yield channels;
+      if (final) break;
+    }
+  }
+  onProgress?.({ phase: "rendering", progress: 0 });
+  const encoded = await encodeWavWindows(outputFrames, sampleRate, CHANNELS, windows, wav,
+    progress => onProgress?.({ phase: "rendering", progress }), signal);
+  return finishWav(plan, options, encoded);
+}
+
 async function encodeRoutingTarget(
   project: Project,
   format: ExportFormat,
@@ -373,7 +456,12 @@ async function encodeRoutingTarget(
   target?: RoutingTarget,
 ): Promise<ExportResult> {
   const { signal } = options;
-  const { buffer, startFrame, warnings, plan } = await renderMixPcm(project, format, onProgress, options, target);
+  signal?.throwIfAborted();
+  const plan = createExportPlan(project, format, options, target, true);
+  if (format === "wav" && plan.outputFrames > WAV_WINDOW_SECONDS * plan.sampleRate * 2) {
+    return encodeLongWav(project, plan, options, onProgress);
+  }
+  const { buffer, startFrame, warnings } = await renderMixPcm(project, format, onProgress, options, target, plan);
   signal?.throwIfAborted();
   // Cropping uses channel views and does not allocate a second AudioBuffer.
   const reportEncodingProgress = (progress: number) => {
@@ -393,8 +481,18 @@ async function encodeRoutingTarget(
       warnings,
     };
   }
-  const { blob, sourcePeak, nonFiniteSamples } = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal);
+  const encoded = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal);
   signal?.throwIfAborted();
+  return finishWav(plan, options, encoded);
+}
+
+function finishWav(
+  plan: ExportPlan,
+  options: RenderOptions,
+  { blob, sourcePeak, nonFiniteSamples }: Awaited<ReturnType<typeof encodeWav>>,
+): ExportResult {
+  const { warnings } = plan;
+  const format = "wav";
   if (nonFiniteSamples) warnings.push(`Export replaced ${nonFiniteSamples} invalid audio samples with silence.`);
   if (options.wav?.normalize && sourcePeak >= 0.999) {
     warnings.push("The master reached full scale before normalization. Normalization cannot remove distortion already present in the mix.");
@@ -511,6 +609,7 @@ function createExportPlan(
   format: ExportFormat,
   options: RenderOptions,
   target?: RoutingTarget,
+  encodeToFile = false,
 ): ExportPlan {
   const wav = format === "wav" ? options.wav : undefined;
   const sampleRate = wav?.sampleRate ?? DEFAULT_EXPORT_SAMPLE_RATE;
@@ -542,8 +641,12 @@ function createExportPlan(
     reachableBusIds.has(bus.id) && !bus.muted && bus.inserts?.some((insert) => insert.enabled),
   ));
   const outputFirstFrame = Math.round(outputRange.startBeat * 60 / project.bpm * sampleRate);
+  // A long file only needs space for its first section and bus history.
+  // Whole-buffer callers (analysis and MP3) still reserve the full render.
+  const firstSection = encodeToFile && format === "wav" && outputFrames > 2 * WAV_WINDOW_SECONDS * sampleRate
+    ? WAV_WINDOW_SECONDS * sampleRate : outputFrames;
   const availablePreRollFrames = Math.max(0,
-    Math.min(MAX_RENDER_SEC * sampleRate, MAX_RENDER_PCM_BYTES / (CHANNELS * 4)) - outputFrames - delayFrames,
+    Math.min(MAX_RENDER_SEC * sampleRate, MAX_RENDER_PCM_BYTES / (CHANNELS * 4)) - firstSection - delayFrames,
   );
   let renderFirstFrame = outputFirstFrame;
   let truncatedHistory = false;

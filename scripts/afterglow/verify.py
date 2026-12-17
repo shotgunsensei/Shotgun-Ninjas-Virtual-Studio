@@ -4,6 +4,7 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
+import sys
 import wave
 from zipfile import ZipFile
 import zlib
@@ -59,4 +60,30 @@ with ZipFile(archive) as z:
                 for velocity in (1, 80, 81, 127):
                     assert sum(z["lowKey"] <= key <= z["highKey"] and
                                z["lowVelocity"] <= velocity <= z["highVelocity"] for z in zones) == 1
-print("Verified two arrangements, 40 distinct recordings, credits and editable patch kit.")
+    # Reuse the pinned portable score. Only the selected bank is fetched
+    # during a Studio import, without downloading or unpacking the archive.
+    public = archive.parent.parent / "afterglow"
+    write = "--write-banks" in sys.argv
+    def match(destination, data):
+        if write and not destination.exists():
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+        assert destination.read_bytes() == data, destination
+
+    for name in ("CC0-1.0.txt", "Ivy Audio.txt", "MappingChart.txt", "Sources.json", "Processed.json"):
+        match(public/name, z.read("Notices/"+name))
+    rows = []
+    for kind, track in zip(("upright", "spiccato"), p["tracks"]):
+        for zone in track["sampleInstrument"]["definition"]["zones"]:
+            sample = next(s for s in p["samples"] if s["name"] == zone["sampleId"])
+            data = base64.b64decode(doc["sources"][sample["mediaIndex"]]["base64"], validate=True)
+            digest = sha256(data).hexdigest()
+            match(public/"audio"/(digest+".wav"), data)
+            rows.append(dict(instrument=kind, rootMidi=zone["rootNote"], lowMidi=zone["lowKey"],
+                             highMidi=zone["highKey"], lowVelocity=zone["lowVelocity"],
+                             highVelocity=zone["highVelocity"], release=zone["envelope"]["release"],
+                             bytes=len(data), sha256=digest))
+    assert len({r["sha256"] for r in rows}) == len(list((public/"audio").glob("*.wav"))) == 40
+    match(root/"artifacts/studio/src/lib/creative/afterglow.json",
+          (json.dumps(rows, separators=(",", ":"))+"\n").encode())
+print("Verified both scores, two standalone banks, 40 distinct recordings, credits and editable patch kit.")

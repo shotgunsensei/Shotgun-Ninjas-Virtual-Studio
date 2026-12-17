@@ -1,5 +1,13 @@
 # Virtual Studio implementation roadmap
 
+## After the long mix pass
+
+1. Use physical iPhone Safari and audio hardware to verify first tap, pause, calls, input permission, speaker routing, cold restore and audible output. Require the same saved song after restart.
+2. Repeat the combined mix probe on slower devices at observed render sizes. Check sustained heavy sessions, first mixer paint and cable loopback independently.
+3. Check long high-resolution files, dynamic sends, automation and sustained decays around 90-second joins against a continuous reference, including normalized output.
+4. Evaluate separated material, damaged recordings and editable MIDI with independently licensed multitracks. Keep automatic processing off and external weights out of the application.
+5. Audition restored Afterglow patches against the archive across hardware and older readers. Maintain local editing, recovery, release retention and the existing cloud-off deployment.
+
 ## Production audio clock · December 17
 
 Verify a single running clock on an iPhone with a real hardware route across foreground changes and interruptions. The compiled browser regression test covers initial playback.

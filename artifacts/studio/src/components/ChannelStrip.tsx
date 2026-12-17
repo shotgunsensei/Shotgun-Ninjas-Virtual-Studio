@@ -181,6 +181,34 @@ export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
   );
 }
 
+// One observer per scroll container. The docked and floating consoles
+// have independent viewports and can both observe the same track.
+type StripWatch = { observer: IntersectionObserver; readers: Map<Element, (visible: boolean) => void> };
+const stripWatches = new WeakMap<Element, StripWatch>();
+
+function watchStrip(root: Element, strip: Element, onVisibility: (visible: boolean) => void) {
+  let watch = stripWatches.get(root);
+  if (!watch) {
+    const readers: StripWatch["readers"] = new Map();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) readers.get(entry.target)?.(entry.isIntersecting);
+    }, { root, rootMargin: "0px 192px" });
+    watch = { observer, readers };
+    stripWatches.set(root, watch);
+  }
+  const { observer, readers } = watch;
+  readers.set(strip, onVisibility);
+  observer.observe(strip);
+  return () => {
+    readers.delete(strip);
+    observer.unobserve(strip);
+    if (!readers.size) {
+      observer.disconnect();
+      stripWatches.delete(root);
+    }
+  };
+}
+
 // Memoized — when the user nudges one slider, the patched Track object
 // gets a new identity but the other tracks in `project.tracks` keep
 // theirs. memo() then skips re-render for every strip that didn't
@@ -216,17 +244,15 @@ const ChannelStrip = memo(function ChannelStrip({
   const meterActive = !deferred || nearby;
   useEffect(() => {
     const element = anchor.current;
-    if (!deferred || !element) {
+    if (!deferred || !element?.parentElement) {
       setLoaded(true);
+      setNearby(true);
       return;
     }
-    const observer = new IntersectionObserver((entries) => {
-      const show = entries[entries.length - 1]?.isIntersecting ?? false;
+    return watchStrip(element.parentElement, element, show => {
       setNearby(show);
       if (show) setLoaded(true);
-    }, { root: element.parentElement, rootMargin: "0px 192px" });
-    observer.observe(element);
-    return () => observer.disconnect();
+    });
   }, [deferred]);
 
   const armOther = (armed: boolean) => {
@@ -246,9 +272,9 @@ const ChannelStrip = memo(function ChannelStrip({
   const iconName = track.meta?.icon ?? "Music";
   const Icon = TRACK_ICONS[iconName] ?? Music;
   const sourceLabel = track.sampleInstrument ? "Custom sample" : track.meta?.sourceLabel ?? "MIDI";
-  const melodicPreset = track.sampleInstrument ? undefined : findPreset(track.presetId);
+  const melodicPreset = !showControls || track.sampleInstrument ? undefined : findPreset(track.presetId);
   const eq = track.eq ?? DEFAULT_EQ;
-  const fxCount = fxRackEnabledCount(track);
+  const fxCount = showControls ? fxRackEnabledCount(track) : 0;
 
   return (
     <div

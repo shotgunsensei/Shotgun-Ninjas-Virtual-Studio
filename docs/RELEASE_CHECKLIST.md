@@ -1,5 +1,11 @@
 # Studio Release Checklist
 
+## Long mix release and rollback
+
+Use the isolated runs in [Studio stress](STUDIO_STRESS.md). Compare actual clock advance, live oscillator count and browser underruns. Run the iPhone plain-button control alongside real onboarding and test cold recovery in mobile WebKit. Record device limitations explicitly. Verify 40 individual Afterglow WAVs plus the five notices and manifests against the original download. Browse without fetching recordings, edit a recipe and restore with the network blocked. Review the Producer helper with and without authorized local weights.
+
+Retain the previous 45916c1 assets and test both open tabs during publication. Roll back by serving that release with its retained assets and Dojo Cloud off. No migration, account or local data reset is needed. Back up edited Afterglow patches before resaving on an older build.
+
 ## Production audio clock · December 17
 
 Run basic-production.spec.ts on the compiled site. Require one running context during audible playback and repeat on mobile WebKit around suspension. Retain 9868526 assets for existing tabs. Roll back to the 9868526 static build and its retained assets with Dojo Cloud off if startup regresses. No project migration is involved.

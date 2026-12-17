@@ -1,5 +1,11 @@
 # Afterglow · optional offline study
 
+## Inside Studio
+
+In Advanced, open Sound Vault, browse the catalog, expand the arrangements and instruments section and choose Upright piano or Cello spiccato. Add pack to project downloads just that instrument. Save a compact backup to take the audio offline. Each bank adds a playable track. The optional archive below still includes the two scores.
+
+On a melodic track open Synth Lab. Choose Glass corridor, Gravity bass, Lantern strings or Late train. Adjust the two oscillators, balance, voices, detune, cutoff, resonance, glide, modulation destination, rate, depth and envelope. Preview C4 before applying. Applying renders eight finite samples in a worker. Reopen Synth Lab on the same track to edit the patch again. A legacy reader can play the saved zones but may discard unknown recipe data on resave. Keep a backup before moving between versions.
+
 [Download the Afterglow archive](https://shotgunninjas.studio/downloads/afterglow-1.zip) (35,797,216 bytes). The editor and recordings stay outside the Studio loader and service worker precache. A listener must explicitly request the archive. Studio itself remains free, local and usable without it.
 
 ## Play and edit

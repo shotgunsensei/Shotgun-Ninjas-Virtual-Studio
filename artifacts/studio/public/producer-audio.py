@@ -154,11 +154,32 @@ def separate(x, profile=None):
     return signal.istft(bins*gain, **cfg)[1].T[:len(x)]
 
 
+def repair_clicks(x):
+    """Interpolate isolated one-sample outliers. Never chain adjacent edits."""
+    import numpy as np
+    from scipy.ndimage import median_filter
+    left = x[1:-1] - x[:-2]
+    right = x[2:] - x[1:-1]
+    # Both jumps must dwarf nearby slopes and point in opposite directions.
+    # Protect transients with a sustained step, edge samples and other channels.
+    local = median_filter(np.abs(np.diff(x, axis=0)), size=(15, 1))
+    limit = np.maximum(.055, 14 * np.maximum(local[1:], local[:-1]))
+    change = ((left * right < 0) & (np.minimum(np.abs(left), np.abs(right)) > limit)
+              & (np.abs(left + right) < .18 * np.minimum(np.abs(left), np.abs(right))))
+    adjacent = np.zeros_like(change)
+    adjacent[1:] |= change[:-1]
+    adjacent[:-1] |= change[1:]
+    out = x.copy()
+    out[1:-1] = np.where(change & ~adjacent, .5 * (x[:-2] + x[2:]), x[1:-1])
+    return out
+
+
 def process(source, folder, action):
     import numpy as np
     import soundfile as sf
     rate = source.samplerate
-    names = ["harmonic","percussive"] if action == "separate" else ["denoised"]
+    names = {"separate": ["harmonic", "percussive"], "denoise": ["denoised"],
+             "declick": ["declicked"]}[action]
     profile = None
     if action == "denoise":
         from scipy.signal import stft
@@ -178,7 +199,12 @@ def process(source, folder, action):
             x = source.read(step+before+edge, always_2d=True, dtype="float32")
             count = min(step,source.frames-first)
             padded = np.pad(x, ((edge-before, max(0, count+before+edge-len(x))),(0,0)))
-            stable = separate(padded,profile)[edge:edge+count]
+            processed = repair_clicks(padded) if action == "declick" else separate(padded, profile)
+            stable = processed[edge:edge+count]
+            if action == "declick":
+                for boundary in (0, source.frames-1):
+                    if first <= boundary < first+count:
+                        stable[boundary-first] = x[before+boundary-first]
             for dest, block in zip(writers, [stable, x[before:before+count]-stable]):
                 if not np.isfinite(block).all() or np.max(np.abs(block)) >= 1:
                     raise ValueError("Risk of output clipping. Reduce input level and retry.")
@@ -188,7 +214,7 @@ def process(source, folder, action):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status","transcribe","separate","denoise"])
+    parser.add_argument("action", choices=["status","transcribe","separate","denoise","declick"])
     parser.add_argument("wav", type=Path, nargs="?")
     parser.add_argument("--model", type=Path, help="Owner-supplied Basic Pitch ONNX, 230444 bytes")
     parser.add_argument("--bpm", type=int, default=120)
@@ -228,7 +254,7 @@ def main():
                 process(source,folder,a.action)
         except Exception:
             # Remove only new outputs from this invocation.
-            for name in ("harmonic.wav","percussive.wav","denoised.wav","notes.mid"):
+            for name in ("harmonic.wav","percussive.wav","denoised.wav","declicked.wav","notes.mid"):
                 (folder/name).unlink(missing_ok=True)
             folder.rmdir()
             raise
