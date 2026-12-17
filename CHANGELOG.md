@@ -1,5 +1,13 @@
 # Changelog
 
+## December 17, 2026 · long mixes
+
+- Dense Mix requests larger render blocks. Bypassed compressors release their processing nodes. Meter visibility is shared across strips.
+- Longer WAV exports render in sections with overlap, one global normalization pass when requested and a single output file. Audition extended tails across joins.
+- Load either existing Afterglow bank directly in Sound Vault or edit the four archived voices in Synth Lab. Existing downloads and project media remain usable.
+- Ninja Producer's optional local tool can repair isolated sample spikes to a separate file. The capability listing explains the limits of restoration.
+- The native Safari check separates touch press and release and compares onboarding against a plain button. Physical acceptance remains open.
+
 ## Production audio clock · December 17
 
 The compiled app now initializes Studio's selected clock before Tone can start its default clock. A production regression check measures open browser contexts during audible playback.

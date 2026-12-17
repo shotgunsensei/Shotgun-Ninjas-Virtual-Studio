@@ -1,5 +1,17 @@
 # Virtual Studio feature matrix
 
+## Long mix qualification
+
+| Capability | State and scope | Acceptance still needed |
+|---|---|---|
+| Dense Mix | Browser-dependent render block hint, measured with 128 tracks | Check other devices and sample rates, physical loopback and first mixer paint |
+| Long WAV | Windowed stereo output, including one-hour 44.1 kHz PCM16 trial | High-rate long exports, extreme effect tails and small devices |
+| Afterglow | Two archive banks selectable on demand, four patch presets editable inside Synth Lab | Listening review on more keyboards and devices |
+| File repair | Optional single-sample interpolation with separate PCM24 output | Broader damaged material and false positive measurements |
+| iPhone | WebKit recovery tests and native simulator diagnostic | Real microphone, interruption, resumed audio and cold launch on hardware |
+
+The older entries below describe their respective milestones. No cloud settings or account requirements changed.
+
 ## Production audio clock · December 17
 
 Compiled Chromium and Firefox builds passed the single-clock check during Basic playback. Mobile WebKit emulation resumed with the original context. Physical phone acceptance remains open.

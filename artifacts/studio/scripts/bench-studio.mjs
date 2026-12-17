@@ -11,7 +11,7 @@ import { createStaticReleaseServer, readDeployment } from "./static-release-serv
 const mode = process.argv[2];
 assert.ok(["playback", "wav"].includes(mode), "Specify playback or wav");
 const seconds = Number(process.argv[3] || 600);
-assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= 1200 && seconds % 2 === 0);
+assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= (mode === "wav" ? 3600 : 1200) && seconds % 2 === 0);
 const output = resolve(process.argv[4] || `studio-${mode}-${Date.now()}.json`);
 const root = resolve(import.meta.dirname, "../../..");
 const deployment = readDeployment(readFileSync(join(root, ".replit"), "utf8"), root);
@@ -276,6 +276,7 @@ function startMonitoring(targets) {
       ...state,
       glitches: tap.glitches,
       baseLatency: context.baseLatency, outputLatency: context.outputLatency,
+      quantumFrames: context.renderQuantumSize ?? null,
       rate: context.sampleRate,
       clockSeconds: context.currentTime - tap.initial,
       underruns: stats ? stats.underrunEvents - tap.stats.underrunEvents : null,
@@ -405,6 +406,11 @@ async function wav(page) {
   result.renderStats = await page.evaluate(() => window.renderStats);
   console.log("exported", result.exportMs);
   result.wave = await inspect(path);
+  if (seconds > 180) {
+    assert.ok(result.renderStats.offline.length > 1, "Expected multiple rendering windows");
+    assert.ok(result.renderStats.offline.every(item => item.pcmBytes < 64 * 1024 ** 2),
+      "The four-piano benchmark should stay below 64 MiB per render");
+  }
 }
 
 async function inspect(path) {

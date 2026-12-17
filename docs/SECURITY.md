@@ -1,5 +1,9 @@
 # Studio security and privacy audit
 
+## Local audio and optional media
+
+Afterglow requests only individually selected same-origin files, refuses redirects and checks each declared length and SHA-256 before committing the track. The recipe is a bounded numeric preset and parameter list. External patch code is never evaluated. The optional Python repair action runs on a local file and writes a separate result. No API keys, private recordings or model weights are in the build.
+
 ## Early retry scope
 
 The outer startup screen shares the existing recovery allowlist. A user gesture reads same-origin hashed scripts and styles listed on the page. Redirects, credentials embedded in URLs, queries, fragments and unexpected response types are rejected. The timeout is 15 seconds. No project data is sent or cleared.

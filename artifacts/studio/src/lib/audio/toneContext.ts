@@ -50,12 +50,21 @@ export function installNativeToneContext(): AudioContext | null {
     return null;
   }
 
+  const latencyHint = audioLatencyHint();
+  const options: AudioContextOptions & { renderSizeHint?: number } = { latencyHint };
+  // Dense Mix only. At 48 kHz five 768-frame blocks fit the requested
+  // 80 ms buffer, reducing graph traversal while keeping the sample rate.
+  if (latencyHint === 0.08) options.renderSizeHint = 768;
   let context: AudioContext;
   try {
-    context = new AudioContextConstructor({ latencyHint: audioLatencyHint() });
+    context = new AudioContextConstructor(options);
   } catch {
-    // Older WebKit implementations expose AudioContext but reject options.
-    context = new AudioContextConstructor();
+    try {
+      context = new AudioContextConstructor({ latencyHint });
+    } catch {
+      // Older WebKit implementations expose AudioContext but reject options.
+      context = new AudioContextConstructor();
+    }
   }
 
   setContext(context);

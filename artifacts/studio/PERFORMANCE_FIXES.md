@@ -1,5 +1,13 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Long mix pass
+
+- Dense Mix retains the 80 ms request and asks for 768-frame render blocks. Fall back on rejected options. Other latency modes are unchanged.
+- Dispose bypassed channel compressors and rebuild only on enable. Share mixer observation within a scroll container, detach stale strips and defer hidden controls.
+- Encode WAV above three minutes from bounded sections with a shared sample timeline, history, overlap and one global peak when normalizing. Check [audio engine limitations](../../docs/AUDIO_ENGINE.md).
+- Keep Afterglow recordings out of startup and service worker installation. Check length and digest before committing a requested bank. Reuse rendered samples on offline restore.
+- Keep the Safari control outside the app. Require a trusted click even after splitting driver touch actions. Compare actual device tests separately.
+
 ## Production audio clock · December 17
 
 Vite now groups the native context bootstrap and latency reader with Tone. Production Chromium and Firefox reported one open context during playback. Mobile WebKit kept the same single clock through suspension and resume.

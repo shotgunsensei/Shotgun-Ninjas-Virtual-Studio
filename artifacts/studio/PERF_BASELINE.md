@@ -1,5 +1,11 @@
 # Performance Baseline
 
+## December 17 · OperatorOS long mix pass
+
+Compared with 45916c1, a two-minute 128 compressor plus eight synth test changed from 63 browser underruns and 738 oscillator starts to zero underruns and 960 starts. All 600 observations carried 128 tones. The browser honored 768 frames and an 80 ms base latency in Dense Mix. Mixer opens painted in 114–167 ms. A quiet 10-second stereo endpoint pilot passed separately on Realtek and AudioBox. Physical round trip is unmeasured.
+
+A four-track 60-minute 44.1 kHz WAV completed in 429.44 seconds. The largest master allocation was 33.49 MiB. A peak task of 870 ms still merits attention. Studio initial JS was 362.82 kB gzip. No Afterglow WAV or ZIP was needed for startup. See [the measured runs](../../docs/PERFORMANCE_BENCHMARKS.md) for scope and limitations.
+
 ## Production audio clock · December 17
 
 WebKit 26.4 reported two running contexts on 9868526 and one on the new local build before and after forced suspension. Initial Studio JS moved from 362.42 to 362.37 kB gzip. Shared CSS remained 159.93 kB raw.

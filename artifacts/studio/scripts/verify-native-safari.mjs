@@ -124,15 +124,19 @@ async function nativeClick(element) {
     // unreleased touch on the simulator. Span several display frames.
     // Never synthesize a DOM click or retry after a partial gesture.
     try {
-      await command("POST", "/actions", { actions: [{
-        type: "pointer", id: "finger", parameters: { pointerType: "touch" },
-        actions: [
-          { type: "pointerMove", origin: "viewport", duration: 0, ...point },
-          { type: "pointerDown", button: 0 },
-          { type: "pause", duration: 100 },
-          { type: "pointerUp", button: 0 },
-        ],
+      const send = actions => command("POST", "/actions", { actions: [{
+        type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions,
       }] });
+      await send([
+        { type: "pointerMove", origin: "viewport", duration: 0, ...point },
+        { type: "pointerDown", button: 0 },
+      ]);
+      // Separate WebDriver ticks across requests. Some simulator builds only
+      // forwarded the press from a combined sequence. Preserve the finger ID
+      // and never retry a completed press as another click.
+      await delay(100);
+      await send([{ type: "pointerUp", button: 0 }, { type: "pause", duration: 100 }])
+        .catch(error => { throw new Error("Simulator release failed: " + error.message); });
       return;
     } catch (error) {
       if (!["unsupported operation", "unknown command"].includes(error.driverCode)) throw error;

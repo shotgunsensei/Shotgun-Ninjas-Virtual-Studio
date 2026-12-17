@@ -1,5 +1,11 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Long mixes on OperatorOS
+
+A master FFT can keep showing all 128 tones while the audio clock falls behind. With 128 compressors plus eight synth layers on 45916c1, all 599 observations passed the spectral check, yet only 738 of about 960 synth attacks occurred in two minutes. Chrome reported 63 underruns totaling 5.04 seconds and 0.7682 clock advance per wall second. A 384-frame experiment still missed the clock tolerance. The callback budget needs independent timing and retrigger probes. A bypassed ratio-one compressor still stayed in the graph. Each mounted channel also allocated an observer.
+
+A contiguous one-hour stereo master at 44.1 kHz needs 1,270,080,000 bytes of float PCM alone. The prior 20-minute and 512 MiB guards excluded that export. Input assets and the final file remain real costs even with sectional rendering.
+
 ## Production audio clock · December 17
 
 The 9868526 constructor trace shows one running context in audio-vendor before App installed its native context. Both were present before suspension. The engine only reported its own clock. The trace cannot attribute earlier hardware underruns to the extra clock.

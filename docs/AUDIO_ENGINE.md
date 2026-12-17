@@ -1,5 +1,11 @@
 # Studio audio engine
 
+## Dense mixes and windowed output
+
+Dense Mix requests an 80 ms context and 768-frame render quantum. A browser can ignore either option. If construction fails, retry with just latency, then legacy defaults. Other modes keep their normal request. Check the actual base latency, quantum, oscillator starts, clock and browser playback statistics separately. Bypassing a compressor removes it from the chain. Mixer strips share visibility tracking.
+
+WAV files above 180 seconds render in 90-second sections with six seconds of graph warm-up where available. Earlier sustained notes can extend history. Mix on the original sample timeline, compensate delay once per section and blend a 25 ms overlap at unity sum. Keep a single dither sequence and one metadata header. Normalization measures the full peak then repeats rendering. This trades rendering time for memory. Very long decays and non-repeatable sources can differ, so audition joins. A section requiring more than 512 MiB of master PCM fails explicitly. The RIFF limit, decoded media, encoded file storage and browser memory still apply. MP3 and direct PCM consumers keep their existing single-buffer limits.
+
 ## Production audio clock · December 17
 
 Track contexts from before the bundle loads. Studio's own context marker misses earlier clocks. The native bootstrap precedes Tone's singleton exports in the production bundle. Compatibility fallback remains available.
