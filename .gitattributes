@@ -11,3 +11,8 @@ artifacts/studio/public/vault/credits/** -text
 artifacts/studio/public/vault/credits/stargate-notices-* -whitespace
 artifacts/studio/public/vault/catalog-v1.json text eol=lf
 artifacts/studio/public/vault/audio/*.wav binary
+artifacts/studio/public/afterglow/** -text
+artifacts/studio/public/afterglow/*.txt -whitespace
+artifacts/studio/public/afterglow/*.json whitespace=cr-at-eol
+artifacts/studio/public/afterglow/audio/*.wav binary
+artifacts/studio/src/lib/creative/afterglow.json text eol=lf

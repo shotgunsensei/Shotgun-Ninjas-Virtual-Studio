@@ -41,7 +41,7 @@ export interface MultisampleDefinition {
 }
 
 export interface SampleInstrumentConfig {
-  synthesis?: import("./synthRecipe").Recipe;
+  synthesis?: import("./synthRecipe").VoiceRecipe;
   blobKey: string;
   rootNote: number;
   definition?: MultisampleDefinition;

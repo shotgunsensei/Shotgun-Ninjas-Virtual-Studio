@@ -33,6 +33,8 @@ export function VaultPacks({ close }: { close(): void }) {
       </select>
       <p className="text-xs text-muted-foreground">{choice < groups.length ? "Adds three editable tracks from bar 1 at your project tempo. Turn off looping to hear the full arrangement." :
         choice < groups.length+2 ? "VSCO 2 CE · Versilian Studios · CC0. Downloads two velocity layers with alternating takes for the original playing range." :
+        choice === packs.length-2 ? "Ivy Audio · VSCO 2 CE · CC0. Loads 14 upright piano recordings from Afterglow." :
+        choice === packs.length-1 ? "Versilian Studios · CC0. Loads 13 short cello notes in two velocity layers from Afterglow." :
         "Stargate · CC0. Loads seven recorded pads on a new drum track. Other pads keep the electronic kit."}</p>
       {busy ? <Button onClick={() => pending.current?.abort()}>Cancel download</Button> :
         <Button size="sm" onClick={() => void add()}>Add pack to project</Button>}

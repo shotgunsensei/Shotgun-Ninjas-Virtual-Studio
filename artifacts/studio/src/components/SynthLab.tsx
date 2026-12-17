@@ -4,16 +4,44 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "./ui/button";
 import { audio } from "../lib/audio/engine";
 import { importSfz } from "../lib/audio/instrumentImport";
-import { engines, readRecipe, type Recipe } from "../lib/audio/synthRecipe";
+import { studies } from "../lib/audio/afterglow";
+import { engines, readRecipe, studyLimits, type Study, type Recipe, type VoiceRecipe } from "../lib/audio/synthRecipe";
 import { voices, roots, preset, mapping } from "../lib/audio/synthLab";
 import { getStore } from "../store";
 import type { Track } from "../types";
 
 const slot = "studio.synthLab.v1";
-function bank(): Recipe[] {
+const controlNames = [
+  "Oscillator A", "Oscillator B", "Oscillator B mix", "Unison voices", "Spread · cents",
+  "Low pass · Hz", "Resonance", "Glide from · semitones", "LFO destination", "LFO rate · Hz",
+  "LFO depth", "Attack · seconds", "Decay · seconds", "Sustain", "Hold · seconds", "Release · seconds",
+];
+function StudyControls({ patch, change }: { patch: Study; change(patch: Study): void }) {
+  return <div className="grid grid-cols-2 gap-3">
+    {studyLimits.map(([min, max, step], i) => {
+      const label = controlNames[i];
+      const choices = i < 2 ? ["Sine", "Triangle", "Saw"] :
+        i === 8 ? ["Cutoff", "Balance", "Pitch", "Level"] : undefined;
+      const update = (value: string) => {
+        const values = [...patch.values];
+        values[i] = Number(value);
+        change({ ...patch, values });
+      };
+      return <label key={label} className="grid min-w-0 gap-1">
+        <span>{label}{!choices && " · "+patch.values[i]}</span>
+        {choices ? <select aria-label={label} className="min-h-9 w-full rounded border bg-background"
+          value={patch.values[i]} onChange={e => update(e.target.value)}>
+          {choices.map((name, j) => <option key={name} value={j}>{name}</option>)}
+        </select> : <input type="range" className="w-full" aria-label={label}
+          min={min} max={max} step={step} value={patch.values[i]} onChange={e => update(e.target.value)} />}
+      </label>;
+    })}
+  </div>;
+}
+function bank(): VoiceRecipe[] {
   try {
     const list = JSON.parse(localStorage.getItem(slot) ?? "[]");
-    return Array.isArray(list) ? list.map(readRecipe).filter((x): x is Recipe => !!x) : [];
+    return Array.isArray(list) ? list.map(readRecipe).filter((x): x is VoiceRecipe => !!x) : [];
   } catch { return []; }
 }
 
@@ -23,7 +51,9 @@ export default function SynthLab({ track, close }: { track: Track; close(): void
   const [busy, setBusy] = useState(false);
   const [message, say] = useState("");
   const session = useRef<{ worker: Worker; player?: Tone.Player } | undefined>(undefined);
-  const [name, color, shape] = voices[patch.engine];
+  const study = patch.engine === "Afterglow" ? patch : undefined;
+  const [, color, shape] = voices[patch.engine === "Afterglow" ? "Subtractive" : patch.engine];
+  const name = patch.engine === "Afterglow" ? studies[patch.preset].name : voices[patch.engine][0];
 
   function cancel() {
     const job = session.current;
@@ -82,11 +112,20 @@ export default function SynthLab({ track, close }: { track: Track; close(): void
       </DialogHeader>
       <fieldset disabled={busy} className="grid gap-2 text-sm">
         <label className="grid gap-1">Synthesis
-          <select aria-label="Synthesis" className="min-h-9 rounded border bg-background px-2" value={patch.engine}
-            onChange={e => change(preset(e.target.value as Recipe["engine"]))}>
+          <select aria-label="Synthesis" className="min-h-9 rounded border bg-background px-2" value={study ? "study-"+study.preset : patch.engine}
+            onChange={e => {
+              const choice = e.target.value;
+              if (choice.startsWith("study-")) {
+                const id = Number(choice.slice(6));
+                change({ engine: "Afterglow", preset: id, values: [...studies[id].values] });
+              } else change(preset(choice as Recipe["engine"]));
+            }}>
             {engines.map(id => <option key={id} value={id}>{id} · {voices[id][0]}</option>)}
+            <optgroup label="Afterglow">{studies.map((p,i) =>
+              <option key={p.name} value={"study-"+i}>{p.name}</option>)}</optgroup>
           </select>
         </label>
+        {patch.engine === "Afterglow" ? <StudyControls patch={patch} change={change} /> : <>
         {(["color","shape","attack","decay","rate","depth"] as const).map((key, i) =>
           <label key={key} className="grid gap-1">
             <span>{[color, shape, "Attack", "Decay", "LFO rate", "LFO depth"][i]} · {key === "rate" ? (.15+patch.rate*9).toFixed(2)+" Hz" : Math.round(patch[key]*100)+"%"}</span>
@@ -99,13 +138,14 @@ export default function SynthLab({ track, close }: { track: Track; close(): void
             <option value="color">{color}</option><option value="shape">{shape}</option><option value="level">Level</option>
           </select>
         </label>
+        </>}
         {saved.length > 0 && <select aria-label="Reuse saved voice" className="min-h-9 rounded border bg-background px-2" value=""
           onChange={e => { if (e.target.value) change(saved[Number(e.target.value)]); }}>
           <option value="">Recall a voice and modulation…</option>
-          {saved.map((p,i) => <option key={i} value={i}>{i+1} · {p.engine} · {p.target} {Math.round(p.depth*100)}%</option>)}
+          {saved.map((p,i) => <option key={i} value={i}>{i+1} · {p.engine === "Afterglow" ? studies[p.preset].name : p.engine+" · "+p.target+" "+Math.round(p.depth*100)+"%"}</option>)}
         </select>}
       </fieldset>
-      <p className="text-xs text-muted-foreground">Eight 2.4 second multisamples per render · about 1.6 MiB. Reopen to edit the voice. Older Studio versions play the samples.</p>
+      <p className="text-xs text-muted-foreground">{study ? "Eight finite multisamples, up to 6.8 MiB. Glide starts at each attack." : "Eight 2.4 second multisamples per render · about 1.6 MiB."} Reopen to edit the voice. Older Studio versions play the samples.</p>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} variant="outline" onClick={() => void render(true)}>Preview C4</Button>
         <Button disabled={busy} variant="outline" onClick={() => {
