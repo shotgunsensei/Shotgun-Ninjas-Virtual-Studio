@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Optional pack
+
+Run `python scripts/afterglow/verify.py` and confirm the [Afterglow archive](AFTERGLOW.md) served by the host has the same SHA-256. A fresh Studio startup must issue no request for the ZIP.
+
 ## December 17 · release and rollback
 
 1. Run clean, insert, synth and WAV probes sequentially following [Studio stress](STUDIO_STRESS.md). Require empty error logs, full spectral coverage and zero underruns for a clean run. Preserve failed trials.

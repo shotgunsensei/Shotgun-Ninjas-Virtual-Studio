@@ -1,5 +1,9 @@
 # Sample licenses and provenance
 
+## Afterglow
+
+See the [Afterglow inventory and download](AFTERGLOW.md) for the opt-in score and patch archive. Verify its digest, embedded WAVs and credits with `python scripts/afterglow/verify.py`. The two score files share 40 distinct CC0 takes. The existing Vault and in-app acoustic bank are unchanged.
+
 ## Controlled evaluation
 
 The local [multitrack fixture](../scripts/producer/test-multitrack.py) reads hashed CC0 recordings from Spanish Classical, Growlybass and Stargate. It produces no new Vault entries. The acoustic study uses the upstream [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) with [CC0 at the pinned revision](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE). Credit Versilian Studios LLC, Sam Gossner and Simon Dalzell of Ivy Audio. Keep the upstream piano mapping chart and attribution with the recordings.

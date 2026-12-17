@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 · optional study
+
+- [Afterglow](docs/AFTERGLOW.md) adds a separate download for piano and cello scores and a local patch editor. The Studio shell does not fetch it during launch.
+
 ## 2026-12-17
 
 - Hidden mixer strips release stereo analysers when their last view closes.

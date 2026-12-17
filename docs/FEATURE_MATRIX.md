@@ -1,5 +1,9 @@
 # Virtual Studio feature matrix
 
+## Optional companion
+
+[Afterglow](AFTERGLOW.md) supplies two editable scores, upright piano, cello spiccato and four editable synth studies. This separate offline download uses Studio's existing compact import path. Live and WAV signal checks passed for all six projects. In-app synthesis controls remain unchanged.
+
 ## December 17 · verification status
 
 | Area | Status | Evidence and remaining acceptance |
