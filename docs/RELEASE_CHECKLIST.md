@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Native Safari input control
+
+On the selected iOS simulator, compare the plain setup button's trusted event sequence with the Blank Project sequence. The setup document has no Studio imports. Record incomplete gestures and any driver reset errors separately. A passing control alone cannot satisfy onboarding or physical device acceptance.
+
 ## Recovery before worker readiness
 
 Hold the first Studio cache request, save a named song and cut connectivity. When the outer application bundle is missing, reconnect and tap Retry Studio. Verify the saved name, wait for the Offline check mark and reopen offline again. Test an unavailable editor chunk separately with the original failed tab still open.
