@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Early startup retry
+
+The final recovery build measured 362.42 kB gzip for initial Studio JavaScript and 159.93 kB raw shared CSS. The warm playback probes below used the same audio code before the additional startup retry.
+
 ## December 17 · isolated playback
 
 | Dense Mix metric | Published 45957b2 | Candidate |

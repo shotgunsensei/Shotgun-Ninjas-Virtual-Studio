@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Failure before the Offline mark
+
+With the first worker check held, the network cut removed access to the main Studio bundle. WebKit retried CSS after reconnection but reused failed JavaScript preloads. The original reload-only button did not restore the saved song within 30 seconds. The older in-editor recovery was unreachable at this earlier failure.
+
 ## December 17 · dense mix and audio recovery
 
 A hidden strip stopped polling while the shared audio graph retained its stereo splitter and both analysers until voice disposal. Scrolling a large console could leave taps attached for every visited strip. This does not establish the cause of earlier hardware interruptions. The published baseline itself passed a fresh isolated trial.

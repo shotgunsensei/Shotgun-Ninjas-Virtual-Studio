@@ -108,9 +108,17 @@ test.describe("uncached startup", () => {
     await page.reload();
     const retry = page.getByRole("button", { name: "Retry Studio" });
     await expect(retry).toBeVisible();
-    await page.evaluate(() => localStorage.setItem("studio.onboardingShown", "1"));
+    if (name === "App") {
+      // A plain reload can reuse WebKit's failed preloads indefinitely.
+      // Retry while disconnected, then require a fresh read before navigation.
+      await retry.click();
+      await expect(page.getByText(/Some files are unavailable/)).toBeVisible();
+    }
     await page.unrouteAll();
+    const refreshed = name === "App" ? page.waitForRequest(r =>
+      r.resourceType() === "fetch" && /\/App-[\w-]{8}\.js$/.test(r.url())) : undefined;
     await retry.click();
+    if (refreshed) await refreshed;
     await expect(page.getByTestId("basic-studio")).toBeVisible();
     await expect(page.getByTestId("project-name-input")).toHaveValue("Cold start " + name);
     expect(await page.evaluate(() => localStorage.getItem("studio.onboardingShown"))).toBe("1");

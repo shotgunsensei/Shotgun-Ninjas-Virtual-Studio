@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Startup before the editor loads
+
+Hold the first worker cache check, save and disconnect. If the outer Studio bundle fails, reconnect and tap Retry Studio. Verify the saved name and another offline reload. Preserve the same-origin startup-file checks in both boundaries.
+
 ## Interruption and heavy mix regression
 
 Run each playback probe on its own with no concurrent local build, browser suite or export. Report the browser, selected latency, oscillator or insert counts, spectrum, clock and underrun totals. The last stereo meter reader must release the splitter and both analysers while the clip log stays available. Test a rejected audio resume followed by a successful tap. Keep the simulator and physical Safari results separate.

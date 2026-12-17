@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Recovery before worker readiness
+
+Hold the first Studio cache request, save a named song and cut connectivity. When the outer application bundle is missing, reconnect and tap Retry Studio. Verify the saved name, wait for the Offline check mark and reopen offline again. Test an unavailable editor chunk separately with the original failed tab still open.
+
 ## Optional pack
 
 Run `python scripts/afterglow/verify.py` and confirm the [Afterglow archive](AFTERGLOW.md) served by the host has the same SHA-256. A fresh Studio startup must issue no request for the ZIP.
