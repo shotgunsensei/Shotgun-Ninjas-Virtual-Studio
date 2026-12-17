@@ -120,26 +120,16 @@ async function nativeClick(element) {
       return stable ? next : null;
     }, 60_000, driverStopped.signal);
     (result.touchTargets ??= []).push({ phase: result.phase, ...point });
-    // Some simulator builds report touchstart without ever releasing a
-    // W3C finger. Ask SafariDriver for an atomic element tap first. Retry by
-    // coordinates only for an untouched, unchanged first onboarding target.
-    await command("POST", `/element/${element[elementKey]}/click`, {});
-    if (result.phase !== "iPhone Studio onboarding click") return;
-    await new Promise(resolve => setTimeout(resolve, 1250));
-    const untouched = await execute(`
-      const target = document.querySelector('[data-testid="starting-mode-blank-project"]');
-      return !window.__studioTapEvents.length && !window.__studioFirstTap && target &&
-        !target.disabled && target.contains(document.elementFromPoint(arguments[0], arguments[1]));
-    `, point.x, point.y);
-    if (!untouched) return;
-    result.simulator.retryWithTouch = true;
-    // Real WebDriver input only. Never dispatch a DOM click or fabricate activation.
+    // SafariDriver element clicks and same-tick down/up have left an
+    // unreleased touch on the simulator. Span several display frames.
+    // Never synthesize a DOM click or retry after a partial gesture.
     try {
       await command("POST", "/actions", { actions: [{
         type: "pointer", id: "finger", parameters: { pointerType: "touch" },
         actions: [
           { type: "pointerMove", origin: "viewport", duration: 0, ...point },
           { type: "pointerDown", button: 0 },
+          { type: "pause", duration: 100 },
           { type: "pointerUp", button: 0 },
         ],
       }] });
@@ -278,7 +268,7 @@ async function startSimulatorOnboarding(studioUrl) {
     window.__studioTapEvents = [];
     for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "pointercancel", "touchcancel", "contextmenu", "click"]) {
       document.addEventListener(name, event => {
-        window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid]);
+        window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid, Math.round(event.timeStamp)]);
       }, {capture:true, once:true, passive:true});
     }
     document.addEventListener('click', event => {

@@ -77,6 +77,7 @@ export function createStereoSignalMeter(output: () => AudioNode) {
         try { source.disconnect(splitter); } catch { /* source already disposed */ }
       }
       splitter?.disconnect();
+      analysers?.forEach(analyser => analyser.disconnect());
       source = undefined;
       splitter = undefined;
       analysers = undefined;

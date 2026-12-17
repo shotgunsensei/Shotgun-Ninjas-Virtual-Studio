@@ -1,5 +1,21 @@
 # Studio Performance Benchmarks
 
+## December 17 · WAV export
+
+A separate 600-second four-piano export completed in 61.19 seconds. The stereo 44.1 kHz PCM16 WAV contained 26,460,000 frames and 105,840,044 bytes. The peak was 0.142 full scale, with zero clipped samples and a minimum one-second RMS of 0.0249. This trial does not measure a 128-track export.
+
+## December 17 · candidate and synth checks
+
+The isolated candidate matched the [published baseline](../artifacts/studio/PERF_BASELINE.md) on all 3,000 spectra with no transport errors or reported underruns. Chrome measured an 80 ms base and estimated 112 ms output latency. Longest mixer open fell from 161 to 123 ms in these two trials.
+
+With eight live synth parts added to the 128 audio channels, a separate 120-second run recorded 960 oscillator starts, all 128 tones in all 598 observations and zero underruns. The clock ratio was 1.000023, the mixer opened in 130–185 ms and closed in 74–94 ms. The longest main-thread task took 110 ms. This is a mixed session, short of 128 simultaneous synthesizers.
+
+## December 17 · isolated Chrome 159, OperatorOS
+
+The [production stress procedure](STUDIO_STRESS.md) first measured the published release at `45957b2` for ten minutes. Dense Mix returned 3,000 complete spectra and no underruns. A separate 120-second candidate trial with 128 compressor inserts produced 600 complete observations, zero transport errors, zero reported underruns and a clock ratio of 0.999938. Mixer open took 129–140 ms and close took 66–80 ms. The busiest sampled callback reached 97.85% render capacity. The browser could miss deadlines with additional workload.
+
+An earlier profiling attempt stopped when the inspector requested timing for an expired context after import. The corrected diagnostic drops that ID, still requires a live sample at every toggle, and does not change the audio acceptance thresholds.
+
 ## Dense Mix and minimal Web Audio control
 
 The final 61c8b6c audio run on OperatorOS kept all 128 tones in 3,000 observations and had no transport errors across 39 mixer toggles. Maximum measured mixer paint was 129 ms. Two underruns totaling 19.5 ms occurred with the mixer closed. A separate 600-second, one-oscillator control without Studio had one 7.9 ms event at startup. Neither establishes a cause. Zero underruns remains the acceptance target.

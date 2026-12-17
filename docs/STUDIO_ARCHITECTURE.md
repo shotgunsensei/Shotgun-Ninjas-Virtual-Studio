@@ -1,5 +1,11 @@
 # Studio architecture
 
+## Interrupted sessions and offline file tools
+
+The transport controller listens to the existing live context and page lifecycle. A return to the foreground can expose Enable Audio again. Only a user action requests a resume. The controller removes the listeners on unmount. No project schema, service worker installation or cloud policy changed.
+
+The optional local transcription program consumes overlapping ONNX predictions in order, retaining open notes across boundaries. The browser never handles the model.
+
 ## First-visit offline recovery
 
 The page sends the active service worker a list of startup files observed on the current origin. Validate the entire list before fetching any entries. Batches of up to three include cache writes. A missing module offers a same-origin Studio tab with a fresh module map. The prior document remains available for exporting unsaved work.

@@ -2,7 +2,9 @@
 
 ## File-only audio tool
 
-Download [producer-audio.py](../../artifacts/studio/public/producer-audio.py) through Providers or run that file locally. The optional tool needs 64-bit Python, NumPy, SciPy and SoundFile. For transcription add ONNX Runtime CPU and a separately authorized [230,444-byte Basic Pitch ONNX file](https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx). Use a dedicated environment. The tool has no automatic installation, network use, pairing or credentials. No GPU is required. Allow space for two stereo PCM24 files, about 30.3 MiB per minute at 44.1 kHz. Transcription holds overlapping windows and accumulated activations in memory.
+Download [producer-audio.py](../../artifacts/studio/public/producer-audio.py) through Providers or run that file locally. The optional tool needs 64-bit Python, NumPy, SciPy and SoundFile. For transcription add ONNX Runtime CPU and a separately authorized [230,444-byte Basic Pitch ONNX file](https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx). Use a dedicated environment. The tool has no automatic installation, network use, pairing or credentials. No GPU is required. Allow space for two stereo PCM24 files, about 30.3 MiB per minute at 44.1 kHz. Transcription streams overlapping windows and holds active pitches and completed note events. Severely cancelling stereo windows use the side signal.
+
+Run `python scripts/producer/test-multitrack.py` at the repository root for a repeatable recorded-stem check. Add `--model nmp.onnx` for the note and polarity comparisons. It verifies the local source digests and uses temporary files. See [scoring and limitations](../../docs/NINJA_PRODUCER_AUDIO_REVIEW.md).
 
 ```sh
 python producer-audio.py status

@@ -32,6 +32,10 @@ const result = {
 };
 const save = () => writeFileSync(output, JSON.stringify(result, null, 2) + "\n");
 const frequencies = Array.from({ length: 128 }, (_, i) => 224 + 32 * i);
+const inserts = mode === "playback" && process.env.STUDIO_BENCH_INSERTS === "1";
+result.compressorTracks = inserts ? frequencies.length : 0;
+const synths = mode === "playback" && process.env.STUDIO_BENCH_SYNTHS === "1";
+result.synthTracks = synths ? 8 : 0;
 
 // Four seconds at 12 kHz. Every channel gets one exact, separate frequency.
 function tone(frequency, index) {
@@ -64,18 +68,19 @@ function projectFixture() {
   const bars = playback ? 2 : seconds / 2;
   const tracks = Array.from({ length: playback ? 128 : 4 }, (_, i) => {
     const id = "channel-" + i;
+    const layer = i < result.synthTracks;
     return {
       id,
       name: "Test " + i,
-      kind: playback ? "vocals" : "piano",
-      preset: playback ? "clean" : "grand",
+      kind: playback && !layer ? "vocals" : "piano",
+      preset: layer ? "synth" : playback ? "clean" : "grand",
       volume: playback ? 0.1 : 0.35,
       pan: 0,
       muted: false,
       solo: false,
       armed: false,
       fx: { reverb: 0, delay: 0, filter: 1 },
-      fxRack: {},
+      fxRack: inserts ? { compressor: { enabled: true, amount: 0.6, preset: "custom" } } : {},
       sends: { roomReverb: 0, neonHall: 0, tapeDelay: 0, darkSlapback: 0 },
       audioClips: playback
         ? [
@@ -90,7 +95,7 @@ function projectFixture() {
             },
           ]
         : [],
-      noteClips: playback
+      noteClips: playback && !layer
         ? []
         : [
             {
@@ -99,10 +104,10 @@ function projectFixture() {
               length: bars * 4,
               name: "Pulse",
               notes: Array.from({ length: bars * 2 }, (_, j) => ({
-                time: 2 * j + i / 2,
+                time: 2 * j + (layer ? i / 8 : i / 2),
                 duration: 1.5,
-                note: ["C3", "G3", "C4", "E4"][(j + i) % 4],
-                velocity: 0.6,
+                note: (layer ? ["A1", "E2", "A2", "C3"] : ["C3", "G3", "C4", "E4"])[(j + i) % 4],
+                velocity: layer ? 0.18 : 0.6,
               })),
             },
           ],
@@ -130,7 +135,23 @@ function projectFixture() {
   };
 }
 
-function setup(latencyMode) {
+function setup({ latencyMode, inserts, synths }) {
+  if (synths) {
+    const start = OscillatorNode.prototype.start;
+    window.oscillatorStarts = 0;
+    OscillatorNode.prototype.start = function (...args) {
+      if (this.context instanceof AudioContext) window.oscillatorStarts++;
+      return Reflect.apply(start, this, args);
+    };
+  }
+  if (inserts) {
+    const create = AudioContext.prototype.createDynamicsCompressor;
+    window.compressorCount = 0;
+    AudioContext.prototype.createDynamicsCompressor = function () {
+      window.compressorCount++;
+      return create.call(this);
+    };
+  }
   localStorage.setItem("studio.onboardingShown", "1");
   localStorage.setItem(
     "studio.settings.v1",
@@ -277,6 +298,11 @@ async function playback(page) {
   result.startupMs = performance.now() - enabledAt;
   await page.waitForTimeout(850);
   result.voices = await page.evaluate(() => window.__SN_AUDIO_ENGINE_STATUS__.voiceModes().counts);
+  if (inserts) {
+    result.compressorNodesCreated = await page.evaluate(() => window.compressorCount);
+    assert.ok(result.compressorNodesCreated >= frequencies.length, "Missing compressor inserts");
+  }
+  const initialStarts = synths ? await page.evaluate(() => window.oscillatorStarts) : 0;
   await page.evaluate(startMonitoring, frequencies);
   const began = performance.now();
   const toggles = (result.mixer = []);
@@ -299,6 +325,7 @@ async function playback(page) {
     }
     await page.waitForFunction(() => window.mixerDelay != null);
     const paintMs = await page.evaluate(() => Math.round(window.mixerDelay));
+    if (readRender) await readRender();
     const toggle = {
       open,
       elapsedMs: Math.round(performance.now() - began),
@@ -313,6 +340,10 @@ async function playback(page) {
   result.signal = await page.evaluate(() => window.finishMonitoring());
   result.playedMs = performance.now() - began;
   result.clockRatio = (result.signal.clockSeconds * 1000) / result.playedMs;
+  if (synths) {
+    result.oscillatorStarts = (await page.evaluate(() => window.oscillatorStarts)) - initialStarts;
+    assert.ok(result.oscillatorStarts >= (seconds - 1) * result.synthTracks, "Missing synth retriggers");
+  }
   await btn("Stop").click();
   await btn("Play").waitFor();
   const { ticks, allPresent, transportErrors, positions } = result.signal;
@@ -430,7 +461,7 @@ async function inspect(path) {
 }
 
 const server = createStaticReleaseServer(deployment);
-let browser, page, cpu;
+let browser, page, cpu, readRender;
 try {
   const fixture = projectFixture();
   const buffer = Buffer.from(JSON.stringify(fixture));
@@ -456,6 +487,34 @@ try {
     acceptDownloads: true,
   });
   page = await context.newPage();
+  if (mode === "playback" && process.env.STUDIO_BENCH_PROFILE === "1") {
+    // CDP instrumentation itself has a cost, so keep the acceptance trial clean.
+    const inspector = await context.newCDPSession(page);
+    const active = new Set();
+    inspector.on("WebAudio.contextCreated", ({ context }) => {
+      if (context.contextType === "realtime") active.add(context.contextId);
+    });
+    inspector.on("WebAudio.contextWillBeDestroyed", ({ contextId }) => active.delete(contextId));
+    inspector.on("Page.frameNavigated", ({ frame }) => { if (!frame.parentId) active.clear(); });
+    await inspector.send("Page.enable");
+    await inspector.send("WebAudio.enable");
+    result.renderSamples = [];
+    readRender = async () => {
+      const before = result.renderSamples.length;
+      for (const contextId of active) {
+        try {
+          const { realtimeData } = await inspector.send("WebAudio.getRealtimeData", { contextId });
+          if (realtimeData.currentTime > 0) result.renderSamples.push({ contextId, ...realtimeData });
+        } catch (error) {
+          // Navigation during project import can retire a context before CDP
+          // delivers its destruction event. Keep errors on the live graph.
+          if (!error.message.includes("Cannot find BaseAudioContext")) throw error;
+          active.delete(contextId);
+        }
+      }
+      assert.ok(result.renderSamples.length > before, "No live Web Audio timing sample");
+    };
+  }
   page.on("pageerror", (e) => result.errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error" && result.consoleErrors.length < 10)
@@ -464,7 +523,7 @@ try {
   page.setDefaultTimeout(60000);
   result.latencyMode = process.env.STUDIO_BENCH_LATENCY ?? "balanced";
   assert.ok(["low", "balanced", "playback", "dense"].includes(result.latencyMode));
-  await page.addInitScript(setup, result.latencyMode);
+  await page.addInitScript(setup, { latencyMode: result.latencyMode, inserts, synths });
   await page.goto("http://127.0.0.1:" + server.address().port + "/studio");
   const id = (x) => page.getByTestId(x);
   await id("open-load-dialog").click();

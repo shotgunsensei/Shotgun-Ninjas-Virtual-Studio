@@ -1,5 +1,15 @@
 # Virtual Studio feature matrix
 
+## December 17 · verification status
+
+| Area | Status | Evidence and remaining acceptance |
+|---|---|---|
+| Dense playback | Partial | Isolated Chrome tests measure tone presence, clock, callback capacity, mixer response and underruns independently. Repeat across physical interfaces. |
+| Phone restart | Partial | Controlled suspension, rejected restart and successful retry are covered. Physical Safari, permission prompts and calls remain open. |
+| Local note estimation | Optional | Pinned owner-supplied model. Prediction windows stream across seams. Review timing errors and extras before accepting MIDI. |
+| Restoration | Limited | Measured harmonic and percussive masking plus steady hiss reduction. General repair and vocal isolation remain unavailable. |
+| Dojo Cloud | Off | Requires separate two-user hosted acceptance. |
+
 ## First-visit offline recovery
 
 Implemented and tested in Chromium with a blocked module and a saved project. Fresh-tab recovery keeps the failed tab available. First use offline still requires a completed startup cache. Unopened panels and recordings may require connectivity.

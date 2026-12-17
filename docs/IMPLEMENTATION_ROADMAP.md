@@ -1,5 +1,13 @@
 # Virtual Studio implementation roadmap
 
+## December 17 · next acceptance work
+
+1. Repeat the isolated runs with physical loopback on the intended USB and built-in outputs. Log callback headroom and browser underruns independently. A successful run on one host does not qualify other interfaces.
+2. Qualify native Safari on an iPhone with permission denial and grant, interruption, background return, offline reopening and a cold restart.
+3. Compare sustained sampled voices at their roots and transposed boundaries. Verify release length and velocity transitions on speakers and headphones.
+4. Keep the acoustic study independent of auto-loaded assets. Track distinct raw recordings separately from repeated embeddings, MIDI scores and synthesized zones.
+5. Repeat [recorded-stem evaluation](NINJA_PRODUCER_AUDIO_REVIEW.md) on independently authorized performances and test more restoration defects. General vocal isolation and model redistribution remain unapproved.
+
 ## First-visit offline recovery
 
 Follow up on physical Safari before declaring mobile acceptance. Verify the new-tab path after disconnecting during first startup. Check the Offline indicator and the recovered song again after a cold browser restart.

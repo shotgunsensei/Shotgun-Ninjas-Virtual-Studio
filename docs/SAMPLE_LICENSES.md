@@ -1,5 +1,9 @@
 # Sample licenses and provenance
 
+## Controlled evaluation
+
+The local [multitrack fixture](../scripts/producer/test-multitrack.py) reads hashed CC0 recordings from Spanish Classical, Growlybass and Stargate. It produces no new Vault entries. The acoustic study uses the upstream [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) with [CC0 at the pinned revision](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE). Credit Versilian Studios LLC, Sam Gossner and Simon Dalzell of Ivy Audio. Keep the upstream piano mapping chart and attribution with the recordings.
+
 ## First-visit offline recovery
 
 The acoustic notices and manifest use LF on every checkout. Windows newline conversion previously changed the license digest on disk after a branch switch. Verify raw bytes against the reviewed hash on both platforms.

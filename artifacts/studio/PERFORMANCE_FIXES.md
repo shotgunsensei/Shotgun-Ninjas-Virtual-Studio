@@ -1,5 +1,11 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## December 17 · runtime cleanup
+
+The last visible track meter reader now detaches the stereo observation graph. A new reader recreates it on demand. The project clip history keeps its independent tap. Audio context changes, page restoration and visibility changes restore access to the user's enable gesture during a stalled session. Retrying uses the same audio context and transport. A failed attempt displays a retryable error.
+
+The optional transcription tool now consumes successive activation windows without concatenating all frame predictions. Storage for emitted events and MIDI still grows with detected note count. See [measured coverage](../../docs/PERFORMANCE_BENCHMARKS.md).
+
 ## First-visit offline recovery
 
 Removed the Cache Storage shortcut from manual recovery. Recheck the loaded page's startup links when the user chooses Check startup files. This work runs only on request in the error panel. A production regression now puts the missing URL back into isolated Cache Storage before retrying.

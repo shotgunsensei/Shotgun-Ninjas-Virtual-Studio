@@ -9,7 +9,7 @@ import { useStore, getStore } from "../store";
 import type { ClipHistoryEntry } from "../store";
 import { audio } from "../lib/audio/engine";
 import { cancelAllRecorders, clearCountInTimers } from "../lib/audio/recorder";
-import { useTransport } from "../hooks/useTransport";
+import { enableStudioAudio, useTransport } from "../hooks/useTransport";
 import { MidiLearnButton } from "./MidiLearnButton";
 import { Tip } from "./Tip";
 import { OfflineReadyIndicator } from "./PwaInstallControls";
@@ -267,12 +267,7 @@ export function TransportBar() {
       {!audioUnlocked && (
         <button
           className="px-3 h-9 rounded-md bg-primary text-primary-foreground font-mono text-xs uppercase tracking-widest glow-red"
-          onClick={async () => {
-            await audio.unlock();
-            window.requestAnimationFrame(() => {
-              getStore().set({ audioUnlocked: true });
-            });
-          }}
+          onClick={enableStudioAudio}
         >
           Tap to Enable Audio
         </button>
@@ -341,8 +336,7 @@ function BasicTransport() {
   };
   const enableAudio = async () => {
     setUnlocking(true);
-    try { await audio.unlock(); getStore().set({ audioUnlocked: true }); }
-    catch (err) { getStore().setStatus(`Audio could not start: ${(err as Error).message}. Try again.`, "error"); }
+    try { await enableStudioAudio(); }
     finally { setUnlocking(false); }
   };
   return <div data-testid="basic-transport" aria-label="Playback controls" className="shrink-0 flex flex-wrap items-center gap-2 border-b border-border bg-graphite/80 px-3 py-2">

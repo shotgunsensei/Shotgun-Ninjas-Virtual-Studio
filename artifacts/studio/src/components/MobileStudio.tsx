@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { useStore, getStore } from "../store";
 import { audio } from "../lib/audio/engine";
-import { useTransport } from "../hooks/useTransport";
+import { enableStudioAudio, useTransport } from "../hooks/useTransport";
 import { Logo } from "./Logo";
 import { MixerPanel } from "./MixerPanel";
 import { LeftBrowser } from "./LeftBrowser";
@@ -241,12 +241,7 @@ export function MobileStudio({ onOpenSessions, onOpenVault }: {
           <button
             type="button"
             className="w-full h-11 rounded-md bg-primary text-primary-foreground font-mono text-xs uppercase tracking-widest glow-red"
-            onClick={async () => {
-              await audio.unlock();
-              window.requestAnimationFrame(() => {
-                getStore().set({ audioUnlocked: true });
-              });
-            }}
+            onClick={enableStudioAudio}
           >
             Tap to Enable Audio
           </button>

@@ -38,6 +38,16 @@ export interface TransportActions {
 
 const TransportContext = createContext<TransportActions | null>(null);
 
+export async function enableStudioAudio() {
+  try {
+    await audio.unlock();
+    getStore().set({ audioUnlocked: true });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    getStore().setStatus(`Audio could not start: ${reason}. Try again.`, "error");
+  }
+}
+
 function useTransportController(): TransportActions {
   const audioUnlocked = useStore((s) => s.audioUnlocked);
   const panicRevision = useStore((s) => s.panicRevision);
@@ -104,6 +114,32 @@ function useTransportController(): TransportActions {
   useEffect(() => {
     audio.setSwing(globalSwing);
   }, [globalSwing]);
+
+  // Safari can interrupt audio while the transport remains started. Restore
+  // the gesture target without automatically resuming or releasing Panic.
+  useEffect(() => {
+    const context = Tone.getContext().rawContext;
+    let interrupted = false;
+    const refresh = () => {
+      const store = getStore();
+      if (context.state === "running") {
+        if (interrupted && !store.state.audioUnlocked) store.set({ audioUnlocked: true });
+        interrupted = false;
+      } else if (store.state.audioUnlocked && (store.state.isPlaying || store.state.isRecording)) {
+        interrupted = true;
+        store.set({ audioUnlocked: false });
+        if (!document.hidden) store.setStatus("Audio interrupted. Tap to enable audio again.", "warn");
+      }
+    };
+    context.addEventListener?.("statechange", refresh);
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      context.removeEventListener?.("statechange", refresh);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
 
   const ensureUnlocked = useCallback(async (intentIsCurrent: () => boolean) => {
     // The store flag records that audio worked once; it cannot represent an

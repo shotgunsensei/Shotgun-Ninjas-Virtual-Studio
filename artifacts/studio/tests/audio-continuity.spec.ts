@@ -6,7 +6,7 @@ async function openRealAudioStudio(page: Page, search = ""): Promise<void> {
     localStorage.setItem("studio.settings.v1", JSON.stringify({ uiMode: "expert", tutorEnabled: false }));
   });
   await page.goto(`/studio${search}`, { waitUntil: "domcontentloaded" });
-  await page.locator("header").waitFor({ state: "visible", timeout: 20_000 });
+  await page.locator("header:visible").first().waitFor({ state: "visible", timeout: 20_000 });
 
   const enableAudio = page
     .getByRole("button", { name: /Tap to Enable Audio/i })
@@ -15,6 +15,108 @@ async function openRealAudioStudio(page: Page, search = ""): Promise<void> {
     await enableAudio.click();
   }
 }
+
+test("phone offers a retry after active playback is interrupted without duplicating transport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const failures: string[] = [];
+  page.on("pageerror", error => failures.push(error.message));
+  await openRealAudioStudio(page);
+  const enable = page.getByRole("button", { name: "Tap to Enable Audio" });
+  await expect(enable).toBeHidden();
+  await page.getByRole("button", { name: "Play", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "Pause", exact: true }).first()).toBeVisible();
+  await page.evaluate(async () => {
+    const { audio } = await import("/src/lib/audio/engine.ts");
+    const owner = audio.getMasterContextInput().context as unknown as { rawContext?: AudioContext };
+    const ctx = owner.rawContext ?? owner as unknown as AudioContext;
+    await ctx.suspend();
+    const resume = ctx.resume.bind(ctx);
+    ctx.resume = async () => {
+      ctx.resume = resume;
+      throw new DOMException("Interruption still active", "NotAllowedError");
+    };
+    window.dispatchEvent(new Event("pageshow"));
+  });
+  await expect(enable).toBeVisible();
+  await enable.click();
+  await expect(page.getByText(/Audio could not start/).first()).toBeVisible();
+  await expect(enable).toBeEnabled();
+  await enable.click();
+  await expect(enable).toBeHidden();
+  const status = () => page.evaluate(async () => {
+    const { audio } = await import("/src/lib/audio/engine.ts");
+    return { state: audio.state, beat: audio.positionBeats() };
+  });
+  const resumed = await status();
+  expect(resumed.state).toBe("started");
+  await expect.poll(async () => (await status()).beat).not.toBe(resumed.beat);
+  await page.getByRole("button", { name: "Stop", exact: true }).first().click();
+  await expect.poll(async () => (await status()).state).toBe("stopped");
+  expect(failures).toEqual([]);
+});
+
+test("a denied phone microphone leaves the song editable and releases recording ownership", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openRealAudioStudio(page);
+  const before = await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    const store = getStore();
+    const vocal = store.state.project.tracks.find(t => t.kind === "vocals")!;
+    store.patchProject({
+      countIn: false,
+      tracks: store.state.project.tracks.map(t => ({ ...t, armed: t.id === vocal.id })),
+    });
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      configurable: true,
+      value: async () => { throw new DOMException("Test microphone denied", "NotAllowedError"); },
+    });
+    return JSON.stringify(store.state.project.tracks);
+  });
+  await page.getByRole("button", { name: "Record", exact: true }).first().click();
+  await expect(page.getByText(/Audio recording could not start/).first()).toBeVisible();
+  const after = await page.evaluate(async () => {
+    const { getStore } = await import("/src/store.ts");
+    const { vocalRecorder } = await import("/src/lib/audio/recorder.ts");
+    const store = getStore();
+    const tracks = JSON.stringify(store.state.project.tracks);
+    store.patchProject({ name: "Still editable" });
+    return { tracks, name: store.state.project.name, recording: store.state.isRecording, busy: vocalRecorder.isBusy() };
+  });
+  expect(after).toEqual({ tracks: before, name: "Still editable", recording: false, busy: false });
+});
+
+test("the last mixer reader releases both stereo analysers and a later reader can reconnect", async ({ page }) => {
+  await openRealAudioStudio(page);
+  const counts = await page.evaluate(async () => {
+    const { audio } = await import("/src/lib/audio/engine.ts");
+    const { getStore } = await import("/src/store.ts");
+    const track = { ...getStore().state.project.tracks.find(t => t.kind !== "drums")!, id: "meter-fixture" };
+    audio.ensureTrack(track);
+    const disconnect = AnalyserNode.prototype.disconnect;
+    let count = 0;
+    AnalyserNode.prototype.disconnect = function (...args: unknown[]) {
+      if (this.fftSize === 1024) count++;
+      return Reflect.apply(disconnect, this, args);
+    };
+    try {
+      const a = audio.observeTrackLevels(track.id);
+      const b = audio.observeTrackLevels(track.id);
+      if (!audio.getTrackLevels(track.id)) throw new Error("Missing voice");
+      a();
+      a();
+      const shared = count;
+      b();
+      const closed = count;
+      const c = audio.observeTrackLevels(track.id);
+      audio.getTrackLevels(track.id);
+      c();
+      return [shared, closed, count];
+    } finally {
+      AnalyserNode.prototype.disconnect = disconnect;
+    }
+  });
+  expect(counts).toEqual([0, 2, 4]);
+});
 
 test("fallback metronome coalesces equal-time clicks and ignores retired schedules", async ({ page }) => {
   test.skip(process.env.VITE_STUDIO_ENABLE_AUDIO_WORKLETS === "1", "Tests the fallback voices");

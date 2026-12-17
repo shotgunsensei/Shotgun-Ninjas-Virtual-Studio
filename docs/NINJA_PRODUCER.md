@@ -1,5 +1,11 @@
 # Ninja Producer
 
+## Offline transcription and restoration
+
+The optional file utility streams model predictions, so the open-note state is bounded to 88 pitches. Completed events, MIDI data and the local model still use memory. Severe stereo cancellation switches analysis of that window to the difference channel. The original recording is unchanged.
+
+For drum-heavy mixes, compare the original transcription with a transcription of the harmonic WAV. In the [three-stem fixture](NINJA_PRODUCER_AUDIO_REVIEW.md), this recovered six additional correct onsets but also introduced extra notes. Review the editable MIDI. Keep the first half-second of a denoising input free of music. This procedure covers steady noise only.
+
 ## Local audio files
 
 Open Providers and expand Local audio tools and model check. The optional [desktop tool](../artifacts/studio/public/producer-audio.py) runs on local WAV files. Run its status check before processing. Split sustained and percussive components or estimate stationary hiss if the first half second contains noise alone. An authorized Basic Pitch ONNX file enables polyphonic MIDI estimates. [Setup and commands](../scripts/producer/README.md) include a local test. Bring results into fresh tracks at the source tempo. Solo the original or the new tracks for A/B and remove unwanted tracks. No changes are automatically applied.

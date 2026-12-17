@@ -1,5 +1,11 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Interruption and heavy mix regression
+
+Run each playback probe on its own with no concurrent local build, browser suite or export. Report the browser, selected latency, oscillator or insert counts, spectrum, clock and underrun totals. The last stereo meter reader must release the splitter and both analysers while the clip log stays available. Test a rejected audio resume followed by a successful tap. Keep the simulator and physical Safari results separate.
+
+For the optional file tool, run `scripts/producer/test-multitrack.py` on the checked-in CC0 sources and repeat with a verified local model if available. Never add the model to the checkout.
+
 ## First-visit offline recovery
 
 Test recovery with the failed tab still open and the missing file back in Cache Storage. Prove that the new tab loads the saved project.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17
+
+- Hidden mixer strips release stereo analysers when their last view closes.
+- An interrupted session can expose Enable Audio again. Failed resumes show a retry message.
+- Playback benchmarks can add compressor inserts, synth layers and optional Chrome callback diagnostics.
+- The optional local transcription tool streams predictions and detects severe stereo phase cancellation. A repeatable three-stem evaluation checks restoration, separation and note timing.
+- Updated the development semver dependency to 6.3.2.
+
 ## First-visit offline recovery
 
 The startup check also handles a failed WebKit import whose file has already returned to storage.

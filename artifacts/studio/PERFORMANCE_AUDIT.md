@@ -1,5 +1,11 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## December 17 · dense mix and audio recovery
+
+A hidden strip stopped polling while the shared audio graph retained its stereo splitter and both analysers until voice disposal. Scrolling a large console could leave taps attached for every visited strip. This does not establish the cause of earlier hardware interruptions. The published baseline itself passed a fresh isolated trial.
+
+The phone and Advanced transport buttons could reject an unlock promise without a recovery message. A session interrupted during playback could continue displaying Pause with the enable gesture hidden. A controlled interruption and rejection now have regression coverage.
+
 ## First-visit offline recovery
 
 Forced WebKit eviction on 79ebff6 exposed a second failure. The startup file could be back in Cache Storage while WebKit continued to reuse a failed import in both tabs. An explicit read through the worker returned the file and a fresh tab restored the saved song.
