@@ -1,5 +1,11 @@
 # Studio audio engine
 
+## Stereo meter ownership and resume
+
+Stereo meter readers are reference counted by track ID. A hidden or unmounted final strip releases both channels of its observation graph, including the splitter. A later visible read recreates them. The clip history path remains independent. The release method tolerates a second cleanup and follows voice replacement.
+
+A suspended or interrupted context during active playback or recording makes Enable Audio available again. Automatic page lifecycle callbacks never invoke unlock, restart the transport, clear a recording or lift Panic. The retry uses the same clock. A rejected gesture leaves a visible error and the ability to try again.
+
 ## First-visit offline recovery
 
 The first-visit recovery change leaves the audio context, graph and scheduler unchanged. The failing tab retains Panic and recovery export. Stop audio and export unsaved edits before resuming a saved version in a fresh tab.

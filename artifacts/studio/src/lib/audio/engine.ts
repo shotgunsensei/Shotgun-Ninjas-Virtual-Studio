@@ -3260,6 +3260,27 @@ class AudioEngine {
     return this.voices.get(trackId)?.meter ?? this.leanDrumVoices.get(trackId)?.meter;
   }
 
+  private readonly trackMeterReaders = new Map<string, number>();
+
+  // Several views can share a strip. The clip log has its own analyser.
+  observeTrackLevels(trackId: string) {
+    const readers = this.trackMeterReaders;
+    readers.set(trackId, (readers.get(trackId) ?? 0) + 1);
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      const count = readers.get(trackId) ?? 0;
+      if (count > 1) {
+        readers.set(trackId, count - 1);
+        return;
+      }
+      readers.delete(trackId);
+      this.voices.get(trackId)?.signalMeter.dispose();
+      this.leanDrumVoices.get(trackId)?.signalMeter.dispose();
+    };
+  }
+
   getTrackLevels(trackId: string) {
     return (this.voices.get(trackId)?.signalMeter ?? this.leanDrumVoices.get(trackId)?.signalMeter)?.getLevels();
   }

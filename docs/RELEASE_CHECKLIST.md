@@ -1,5 +1,24 @@
 # Studio Release Checklist
 
+## Native Safari input control
+
+On the selected iOS simulator, compare the plain setup button's trusted event sequence with the Blank Project sequence. The setup document has no Studio imports. Record incomplete gestures and any driver reset errors separately. A passing control alone cannot satisfy onboarding or physical device acceptance.
+
+## Recovery before worker readiness
+
+Hold the first Studio cache request, save a named song and cut connectivity. When the outer application bundle is missing, reconnect and tap Retry Studio. Verify the saved name, wait for the Offline check mark and reopen offline again. Test an unavailable editor chunk separately with the original failed tab still open.
+
+## Optional pack
+
+Run `python scripts/afterglow/verify.py` and confirm the [Afterglow archive](AFTERGLOW.md) served by the host has the same SHA-256. A fresh Studio startup must issue no request for the ZIP.
+
+## December 17 · release and rollback
+
+1. Run clean, insert, synth and WAV probes sequentially following [Studio stress](STUDIO_STRESS.md). Require empty error logs, full spectral coverage and zero underruns for a clean run. Preserve failed trials.
+2. Validate touch onboarding, suspended playback, a rejected restart, successful retry and project restoration. Repeat on physical Safari with a call interruption, permission denial, a real microphone recording and a cold offline restart before signing off a device.
+3. Check the opt-in audio file tool with and without a verified model. Keep model files and test renders outside the client.
+4. Retain the active `45957b2` assets for returning tabs. Roll back by serving that build with its retained assets and Dojo Cloud off. No data migration or local storage clearing is needed.
+
 ## First-visit offline recovery
 
 For the cache repair follow-up, verify the named project reopens with the failed tab still open, including when a background cache write beats the retry. Retain the prior release at 79ebff6 for rollback. Do not delete user storage.

@@ -9,6 +9,7 @@ test("first Studio visit caches Basic for offline reload without opening Advance
   const unexpected: string[] = [];
   page.on("request", request => {
     if (/\/(Timeline|LeftBrowser|MelodicInspector|NinjaProducer|SoundVault)-/.test(request.url()) ||
+        /\/downloads\/afterglow-/.test(request.url()) ||
         new URL(request.url()).pathname.endsWith("/images/studio-workspace.png")) unexpected.push(request.url());
   });
   await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
@@ -24,6 +25,42 @@ test("first Studio visit caches Basic for offline reload without opening Advance
   } finally {
     await context.setOffline(false);
   }
+});
+
+test("a first save before the offline confirmation survives a connection cut", async ({ page, context }) => {
+  // Delay the worker request to exercise the window between gaining control
+  // and confirming that the current editor resources are in cache.
+  await page.addInitScript(() => {
+    localStorage.setItem("studio.onboardingShown", "1");
+    if (sessionStorage.getItem("cache-check-paused")) return;
+    sessionStorage.setItem("cache-check-paused", "1");
+    const send = ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage = function (...args: unknown[]) {
+      if ((args[0] as { type?: string })?.type === "CHECK_STUDIO_CACHE") {
+        document.documentElement.dataset.checkPending = "true";
+        return;
+      }
+      return Reflect.apply(send, this, args);
+    };
+  });
+  await page.goto("/studio");
+  await page.getByTestId("project-name-input").fill("Before confirmation");
+  await page.getByTestId("basic-save").click();
+  await expect(page.getByText("Project saved", { exact: false }).first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-check-pending", "true", { timeout: 15000 });
+  await expect(page.getByTestId("studio-cache-ready")).toBeHidden();
+  await context.setOffline(true);
+  try {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("project-name-input").or(
+      page.getByRole("button", { name: /Retry Studio|Check startup files/ }),
+    ).first()).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  await page.reload();
+  await expect(page.getByTestId("project-name-input")).toHaveValue("Before confirmation");
+  await expect(page.getByTestId("studio-cache-ready")).toBeVisible({ timeout: 15000 });
 });
 
 test.describe("uncached startup", () => {
@@ -62,14 +99,28 @@ test.describe("uncached startup", () => {
   });
   for (const name of ["App", "index"]) {
   test(`missing ${name} script gives a cold-start retry without clearing site data`, async ({page}) => {
-    await page.route(new RegExp("/assets/" + name + "-[\\w-]{8}\\.js$"), route => route.abort());
+    await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
     await page.goto("/studio");
+    await page.getByTestId("project-name-input").fill("Cold start " + name);
+    await page.getByTestId("basic-save").click();
+    await expect(page.getByText("Project saved", { exact: false }).first()).toBeVisible();
+    await page.route(new RegExp("/assets/" + name + "-[\\w-]{8}\\.js$"), route => route.abort());
+    await page.reload();
     const retry = page.getByRole("button", { name: "Retry Studio" });
     await expect(retry).toBeVisible();
-    await page.evaluate(() => localStorage.setItem("studio.onboardingShown", "1"));
+    if (name === "App") {
+      // A plain reload can reuse WebKit's failed preloads indefinitely.
+      // Retry while disconnected, then require a fresh read before navigation.
+      await retry.click();
+      await expect(page.getByText(/Some files are unavailable/)).toBeVisible();
+    }
     await page.unrouteAll();
+    const refreshed = name === "App" ? page.waitForRequest(r =>
+      r.resourceType() === "fetch" && /\/App-[\w-]{8}\.js$/.test(r.url())) : undefined;
     await retry.click();
+    if (refreshed) await refreshed;
     await expect(page.getByTestId("basic-studio")).toBeVisible();
+    await expect(page.getByTestId("project-name-input")).toHaveValue("Cold start " + name);
     expect(await page.evaluate(() => localStorage.getItem("studio.onboardingShown"))).toBe("1");
   });
   }

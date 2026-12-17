@@ -1,5 +1,20 @@
 # Ninja Producer audio technology review
 
+## December 17 · controlled recorded stems
+
+Run [the multitrack check](../scripts/producer/test-multitrack.py) with the local Python environment used by the [offline companion](../scripts/producer/README.md). The test constructs a twelve-second fixture in memory from hashed CC0 Spanish Classical guitar, Growlybass and Stargate percussion. It generates temporary WAV files, adds seeded hiss and discards the outputs. The sources are separate recordings arranged against known onsets. No microphone sessions or commercial mixes were evaluated.
+
+| Basic Pitch input | Matches out of 32 | Predictions | Onset F1 | Median matched end error |
+|---|---:|---:|---:|---:|
+| Guitar and bass | 26 | 28 | 86.67% | 22.7 ms |
+| With percussion | 18 | 30 | 58.06% | 19.3 ms |
+| Harmonic output | 24 | 40 | 66.67% | 17.8 ms |
+| Mono and inverted stereo, each | 26 | 28 | 86.67% | 22.7 ms |
+
+The onset metric matches each note once at the exact pitch within 50 ms of placement. Offset error uses the placed clip end, which may differ from the audible decay. The side signal is used when its energy exceeds the mid signal's by more than 16 times. Previously an equal and opposite stereo pair averaged to silence. Complex stereo, changing polarity and real rooms need further evaluation.
+
+Against the known stems, harmonic and percussion estimates decreased squared error by 2.44 and 4.22 dB respectively. Maximum reconstruction error was below 2.38 × 10⁻⁷ full scale. Denoising reduced the controlled hiss error by 5.73 dB. These measurements do not qualify voice isolation, general restoration or transcription of complete songs. No model redistribution or dataset approval is implied.
+
 ## Local file tool qualification
 
 Rechecked original fixture windows at 22,050 Hz with the pinned Basic Pitch CPU model. A nine-frame minimum, 0.35 sustain threshold and 0.60 peak threshold yielded 176 matched starts, 21 extras and 22 misses among 198 reference notes (89.11% onset F1 and 85.57% with offsets). These are tuning results on the same windows as the previous 72.76% onset baseline. On a separate six-second overlapping-window probe, 10 of 11 starts matched within 50 ms without extras. Repeated short notes and unfamiliar recordings need more tests.

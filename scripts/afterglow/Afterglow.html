@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; media-src blob:"
+  />
+  <title>Afterglow • Shotgun Ninjas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #111319;
+      color: #f2f1ed;
+      font:
+        16px/1.42 system-ui,
+        sans-serif;
+      margin: 0;
+    }
+    main {
+      max-width: 960px;
+      margin: auto;
+      padding: clamp(16px, 4vw, 44px);
+    }
+    header,
+    footer,
+    nav,
+    .title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header,
+    small,
+    output,
+    h2 {
+      font: 600 12px/1.4 monospace;
+      letter-spacing: 1.2px;
+    }
+    header {
+      border-bottom: 1px solid #383a40;
+      padding-bottom: 18px;
+    }
+    header b {
+      color: #ff795c;
+    }
+    h1 {
+      letter-spacing: -0.05em;
+      font-size: clamp(36px, 6vw, 64px);
+      margin: 12px 0;
+    }
+    small,
+    output {
+      color: #90dfc8;
+    }
+    #shape {
+      width: 100%;
+      height: 96px;
+      background: #171a20;
+      border-radius: 10px;
+      display: block;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    section {
+      background: #1c2028;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    h2 {
+      margin: 0 0 14px;
+      color: #ff977e;
+    }
+    label {
+      font-size: 14px;
+      display: block;
+      margin: 11px 0 0;
+    }
+    output {
+      float: right;
+    }
+    input,
+    select,
+    button {
+      font: inherit;
+      accent-color: #f9785d;
+    }
+    input {
+      width: 100%;
+      margin: 6px 0 0;
+    }
+    button,
+    select {
+      cursor: pointer;
+      color: inherit;
+      background: #282c34;
+      padding: 10px 14px;
+      border: 1px solid #52545b;
+      border-radius: 8px;
+    }
+    select {
+      width: 100%;
+      margin-top: 6px;
+    }
+    #patch {
+      width: auto;
+    }
+    button:hover {
+      border-color: #fff;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    #save {
+      background: #ff8265;
+      font-weight: 700;
+      color: #181719;
+      border-color: transparent;
+    }
+    footer,
+    p {
+      color: #c3c7d0;
+      font-size: 14px;
+    }
+    footer {
+      margin-top: 16px;
+    }
+    #status {
+      color: #90dfc8;
+    }
+    audio {
+      max-width: 100%;
+      height: 42px;
+    }
+    a {
+      color: #91e7d6;
+    }
+  </style>
+  <main>
+    <header>
+      <b>◢◢ &nbsp; SHOTGUN NINJAS</b
+      ><span>OFFLINE &nbsp; / &nbsp; VOICE LAB &nbsp; 01</span>
+    </header>
+    <div class="title">
+      <h1>Afterglow</h1>
+      <select aria-label="Starting sound" id="patch"></select>
+    </div>
+    <canvas
+      id="shape"
+      width="1600"
+      height="192"
+      aria-label="Amplitude envelope"
+    ></canvas>
+    <div class="grid">
+      <section id="tone"><h2>01 &nbsp; OSCILLATORS</h2></section>
+      <section id="motion"><h2>02 &nbsp; FILTER & MOTION</h2></section>
+      <section id="env"><h2>03 &nbsp; ENVELOPE</h2></section>
+    </div>
+    <nav>
+      <button id="hear">Render C4</button><audio controls id="audio"></audio
+      ><button id="save">Save Studio project ↓</button>
+    </nav>
+    <p id="status" role="status">
+      Adjust the sound and render a note to listen.
+    </p>
+    <footer>
+      <span>8 sample zones • 44.1 kHz mono • editable four-bar MIDI</span
+      ><button id="recipe">Save editable patch ↓</button
+      ><label>Open patch <input type="file" id="open" accept=".json" /></label>
+    </footer>
+    <p>
+      Load the downloaded project in Studio. Save a patch here to reopen the
+      controls. Notes use finite samples with a pitch sweep from the glide
+      interval. At higher keys the sample ends sooner. This editor works
+      separately from Studio's built-in Synth Lab.
+    </p>
+  </main>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const presets = {
+      "Lantern strings": [
+        2, 1, 0.41, 3, 9, 1800, 0.35, 0, 0, 0.37, 0.28, 0.48, 0.7, 0.71, 4.3,
+        0.9,
+      ],
+      "Glass corridor": [
+        0, 1, 0.61, 2, 5, 4100, 0.52, 12, 1, 3.6, 0.33, 0.021, 0.47, 0.32, 2.7,
+        1.1,
+      ],
+      "Gravity bass": [
+        1, 2, 0.28, 1, 0, 780, 0.47, -12, 2, 4.4, 0.14, 0.009, 0.19, 0.64, 2.1,
+        0.28,
+      ],
+      "Late train": [
+        2, 0, 0.42, 3, 13, 2400, 0.24, 0, 3, 5.9, 0.18, 0.17, 0.83, 0.62, 5.6,
+        1.2,
+      ],
+    };
+    const spec = [
+      ["a", "Oscillator A", ["Sine", "Triangle", "Saw"]],
+      ["b", "Oscillator B", ["Sine", "Triangle", "Saw"]],
+      ["mix", "B level", 0, 1, 0.01],
+      ["uni", "Unison voices", 1, 4, 1],
+      ["detune", "Spread · cents", 0, 28, 1],
+      ["cut", "Low pass · Hz", 75, 9800, 25],
+      ["q", "Resonance", 0, 0.92, 0.01],
+      ["glide", "Glide from · semitones", -12, 12, 1],
+      ["to", "LFO destination", ["Cutoff", "Balance", "Pitch", "Level"]],
+      ["rate", "LFO · Hz", 0.1, 11, 0.01],
+      ["depth", "Depth", 0, 1, 0.01],
+      ["attack", "Attack · s", 0.002, 1, 0.001],
+      ["decay", "Decay · s", 0.02, 1, 0.01],
+      ["sustain", "Sustain level", 0, 1, 0.01],
+      ["hold", "Hold · s", 0.2, 6, 0.1],
+      ["release", "Release · s", 0.05, 2, 0.01],
+    ];
+    for (let i = 0; i < spec.length; i++) {
+      const [key, name, range, max, step] = spec[i],
+        l = document.createElement("label");
+      l.textContent = name;
+      const sel = Array.isArray(range),
+        el = document.createElement(sel ? "select" : "input");
+      el.id = key;
+      if (sel) range.forEach((v, n) => el.add(new Option(v, n)));
+      else {
+        Object.assign(el, { type: "range", min: range, max, step });
+        const out = document.createElement("output");
+        out.id = key + "Out";
+        l.append(out);
+      }
+      el.oninput = redraw;
+      l.append(el);
+      $(["tone", "motion", "env"][i < 5 ? 0 : i < 11 ? 1 : 2]).append(l);
+    }
+    const read = () => Object.fromEntries(spec.map(([k]) => [k, +$(k).value]));
+    function redraw() {
+      const p = read();
+      for (const [k] of spec) if ($(k + "Out")) $(k + "Out").value = p[k];
+      const c = $("shape").getContext("2d");
+      c.clearRect(0, 0, 1600, 192);
+      c.strokeStyle = "#343841";
+      c.lineWidth = 1;
+      for (let x = 0; x < 1600; x += 50) {
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.lineTo(x, 192);
+        c.stroke();
+      }
+      const t = 1540 / (p.attack + p.decay + p.hold + p.release);
+      c.strokeStyle = "#8ee4c7";
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(30, 168);
+      c.lineTo(30 + p.attack * t, 24);
+      c.lineTo(30 + (p.attack + p.decay) * t, 168 - 144 * p.sustain);
+      c.lineTo(1570 - p.release * t, 168 - 144 * p.sustain);
+      c.lineTo(1570, 168);
+      c.stroke();
+      $("status").textContent =
+        "Envelope length " +
+        (1540 / t).toFixed(2) +
+        " s at the root key. Render to hear edits.";
+    }
+    function apply(v) {
+      if (
+        !Array.isArray(v) ||
+        v.length !== spec.length ||
+        v.some((n, i) => {
+          const [k, l, r, m] = spec[i];
+          return (
+            !Number.isFinite(n) ||
+            (Array.isArray(r) ? !Number.isInteger(n) || !r[n] : n < r || n > m)
+          );
+        })
+      )
+        throw Error("Invalid patch");
+      v.forEach((n, i) => ($(spec[i][0]).value = n));
+      redraw();
+    }
+    for (const name in presets) $("patch").add(new Option(name, name));
+    $("patch").onchange = () => apply(presets[$("patch").value]);
+    $("patch").onchange();
+    $("open").onchange = async (e) => {
+      try {
+        const f = e.target.files[0];
+        if (f.size > 8192) throw Error();
+        apply(JSON.parse(await f.text()));
+        $("patch").selectedIndex = -1;
+      } catch {
+        $("status").textContent = "Choose an Afterglow patch file.";
+      }
+    };
+    function download(v, n) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(v)], { type: "application/json" }),
+      );
+      a.download = n;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    $("recipe").onclick = () =>
+      download(Object.values(read()), "Afterglow.patch.json");
+    function render(p, m) {
+      const sr = 44100,
+        tau = 2 * Math.PI,
+        N = Math.round((p.attack + p.decay + p.hold + p.release) * sr),
+        buf = new ArrayBuffer(44 + N * 2),
+        v = new DataView(buf);
+      function txt(i, s) {
+        for (const c of s) v.setUint8(i++, c.charCodeAt(0));
+      }
+      txt(0, "RIFF");
+      v.setUint32(4, 36 + N * 2, true);
+      txt(8, "WAVEfmt ");
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true);
+      v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true);
+      v.setUint32(28, sr * 2, true);
+      v.setUint16(32, 2, true);
+      v.setUint16(34, 16, true);
+      txt(36, "data");
+      v.setUint32(40, N * 2, true);
+      const phase = new Float64Array(8),
+        freq = 440 * 2 ** ((m - 69) / 12),
+        drift = Array.from(
+          { length: p.uni },
+          (_, i) => 2 ** (((i - (p.uni - 1) * 0.5) * p.detune) / 1200),
+        );
+      function osc(kind, k, d) {
+        let x = phase[k];
+        phase[k] = (x + d) % 1;
+        if (kind === 0) return Math.sin(x * tau);
+        if (kind === 1) return 1 - 4 * Math.abs(x - 0.5);
+        let y = 2 * x - 1;
+        if (x < d) y -= ((2 - x / d) * x) / d - 1;
+        else if (x > 1 - d) y -= ((x - 1) / d + 1) ** 2;
+        return y;
+      }
+      let low = 0,
+        band = 0;
+      for (let n = 0; n < N; n++) {
+        const t = n / sr,
+          mod = p.depth * Math.sin(tau * t * p.rate),
+          b = Math.max(0, Math.min(1, p.mix + (p.to === 1 ? mod * 0.5 : 0)));
+        const f =
+          (freq / sr) *
+          2 **
+            ((p.glide * Math.exp(-t / 0.068) + (p.to === 2 ? mod * 0.6 : 0)) /
+              12);
+        let y = 0;
+        for (let j = 0; j < p.uni; j++)
+          y +=
+            ((1 - b) * osc(p.a, j, f * drift[j]) +
+              b * osc(p.b, j + 4, f * drift[j] * 1.003)) /
+            p.uni;
+        const g = Math.tan(
+            (Math.PI *
+              Math.min(14000, p.cut * (p.to === 0 ? 2 ** (2 * mod) : 1))) /
+              sr,
+          ),
+          r = 2 - 1.81 * p.q;
+        const hp = (y - (r + g) * band - low) / (1 + r * g + g * g),
+          bp = g * hp + band,
+          lp = g * bp + low;
+        band = 2 * bp - band;
+        low = 2 * lp - low;
+        const e =
+          t < p.attack
+            ? t / p.attack
+            : t < p.attack + p.decay
+              ? 1 - ((1 - p.sustain) * (t - p.attack)) / p.decay
+              : p.sustain * Math.min(1, (N - 1 - n) / sr / p.release);
+        v.setInt16(
+          44 + n * 2,
+          Math.round(
+            20480 *
+              Math.tanh(lp) *
+              e *
+              (p.to === 3 ? (1 + mod) / (1 + p.depth) : 1),
+          ),
+          true,
+        );
+      }
+      return buf;
+    }
+    function make(p, roots) {
+      const waves = roots.map((m) => render(p, m));
+      postMessage(waves, waves);
+    }
+    function project(waves, roots, name) {
+      const now = Date.now(),
+        id = "afterglow-" + now,
+        assets = [],
+        zones = [],
+        samples = [],
+        sources = [];
+      waves.forEach((wave, i) => {
+        const b = new Uint8Array(wave),
+          file = "glow-" + roots[i] + ".wav",
+          blobKey = id + ":sample:" + i;
+        let s = "";
+        for (let j = 0; j < b.length; j += 8192)
+          s += String.fromCharCode(...b.subarray(j, j + 8192));
+        const base64 = btoa(s),
+          mimeType = "audio/wav";
+        let a = 1,
+          c = 0;
+        for (const q of [mimeType, base64])
+          for (let j = 0; j < q.length; j++) {
+            a = (a + q.charCodeAt(j)) % 65521;
+            c = (c + a) % 65521;
+          }
+        sources.push({
+          mimeType,
+          base64,
+          bytes: b.length,
+          checksum: ((c * 65536 + a) >>> 0).toString(16).padStart(8, "0"),
+        });
+        samples.push({
+          id: id + "-" + i,
+          name: file,
+          blobKey,
+          durationSec: (b.length - 44) / 88200,
+          createdAt: now,
+          mediaIndex: i,
+        });
+        assets.push({ id: file, path: file, blobKey, bytes: b.length });
+        zones.push({
+          sampleId: file,
+          lowKey: i ? roots[i] - 3 : 0,
+          highKey: i === 7 ? 127 : roots[i] + 3,
+          lowVelocity: 1,
+          highVelocity: 127,
+          rootNote: roots[i],
+          tuneCents: 0,
+          gainDb: 0,
+          trigger: "attack",
+          envelope: { release: 0.25 },
+        });
+      });
+      const notes = [
+        "A3",
+        "E4",
+        "B4",
+        "C5",
+        "G3",
+        "D4",
+        "A4",
+        "B4",
+        "F3",
+        "C4",
+        "E4",
+        "A4",
+        "E3",
+        "B3",
+        "D4",
+        "G#4",
+      ].map((note, i) => ({
+        time: i,
+        note,
+        velocity: i % 4 ? 0.66 : 0.84,
+        duration: i % 4 ? 0.86 : 3.75,
+      }));
+      const track = {
+        id: id + "t",
+        name,
+        kind: "piano",
+        preset: "electric",
+        volume: 0.68,
+        pan: 0,
+        muted: false,
+        solo: false,
+        armed: false,
+        noteClips: [
+          {
+            id: id + "c",
+            name,
+            start: 0,
+            length: 16,
+            bars: 4,
+            division: "1/16",
+            notes,
+          },
+        ],
+        audioClips: [],
+        fx: { reverb: 0, delay: 0, filter: 1 },
+        fxRack: {},
+        sampleInstrument: {
+          blobKey: assets[0].blobKey,
+          rootNote: 36,
+          definition: {
+            id,
+            name,
+            version: 1,
+            family: "imported",
+            source: "sfz",
+            license: "user-provided",
+            polyphony: 24,
+            assets,
+            zones,
+          },
+        },
+      };
+      return {
+        format: "shotgun-ninjas-studio-project",
+        version: 3,
+        brand: {
+          createdWith: "Shotgun Ninjas Virtual Studio",
+          appName: "Shotgun Ninjas Virtual Studio",
+          appUrl: "https://shotgunninjas.studio/studio",
+          appVersion: "4.5.0-instruments",
+          schemaVersion: 8,
+          exportedAt: now,
+          exportMode: "project-compact",
+        },
+        project: {
+          id,
+          name,
+          bpm: 106,
+          bars: 4,
+          loopEnabled: true,
+          loopStartBeat: 0,
+          loopEndBeat: 16,
+          metronome: false,
+          countIn: false,
+          masterVolume: 0.68,
+          tracks: [track],
+          midiMappings: [],
+          updatedAt: now,
+          createdAt: now,
+          schemaVersion: 8,
+          samples,
+        },
+        sources,
+      };
+    }
+    let audioUrl;
+    function run(preview) {
+      const p = read(),
+        roots = preview ? [60] : [36, 43, 50, 57, 64, 71, 78, 85],
+        name = $("patch").value || "Custom Afterglow";
+      $("status").textContent = "Rendering " + name + " locally…";
+      $("hear").disabled = $("save").disabled = true;
+      const url = URL.createObjectURL(
+          new Blob(
+            [
+              render.toString(),
+              ";",
+              make.toString(),
+              ";onmessage=e=>make(...e.data)",
+            ],
+            { type: "text/javascript" },
+          ),
+        ),
+        w = new Worker(url);
+      const end = () => {
+        w.terminate();
+        URL.revokeObjectURL(url);
+        $("hear").disabled = $("save").disabled = false;
+      };
+      w.onerror = () => {
+        end();
+        $("status").textContent = "Render failed. Try a shorter envelope.";
+      };
+      w.onmessage = (e) => {
+        end();
+        if (preview) {
+          if (audioUrl) URL.revokeObjectURL(audioUrl);
+          $("audio").src = audioUrl = URL.createObjectURL(
+            new Blob([e.data[0]], { type: "audio/wav" }),
+          );
+          $("status").textContent =
+            "C4 ready. Press play on the audio control.";
+        } else {
+          download(project(e.data, roots, name), name + ".compact.snproj.json");
+          $("status").textContent =
+            "Studio project ready. Save a patch to keep the settings.";
+        }
+      };
+      w.postMessage([p, roots]);
+    }
+    $("hear").onclick = () => run(true);
+    $("save").onclick = () => run(false);
+  </script>
+</html>

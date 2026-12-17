@@ -1,5 +1,15 @@
 # Studio security and privacy audit
 
+## Early retry scope
+
+The outer startup screen shares the existing recovery allowlist. A user gesture reads same-origin hashed scripts and styles listed on the page. Redirects, credentials embedded in URLs, queries, fragments and unexpected response types are rejected. The timeout is 15 seconds. No project data is sent or cleared.
+
+## December 17 · development dependency and offline media
+
+Babel's transitive semver 6 dependency is pinned to 6.3.2 for [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6). The initial full audit reported one moderate finding, while the production audit was clean. After the lock update both reported zero.
+
+Audio evaluations use existing licensed files, temporary outputs and an optional owner-provided model checked against the pinned size and digest. No uploads, provider changes or model distribution. Dojo Cloud remains disabled.
+
 ## First-visit offline recovery
 
 Check startup files reads only same-origin fingerprinted script and style links requested by this document. It reads through the worker even on a storage hit, refuses redirects, checks response types and times out network repair after 15 seconds. It does not send project contents.

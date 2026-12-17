@@ -1,5 +1,15 @@
 # Studio playback, mixer and WAV benchmarks
 
+## Live oscillator load
+
+Set `STUDIO_BENCH_SYNTHS=1` for an independent playback trial. Eight of the 128 strips each play four staggered synth notes per loop while keeping their original reference recordings. A separate counter checks live oscillator starts after warm-up. Each layer should trigger once a second, with a one-second allowance at the boundaries. The original spectral, clock and zero-underrun gates remain active. Run this separately from the insert profile to identify which workload consumes the available time.
+
+## Isolated insert and timing probes
+
+Keep other browser suites, builds and exports idle for each audio run. Set `STUDIO_BENCH_LATENCY=dense` before startup. First run the clean playback fixture for 600 seconds. Leave the render inspector off for acceptance. Repeat independently with `STUDIO_BENCH_INSERTS=1` to request one enabled compressor on each channel. The probe checks the native compressor creation count as well as the master spectrum and clock.
+
+Use `STUDIO_BENCH_PROFILE=1` for a separate diagnostic pass. At mixer toggles, Chrome reports per-context render capacity and the mean and variance of audio callback intervals. Compare contexts using the measured base latency and clock. A context from the project import may disappear during navigation. Each reading still requires fresh live context data. A capacity near 1 indicates little time remains in the callback period. Only the measured master playback statistics establish the browser underrun count. Physical loopback needs a separate test.
+
 ## Reproduce
 
 Use the pinned pnpm workspace and the release build. Run the two commands separately on a quiet machine. Each starts a temporary loopback static server, uses a fresh headless Chromium profile, imports an original project through the normal Studio picker and writes one JSON report to the indicated path. The server and temporary browser profile close at the end. No account, microphone, model, licensed samples or external site is needed.

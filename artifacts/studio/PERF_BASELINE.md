@@ -1,5 +1,25 @@
 # Performance Baseline
 
+## Early startup retry
+
+The final recovery build measured 362.42 kB gzip for initial Studio JavaScript and 159.93 kB raw shared CSS. The warm playback probes below used the same audio code before the additional startup retry.
+
+## December 17 · isolated playback
+
+| Dense Mix metric | Published 45957b2 | Candidate |
+|---|---:|---:|
+| Duration | 600 s | 600 s |
+| Complete 128-tone spectra | 3,000 / 3,000 | 3,000 / 3,000 |
+| Browser underruns | 0 | 0 |
+| Clock ratio | 1.000007 | 1.000046 |
+| Open mixer over 20 clicks | 81–161 ms | 88–123 ms |
+| Close mixer over 19 clicks | 47–79 ms | 46–72 ms |
+| Longest main-thread task | 122 ms | 89 ms |
+
+The candidate requested the same latency with the same test project. One run per build describes this machine only. Compare [the separate pressure trials](../../docs/PERFORMANCE_BENCHMARKS.md).
+
+The published build at `45957b2` ran 600 seconds in Chrome 159.0.8154.60 on OperatorOS. Dense Mix selected an 80 ms base at 48 kHz. The output estimate was 112 ms. All 3,000 probes detected 128 frequencies. The clock ratio was 1.000007 and browser underruns were zero. The mixer opened in 81–161 ms and closed in 47–79 ms across 39 toggles. The longest main-thread task lasted 122 ms. Different browser versions and concurrent workloads limit comparison with earlier runs.
+
 ## First-visit offline recovery
 
 Three repeat eviction checks on 79ebff6 failed to reopen the saved song with the original WebKit tab held open. Reading the 16 linked scripts and styles through the worker allowed the next probe to recover even with the file already present in Cache Storage. Retest on device.

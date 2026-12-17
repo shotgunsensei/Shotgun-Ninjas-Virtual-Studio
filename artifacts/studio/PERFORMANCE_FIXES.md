@@ -1,5 +1,15 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Early offline failure
+
+Both application startup and editor recovery share the same bounded, user-initiated refresh. Mobile WebKit 26.4 passed a cold retry and second offline reopen after the initial cache request was held and the network disconnected. The Chromium static suite also requires a fresh App fetch on retry.
+
+## December 17 · runtime cleanup
+
+The last visible track meter reader now detaches the stereo observation graph. A new reader recreates it on demand. The project clip history keeps its independent tap. Audio context changes, page restoration and visibility changes restore access to the user's enable gesture during a stalled session. Retrying uses the same audio context and transport. A failed attempt displays a retryable error.
+
+The optional transcription tool now consumes successive activation windows without concatenating all frame predictions. Storage for emitted events and MIDI still grows with detected note count. See [measured coverage](../../docs/PERFORMANCE_BENCHMARKS.md).
+
 ## First-visit offline recovery
 
 Removed the Cache Storage shortcut from manual recovery. Recheck the loaded page's startup links when the user chooses Check startup files. This work runs only on request in the error panel. A production regression now puts the missing URL back into isolated Cache Storage before retrying.

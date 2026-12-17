@@ -17,6 +17,18 @@ parser.add_argument("--model", type=Path)
 args = parser.parse_args()
 sr = 44100
 rng = np.random.default_rng(763)
+# Exact parity with a single contiguous decode across split peaks, retriggers,
+# sub-threshold fragments, a note ending on the seam and an open final note.
+raw = np.zeros((265, 88))
+raw[2:86, 1] = .75
+raw[87:96, 1] = .6
+raw[90:98, 2] = .98
+raw[80:, 3] = .4
+raw[172, 3] = .8
+expected = [(p+21, a*256/22050, b*256/22050, v) for p,a,b,v in
+            [(1, 2, 86, 82), (1, 87, 96, 66), (3, 80, 265, 88)]]
+for width in (1, 17, 86, 128, 265):
+    assert lab["decode_windows"](raw[i:i+width] for i in range(0,len(raw),width)) == expected
 length = sr*6+431
 t = np.arange(length)/sr
 keys = .28*np.sin(2*np.pi*330*t)*(t >= .5)
@@ -72,6 +84,10 @@ with tempfile.TemporaryDirectory() as scratch:
         matched = sum(any(p==q and abs(a-b)<=.05 for q,b,*_ in observed) for p,a,_ in truth)
         print("Cross-window start matches",matched,"of",len(truth),"extras",len(observed)-matched)
         assert matched >= 8
+        sf.write(root/"inverted.wav",np.column_stack((y,-y)),sr,subtype="FLOAT")
+        with sf.SoundFile(root/"inverted.wav") as f:
+            inverted = lab["transcribe"](f,args.model)
+        assert sum(any(p==q and abs(a-b)<=.05 for q,b,*_ in inverted) for p,a,_ in truth) >= 8
         midi = run("transcribe",root/"music.wav","--model",args.model,"--bpm","113")/"notes.mid"
         data = midi.read_bytes()
         assert data[:4] == b"MThd" and int.from_bytes(data[18:22],"big") == len(data)-22

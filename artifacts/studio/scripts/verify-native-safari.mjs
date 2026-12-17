@@ -120,26 +120,16 @@ async function nativeClick(element) {
       return stable ? next : null;
     }, 60_000, driverStopped.signal);
     (result.touchTargets ??= []).push({ phase: result.phase, ...point });
-    // Some simulator builds report touchstart without ever releasing a
-    // W3C finger. Ask SafariDriver for an atomic element tap first. Retry by
-    // coordinates only for an untouched, unchanged first onboarding target.
-    await command("POST", `/element/${element[elementKey]}/click`, {});
-    if (result.phase !== "iPhone Studio onboarding click") return;
-    await new Promise(resolve => setTimeout(resolve, 1250));
-    const untouched = await execute(`
-      const target = document.querySelector('[data-testid="starting-mode-blank-project"]');
-      return !window.__studioTapEvents.length && !window.__studioFirstTap && target &&
-        !target.disabled && target.contains(document.elementFromPoint(arguments[0], arguments[1]));
-    `, point.x, point.y);
-    if (!untouched) return;
-    result.simulator.retryWithTouch = true;
-    // Real WebDriver input only. Never dispatch a DOM click or fabricate activation.
+    // SafariDriver element clicks and same-tick down/up have left an
+    // unreleased touch on the simulator. Span several display frames.
+    // Never synthesize a DOM click or retry after a partial gesture.
     try {
       await command("POST", "/actions", { actions: [{
         type: "pointer", id: "finger", parameters: { pointerType: "touch" },
         actions: [
           { type: "pointerMove", origin: "viewport", duration: 0, ...point },
           { type: "pointerDown", button: 0 },
+          { type: "pause", duration: 100 },
           { type: "pointerUp", button: 0 },
         ],
       }] });
@@ -233,13 +223,8 @@ async function launchSimulatorSafari(deviceUDID) {
   result.simulator.bootMs = Math.round(performance.now() - bootStarted);
   if (boot.stdout.trim()) console.log(boot.stdout.trim());
 
-  // Select the active Xcode's Simulator app. Opening the global application
-  // by name can choose another installed Xcode on multi-runtime runners.
-  const developer = await execFileAsync("xcode-select", ["-p"], options);
-  const simulator = path.join(developer.stdout.trim(), "Applications", "Simulator.app");
-  await execFileAsync("open", [simulator, "--args", "-CurrentDeviceUDID", deviceUDID], {
-    ...options, timeout: 30_000,
-  });
+  // Use the booted device by UDID without rendering a second copy of the
+  // whole display in a Simulator.app window on the shared runner.
   result.phase = "MobileSafari launch";
   const launchStarted = performance.now();
   // On a cold runner, bootstatus can finish before the iOS application
@@ -250,6 +235,37 @@ async function launchSimulatorSafari(deviceUDID) {
   });
   result.simulator.launchMs = Math.round(performance.now() - launchStarted);
   console.log(`MobileSafari launched in ${result.simulator.launchMs} ms`);
+}
+
+// Measure the same input on a plain document before loading any Studio code.
+// This is a diagnostic control. It never substitutes for the trusted app click.
+async function measureSimulatorTouch() {
+  result.phase = "iPhone plain HTML control";
+  const control = result.simulator.plainButton = {};
+  const start = performance.now();
+  await execute(`
+    window.controlEvents = [];
+    for (const name of ["pointerdown", "pointerup", "touchstart", "touchend", "touchcancel", "pointercancel", "click"]) {
+      document.addEventListener(name, event => {
+        window.controlEvents.push([name, event.isTrusted, event.target.id, Math.round(event.timeStamp)]);
+      }, {capture:true, passive:true});
+    }
+  `);
+  try {
+    await click("#plain-button");
+    await delay(1500);
+    control.events = await execute("return window.controlEvents");
+    control.trusted = control.events.some(([name, trusted, id]) =>
+      name === "click" && trusted && id === "plain-button");
+  } catch (error) {
+    control.error = String(error.message).slice(0, 300);
+  } finally {
+    await command("DELETE", "/actions", undefined, 15000).catch(error => {
+      control.resetError = String(error.message).slice(0, 300);
+    });
+    control.elapsedMs = Math.round(performance.now() - start);
+    console.log("Simulator plain button", JSON.stringify(control));
+  }
 }
 
 async function startSimulatorOnboarding(studioUrl) {
@@ -278,7 +294,7 @@ async function startSimulatorOnboarding(studioUrl) {
     window.__studioTapEvents = [];
     for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "pointercancel", "touchcancel", "contextmenu", "click"]) {
       document.addEventListener(name, event => {
-        window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid]);
+        window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid, Math.round(event.timeStamp)]);
       }, {capture:true, once:true, passive:true});
     }
     document.addEventListener('click', event => {
@@ -309,7 +325,7 @@ async function captureSimulatorScreenshot() {
   try {
     await mkdir(path.dirname(screenshot), { recursive: true });
     await execFileAsync("xcrun", ["simctl", "io", result.simulator.deviceUDID, "screenshot", screenshot], {
-      timeout: diagnosticTimeoutMs, killSignal: "SIGKILL",
+      timeout: 45000, killSignal: "SIGKILL",
     });
     result.simulator.screenshot = path.basename(screenshot);
   } catch (error) {
@@ -342,7 +358,10 @@ try {
       if (res.statusCode >= 400 && pathname.startsWith("/assets/")) failures.push({ pathname, status: res.statusCode });
     });
     if (pathname === "/__safari_setup") {
-      return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end("<!doctype html><title>Safari test setup</title>");
+      return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Safari test setup</title>
+        <button id="plain-button" style="display:block;margin:35vh auto;width:200px;height:60px;touch-action:manipulation">Tap control</button>`);
     }
     if (!updated && pathname === "/sw.js") {
       return res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" }).end(previousScript);
@@ -411,6 +430,7 @@ try {
   result.phase = "Studio startup and playback";
   const a = await command("GET", "/window");
   await go(origin + "/__safari_setup");
+  if (usesSimulator) await measureSimulatorTouch();
   await execute("localStorage.setItem('studio.settings.v1', arguments[0]);", JSON.stringify({
     uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
   }));

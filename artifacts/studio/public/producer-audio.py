@@ -37,43 +37,80 @@ def session(path):
     return ort.InferenceSession(data, opt, providers=["CPUExecutionProvider"])
 
 
-def decode(raw):
+def decode_windows(windows):
+    """Retain one open onset and peak per key across model boundaries."""
     import numpy as np
-    if raw.ndim != 2 or raw.shape[1] != 88 or not np.isfinite(raw).all():
-        raise ValueError("Unexpected note tensor")
+    pending = {}
     events = []
-    for pitch, activity in enumerate(raw.T):
-        edges = np.flatnonzero(np.diff(np.r_[0, (activity >= .35).astype(int), 0]))
-        for start, stop in edges.reshape(-1, 2):
-            peak = float(activity[start:stop].max())
-            if stop-start >= 9 and peak >= .60:
-                events.append((pitch+21, start*HOP/RATE, stop*HOP/RATE, round(110*min(peak, 1))))
-    return events
+    offset = 0
+
+    def finish(pitch, stop):
+        start, peak = pending.pop(pitch)
+        if stop-start >= 9 and peak >= .60:
+            events.append((pitch+21, start*HOP/RATE, stop*HOP/RATE, round(110*min(peak, 1))))
+
+    for raw in windows:
+        if raw.ndim != 2 or raw.shape[1] != 88 or not np.isfinite(raw).all():
+            raise ValueError("Unexpected note tensor")
+        if not len(raw):
+            continue
+        active = raw >= .35
+        for pitch in list(pending):
+            if not active[0, pitch]:
+                finish(pitch, offset)
+        for pitch in np.flatnonzero(active.any(axis=0)).tolist():
+            edges = np.flatnonzero(np.diff(np.r_[False, active[:, pitch], False]))
+            for a, b in edges.reshape(-1, 2):
+                start, peak = pending.get(pitch, (offset+int(a), 0))
+                pending[pitch] = start, max(peak, float(raw[a:b, pitch].max()))
+                if b < len(raw):
+                    finish(pitch, offset+int(b))
+        offset += len(raw)
+    for pitch in list(pending):
+        finish(pitch, offset)
+    return sorted(events)
 
 
-def transcribe(source, model):
-    """Overlap by half a window. Keep the center before deriving events across seams."""
+def decode(raw):
+    return decode_windows([raw])
+
+
+def transcription_signal(samples):
+    """Avoid cancelling a phase-inverted stereo take during mono analysis."""
+    import numpy as np
+    mid = samples.mean(axis=1)
+    if samples.shape[1] == 2:
+        side = (samples[:, 0] - samples[:, 1]) * .5
+        if np.sum(side*side) > 16*np.sum(mid*mid):
+            return side
+    return mid
+
+
+def note_windows(source, runner):
+    """Overlap by half a window and keep the center of each prediction."""
     import numpy as np
     from scipy.signal import resample_poly
-    runner = session(model)
     ratio = math.gcd(source.samplerate, RATE)
     hop = 86*HOP
     count = math.ceil(source.frames*RATE/source.samplerate/hop)
-    chunks = []
     for i in range(count):
         start = i*hop - hop//2
         first = round(start*source.samplerate/RATE)
         source.seek(max(0, first))
         need = math.ceil(FRAMES*source.samplerate/RATE)
-        x = source.read(need+min(0, first), dtype="float32", always_2d=True).mean(axis=1)
+        x = transcription_signal(source.read(need+min(0, first), dtype="float32", always_2d=True))
         x = np.pad(x, (max(0, -first), max(0, need+min(0, first)-len(x))))
         x = resample_poly(x, RATE//ratio, source.samplerate//ratio)[:FRAMES]
         raw = runner.run(["StatefulPartitionedCall:1"], {runner.get_inputs()[0].name:x[None,:,None]})[0]
         if raw.shape != (1,172,88):
             raise ValueError("Invalid Basic Pitch result")
-        chunks.append(raw[0,43:129].copy())
+        yield raw[0,43:129]
+
+
+def transcribe(source, model):
     end = source.frames/source.samplerate
-    return [(p,a,min(b,end),v) for p,a,b,v in decode(np.concatenate(chunks)) if a < end]
+    events = decode_windows(note_windows(source, session(model)))
+    return [(p,a,min(b,end),v) for p,a,b,v in events if a < end]
 
 
 def variable(n):

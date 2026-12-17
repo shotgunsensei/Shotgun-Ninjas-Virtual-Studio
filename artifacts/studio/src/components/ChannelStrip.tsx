@@ -517,6 +517,7 @@ const ChannelStrip = memo(function ChannelStrip({
 });
 
 function TrackMeter({ track: { id, name }, active }: { track: Track; active: boolean }) {
+  useEffect(() => active ? audio.observeTrackLevels(id) : undefined, [id, active]);
   const getLevels = useCallback(() => active ? audio.getTrackLevels(id) : undefined, [id, active]);
   const resetKey = useStore((s) => s.trackClipResetKey);
   return <StereoMeter getLevels={getLevels} label="RMS" accessibleLabel={`${name} level`} showRms showClip resetKey={resetKey} />;
