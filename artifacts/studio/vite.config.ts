@@ -120,7 +120,12 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           const normalized = id.replaceAll("\\", "/");
+          // Keep the bootstrap before Tone's eager singleton exports even
+          // after chunking. Otherwise the vendor module starts a second
+          // audio clock before App can install the requested latency.
           if (
+            normalized.endsWith("/src/lib/audio/toneContext.ts") ||
+            normalized.endsWith("/src/lib/audio/latency.ts") ||
             normalized.includes("/node_modules/tone/") ||
             normalized.includes("/node_modules/standardized-audio-context/")
           ) {

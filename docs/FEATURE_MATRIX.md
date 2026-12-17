@@ -1,5 +1,9 @@
 # Virtual Studio feature matrix
 
+## Production audio clock · December 17
+
+Compiled Chromium and Firefox builds passed the single-clock check during Basic playback. Mobile WebKit emulation resumed with the original context. Physical phone acceptance remains open.
+
 ## Optional companion
 
 [Afterglow](AFTERGLOW.md) supplies two editable scores, upright piano, cello spiccato and four editable synth studies. This separate offline download uses Studio's existing compact import path. Live and WAV signal checks passed for all six projects. In-app synthesis controls remain unchanged.

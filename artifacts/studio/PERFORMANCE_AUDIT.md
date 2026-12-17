@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Production audio clock · December 17
+
+The 9868526 constructor trace shows one running context in audio-vendor before App installed its native context. Both were present before suspension. The engine only reported its own clock. The trace cannot attribute earlier hardware underruns to the extra clock.
+
 ## Failure before the Offline mark
 
 With the first worker check held, the network cut removed access to the main Studio bundle. WebKit retried CSS after reconnection but reused failed JavaScript preloads. The original reload-only button did not restore the saved song within 30 seconds. The older in-editor recovery was unreachable at this earlier failure.

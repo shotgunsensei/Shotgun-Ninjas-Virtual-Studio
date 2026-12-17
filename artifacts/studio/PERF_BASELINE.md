@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Production audio clock · December 17
+
+WebKit 26.4 reported two running contexts on 9868526 and one on the new local build before and after forced suspension. Initial Studio JS moved from 362.42 to 362.37 kB gzip. Shared CSS remained 159.93 kB raw.
+
 ## Early startup retry
 
 The final recovery build measured 362.42 kB gzip for initial Studio JavaScript and 159.93 kB raw shared CSS. The warm playback probes below used the same audio code before the additional startup retry.

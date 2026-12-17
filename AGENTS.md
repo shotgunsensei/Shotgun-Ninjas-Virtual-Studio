@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Production audio clock · December 17
+
+Keep the context bootstrap and latency reader in the same production chunk as Tone. Count all browser audio contexts from before imports, including those outside Studio diagnostics.
+
 ## Startup before the editor loads
 
 Hold the first worker cache check, save and disconnect. If the outer Studio bundle fails, reconnect and tap Retry Studio. Verify the saved name and another offline reload. Preserve the same-origin startup-file checks in both boundaries.

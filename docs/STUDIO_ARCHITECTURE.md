@@ -1,5 +1,9 @@
 # Studio architecture
 
+## Production audio clock · December 17
+
+The audio vendor module includes toneContext.ts and latency.ts to preserve bootstrap order before Tone reads its legacy singleton exports. Keep these modules independent of the UI and store.
+
 ## Interrupted sessions and offline file tools
 
 The transport controller listens to the existing live context and page lifecycle. A return to the foreground can expose Enable Audio again. Only a user action requests a resume. The controller removes the listeners on unmount. No project schema, service worker installation or cloud policy changed.

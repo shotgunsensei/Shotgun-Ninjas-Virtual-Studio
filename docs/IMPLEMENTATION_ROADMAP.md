@@ -1,5 +1,9 @@
 # Virtual Studio implementation roadmap
 
+## Production audio clock · December 17
+
+Verify a single running clock on an iPhone with a real hardware route across foreground changes and interruptions. The compiled browser regression test covers initial playback.
+
 ## December 17 · next acceptance work
 
 1. Repeat the isolated runs with physical loopback on the intended USB and built-in outputs. Log callback headroom and browser underruns independently. A successful run on one host does not qualify other interfaces.

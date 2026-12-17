@@ -1,5 +1,9 @@
 # Studio Performance Benchmarks
 
+## Production audio clock · December 17
+
+Mobile WebKit 26.4 with a browser constructor probe found two running contexts before and after a suspension on 9868526. The next static build reported one in both cases. Check hardware underruns separately.
+
 ## December 17 · WAV export
 
 A separate 600-second four-piano export completed in 61.19 seconds. The stereo 44.1 kHz PCM16 WAV contained 26,460,000 frames and 105,840,044 bytes. The peak was 0.142 full scale, with zero clipped samples and a minimum one-second RMS of 0.0249. This trial does not measure a 128-track export.

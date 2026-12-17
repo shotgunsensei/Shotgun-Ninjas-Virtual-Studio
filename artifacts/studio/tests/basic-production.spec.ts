@@ -43,6 +43,19 @@ test("production Basic makes, saves, downloads, and reloads a song", async ({ pa
   const consoleErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  // Observe every browser context, including one Tone may start before
+  // Studio's own marker exists. Engine diagnostics alone cannot see that one.
+  await page.addInitScript(() => {
+    const contexts: AudioContext[] = [];
+    Object.defineProperty(window, "__studioTestClocks", { value: contexts });
+    window.AudioContext = new Proxy(window.AudioContext, {
+      construct(target, args, newTarget) {
+        const context = Reflect.construct(target, args, newTarget) as AudioContext;
+        contexts.push(context);
+        return context;
+      },
+    });
+  });
   await openBlankStudio(page);
   await makeSong(page);
   await page.getByTestId("project-name-input").fill("My first production song");
@@ -82,6 +95,10 @@ test("production Basic makes, saves, downloads, and reloads a song", async ({ pa
       ? Math.max(...playback.masterLevels.peakDb)
       : -Infinity;
   }), { message: "Live playback reaches the master output" }).toBeGreaterThan(-65);
+  expect(await page.evaluate(() => {
+    const clocks = (window as Window & { __studioTestClocks: AudioContext[] }).__studioTestClocks;
+    return clocks.filter(clock => clock.state !== "closed").map(clock => clock.state);
+  })).toEqual(["running"]);
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await page.getByTestId("basic-export").click();
   const wavDownloadPromise = page.waitForEvent("download", { timeout: 90_000 });
