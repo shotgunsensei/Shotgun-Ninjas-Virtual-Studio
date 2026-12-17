@@ -589,9 +589,9 @@ export default function NinjaProducer({ close }: { close: () => void }) {
                   ["Transient, silence and region detection", "Local"],
                   ["Free-form text interpretation", "Optional local model"],
                   ["Cloud text interpretation", "Network · external provider balance"],
-                  ["Harmonic and percussive split, steady hiss removal", "Local Python tool"],
+                  ["Harmonic and percussive split, steady hiss removal, single-sample click repair", "Local Python tool"],
                   ["Polyphonic MIDI estimates", "Local tool and model"],
-                  ["Vocal separation, neural denoising and restoration", "Unavailable"],
+                  ["Vocal separation, neural denoising and general restoration", "Unavailable"],
                   ["Voice cloning and external recording uploads", "Unsupported"],
                 ].map(([feature, mode]) => (
                   <div className="np-cap" key={feature}>

@@ -1,5 +1,17 @@
 # Ninja Producer audio technology review
 
+## Piano, cello and percussion
+
+On a separate 16-note mix built from the individually hashed upright and spiccato files, the CPU model matched 15 of 16 attacks within 50 ms on pitched instruments alone. Review every predicted note.
+
+| Input | Correct attacks / predictions | Onset F1 | Median matched end error |
+|---|---:|---:|---:|
+| Piano and cello | 15 / 20 | 83.33% | 360.7 ms |
+| Plus drums | 15 / 32 | 62.50% | 591.1 ms |
+| Harmonic estimate | 16 / 27 | 74.42% | 545.6 ms |
+
+The harmonic and percussive estimates improved error against the known sources by 2.24 and 1.21 dB. The two signals reconstructed the mixture within 5e-7 full scale. The seeded hiss test improved by 5.24 dB. The local interpolation action corrected eight isolated spikes, including samples beside processing boundaries. Error improved by 58.84 dB with no changes above 1e-6 elsewhere on this fixture. This says little about scratches, applause, real vocal isolation or complex restoration. Original and processed files remain separate. All tests used local data with no model downloads.
+
 ## December 17 · controlled recorded stems
 
 Run [the multitrack check](../scripts/producer/test-multitrack.py) with the local Python environment used by the [offline companion](../scripts/producer/README.md). The test constructs a twelve-second fixture in memory from hashed CC0 Spanish Classical guitar, Growlybass and Stargate percussion. It generates temporary WAV files, adds seeded hiss and discards the outputs. The sources are separate recordings arranged against known onsets. No microphone sessions or commercial mixes were evaluated.

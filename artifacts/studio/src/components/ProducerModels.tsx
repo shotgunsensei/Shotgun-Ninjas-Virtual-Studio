@@ -24,7 +24,8 @@ export function ProducerModels() {
     <p>Requires 64-bit Python with NumPy, SciPy and SoundFile. Transcription also uses ONNX Runtime CPU. No GPU required. Allow room for two 24-bit WAVs. Check your computer before processing.</p>
     <a href={import.meta.env.BASE_URL+"producer-audio.py"} download="producer-audio.py">Download local Python tool (under 16 KiB)</a>
     <p>Run <code>python producer-audio.py status</code> to inspect CPU, free space and dependencies.</p>
-    <p><code>python producer-audio.py separate mix.wav</code> produces harmonic and percussive estimates. It cannot isolate vocals. Use <code>denoise</code> instead for steady hiss only when the first half second is noise alone.</p>
+    <p><code>python producer-audio.py separate mix.wav</code> produces harmonic and percussive estimates. It cannot isolate vocals. Use <code>denoise</code> for steady hiss only when the first half second is noise alone.</p>
+    <p>For isolated single-sample clicks, run <code>python producer-audio.py declick mix.wav</code>. Compare the separate copy with your original. Sharp percussion may also be affected.</p>
     <p>Optional polyphonic MIDI estimates use <a href={model} target="_blank" rel="noreferrer">Spotify Basic Pitch ONNX</a> (230,444 bytes). Supply your own authorized copy. Check its identity here before use.</p>
     <label>Verify local ONNX file<input type="file" accept=".onnx" onChange={e=>void check(e.target.files?.[0])}/></label>
     <p role="status">{message}</p>
