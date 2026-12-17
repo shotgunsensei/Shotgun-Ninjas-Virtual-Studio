@@ -15,6 +15,48 @@ test.beforeEach(async ({ page }) => {
   await page.getByTestId("open-export").waitFor();
 });
 
+test("a long stereo range preserves sustained clips through both joins and crops the tail once", async ({ page }) => {
+  test.setTimeout(90000);
+  const result = await page.evaluate(async () => {
+    const [{defaultProject}, {instrumentWave}, {renderProject}] = await Promise.all([
+      import("/src/store.ts"), import("/tests/helpers/instrumentWaveFixture.ts"), import("/src/lib/audio/export.ts"),
+    ]);
+    const base = defaultProject();
+    const track = base.tracks.find(t => t.kind === "vocals")!;
+    const blob = instrumentWave("sustain.wav", 3, [440, 660], 9500);
+    const project = { ...base, bpm: 120, bars: 96, mixerBuses: [], tracks: [{
+      ...track, volume: .5, muted: false, fxRack: {}, noteClips: [],
+      fx: { filter: 1, reverb: 0, delay: 0 },
+      sends: { roomReverb: 0, neonHall: 0, tapeDelay: 0, darkSlapback: 0 },
+      audioClips: [90,180].map(start => ({id:"audio"+start, blobKey:"a"+start, start:start*2, durationSec:3, blob})),
+    }] };
+    const progress: number[] = [];
+    const {blob: file} = await renderProject(project, "wav", step => {
+      if (step.progress !== null) progress.push(step.progress);
+    }, { customStartBeat: 2, customEndBeat: 370, tailSeconds: .25, wav: { sampleRate: 44100, bitDepth: 16 } });
+    const seams = [];
+    for (const t of [90,180]) {
+      const first = 44 + (44100*t - 2205)*4;
+      const pcm = new Int16Array(await file.slice(first, first + 4410*4).arrayBuffer());
+      for (let c=0; c<2; c++) {
+        let jump=0, peak=0, quietest=Infinity;
+        for (let i=c; i<pcm.length; i+=2) {
+          peak=Math.max(peak,Math.abs(pcm[i]));
+          if (i>=2) jump=Math.max(jump, Math.abs(pcm[i]-pcm[i-2]));
+          if (i%196<2 && i>1) { quietest=Math.min(quietest,peak); peak=0; }
+        }
+        seams.push({quietest,jump});
+      }
+    }
+    return { frames:(file.size-44)/4, seams, monotone: progress.every((v,i)=>!i || v>=progress[i-1]), end:progress.at(-1) };
+  });
+  expect(result).toMatchObject({frames:184.25*44100, monotone:true,end:1});
+  for(const seam of result.seams) {
+    expect(seam.quietest).toBeGreaterThan(100);
+    expect(seam.jump).toBeLessThan(1500);
+  }
+});
+
 test("native range rendering decodes at each output rate, keeps stereo and does not feed dry audio into the effect tail", async ({ page }) => {
   test.setTimeout(60_000);
   const result = await page.evaluate(async () => {
