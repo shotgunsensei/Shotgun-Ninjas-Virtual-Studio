@@ -88,7 +88,7 @@ export function FloatingMixerWindow({ title, description, trigger, children }: {
   };
   const position = {
     left: "50%", top: "50%", transform: "translate(-50%, -50%)",
-    width: "min(380px, calc(100vw - 16px))", maxHeight: "calc(100dvh - 16px)",
+    width: "min(412px, calc(100vw - 16px))", maxHeight: "calc(100dvh - 16px)",
   };
   const panelClass = "fixed flex min-w-0 flex-col rounded border border-border bg-graphite shadow-xl";
   const panel = (
@@ -122,8 +122,8 @@ export function FloatingMixerWindow({ title, description, trigger, children }: {
               }}>
               <Move aria-hidden className="h-4 w-4" />
             </button>
-            {stack ? <h2 id={titleId} className="min-w-0 flex-1 truncate font-mono text-xs" title={title}>{title}</h2>
-              : <Dialog.Title className="min-w-0 flex-1 truncate font-mono text-xs" title={title}>{title}</Dialog.Title>}
+            {stack ? <h2 id={titleId} className="min-w-0 flex-1 line-clamp-2 break-words font-mono text-xs" title={title}>{title}</h2>
+              : <Dialog.Title className="min-w-0 flex-1 line-clamp-2 break-words font-mono text-xs" title={title}>{title}</Dialog.Title>}
             {stack ? (
               <button type="button" className={BUTTON_CLASS} aria-label="Close plugin window" onClick={close}>
                 <X aria-hidden className="h-4 w-4" />

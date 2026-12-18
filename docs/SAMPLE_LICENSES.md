@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Four processed or dry excerpts use the existing recorded bank licenses and edits. The performances are Glass Steps and Iron Gate. Preserve the manifest credits on redistribution.
+
 **[Forge Room · rc.6](FORGE_ROOM.md)** — MuldjordKit from Lars Muldjord, FreePats stereo edition 2020-10-18, CC BY 4.0. Preserve attribution, changes and license links. Sixty source and delivery file pairs. The original archive stays external.
 
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — The five tempo-fit loops are existing CC0 WAVs from Stargate. Crossed by Kevin B. / Fugue State Audio is also provided as a 96 BPM comparison output. Exclude it from the asset count.

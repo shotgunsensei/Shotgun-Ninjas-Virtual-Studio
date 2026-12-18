@@ -650,5 +650,28 @@
       "bytes": 19846,
       "sha256": "d14fd67a24bae102c4bc84d589b34c368f2b2335ca8bf855bd7502b4b11db417"
     }
-  ]
+  ],
+  "optionalMix": {
+    "version": 1,
+    "name": "Blue Lantern",
+    "summary": "Light low cut, a dip at 310 Hz and a high shelf for the piano attack.",
+    "inserts": [
+      {
+        "kind": "highpass",
+        "frequency": 26,
+        "q": -3
+      },
+      {
+        "kind": "peaking",
+        "frequency": 310,
+        "q": 1.15,
+        "gain": -2.5
+      },
+      {
+        "kind": "highshelf",
+        "frequency": 5100,
+        "gain": 2
+      }
+    ]
+  }
 }

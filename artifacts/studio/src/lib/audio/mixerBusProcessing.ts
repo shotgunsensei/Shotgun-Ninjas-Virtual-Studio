@@ -258,6 +258,24 @@ export function createMixerBusProcessing(context: BaseAudioContext, initial: Mix
           slot.key?.bind(source,active);
       }
     },
+    compressionDb(id: string) {
+      const node = insertChain.activeInserts.get(id)?.node;
+      return node && "reduction" in node ? node.reduction : undefined;
+    },
+    // Include the phase of the wet signal when summing the two parallel paths.
+    filterResponse(id: string, hz: Float32Array<ArrayBuffer>, db: Float32Array<ArrayBuffer>, phase: Float32Array<ArrayBuffer>) {
+      const slot = insertChain.activeInserts.get(id);
+      if (!slot?.node || !("getFrequencyResponse" in slot.node)) return false;
+      slot.node.getFrequencyResponse(hz, db, phase);
+      const wet = slot.wet.gain.value;
+      const dry = slot.dry.gain.value;
+      for (let i = 0; i < hz.length; ++i) {
+        const m = wet * db[i];
+        const sum = Math.hypot(dry + m * Math.cos(phase[i]), m * Math.sin(phase[i]));
+        db[i] = 20 * Math.log10(Math.max(1e-6, sum));
+      }
+      return true;
+    },
     keyReduction(id:string) { return insertChain.activeInserts.get(id)?.key?.read(); },
     setTiming(input: number, output: number): boolean {
       let offset = input;

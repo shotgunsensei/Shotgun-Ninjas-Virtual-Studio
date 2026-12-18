@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Separate the clean rc.6 endurance result from the insert and audition tests. Processor displays use the shared visibility-aware ticker and no new audio nodes.
+
 **[Forge Room · rc.6](FORGE_ROOM.md)** — Run forge-room.spec.ts with STUDIO_KIT_REPORT set to a new path. Measure download, warm verification and offline export separately.
 
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Test 44.1 and 48 kHz mono and opposed stereo pairs and isolated attacks across 0.5, 0.8, 1.25 and 2 times duration. These worker fixtures measure output. Device deadlines need separate measurements.

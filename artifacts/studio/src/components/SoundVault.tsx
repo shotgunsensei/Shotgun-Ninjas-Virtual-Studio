@@ -15,6 +15,8 @@ import { insertVaultAsset } from "../lib/creative/vaultArrangement";
 import { downloadBlob } from "../lib/export/download";
 import { getStore, useStore } from "../store";
 import { loadRecordingCatalog, searchRecordings, type VaultRecording } from "../lib/creative/recordingCatalog";
+import { mixPreview, loadMixPreview } from "../lib/creative/mixAudition";
+import { startGridPreview } from "../lib/creative/vaultSync";
 import { fetchRecording, insertRecording, fitLoop, gridFor } from "../lib/creative/recordings";
 
 type Sound = VaultAsset | VaultRecording;
@@ -77,6 +79,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   const [pitch, setPitch] = useState(0);
   const [collection, setCollection] = useState("");
   const [customTag, setCustomTag] = useState("");
+  const [listening, setListening] = useState<string>();
   const [operation, setOperation] = useState<"score" | "loading-preview" | "preview" | "add" | "download" | null>(null);
   const preview = operation === "loading-preview" || operation === "preview";
   const transferring = operation !== null && operation !== "preview";
@@ -127,6 +130,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     vaultWaveform(renderVaultAudio(selected, sourceBpm, 0)), [selected, recorded, sourceBpm, previewable]);
 
   function stop() {
+    setListening(undefined);
     job.current?.abort();
     job.current = undefined;
     player.current?.dispose();
@@ -136,7 +140,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   useLayoutEffect(() => {
     setOperation(null); setError(""); setStatus("");
     return stop;
-  }, [selected?.id, previewBpm, transpose, panic, revision]);
+  }, [selected?.id, previewBpm, transpose, panic, revision, bpm]);
   useLayoutEffect(() => { if (results.current) results.current.scrollTop = 0; }, [query, kind, genre, source, view, currentPage]);
 
   function persist(next: Preferences) {
@@ -152,6 +156,43 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   }
   function stopScore() {
     if (operation === "score") { stop(); setOperation(null); }
+  }
+
+  async function auditionPack(drums: boolean, mixed: boolean) {
+    const item = mixPreview(drums, mixed);
+    if (!item || operation) return;
+    stop();
+    setError("");
+    if (listening === item.file) return;
+    if (getStore().state.isRecording || getStore().state.countingIn) {
+      setError("Finish recording before previewing.");
+      return;
+    }
+    setListening(item.file);
+    const controller = job.current = new AbortController();
+    const { signal } = controller;
+    const generation = audio.getSilenceGeneration();
+    try {
+      await audio.unlock();
+      signal.throwIfAborted();
+      const bytes = await loadMixPreview(item,signal);
+      const buffer = await Tone.getContext().decodeAudioData(bytes);
+      if (signal.aborted) return;
+      if (generation !== audio.getSilenceGeneration()) return stop();
+      if (Math.abs(buffer.duration-item.frames/item.sampleRate) > .001)
+        throw Error("Unexpected preview duration.");
+      const voice = player.current = new Tone.Player({url:buffer});
+      audio.connectToMaster(voice);
+      voice.volume.value = -5;
+      voice.onstop = () => {
+        if (!signal.aborted && player.current === voice) stop();
+      };
+      voice.start(Tone.now()+.02);
+    } catch (cause) {
+      if (signal.aborted) return;
+      stop();
+      setError(cause instanceof Error ? cause.message : "Could not play recording.");
+    }
   }
 
   async function previewScore(project: Project) {
@@ -249,7 +290,17 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
         voice.dispose();
         setOperation(null);
       };
-      voice.start(Tone.now() + .02);
+      const beats = isRecording(asset)
+        ? grid && grid.downbeatFrame === 0 ? grid.bars * grid.timeSignature[0] : 0
+        : asset.recipe.type === "audio-loop" ? asset.recipe.beats : 0;
+      const aligned = loop && previewBpm === bpm && startGridPreview(voice, beats, bpm, signal, () => {
+        if (player.current !== voice) return;
+        stop();
+        setOperation(null);
+        setStatus("");
+      });
+      if (aligned) setStatus("Playing on the project grid.");
+      else voice.start(Tone.now() + .02);
       setOperation("preview");
     } catch (cause) {
       if (!current()) return;
@@ -264,7 +315,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto p-4" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
       onCloseAutoFocus={event => { if (returnFocus?.isConnected) { event.preventDefault(); returnFocus.focus({ preventScroll: true }); } }}>
       <DialogHeader><DialogTitle>Sound Vault catalog</DialogTitle><DialogDescription>{VAULT_ASSETS.length} Studio Originals{recordings.length > 0 && ` · ${recordings.length} recordings`}. Audio loads only for preview, download or use in a project.</DialogDescription></DialogHeader>
-      <ShogunGrand close={onClose} />
+      <ShogunGrand close={onClose} playing={listening} audition={auditionPack} blocked={!!operation} />
       <VaultPacks close={onClose} />
       <GenreScores close={onClose} audition={previewScore} stop={stopScore} previewing={operation === "score"} busy={operation !== null} />
       {!recordings.length && (catalogError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">{catalogError}

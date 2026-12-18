@@ -1,0 +1,12 @@
+{
+  "undone": true,
+  "same": true,
+  "disposed": true,
+  "response": -3.000000238418579,
+  "dryResponse": 0,
+  "reduction": -13.327142715454102,
+  "peak": 14171,
+  "rmsDelta": 495.81327805591064,
+  "bypassError": 0.18734011556896277,
+  "frames": 524300
+}

@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Tested scope is two opt-in insert chains and constant-tempo loop auditions. Further instruments, controller capture, device qualification and longer material need independent evidence.
+
 **[Forge Room · rc.6](FORGE_ROOM.md)** — Next review decay, velocity transitions and repeated notes with players. Continue string and bass staging after checking existing editions. No separate rock and jazz counts for one kit.
 
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Next measure varied polyphonic and drum material with listeners. Implement tempo maps and qualify write automation separately. Continue real device work.

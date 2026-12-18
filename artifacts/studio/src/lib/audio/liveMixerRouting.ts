@@ -56,6 +56,12 @@ export class LiveMixerRouting {
   private bind(source: LiveTrack, active: boolean) {
     this.keyed.get(source.id)?.forEach(bus=>bus.processing.bindKey(source.id,source.output,active));
   }
+  compressionDb(busId: string, insertId: string) {
+    return this.buses.get(busId)?.processing.compressionDb(insertId);
+  }
+  filterResponse(busId: string, insertId: string, hz: Float32Array<ArrayBuffer>, db: Float32Array<ArrayBuffer>, phase: Float32Array<ArrayBuffer>) {
+    return this.buses.get(busId)?.processing.filterResponse(insertId, hz, db, phase);
+  }
   keyReduction(busId:string, insertId:string) {
     return this.buses.get(busId)?.processing.keyReduction(insertId);
   }
