@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — A visible filter display samples the connected node at 241 frequencies, combining its complex response with the dry path. Compressor meters read the pre-blend wet detector.
+
 **[Forge Room · rc.6](FORGE_ROOM.md)** — The existing SFZ player alternates positions 1 and 2 in each zone pair. Open and closed hats share a choke group. One-shots keep their natural duration after key-up.
 
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — WSOLA uses one linked alignment for both channels and preserves dry takes. A worker renders PCM once. Playback and export consume that same file. Real-time warping remains open.

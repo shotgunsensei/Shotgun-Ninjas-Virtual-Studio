@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Preview bytes are bounded and SHA-256 checked before decoding. Playback and effect selection involve no upload or remote identity.
+
 **[Forge Room · rc.6](FORGE_ROOM.md)** — The tool checks the pinned upstream archive hash before extraction. At runtime only bundled file digests contribute to same-origin sample requests. Removing offline files is scoped to the instrument cache.
 
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — The local worker receives copied PCM only. Plan review uses the existing command allowlist and per-plan permissions. The verification script reads the public origin without credentials.

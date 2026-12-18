@@ -7,6 +7,7 @@ import { getStore, makeId, useStore } from "../store";
 import { audio } from "../lib/audio/engine";
 import { visualTicker } from "../lib/visualTicker";
 import type { MixerBus, MixerBusAutomationLane, MixerBusAutomationTarget, MixerBusInsert } from "../types";
+import { InsertDisplay } from "./InsertDisplay";
 import { FloatingMixerWindow } from "./FloatingMixerWindow";
 import {
   ACTIVE_BUTTON_CLASS, BUTTON_CLASS, CONTROL_CLASS, LABEL_CLASS, MixerRange, NO_AUX_SENDS, SUMMARY_CLASS, formatLevel,
@@ -109,6 +110,8 @@ function InsertParameters({ busId,insert, label, replace, applyPreset }: {
   const { parameters, presets } = MIXER_INSERTS[insert.kind];
   return (
     <>
+      {insert.kind !== "amp" && insert.kind !== "sidechain" &&
+        <InsertDisplay busId={busId} insert={insert} label={label} />}
       {insert.kind==="sidechain" && <SidechainInput busId={busId} insert={insert} label={label} replace={replace}/>}
       <div className="grid grid-cols-2 gap-1">
         {parameters.map((param) => {

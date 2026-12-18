@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Verify intersection-based readout suspension. The two instrument mixes use existing mixer branches and their disposal routines.
+
 **[Forge Room · rc.6](../../docs/FORGE_ROOM.md)** — The mapped notes share one sampler. The pad UI loads separately and has no animation timer. The project owns an additional WAV copy of each hit.
 
 **[Time stretch and local song forms · rc.5](../../docs/STRETCH_AND_FORM.md)** — The decoded source can exceed the region size. Check input, copied region, float output and encoded take separately. Native browser decode cannot be interrupted once submitted.

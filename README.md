@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Recorded mixes · rc.7](docs/INSTRUMENT_MIXES.md)** — Audition the dry and processed piano or drums, add an editable group and check the running song against a fitted loop.
+
 **[Forge Room · rc.6](docs/FORGE_ROOM.md)** — Recorded acoustic percussion with three dynamic layers and alternating strikes is available from Sound Vault.
 
 **[Time stretch and local song forms · rc.5](docs/STRETCH_AND_FORM.md)** — Try an adjustable eight-section form in Ninja Producer or fit a WAV to target beats. Both keep the existing project editable.

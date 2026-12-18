@@ -2912,7 +2912,7 @@ export async function exportDawPack(
     `Bus stems contain routed source material. Use them as alternatives to the corresponding track stems.\n` +
     `Import midi/*.mid into any DAW or notation app (MuseScore, Sibelius, Finale).\n` +
     `Import project.snproj.json back into Shotgun Ninjas Virtual Studio.\n\n` +
-    `Made with Shotgun Ninjas Virtual Studio — https://shotgunninjas.com/studio\n`;
+    `Made with Shotgun Ninjas Virtual Studio — https://shotgunninjas.studio/studio\n`;
   zip.file("README.txt", readme);
 
   onProgress?.({ trackIndex: 0, trackCount: 1, trackName: "Packaging…", phase: "packaging" });

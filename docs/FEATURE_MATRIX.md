@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Two optional instrument mixes use existing inserts. Four audition excerpts and the two group recipes add zero effect types or recorded takes. The bus inventory remains ten.
+
 **[Forge Room · rc.6](FORGE_ROOM.md)** — One additional mapped acoustic kit with 60 source recordings. Ten pieces and 60 zones are separate from drum-machine presets, Vault WAVs and the Shogun Grand profiles.
 
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Offline pitch-preserving stretch of audio regions, tempo fit of five Vault WAVs and configurable local song forms are available. No new recording, effect or preset count is claimed.

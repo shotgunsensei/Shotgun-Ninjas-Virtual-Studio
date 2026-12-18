@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Limit response reads to visible inserts on the common ticker. Fetch a single six-second excerpt on request and dispose it on cancellation or close.
+
 **[Forge Room · rc.6](../../docs/FORGE_ROOM.md)** — Use a dedicated pack cache, sequential decode, transfer cancellation at file boundaries and existing decoded and encoded budgets.
 
 **[Time stretch and local song forms · rc.5](../../docs/STRETCH_AND_FORM.md)** — Offset and reverse are applied before worker dispatch. Worker termination, abort checks and preview URL revocation bound ownership. Reopening requires only the ordinary WAV path.

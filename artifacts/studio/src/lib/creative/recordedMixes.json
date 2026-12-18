@@ -1,0 +1,22 @@
+{
+  "shogun": {
+    "version": 1,
+    "name": "Blue Lantern",
+    "summary": "Light low cut, a dip at 310 Hz and a high shelf for the piano attack.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 26, "q": -3 },
+      { "kind": "peaking", "frequency": 310, "q": 1.15, "gain": -2.5 },
+      { "kind": "highshelf", "frequency": 5100, "gain": 2 }
+    ]
+  },
+  "forge": {
+    "version": 1,
+    "name": "Backline",
+    "summary": "Low shelf, boxiness cut and 45% parallel compression for the kit.",
+    "inserts": [
+      { "kind": "lowshelf", "frequency": 86, "gain": 2 },
+      { "kind": "peaking", "frequency": 460, "q": 1.3, "gain": -3 },
+      { "kind": "compressor", "threshold": -26, "ratio": 3.5, "mix": 0.45 }
+    ]
+  }
+}

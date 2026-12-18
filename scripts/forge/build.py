@@ -105,6 +105,7 @@ manifest = dict(version=1, name="Forge Room", edition="FreePats MuldjordKit 2020
                 license="https://creativecommons.org/licenses/by/4.0/", notices=notices,
                 changes="Selected, tail trimmed and faded as needed, resampled to stereo 48 kHz PCM16 FLAC, remapped to MIDI percussion with deterministic rotation.",
                 assets=assets)
+manifest["optionalMix"] = json.loads((studio / "src/lib/creative/recordedMixes.json").read_bytes())["forge"]
 for f, obj in [(dest / "manifest.json", manifest), (studio / "src/lib/creative/forge.json", rows)]:
     f.write_text(json.dumps(obj, indent=2)+"\n", encoding="utf-8", newline="\n")
 print(len(rows), "takes,", sum(r["bytes"] for r in rows), "bytes,", sum(r["frames"] for r in rows)*8, "PCM bytes")

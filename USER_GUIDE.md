@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Recorded mixes · rc.7](docs/INSTRUMENT_MIXES.md)** — Choose Track sound in Sound Vault. Use the six-second buttons before downloading an instrument and edit the resulting group in Mix Chamber.
+
 **[Forge Room · rc.6](docs/FORGE_ROOM.md)** — Open Sound Vault → Forge Room and choose Add with Iron Gate MIDI to try the kit. Play the dedicated pads and edit the pattern in the piano roll.
 
 **[Time stretch and local song forms · rc.5](docs/STRETCH_AND_FORM.md)** — Press Shift+F10 on an audio region and choose Time stretch for a separate dry take. In Ninja Producer open Arrange a song to plan an editable song from one of 25 genre scores.

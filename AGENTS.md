@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Recorded mixes and transport audition
+
+Keep the [recorded mixes](docs/INSTRUMENT_MIXES.md) dry by default. Use the live graph to verify the wet detector and the combined phase response. Compare with a bypassed and a direct WAV. Confirm an interrupted or corrupted audition leaves playback untouched. Check transport alignment again after a loop wrap.
+
 ## Recorded drum acceptance
 
 Run python scripts/forge/verify.py and both forge-room.spec.ts and shogun.spec.ts after changing shared delivery. Keep the upstream archive outside the checkout. Check all 10 pieces, two takes per recorded layer, hi-hat choke, preview, offline compact restore and WAV. Record the [limited scope](docs/FORGE_ROOM.md).

@@ -3292,6 +3292,12 @@ class AudioEngine {
     return (this.voices.get(trackId)?.signalMeter ?? this.leanDrumVoices.get(trackId)?.signalMeter)?.getLevels();
   }
 
+  compressionDb(busId: string, insertId: string) {
+    return this.liveMixer.compressionDb(busId, insertId);
+  }
+  filterResponse(busId: string, insertId: string, hz: Float32Array<ArrayBuffer>, db: Float32Array<ArrayBuffer>, phase: Float32Array<ArrayBuffer>) {
+    return this.liveMixer.filterResponse(busId, insertId, hz, db, phase);
+  }
   keyReduction(busId:string, insertId:string) {
     return this.liveMixer.keyReduction(busId,insertId);
   }

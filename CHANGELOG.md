@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.6.0-rc.7 · December 18, 2026
+
+Add optional [Blue Lantern and Backline mixes](docs/INSTRUMENT_MIXES.md), recorded A/B excerpts, live filter plots, compressor reduction and beat-aligned Vault auditions. Restore version history in About and correct the Studio address in exported and shared material.
+
 ## 4.6.0-rc.6 · December 18, 2026
 
 Add [Forge Room](docs/FORGE_ROOM.md), a licensed stereo drum set with one-shot pads and an editable Iron Gate performance. Use the shared pack loader and preserve original project media.

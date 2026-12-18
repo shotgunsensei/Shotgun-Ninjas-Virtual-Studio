@@ -7,6 +7,7 @@ import soundfile as sf
 studio=Path(__file__).resolve().parents[2]/'artifacts/studio'
 folder=studio/'public/shogun'
 manifest=json.loads((folder/'manifest.json').read_text())
+assert manifest["optionalMix"] == json.loads((studio / "src/lib/creative/recordedMixes.json").read_bytes())["shogun"]
 index=json.loads((studio/'src/lib/creative/shogun.json').read_text())
 sources=json.loads(Path(__file__).with_name('source.json').read_text())
 assert manifest['license']==sources['license']=='CC-BY-3.0'

@@ -43,6 +43,7 @@ manifest = dict(version=1, name="Shogun Grand", original="Salamander Grand Piano
                 changes="Selected, trimmed, faded, converted to stereo PCM16 and remapped by Shotgun Ninjas. Original SFZ remap by kinwie.",
                 sampleRate=48000,channels=2,assets=rows)
 print(sum(r['bytes'] for r in rows),sum(r['frames'] for r in rows)*16)
+manifest["optionalMix"] = json.loads(((root / 'artifacts/studio') / "src/lib/creative/recordedMixes.json").read_bytes())["shogun"]
 (dest/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8',newline='\n')
 index = root / 'artifacts/studio/src/lib/creative/shogun.json'
 index.write_text(json.dumps([{k:r[k] for k in ('key','layer','frames','bytes','sha256')} for r in rows],indent=2)+'\n',encoding='utf-8',newline='\n')

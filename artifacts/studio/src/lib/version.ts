@@ -4,12 +4,12 @@
  * Bumped manually as each Phase 3 task lands. Surfaced in the footer,
  * the About dialog, and any future PWA update toast.
  */
-export const APP_VERSION = "4.6.0-rc.6";
+export const APP_VERSION = "4.6.0-rc.7";
 export const APP_NAME = "Shotgun Ninjas Virtual Studio";
 /** Canonical landing URL stamped on exported projects so a JSON file
  *  always tells you where it came from. The browser preview rewrites
  *  the live origin into share copy at runtime. */
-export const APP_URL = "https://shotgunninjas.com/studio";
+export const APP_URL = "https://shotgunninjas.studio/studio";
 /** Identifier baked into every exported `.snproj.json` file. */
 export const CREATED_WITH = APP_NAME;
 /** Short, copyable share blurb the About dialog and Share menu offer. */
@@ -28,6 +28,21 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: APP_VERSION,
+    date: "2026-12-18",
+    highlights: ["Choose dry recordings or editable piano and drum mixes in Sound Vault.", "See the active filter response and compressor reduction in Mix Chamber."],
+  },
+  {
+    version: "4.6.0-rc.6",
+    date: "2026-12-18",
+    highlights: ["Play Forge Room acoustic drums with three velocity layers and two takes per layer."],
+  },
+  {
+    version: "4.6.0-rc.5",
+    date: "2026-12-18",
+    highlights: ["Stretch audio without changing pitch and create eight-section songs in Ninja Producer."],
+  },
+  {
+    version: "4.6.0-rc.4",
     date: "2026-12-18",
     highlights: ["Use a track’s audio to control compression in Mix Chamber.", "Shape audio clips with gain, fades and crossfades without changing the original."],
   },

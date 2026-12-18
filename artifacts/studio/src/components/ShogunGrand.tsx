@@ -7,28 +7,42 @@ import {
   addRecordedBank,
   type Profile,
 } from "../lib/creative/shogun";
+import { mixPreview } from "../lib/creative/mixAudition";
+import { recordedMix } from "../lib/creative/recordedMix";
 import { getStore, useStore } from "../store";
 import { Button } from "./ui/button";
 
-export function ShogunGrand({ close }: { close(): void }) {
+type PackProps = {
+  close(): void;
+  playing?: string;
+  audition(drums: boolean, mixed: boolean): void;
+  blocked: boolean;
+};
+
+export function ShogunGrand(props: PackProps) {
   return (
     <>
-      <RecordedPack close={close} />
-      <RecordedPack close={close} drums />
+      <RecordedPack {...props} />
+      <RecordedPack {...props} drums />
     </>
   );
 }
 
 function RecordedPack({
   close,
+  playing,
+  audition,
+  blocked,
   drums = false,
-}: {
-  close(): void;
-  drums?: boolean;
-}) {
+}: PackProps & { drums?: boolean }) {
   const name = drums ? "Forge Room" : "Shogun Grand";
   const Icon = drums ? Drum : Piano;
   const [profile, setProfile] = useState<Profile>(drums ? "Forge" : "Lite");
+  const mix = recordedMix(drums);
+  const [withMix, setWithMix] = useState(false);
+  const preview = mixPreview(drums, withMix);
+  const peak = Math.max(1, ...(preview?.peaks ?? []));
+  const ownsPreview = !!playing && playing === preview?.file;
   const [cached, setCached] = useState<number>();
   const [progress, setProgress] = useState<number>();
   const [message, setMessage] = useState("");
@@ -68,7 +82,13 @@ function RecordedPack({
             : "Both offline profiles removed. Saved projects keep their own audio.",
         );
       } else {
-        await addRecordedBank(profile, action, abort.signal, setProgress);
+        await addRecordedBank(
+          profile,
+          action,
+          abort.signal,
+          setProgress,
+          withMix,
+        );
         if (action !== "install") {
           getStore().setStatus(
             "Added " + name + ". Undo removes the track.",
@@ -156,6 +176,66 @@ function RecordedPack({
               decoded
             </p>
           </>
+        )}
+        <label className="grid gap-1">
+          Track sound
+          <select
+            aria-label={name + " track sound"}
+            className="min-w-0 w-full rounded border bg-background p-2"
+            value={withMix ? "mix" : "dry"}
+            disabled={busy}
+            onChange={(e) => {
+              if (ownsPreview) audition(drums, withMix);
+              setWithMix(e.target.value === "mix");
+            }}
+          >
+            <option value="dry">Dry recording</option>
+            <option value="mix">
+              {mix.name} v{mix.version} · editable group
+            </option>
+          </select>
+        </label>
+        {withMix && (
+          <p className="text-muted-foreground">
+            {mix.summary} Edit or bypass in Mix Chamber.
+          </p>
+        )}
+        {preview && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => audition(drums, withMix)}
+              disabled={busy || blocked}
+            >
+              {ownsPreview ? "Stop" : "Hear"}{" "}
+              {withMix ? mix.name : drums ? "dry drums" : "dry piano"}
+              {drums ? "" : " · Studio"} · 6 s
+            </Button>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 240 38"
+              preserveAspectRatio="none"
+              className={
+                "min-w-24 h-9 flex-1 " +
+                (ownsPreview ? "text-amber-300" : "text-sky-400")
+              }
+            >
+              {preview.peaks.map((level, i) => {
+                const h = Math.max(1, (36 * level) / peak);
+                return (
+                  <rect
+                    key={i}
+                    x={i * 3}
+                    y={19 - h / 2}
+                    width={2}
+                    height={h}
+                    fill="currentColor"
+                  />
+                );
+              })}
+            </svg>
+          </div>
         )}
         <p role="status">
           {busy

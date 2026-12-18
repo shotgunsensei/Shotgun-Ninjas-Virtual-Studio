@@ -1,4 +1,5 @@
 import * as Tone from "tone";
+import { makeRecordedGroup } from "./recordedMix";
 import rows from "./shogun.json";
 import kit from "./forge.json";
 import { forgeStudy, forgeName } from "./forgeStudy";
@@ -129,6 +130,7 @@ export async function addRecordedBank(
   action: "install" | "playable" | "study",
   signal: AbortSignal,
   progress: (done: number) => void,
+  withMix = false,
 ) {
   const cacheName = cacheFor(profile);
   const drums = profile === "Forge";
@@ -279,12 +281,15 @@ export async function addRecordedBank(
   if (action === "study")
     track.noteClips = [drums ? forgeStudy() : glassSteps()];
   const p = store.state.project;
+  const groups = p.mixerBuses ?? [];
+  const group = withMix ? makeRecordedGroup(drums, groups, makeId) : undefined;
+  if (group) track.outputBusId = group.id;
   if (
     !store.commitTrackEdit(
       [...p.tracks, track],
       "Add " + name,
       track.id,
-      undefined,
+      group ? { mixerBuses: [...groups, group] } : undefined,
       {
         samples: [...(p.samples ?? []), ...bank],
         bars: Math.max(p.bars, action === "study" ? 4 : 1),

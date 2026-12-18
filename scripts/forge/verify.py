@@ -16,6 +16,7 @@ def check(condition, message):
 
 
 check(m["version"] == 1 and m["sha256"] == "89261006296a9a4d93dfda2c1c5a3925215e24329f408c2c8bc1bcf6ea123c8f", "Wrong source")
+check(m["optionalMix"] == json.loads((studio / "src/lib/creative/recordedMixes.json").read_bytes())["forge"], "Instrument mix mismatch")
 check(m["license"] == "https://creativecommons.org/licenses/by/4.0/", "Check recording license")
 for name in ["LICENSE.txt", "README.txt"]:
     check(sha256((root / name).read_bytes()).hexdigest() == m["notices"][name], name)

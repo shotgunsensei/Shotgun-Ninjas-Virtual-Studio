@@ -155,7 +155,7 @@ function renderShareCard(
   // Bottom URL
   ctx.font = "13px 'Courier New', monospace";
   ctx.fillStyle = "rgba(255,255,255,0.25)";
-  ctx.fillText("shotgunninjas.com/studio", 60, H - 32);
+  ctx.fillText("shotgunninjas.studio/studio", 60, H - 32);
 
   // Bottom-right logo text
   ctx.font = "bold 11px 'Courier New', monospace";
