@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For 4.6 candidates verify studio-build.json, version, merged tree, retained assets and two-tab updates. Follow the [program checks and rollback](PROFESSIONAL_PROGRAM.md). A failed independent simulator control remains a failed check. Keep the iPhone gate open.
+
 ## Long mix release and rollback
 
 Use the isolated runs in [Studio stress](STUDIO_STRESS.md). Compare actual clock advance, live oscillator count and browser underruns. Run the iPhone plain-button control alongside real onboarding and test cold recovery in mobile WebKit. Record device limitations explicitly. Verify 40 individual Afterglow WAVs plus the five notices and manifests against the original download. Browse without fetching recordings, edit a recipe and restore with the network blocked. Review the Producer helper with and without authorized local weights.

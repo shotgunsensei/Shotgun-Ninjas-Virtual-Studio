@@ -2,6 +2,22 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { execFileSync } from "node:child_process";
+import { APP_VERSION } from "./src/lib/version";
+
+function buildIdentity() {
+  let revision = "unknown";
+  try {
+    revision = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: import.meta.dirname, encoding: "utf8", stdio: ["ignore","pipe","ignore"],
+    }).trim();
+  } catch {
+    const sha = process.env.STUDIO_SOURCE_SHA ?? "";
+    if (/^[a-f0-9]{40}$/.test(sha)) revision = sha;
+  }
+  return { version: APP_VERSION, revision, builtAt: new Date().toISOString() };
+}
+const identity = buildIdentity();
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { checkCloudBuildConfig } from "./scripts/cloud-build-config";
 
@@ -29,6 +45,7 @@ function snVirtualStudioPwaPlugin(): Plugin {
       const fs = await import("node:fs/promises");
       const swPath = path.join(outDir, "sw.js");
       try {
+        await fs.writeFile(path.join(outDir, "studio-build.json"), JSON.stringify(identity) + "\n");
         let precache: string[] = [];
         try {
           const indexHtml = await fs.readFile(path.join(outDir, "index.html"), "utf8");
@@ -81,6 +98,7 @@ const emitSourceMaps = process.env.STUDIO_BUILD_SOURCEMAP === "1";
 
 export default defineConfig({
   base: basePath,
+  define: { __STUDIO_BUILD__: JSON.stringify(identity) },
   plugins: [
     checkCloudBuildConfig(),
     react(),

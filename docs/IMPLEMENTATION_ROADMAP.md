@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+Follow the [professional queue](PROFESSIONAL_PROGRAM.md) in dependency order. Existing milestone sections below retain their historical scope.
+
 ## After the long mix pass
 
 1. Use physical iPhone Safari and audio hardware to verify first tap, pause, calls, input permission, speaker routing, cold restore and audible output. Require the same saved song after restart.

@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+Keep the [separate factory and Vault inventories](PROFESSIONAL_PROGRAM.md#inventory) distinct. A new mapping, downloadable score or MIDI representation cannot increase recording counts.
+
 ## Afterglow playback in Studio
 
 The two selectable [Afterglow](AFTERGLOW.md) banks reuse the same 40 processed WAVs in the archive. The 14 upright piano files and 26 cello files occupy 23,333,948 bytes before HTTP compression. Count them once. They are separate from the 498 Vault recordings and the 36 acoustic files. The four synthesis recipes do not add recordings.

@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+Run the existing built playback probe with STUDIO_BENCH_TRACKS set to 8, 16, 32, 64 or 128. Default 128. Keep insert, synth, combined and long WAV runs separate. Smoke durations do not establish endurance.
+
 ## December 17 · long mix pass
 
 Chrome 159 on OperatorOS at 48 kHz. These timed runs were isolated from builds, browser suites and other audio trials. Tests measure the master, transport, native callbacks and mixer independently.

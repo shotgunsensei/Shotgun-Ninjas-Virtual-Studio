@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+Parameterised the existing capacity probe without changing its default. Kept source metadata in the diagnostics chunk. The simulator now sends a single touch sequence with a hold across frames. Require a fresh native result before attributing success.
+
 ## Long mix pass
 
 - Dense Mix retains the 80 ms request and asks for 768-frame render blocks. Fall back on rejected options. Other latency modes are unchanged.

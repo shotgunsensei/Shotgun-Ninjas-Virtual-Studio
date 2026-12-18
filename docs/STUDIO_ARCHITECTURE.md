@@ -1,5 +1,7 @@
 # Studio architecture
 
+The web build stamps its revision and UTC build time into the lazy Diagnostics chunk and studio-build.json. Old tabs use their own compiled identity, even offline. A source archive without Git needs STUDIO_SOURCE_SHA at build time. Unknown revisions fail release verification.
+
 ## Long mixes and optional banks
 
 Dense Mix makes a buffer request on the one native clock. Visible mixer strips share an observer. Long WAV renders reuse decoded media across offline graphs, then write one RIFF file. See [audio engine](AUDIO_ENGINE.md) for bounds. Afterglow uses the existing pack importer and Synth Lab worker. Rendered zones travel with the project. The optional recipe only controls re-editing. No storage upgrade or cloud configuration is involved.

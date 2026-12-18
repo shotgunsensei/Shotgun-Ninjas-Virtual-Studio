@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+When reporting a problem, open About & Diagnostics. Include the version, revision and UTC build time. A tab that has yet to accept an update may show an earlier revision.
+
 Welcome. This guide walks you through the studio end to end. The whole
 app is free — no sign-up, no paywall, nothing to install. See
 [`FREE_PRODUCT_POLICY.md`](./FREE_PRODUCT_POLICY.md) for the product

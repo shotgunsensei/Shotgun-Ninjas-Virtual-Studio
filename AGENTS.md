@@ -42,7 +42,7 @@ This repository contains Shotgun Ninjas Virtual Studio, a free browser-based DAW
 
 The current priority is stability, latency reduction, crash prevention, and performance repair.
 
-Do not add creative features during stabilization work.
+Keep repairs scoped during stabilization. The owner authorizes targeted professional DAW development and visual refinement in dedicated milestones. Preserve the shell, existing workspaces, free policy, single audio clock and release safeguards. Track dependencies and evidence in docs/PROFESSIONAL_PROGRAM.md. Check studio-build.json against the exact deployed source after each publication.
 
 ## Professional Studio Program
 
@@ -106,8 +106,7 @@ Fix in this order:
 
 - Do not rewrite the app from scratch.
 - Do not migrate frameworks.
-- Do not redesign the UI.
-- Do not add new creative features.
+- Refine existing workspaces in place. Separate requested creative work from stability repairs.
 - Do not disable core features unless absolutely necessary and documented.
 - Do not claim a fix unless it is tested.
 - Do not hide failures behind spinners.

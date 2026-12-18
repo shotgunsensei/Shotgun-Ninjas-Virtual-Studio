@@ -12,7 +12,10 @@ import { APP_VERSION, APP_NAME } from "../lib/version";
 import { listProjects } from "../lib/storage/db";
 import { getSampleCacheStats } from "../lib/audio/sounds/samples";
 
+declare const __STUDIO_BUILD__: { revision: string; builtAt: string };
 interface DiagnosticsSnapshot {
+  revision: string;
+  builtAt: string;
   appVersion: string;
   appName: string;
   capturedAt: string;
@@ -95,6 +98,8 @@ export async function gather(): Promise<DiagnosticsSnapshot> {
 
   return {
     appVersion: APP_VERSION,
+    revision: __STUDIO_BUILD__.revision,
+    builtAt: __STUDIO_BUILD__.builtAt,
     appName: APP_NAME,
     capturedAt: new Date().toISOString(),
     browser: detectBrowser(ua),
@@ -233,7 +238,7 @@ export function DiagnosticsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" aria-describedby="diag-desc">
+      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto" aria-describedby="diag-desc">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between gap-3">
             <span>About &amp; Diagnostics</span>
@@ -250,6 +255,8 @@ export function DiagnosticsDialog({
             <>
               <Row label="App" value={`${snap.appName}`} />
               <Row label="Version" value={snap.appVersion} />
+              <Row label="Revision" value={snap.revision.slice(0,12)} />
+              <Row label="Built (UTC)" value={snap.builtAt.slice(0,16).replace("T"," ")} />
               <Row label="Browser" value={snap.browser} />
               <Row label="Language" value={snap.language} />
               <Row label="Audio state" value={snap.audioContextState} />

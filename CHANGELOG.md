@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.6.0-rc.1 · Release identity and capacity checks
+
+Added UTC build time and Git source identity to Diagnostics and the static build. Reconciled export, reverse, mixer and automation coverage. Added selectable track counts, a seven-size capture script and simulator input diagnostics.
+
 ## December 17, 2026 · long mixes
 
 - Dense Mix requests larger render blocks. Bypassed compressors release their processing nodes. Meter visibility is shared across strips.

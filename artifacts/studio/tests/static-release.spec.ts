@@ -5,6 +5,15 @@ test.skip(
   "Built static release verification",
 );
 
+test("static release identifies its source and UTC build", async ({request}) => {
+  const response = await request.get("/studio-build.json");
+  expect(response.ok()).toBeTruthy();
+  const build = await response.json();
+  expect(build.version).toMatch(/^\d+\.\d+\.\d+/);
+  expect(build.revision).toMatch(/^[a-f0-9]{40}$/);
+  expect(new Date(build.builtAt).toISOString()).toEqual(build.builtAt);
+});
+
 test("first Studio visit caches Basic for offline reload without opening Advanced panels", async ({ page, context }) => {
   const unexpected: string[] = [];
   page.on("request", request => {

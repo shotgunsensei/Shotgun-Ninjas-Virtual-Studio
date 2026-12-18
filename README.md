@@ -1,7 +1,6 @@
 # Shotgun Ninjas Virtual Studio
 
-A browser-based, multi-track music studio. Open it, press play, make a
-beat, export a WAV. No sign-up, no paywall, nothing to install.
+A free browser recording studio for composing, recording, arranging, mixing and exporting music locally. See the [verified scope and next milestones](docs/PROFESSIONAL_PROGRAM.md).
 
 > **Free forever.** No accounts, no paywalls, no locked features, no
 > credit systems. See [`FREE_PRODUCT_POLICY.md`](./FREE_PRODUCT_POLICY.md)
@@ -10,9 +9,7 @@ beat, export a WAV. No sign-up, no paywall, nothing to install.
 ## What this is
 
 Shotgun Ninjas Virtual Studio is a single-page web DAW that runs entirely
-in your browser. Every visible knob, slider, pad, and meter is wired to
-real audio — Tone.js drives a real master bus, real per-track effects,
-real samplers, and real microphone capture. Projects (including recorded
+in your browser. Tone.js and native Web Audio share one transport, mixer and audio clock. The [feature matrix](docs/FEATURE_MATRIX.md) distinguishes supported controls from imported metadata. Projects (including recorded
 vocal blobs) auto-save to IndexedDB, so your work survives a reload.
 
 The repo is a pnpm monorepo. The studio app itself lives in
@@ -24,9 +21,9 @@ The repo is a pnpm monorepo. The studio app itself lives in
   grids and guided steps, or use the full studio controls. Both versions edit
   the same project. [Read the workflow guide](./artifacts/studio/BASIC_ADVANCED_GUIDE.md).
 
-- **39 melodic presets and 19 ready-to-play sound packs** spanning modeled
+- **45 melodic preset entries and 19 ready-to-play sound packs** spanning modeled
   keys, guitar, bass, orchestral/world colors, multi-kit drums, and real
-  microphone vocals. Twelve high-quality factory instruments use 62 same-origin
+  microphone vocals. Twelve factory instruments use 62 same-origin
   CC0 sample zones: Kawai grand, TX81Z piano, folk harp, vibraphone, Tanzanian kalimba,
   ocarina, tenor sax stabs, Steinway grand, French harpsichord, pipe organ,
   marimba, and glockenspiel.
@@ -56,7 +53,8 @@ The repo is a pnpm monorepo. The studio app itself lives in
   autosave (30 seconds by default), a separate 8-second recovery-draft
   debounce, vocal Blobs, and project import/export as JSON. One Auto-save
   switch controls both storage paths.
-- **WAV export** at master quality with progress and clipping warning.
+- **Mix and export** with nine shared native bus insert types, track and bus automation, reversible audio splits and reverse playback. Render WAV at 44.1–96 kHz in 16/24-bit PCM or 32-bit float, or export dry and processed stems separately. Check export warnings for track processor and modulation differences.
+- **Advanced workspaces** share a project, transport and mixer. Local review files work offline. Hosted collaboration requires separate configuration.
 - **Cyber-ninja branding** — dark graphite + red primary + neon-blue
   accent, with multiple themes.
 - **Adaptive, accessible workspace** — Basic for new users, compact

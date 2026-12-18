@@ -1,0 +1,34 @@
+# Studio professional program · 4.6 candidates
+
+## Inventory
+
+The pre-change release uses version 4.5.0-instruments. On 18 December the live entry was index-BHI9QqZZ.js. SHA-256 of studio-release-assets.json was a214c8d28371fc9307a468cca0e2e4dd9a2973ccd844787f68877dce47700835. All 111 listed assets matched live bytes and a clean production rebuild of 10feaf70f044fcd1d20bc55440b2690aecb8068f. PR #25 head eca36dab31b3094faca68721f1446944e9e9e595 has the identical tree 6aa1f12c23103a9e6e944f0077beb556d855eb36. The old site cannot distinguish commits with identical source. This comparison covers the manifest, not all public media.
+
+| Inventory | Count and scope |
+|---|---|
+| MELODIC_PRESETS / SOUND_PACKS | 45 entries including six Shape voices, 19 packs |
+| VCSL | 12 sampled factory presets, 62 zones |
+| Sound Vault | 49 original recipes including 27 loops, 498 separate on-demand audio files |
+| VSCO 2 CE | 36 staccato clarinet and pizzicato bass zones plus 40 Afterglow acoustic recordings. Count each take once across arrangements. |
+| MIXER_INSERTS | Nine native bus types shared by live and offline paths. Seven biquad types, compressor and amp. Track rack controls, preset names and master analysis are separate. |
+
+## Instrument path
+
+Factory voices select layers and rotate hits in sounds/samples.ts. The VCSL mappings span a single velocity window. The separate SFZ and finite PCM16 SoundFont importers feed the same mapped definition. MultisamplePlayback uses absolute context times, inclusive ranges, attack and release regions, key switches, round robin, choke, continuous loops, envelope and per-instrument allocation. Sustain, bend and CC1 are live controls. Controller recording, SFZ loop_sustain and unrestricted ARIA scripts remain open. Export rebuilds state in the offline context. Keep 128 assets, 512 zones, 48 MiB encoded and 96 MiB decoded bounds. Worklet drum samples use a separate optional path with Tone fallback. Do not create a second clock. Network, decode and storage stay outside process().
+
+## Order and acceptance
+
+1. **Release and recovery.** Identify actual builds. Keep installation sequential. Require restore with an existing offline tab, stale writer rejection, snapshots with owned media and interruption/quota tests before changing persistence. Validate each desktop and phone size and keep the existing workspace shell.
+2. **Sound.** Start with a provenance-pinned, layered Salamander v3 selection and hammer releases. Require MIDI, heard signal, edit, save, network-free reload and WAV. Extend signed-off recordings through drums, bass, guitars, strings, winds, brass and keys. Check pitch, onset, release, pedal, round robins, sustained and repeated passages, cold/warm memory and listening before expanding profiles. Keep WASM evaluation outside the default app until distribution terms, deterministic offline output and worklet deadlines are verified.
+3. **DSP and recording.** Shared parameter/automation parity precedes detector-driven compression, time stretch, clip envelopes and crossfades, meter maps, worklet capture, punch, comping and freeze. Require generated PCM, bypass, blend, latency, routing, disposal and reload tests per processor. Then tackle glide, drums, IR/pedals, vocal processing, mastering, FLAC and scenes.
+4. **Content and Producer.** Author distinct editable genre sets and intelligent plans using existing undoable commands. Require canonical deduplication, provenance, preview, offline recall and mix evidence. Keep model experiments local. No provider receives recordings. Test seven reference production workflows through export.
+5. **Workspaces and launch.** Carry selection, transport and project across tools. Verify responsive layouts, keyboard, scrolling, density, real meters and lazy panels. Use actual screenshots and original performances. Keep private cloud disabled pending separate infrastructure, privacy, cost and owner review. File reviews are asynchronous.
+6. **Qualification.** Compare isolated 8/16/32/64/128 channel runs and 600-second endurance. Qualify physical iOS and Android, Edge, Firefox, Chrome and Safari including microphone, MIDI, Bluetooth, interruptions and installed updates. A successful build alone does not qualify a device.
+
+## Evidence and rollback
+
+[Live gallery](evidence/identity/live) · [Local gallery](evidence/identity/before). Each folder includes the seven PNGs and cold navigation samples. Browser-reported JS heap omits native audio allocations. Rerun scripts/studio-gallery.mjs from the Studio package with an output folder and optional live argument.
+
+[Native run 50101409573](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50101409573) passed desktop Safari. Both iPhone jobs delivered pointerdown and touchstart without a trusted click on a plain document and timed out at Studio onboarding. The iOS 18 runner also retried a simulator boot timeout. This is an input infrastructure blocker. It cannot rule out a separate Studio defect. The harness now holds for 100 ms inside one W3C sequence to avoid an intervening driver round trip. Keep both checks mandatory and record physical results separately.
+
+Retain the prior deployment and its hashed assets at the same origin. To roll back, restore that artifact with cloud off, leave IndexedDB intact, verify a sample-inclusive v2 backup in a second profile and exercise independent two-tab consent. A downgraded reader needs the v2 fallback described in [portable backup](PORTABLE_BACKUP.md).

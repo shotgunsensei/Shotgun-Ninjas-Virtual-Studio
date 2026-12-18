@@ -1,5 +1,7 @@
 # Studio audio engine
 
+For the shared scheduler, controller and resource limits that govern new instrument profiles, see the [backend audit](PROFESSIONAL_PROGRAM.md#instrument-path).
+
 ## Dense mixes and windowed output
 
 Dense Mix requests an 80 ms context and 768-frame render quantum. A browser can ignore either option. If construction fails, retry with just latency, then legacy defaults. Other modes keep their normal request. Check the actual base latency, quantum, oscillator starts, clock and browser playback statistics separately. Bypassing a compressor removes it from the chain. Mixer strips share visibility tracking.
