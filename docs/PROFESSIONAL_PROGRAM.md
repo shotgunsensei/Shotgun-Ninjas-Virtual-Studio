@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Qualification · rc.19](QUALIFICATION.md)** — The published catalog check includes the older WAV libraries and recorded sample credits. Input failures, touch persistence and physical hardware remain separate acceptance gates. Continue with real device acceptance and recorded steel-string guitar coverage.
+
 ## Delivery order after the current candidates
 
 1. **Persistence and real devices.** Keep the [recovery checks](LOCAL_VERSIONS.md), trusted-input failures and [published build receipts](STUDIO_QUALIFICATION.md) visible. Require a physical iPhone and Android test covering audio unlock, real input, touch, suspend and resume, local restore, offline startup, PWA update and export. Check Bluetooth and USB MIDI separately.

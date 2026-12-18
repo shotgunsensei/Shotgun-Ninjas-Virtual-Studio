@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+The [ten-inventory audit](evidence/qualification/inventory.json) counts 1,513 CC0, 64 CC BY 3.0 and 60 CC BY 4.0 deliveries as labeled by the source records. See the [scope and duplicate checks](QUALIFICATION.md) before interpreting these numbers. No new audio or licensing terms were introduced in rc.19.
+
 The [public listening gallery](INSTRUMENT_DISCOVERY.md) reuses existing dry and mixed preview files and their source manifests. No separate recordings were added by indexing, creating peaks, or linking these files. Preserve the CC BY attribution for the Forge and Shogun material.
 
 [Palm Room · VCSL](../artifacts/studio/public/hand/manifest.json) uses 48 CC0 stereo recordings from the pinned factory edition with [edits and notices](../scripts/hand/README.md). The [ten-inventory comparison](evidence/hand/pcm-audit.md) flags 15 likely shared takes across edited variants. Count mapped files separately from performances.

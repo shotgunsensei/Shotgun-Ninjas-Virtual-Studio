@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+Use the [complete media check](QUALIFICATION.md) with publication-media.test.ts before publishing. Verify ten inventories and the previous retained digest, then run the public browser probe. A touch-only diagnostic must leave the original iOS rename failure visible.
+
 For [instrument discovery](INSTRUMENT_DISCOVERY.md) verify first browsing without audio transfers, sample requests after activation, an independent star after reopening, and the smallest phone width. Run the production browser probe with a fresh output folder. rc.18 also checks a gallery performance at the official origin, zero early media requests and search in the live catalog.
 
 For [Palm Room](PALM_ROOM.md), check the manifest, source license, original fingerprints, cross-channel matches, both excerpts, 48 FLACs and independent cache deletion. Verify live dry preview on all five profiles. Confirm simulator failures keep a nonzero exit and distinguish the independent control from Studio interaction.

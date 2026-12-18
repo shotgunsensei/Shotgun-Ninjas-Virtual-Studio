@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.6.0-rc.19 · Release qualification
+
+- Check the release tree for all ten audio inventories, demos, session files and source notices. Report delivered bytes and likely related performances separately.
+- Preserve iOS typing failures and probe first-bar touch edits through Save and both update consents when the independent and Studio fields accept no input.
+- Reconcile project rollback by reader version, DSP scope and the 49 original Vault recipes. See [qualification](docs/QUALIFICATION.md).
+
 ## 4.6.0-rc.18 · Recorded instrument discovery
 
 - Search the 16 playable banks by name, instrument, study, technique and credit. Audition dry excerpts, open a matching pack, star it or collect it with sounds.

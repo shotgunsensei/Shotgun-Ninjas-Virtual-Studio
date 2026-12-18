@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+The rc.19 [publication check](QUALIFICATION.md) takes paths from the Git tree, restricts them to public sample, demo and session folders, and compares exact byte lengths and SHA-256 digests over HTTPS. It rejects redirects. The local Git blob identifier checks checkout consistency. Only the deployment verifier reads Git. No recordings from browser storage enter the probe.
+
 [Playable instrument favorites](INSTRUMENT_DISCOVERY.md) use prefixed bank IDs in the existing local preference object. Collection names remain local text. Search uses catalog data without sending a query. The public page fetches same-origin listening files on explicit playback. No project or user recording is involved.
 
 [Palm Room](PALM_ROOM.md) reuses bounded, same-origin, SHA-256 checked transfers. The hand pack cache is independent of project media. Native Safari checks use fresh synthetic names and an isolated server. No personal project or recording is needed.

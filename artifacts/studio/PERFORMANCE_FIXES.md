@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+The rc.19 operator check keeps four bounded requests, performs hashing outside Studio and limits each response to the exact expected size. The global timeout increases to seven minutes for the larger set. No changes to runtime download concurrency.
+
 The phone mixer keeps the background stationary and shortens the drawer and overlay transitions together. [Touch emulation at 8 and 128 tracks](../../docs/evidence/discovery/CAPACITY.md#phone-mixer-after-the-motion-change) measured 230 ms to dismiss in both cases. Other drawers keep their original behavior.
 
 The public instrument comparison defers its component and uses stored waveform peaks with a single active audition. Vault filters use a static normalized index. Controls share the existing pack loader and installed-file verification.

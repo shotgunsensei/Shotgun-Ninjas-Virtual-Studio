@@ -9,8 +9,9 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createStaticReleaseHandler, readDeployment } from "./static-release-server.mjs";
 import {
-  SafariWaitTimeout, checkDesktopEntry, finishSafariChecks, observeSimulatorInput,
-  performSimulatorTap, startSafariSession, trustedControlClick,
+  SafariWaitTimeout, canProbeTouchPersistence, checkDesktopEntry, drumGridSignature,
+  finishSafariChecks, observeSimulatorInput,
+  performSimulatorTap, startSafariSession, trustedControlClick, trustedGridTouch,
 } from "./safari-session.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -103,7 +104,7 @@ function find(selector, text = null) {
 
 // A layout rectangle can be entirely outside the scrollable phone dialog.
 // Center the target and verify hit testing before the real WebDriver click.
-async function nativeClick(element) {
+async function nativeClick(element, touchOnly = false) {
   if (result.simulator) {
     // Let the dialog settle after scrolling. Centering a moving element and
     // immediately issuing an element click can leave iOS without a tap.
@@ -139,7 +140,7 @@ async function nativeClick(element) {
     (result.touchTargets ??= []).push(target);
     const started = performance.now();
     try {
-      target.method = await performSimulatorTap(command, point, element[elementKey]);
+      target.method = await performSimulatorTap(command, point, element[elementKey], touchOnly);
     } catch (error) {
       target.error = String(error.message).slice(0, 300);
       throw error;
@@ -234,7 +235,7 @@ async function worker(version) {
   `, version));
 }
 
-async function openSecondTab() {
+async function openSecondTab(activate = click) {
   const before = await command("GET", "/window/handles");
   try {
     const { handle } = await command("POST", "/window/new", { type: "tab" });
@@ -252,7 +253,7 @@ async function openSecondTab() {
       link.style = 'position:fixed;top:0;left:0;z-index:2147483647;background:white;color:black';
       document.body.appendChild(link);
     `);
-    await click("#safari-fixture-new-tab");
+    await activate("#safari-fixture-new-tab");
     return until("new Safari tab", async () => {
       const handles = await command("GET", "/window/handles");
       return handles.find((handle) => !before.includes(handle));
@@ -260,8 +261,8 @@ async function openSecondTab() {
   }
 }
 
-async function acceptUpdate(oldDocument, version, entry) {
-  await click("button", "Save and reload");
+async function acceptUpdate(oldDocument, version, entry, activate = click) {
+  await activate("button", "Save and reload");
   await until("new Studio document", () => execute(`
     return document.__studioSafariFixtureId !== arguments[0] && location.pathname === '/studio' &&
       !document.querySelector(arguments[1]) && !!document.querySelector(arguments[2]);
@@ -271,6 +272,114 @@ async function acceptUpdate(oldDocument, version, entry) {
     return Array.from(document.querySelectorAll('script[type="module"]')).some(
       (script) => script.getAttribute('src') === arguments[0]);
   `, entry), true, "Updated Studio loaded the expected entry");
+}
+
+async function requestWorkerUpdate() {
+  await executeAsync(`
+    const done = arguments[0];
+    navigator.serviceWorker.getRegistration().then((registration) => registration.update()).then(
+      () => done(true), (error) => done(String(error)));
+  `).then((outcome) => assert.equal(outcome, true));
+}
+
+// Require hardware-style touch actions for this diagnostic, even where
+// SafariDriver supports only the element-click endpoint.
+async function touchOnly(selector, text) {
+  await nativeClick(await find(selector, text), true);
+}
+
+async function witnessedTouch(proof, id) {
+  const button = await find(testId(id));
+  await execute(`
+    const events = window.__gridGesture = [];
+    for (const name of ["touchstart", "touchend", "touchcancel", "click"]) {
+      arguments[0].addEventListener(name, event => events.push([name, event.isTrusted]),
+        { capture: true, passive: true, once: true });
+    }
+  `, button);
+  await nativeClick(button, true);
+  await until("trusted touch and click on " + id, async () => {
+    const events = proof.gestures[id] = await execute("return window.__gridGesture");
+    return trustedGridTouch(events);
+  }, 15000, driverStopped.signal);
+}
+
+async function readDrumGrid(proof, label, expected) {
+  return until("complete first drum bar at " + label, async () => {
+    const { track, cells } = await execute(`
+      const grid = document.querySelector('[aria-labelledby="basic-beat-heading"]');
+      const track = grid?.querySelector('select[aria-label="Drum track"]')?.value;
+      const cells = Array.from(grid?.querySelectorAll('button[data-testid^="basic-step-"]') ?? [])
+        .filter(button => !button.disabled && button.getClientRects().length &&
+          button.getAttribute("aria-label")?.includes(", clip bar 1, step "))
+        .map(button => [button.dataset.testid, button.getAttribute("aria-pressed")]);
+      return { track, cells };
+    `);
+    if (!track || (proof.trackId && track !== proof.trackId)) return false;
+    const signature = proof.grids[label] = drumGridSignature(cells);
+    proof.trackId = track;
+    return expected === undefined || signature === expected ? cells : false;
+  }, 30000, driverStopped.signal);
+}
+
+// This independent diagnostic can only run inside a failed title assertion.
+// Use the same worker, reload, entry and old-document checks as the main test.
+async function probeTouchPersistence(proof, { a, studioUrl, previousVersion, version, entry, failures, publish }) {
+  const phase = name => { result.phase = "Touch persistence · " + name; proof.phase = name; };
+  phase("edit in A");
+  const initial = await readDrumGrid(proof, "initial");
+  const expectedA = proof.expectedA = drumGridSignature(initial, "basic-step-kick-0");
+  await witnessedTouch(proof, "basic-step-kick-0");
+  await readDrumGrid(proof, "editedA", expectedA);
+
+  phase("manual save in A");
+  await witnessedTouch(proof, "basic-save");
+  await find('[role="status"]', "Project saved");
+  proof.saveAcknowledged = true;
+  const oldA = await markDocument();
+  phase("reopen in B");
+  const b = await openSecondTab(touchOnly);
+  assert.notEqual(b, a, "Expected a separate Safari tab");
+  await switchTab(b);
+  await go(studioUrl);
+  await find(testId("basic-studio"));
+  await worker(previousVersion);
+  await readDrumGrid(proof, "openedB", expectedA);
+  const oldB = await markDocument();
+  assert.notEqual(oldB, oldA, "Expected a separate Studio document");
+  await saveReport();
+
+  phase("update A");
+  publish();
+  await switchTab(a);
+  assert.equal(await markDocument(), oldA, "Tab A navigated before consent");
+  await requestWorkerUpdate();
+  await acceptUpdate(oldA, version, entry, touchOnly);
+  await readDrumGrid(proof, "updatedA", expectedA);
+  const updatedA = await markDocument();
+
+  phase("edit in pending B");
+  await switchTab(b);
+  await worker(version);
+  assert.equal(await markDocument(), oldB, "Tab B navigated before consent");
+  assert.equal(await execute("return !!document.querySelector(arguments[0]);", previousMarker), true);
+  const restored = await readDrumGrid(proof, "pendingB", expectedA);
+  const expectedB = proof.expectedB = drumGridSignature(restored, "basic-step-snare-1");
+  await witnessedTouch(proof, "basic-step-snare-1");
+  await readDrumGrid(proof, "editedB", expectedB);
+  assert.equal(await markDocument(), oldB, "Tab B navigated during its edit");
+
+  phase("save and reload B");
+  // No manual save here. Autosave is off and the update must retain the edit.
+  await acceptUpdate(oldB, version, entry, touchOnly);
+  await readDrumGrid(proof, "updatedB", expectedB);
+  const updatedB = await markDocument();
+  await switchTab(a);
+  assert.equal(await markDocument(), updatedA, "Tab A navigated during Tab B's update");
+  assert.deepEqual(failures, [], "All requested JS and CSS loaded");
+  proof.documents = { oldA, updatedA, oldB, updatedB };
+  proof.phase = "complete";
+  proof.passed = true;
 }
 
 async function launchSimulatorSafari(deviceUDID) {
@@ -580,7 +689,31 @@ try {
   }
 
   const title = `Safari upgrade ${randomUUID().slice(0, 8)}`;
-  await setProjectName(title);
+  try {
+    await setProjectName(title);
+  } catch (titleError) {
+    if (checks && canProbeTouchPersistence(result.simulator.typing, blockedInput, titleError)) {
+      const titlePhase = result.phase;
+      checks.rename = "failed";
+      const proof = result.simulator.touchPersistence = {
+        passed: false, phase: "starting", grids: {}, gestures: {},
+        titleError: titleError.stack ?? String(titleError),
+      };
+      try {
+        await saveReport();
+        await captureSimulatorScreenshot(proof, "iphone-title-input.png");
+        await probeTouchPersistence(proof, {
+          a, studioUrl, previousVersion, version, entry, failures, publish: () => { updated = true; },
+        });
+      } catch (error) {
+        proof.error = error.stack ?? String(error);
+        console.error("Independent drum-grid persistence probe failed", error);
+      } finally {
+        result.phase = titlePhase;
+      }
+    }
+    throw titleError;
+  }
   if (checks) { checks.rename = "passed"; checks.save = "running"; }
   await click(testId("basic-save"));
   await find('[role="status"]', "Project saved");
@@ -596,11 +729,7 @@ try {
   result.phase = "First tab accepts";
   updated = true;
   await switchTab(a);
-  await executeAsync(`
-    const done = arguments[0];
-    navigator.serviceWorker.getRegistration().then((registration) => registration.update()).then(
-      () => done(true), (error) => done(String(error)));
-  `).then((outcome) => assert.equal(outcome, true));
+  await requestWorkerUpdate();
   await acceptUpdate(oldA, version, entry);
   await expectProjectName(title);
   const updatedA = await markDocument();

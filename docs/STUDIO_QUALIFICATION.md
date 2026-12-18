@@ -11,10 +11,13 @@ These are release candidates. A successful desktop run does not qualify a phone,
 | rc.13 | [PR 38](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/38) | [Verified files](evidence/rc13/publication.json) | [Five profiles](evidence/rc13/public-browser.json) |
 | rc.14 | [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39) | [Verified files](evidence/rc14/publication.json) | [Five profiles](evidence/rc14/public-browser.json) |
 | rc.15 | [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40) | [Verified files](evidence/rc15/publication.json) | [Five profiles](evidence/rc15/public-browser.json) |
+| rc.16 | [PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41) | [Verified files](evidence/rc16/publication.json) | [Five profiles](evidence/rc16/public-browser.json) |
 
 The rc.12 [sampled bass](evidence/rc12/Hollow-Five.png) was added with MIDI, [frozen](evidence/rc12/Frozen.png), restored and [exported](evidence/rc12/Export.png) on the production site. [Independent decoding](evidence/rc12/Jetty.json) confirmed a 13-second stereo 24-bit FLAC at 48 kHz. The Studio demo plays alongside the new study.
 
-After live verification, see the publication receipts on [rc.16 on PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41), [rc.17 on PR 42](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/42), [rc.18 on PR 43](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/43). The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+After live verification, see the publication receipts on [rc.17 on PR 42](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/42), [rc.18 on PR 43](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/43). The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+
+See [release qualification](QUALIFICATION.md) for the full publication media scope, the Safari diagnostic and the [rc.19 release record](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/44).
 
 ## Responsive follow-up
 
@@ -70,7 +73,7 @@ The preset registry has 45 melodic entries and 19 sound packs. The authored Vaul
 
 The [instrument file audit](evidence/wind/inventory.json) covers 1,589 deliveries across nine inventories. The [independent PCM comparison](evidence/wind/PCM_FINGERPRINTS.md) found 1,555 pre-edit fingerprints. Of the 1,091 mapped files outside Vault, 1,057 were absent from the earlier Vault audio. Fingerprints are not acoustic performances. The sampled FM bank, repeated layers and five Vault loops are included.
 
-There are eleven native bus insert types. Seven biquad types share a common implementation. The other four are the compressor, signal-driven sidechain compressor, amplifier and cabinet. Offline vocal tools are separate. None of these observations establishes the 60-effect or 1,000 independent catalog-item targets.
+The `MIXER_INSERTS` registry contains eleven native bus insert types across five processing paths. Seven biquad types share a common implementation. The other four are the compressor, signal-driven sidechain compressor, amplifier and cabinet. The eight track-rack identifiers have partial render parity. Preset names, offline vocal tools, master analysis and the optional stereo export ceiling are separate from the bus count. None of these observations establishes the 60-effect or 1,000 independent catalog-item targets.
 
 ### Recorded coverage and next work
 
@@ -82,6 +85,8 @@ There are eleven native bus insert types. Seven biquad types share a common impl
 
 ## Project protection and rollback
 
-Back up with media before downgrading. Verify the copy in another profile. Remove cabinets from a second copy for readers earlier than 15. Thaw frozen scores before reader 14. Keep the original, microphone takes, impulse WAV and reference mix. Restore the previous verified static deployment and hashed assets at the same origin with collaboration off. Keep browser storage intact. Verify the build identifier and both generations of assets before asking users to reload. Never force a playing or recording tab to reload.
+Keep an original project backup with media, source recordings, impulse WAV and reference mix. Restore snapshots as working copies. Save each conflicting draft separately and close editing tabs before switching versions. Use a disposable copy for [schema rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout). Remove cabinet slots even when bypassed for readers below 15, thaw scores below 14, then remove sidechain inserts and their automation and reset clip envelopes below 13.
+
+A [standard v2 backup](PORTABLE_BACKUP.md) changes the archive format only. Check the embedded project schema and restore the copy with the intended reader in a second profile. If it exceeds the 150 MiB import limit, keep the compatible build and the full backup while preparing smaller copies. Restore the previous verified static deployment and its hashed assets at the same origin with collaboration off. Preserve browser storage, check the build identity and both generations of assets, and leave reload timing to the user. Never force a playing or recording tab to reload.
 
 Partial master settings are reconstructed on a separate object. Missing or non-numeric values use the current defaults, and out-of-range finite values use the documented control limits. The migration regression preserves zero width and disabled glue. It covers a broken master settings object, not arbitrary media corruption.

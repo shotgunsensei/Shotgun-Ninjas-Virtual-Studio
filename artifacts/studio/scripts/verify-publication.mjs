@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { publicationMedia, releaseBytes } from "./publication-media.mjs";
 import {
   digest,
   readEntry,
@@ -19,7 +20,7 @@ assert.match(retainedSha256, /^[0-9a-f]{64}$/);
 const githubTree = execFileSync("git", ["rev-parse", githubMerge + "^{tree}"], {
   encoding: "utf8",
 }).trim();
-const deadline = AbortSignal.timeout(240000);
+const deadline = AbortSignal.timeout(420000);
 const get = (url, max = 131072, mime = /^application\/json(?:;|$)/i) =>
   fetchBytes(productionOrigin, url, max, mime, deadline);
 const stamp = await get("/studio-build.json");
@@ -121,10 +122,29 @@ const media = [
     return "shogun/" + item.sha256 + ".flac";
   }),
 ];
-for (const path of media)
+const inventory = JSON.parse(
+  await readFile(
+    new URL(
+      "../../../docs/evidence/qualification/inventory.json",
+      import.meta.url,
+    ),
+  ),
+);
+const tree = execFileSync(
+  "git",
+  ["ls-tree", "--full-tree", "-r", "-l", "-z", githubMerge + ":artifacts/studio/public"],
+  { encoding: "utf8" },
+);
+const { files, recordings, deliveredBytes, demos } = publicationMedia(
+  tree,
+  media,
+  inventory,
+);
+for (const [path, expected] of files)
   work.push(async () => {
-    const bytes = await publicFile(path);
-    if (instruments.has(path)) assert.equal(digest(bytes), instruments.get(path), path);
+    const bytes = releaseBytes(path, await publicFile(path), expected);
+    if (instruments.has(path))
+      assert.equal(digest(bytes), instruments.get(path), path);
     assert.equal(
       digest(await get("/" + path, bytes.length, /.*/)),
       digest(bytes),
@@ -155,7 +175,10 @@ console.log(
       retained: retained.size,
       retainedSha256,
       uniqueBundles: unique.size,
-      mediaAndMetadata: media.length,
+      mediaAndMetadata: files.size,
+      libraryAudioFiles: recordings,
+      deliveredBytes,
+      demos,
     },
     null,
     2,
