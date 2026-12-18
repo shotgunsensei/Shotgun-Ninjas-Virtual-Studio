@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Hollow Five, Bolt Five, Cedar Nylon and Neon Bridge add 240 distinct recordings. The two basses use separate performances. Continue with steel-string and muted electric guitar, slap and upright bass, orchestral and keyboard coverage.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — The native bank and sampler controls now share validation and timing. Optional WebAssembly produced test signals in two desktop browsers. Qualification for project playback and distribution remains open.
 
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — The baseline counts below predate the new optional piano. See the separate asset, browser and signal evidence.

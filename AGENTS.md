@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+**[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Run python scripts/fret/verify.py, repeat with --pitch when local audio dependencies are available, and run fret.spec.ts. Preserve the CC0 source locks and the single-dynamic label on Cedar Nylon. In simulator tests require the independent trusted button click before testing Studio.
+
 **[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Run instrument-backend.spec.ts and the [opt-in sample worklet checks](docs/SAMPLE_WORKLET.md). Verify exact offsets, zero-velocity silence and pinned PCM during disposal. Keep the FluidSynth lab outside the distribution.
 
 ## Reference session qualification

@@ -1,5 +1,7 @@
 # Changelog
 
+**[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Added four on-demand recorded instruments with a lazy fretboard and four editable MIDI studies. The iOS simulator harness now releases gestures before inspecting events and records cold-driver failures.
+
 **[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Fixed early sample hits and zero-velocity playback in the optional worklet. Added cache ownership, shared mapped-bank validation and MIDI expression. WASM evaluation stays external.
 
 ## 4.6.0-rc.8 · December 18, 2026

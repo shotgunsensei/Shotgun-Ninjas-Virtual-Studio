@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Choose Advanced → Sound Vault → Browse Sound Vault catalog → Bass & guitar. Keep an instrument offline, select its sound, then stop and choose Add with MIDI. Shift the first fret to reach other notes. Use C4 or C♯4 on Hollow Five for plucked or short notes.
+
 **[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — With MIDI passthrough enabled, select a mapped instrument. Pedal CC64 holds notes, CC1 adds vibrato and CC11 controls live level unless already assigned. Record volume automation for an exportable level change. Clear idle PCM in Audio Diagnostics to release reusable memory.
 
 **[Reference sessions · rc.8](docs/REFERENCE_SESSIONS.md)** — Choose a session, preview the mix and save an independent copy. Use Load to open it. The vocal and podcast cues are synthetic and can be muted before recording.

@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Finish additional guitar articulations and qualify longer releases and expanded orchestral recordings on physical devices. Keep the separate iOS trusted-click gate.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Verify controller automation, realistic recordings and device memory before enabling any alternate backend. Keep native fallback and old project compatibility.
 
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Seven workflows now have editable references and rendered signal evidence. Qualify real recorded voices and physical devices separately.
