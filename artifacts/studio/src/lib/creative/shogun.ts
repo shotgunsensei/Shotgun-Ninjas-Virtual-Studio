@@ -2,9 +2,16 @@ import * as Tone from "tone";
 import { makeRecordedGroup } from "./recordedMix";
 import rows from "./shogun.json";
 import kit from "./forge.json";
+import windsIndex from "./wind.json";
+import { winds, isWind, type Wind } from "./windNames";
+import { windStudy } from "./windStudy";
 import chamber from "./bow.json";
 import { bows, isBow, type Bow } from "./bowNames";
-import { bowStudy, bowRegion, type BowSample } from "./bowStudy";
+import {
+  bowStudy,
+  articulatedRegion,
+  type ArticulatedSample,
+} from "./bowStudy";
 import banks from "./fret.json";
 import { frets, isFret, type Fret } from "./fretNames";
 import { fretRegion, fretStudy, type FretSample } from "./fretStudy";
@@ -16,46 +23,44 @@ import { MAX_INSTRUMENT_PCM_BYTES } from "../audio/multisampleDefinition";
 import { getStore, makeId, makeTrack } from "../../store";
 import type { NoteClip } from "../../types";
 
+function folder(profile: Profile) {
+  if (isWind(profile)) return "wind";
+  if (isBow(profile)) return "bow";
+  if (isFret(profile)) return "fret";
+  return profile === "Forge" ? "forge" : "shogun";
+}
 const cacheFor = (profile: Profile) =>
-  isBow(profile)
-    ? "sn-instruments-bow-" + profile + "-v1"
-    : isFret(profile)
-      ? "sn-instruments-fret-" + profile + "-v1"
-      : profile === "Forge"
-        ? "sn-instruments-forge-v1"
-        : "sn-instruments-shogun-v1";
+  "sn-instruments-" +
+  folder(profile) +
+  (isWind(profile) || isBow(profile) || isFret(profile) ? "-" + profile : "") +
+  "-v1";
 const pianoCredit =
   "Salamander Grand Piano v3 · Alexander Holm · CC BY 3.0 · trimmed and remapped";
-export type Profile = "Lite" | "Studio" | "Forge" | Fret | Bow;
+export type Profile = "Lite" | "Studio" | "Forge" | Fret | Bow | Wind;
 type Row =
-  | BowSample
+  | ArticulatedSample
   | FretSample
   | (typeof rows)[number]
   | (typeof kit)[number];
-const url = (r: Row) =>
-  import.meta.env.BASE_URL +
-  ("art" in r
-    ? "bow/"
-    : "variation" in r
-      ? "fret/"
-      : "take" in r
-        ? "forge/"
-        : "shogun/") +
-  r.sha256 +
-  ".flac";
-const data = (profile: Profile): Row[] =>
-  isBow(profile)
-    ? chamber[profile]
-    : isFret(profile)
-      ? banks[profile]
-      : profile === "Forge"
-        ? kit
-        : profile === "Studio"
-          ? rows
-          : rows.filter(
-              (r) =>
-                ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9,
-            );
+const url = (profile: Profile, r: Row) =>
+  import.meta.env.BASE_URL + folder(profile) + "/" + r.sha256 + ".flac";
+function data(profile: Profile): Row[] {
+  if (isWind(profile)) return windsIndex[profile];
+  if (isBow(profile)) return chamber[profile];
+  if (isFret(profile)) return banks[profile];
+  if (profile === "Forge") return kit;
+  return profile === "Studio"
+    ? rows
+    : rows.filter(
+        (r) => ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9,
+      );
+}
+function study(profile: Profile): NoteClip {
+  if (isWind(profile)) return windStudy(profile);
+  if (isBow(profile)) return bowStudy(profile);
+  if (isFret(profile)) return fretStudy(profile);
+  return profile === "Forge" ? forgeStudy() : glassSteps();
+}
 
 export function profileInfo(profile: Profile) {
   const list = data(profile);
@@ -79,7 +84,7 @@ export async function installed(profile: Profile) {
     (await (await caches.open(cacheName)).keys()).map((k) => k.url),
   );
   return data(profile).filter((r) =>
-    keys.has(new URL(url(r), location.href).href),
+    keys.has(new URL(url(profile, r), location.href).href),
   ).length;
 }
 export async function removeShogun(profile: Profile = "Studio") {
@@ -97,8 +102,13 @@ async function checked(response: Response, row: Row, signal: AbortSignal) {
   return bytes;
 }
 
-async function read(row: Row, cache: Cache | undefined, signal: AbortSignal) {
-  const path = url(row);
+async function read(
+  profile: Profile,
+  row: Row,
+  cache: Cache | undefined,
+  signal: AbortSignal,
+) {
+  const path = url(profile, row);
   const hit = await cache?.match(path);
   if (hit) {
     try {
@@ -166,9 +176,16 @@ export async function addRecordedBank(
   const drums = profile === "Forge";
   const fret = isFret(profile) ? profile : undefined;
   const bow = isBow(profile) ? profile : undefined;
-  const strings = bow ? bows[bow] : fret ? frets[fret] : undefined;
-  const credit = strings
-    ? strings.credit + " · CC0 1.0 · trimmed"
+  const wind = isWind(profile) ? profile : undefined;
+  const bankInfo = wind
+    ? winds[wind]
+    : bow
+      ? bows[bow]
+      : fret
+        ? frets[fret]
+        : undefined;
+  const credit = bankInfo
+    ? bankInfo.credit + " · CC0 1.0 · trimmed"
     : drums
       ? "MuldjordKit 2020 · Lars Muldjord / FreePats · CC BY 4.0 · trimmed and remapped"
       : pianoCredit;
@@ -220,17 +237,19 @@ export async function addRecordedBank(
   const files: File[] = [];
   const lines = [
     "<global> loop_mode=no_loop" +
-      (bow
-        ? " sw_lokey=12 sw_hikey=14 sw_default=12"
-        : fret === "finger"
-          ? " sw_lokey=60 sw_hikey=61 sw_default=60"
-          : ""),
+      (wind === "clarinet"
+        ? " sw_lokey=12 sw_hikey=13 sw_default=12"
+        : bow || wind
+          ? " sw_lokey=12 sw_hikey=14 sw_default=12"
+          : fret === "finger"
+            ? " sw_lokey=60 sw_hikey=61 sw_default=60"
+            : ""),
   ];
   let done = 0;
   // One decode at a time. The normal instrument loader owns subsequent live PCM.
   for (const row of list) {
     current();
-    const bytes = await read(row, cache, signal);
+    const bytes = await read(profile, row, cache, signal);
     current();
     if (!install) {
       const context = Tone.getContext();
@@ -248,7 +267,7 @@ export async function addRecordedBank(
         {
           metadata: {
             title: credit,
-            creator: strings
+            creator: bankInfo
               ? "https://creativecommons.org/publicdomain/zero/1.0/"
               : drums
                 ? "Lars Muldjord / FreePats · https://creativecommons.org/licenses/by/4.0/"
@@ -261,7 +280,7 @@ export async function addRecordedBank(
       const name = row.sha256 + ".wav";
       files.push(new File([blob], name, { type: "audio/wav" }));
       if ("art" in row) {
-        lines.push(bowRegion(row, name, buffer.sampleRate));
+        lines.push(articulatedRegion(row, name, buffer.sampleRate));
         progress(++done);
         continue;
       }
@@ -305,8 +324,8 @@ export async function addRecordedBank(
     progress(++done);
   }
   if (install) return;
-  const name = strings
-    ? strings.name
+  const name = bankInfo
+    ? bankInfo.name
     : drums
       ? forgeName
       : "Shogun Grand · " + profile;
@@ -340,24 +359,15 @@ export async function addRecordedBank(
     definition: {
       ...def,
       assets,
-      polyphony: strings ? strings.voices : profile === "Lite" ? 16 : 32,
+      polyphony: bankInfo ? bankInfo.voices : profile === "Lite" ? 16 : 32,
     },
   };
   track.fx.reverb = 0;
-  if (action === "study")
-    track.noteClips = [
-      bow
-        ? bowStudy(bow)
-        : fret
-          ? fretStudy(fret)
-          : drums
-            ? forgeStudy()
-            : glassSteps(),
-    ];
+  if (action === "study") track.noteClips = [study(profile)];
   const p = store.state.project;
   const groups = p.mixerBuses ?? [];
   const group = withMix
-    ? makeRecordedGroup(bow ?? fret ?? drums, groups, makeId)
+    ? makeRecordedGroup(wind ?? bow ?? fret ?? drums, groups, makeId)
     : undefined;
   if (group) track.outputBusId = group.id;
   if (

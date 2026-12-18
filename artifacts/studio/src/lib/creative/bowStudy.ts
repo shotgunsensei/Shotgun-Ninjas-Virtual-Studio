@@ -2,11 +2,25 @@ import type { NoteClip, NoteEvent } from "../../types";
 import { makeId } from "../../store";
 import { bows, type Bow } from "./bowNames";
 import type rows from "./bow.json";
+import type windRows from "./wind.json";
+import type { Wind } from "./windNames";
 
-export type BowSample = (typeof rows)[Bow][number];
+export type ArticulatedSample =
+  | (typeof rows)[Bow][number]
+  | (typeof windRows)[Wind][number];
 
-export function bowRegion(row: BowSample, name: string, rate: number) {
+export function articulatedRegion(
+  row: ArticulatedSample,
+  name: string,
+  rate: number,
+) {
   const frame = (v: number) => Math.round((v * rate) / 48000);
+  const vel =
+    row.layers === 3
+      ? [1, 54, 94, 128]
+      : row.layers === 2
+        ? [1, 83, 128]
+        : [1, 128];
   return [
     "<region> sample=" + name,
     "lokey=" + row.lo,
@@ -15,13 +29,9 @@ export function bowRegion(row: BowSample, name: string, rate: number) {
     "tune=" + row.tune,
     "volume=" + row.trimDb,
     "sw_last=" + row.art,
-    row.layers === 1
-      ? ""
-      : row.layer === 1
-        ? "lovel=1 hivel=82"
-        : "lovel=83 hivel=127",
+    "lovel=" + vel[row.layer - 1] + " hivel=" + (vel[row.layer] - 1),
     row.takes === 1 ? "" : "seq_length=2 seq_position=" + row.variation,
-    "ampeg_release=" + (row.art === 12 ? 0.22 : row.art === 13 ? 0.095 : 0.26),
+    "ampeg_release=" + (row.loopEnd ? 0.22 : row.art === 13 ? 0.095 : 0.26),
     row.loopEnd
       ? "loop_mode=loop_continuous loop_start=" +
         frame(row.loopStart) +

@@ -22,3 +22,4 @@ artifacts/studio/public/demos/*.flac binary
 artifacts/studio/public/sessions/*.snproj.json -text -whitespace
 artifacts/studio/public/fret/** -text -whitespace
 artifacts/studio/public/bow/** -text -whitespace
+artifacts/studio/public/wind/** -text -whitespace

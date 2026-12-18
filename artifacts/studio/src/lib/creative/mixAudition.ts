@@ -1,7 +1,6 @@
-import type { Bow } from "./bowNames";
-import type { Fret } from "./fretNames";
+import type { MixSource } from "./recordedMix";
+import windPreviews from "./windPreviews.json";
 import bowPreviews from "./bowPreviews.json";
-import { isBow } from "./bowNames";
 import fretPreviews from "./fretPreviews.json";
 import index from "./mixPreviews.json";
 import { readVaultBytes } from "./recordingAudio";
@@ -21,16 +20,17 @@ type Pair = {
   dry: Preview;
   mixed: Preview;
 };
+const excerpts: Partial<Record<Exclude<MixSource, boolean>, Pair>> = {
+  ...bowPreviews,
+  ...windPreviews,
+  ...fretPreviews,
+};
 export function mixPreview(
-  source: boolean | Bow | Fret,
+  source: MixSource,
   mixed: boolean,
 ): Preview | undefined {
   if (typeof source === "string")
-    return (
-      (isBow(source) ? bowPreviews : fretPreviews) as Partial<
-        Record<Fret | Bow, Pair>
-      >
-    )[source]?.[mixed ? "mixed" : "dry"];
+    return excerpts[source]?.[mixed ? "mixed" : "dry"];
   const pair: Pair | undefined = (index as Record<string, Pair>)[
     source ? "drums" : "piano"
   ];

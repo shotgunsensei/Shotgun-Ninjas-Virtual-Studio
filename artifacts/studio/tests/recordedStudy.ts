@@ -2,27 +2,35 @@ import { test, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { isWind, type Wind } from "../src/lib/creative/windNames";
 import type { Fret } from "../src/lib/creative/fretNames";
 import { isBow, type Bow } from "../src/lib/creative/bowNames";
 
 export function checkStudy(
-  id: Fret | Bow,
+  id: Fret | Bow | Wind,
   bank: string,
   demo: string,
   count: number,
   group: string,
 ) {
   const bow = isBow(id);
-  const family = bow ? "bow" : "fret";
-  const summary = bow ? "Bowed strings" : "Bass & guitar";
+  const wind = isWind(id);
+  const family = wind ? "wind" : bow ? "bow" : "fret";
+  const summary = wind
+    ? "Brass & woodwinds"
+    : bow
+      ? "Bowed strings"
+      : "Bass & guitar";
   test(
     bank +
       " installs verified takes and renders its study after offline save and portable restore",
     async ({ page, context }, info) => {
       test.setTimeout(120000);
-      const out = bow
-        ? process.env.STUDIO_BOW_REPORT
-        : process.env.STUDIO_FRET_REPORT;
+      const out = wind
+        ? process.env.STUDIO_WIND_REPORT
+        : bow
+          ? process.env.STUDIO_BOW_REPORT
+          : process.env.STUDIO_FRET_REPORT;
       if (out) await mkdir(out, { recursive: true });
       page.setDefaultTimeout(15000);
       const paths: string[] = [];
@@ -77,14 +85,21 @@ export function checkStudy(
         page
           .getByRole("button", { name, exact: typeof name === "string" })
           .first();
-      await button("Tap to Enable Audio").click();
+      await button("Tap to Enable Audio").click({ timeout: 30000 });
       await button("Sound Vault").click();
       await button("Browse Sound Vault catalog").click();
       await page.locator("summary").filter({ hasText: summary }).click();
       await page
-        .getByLabel(bow ? "Orchestral instrument" : "Recorded instrument", {
-          exact: true,
-        })
+        .getByLabel(
+          wind
+            ? "Wind instrument"
+            : bow
+              ? "Orchestral instrument"
+              : "Recorded instrument",
+          {
+            exact: true,
+          },
+        )
         .selectOption(id);
       const sound = page.getByLabel(bank + " track sound");
       await expect(sound).toHaveValue("dry");
@@ -159,17 +174,26 @@ export function checkStudy(
       await expect(
         page.getByRole("dialog", { name: "Sound Vault catalog" }),
       ).toBeHidden({ timeout: 45000 });
-      if (bow) {
+      if (bow || wind) {
         const switches = page
           .getByRole("group", { name: bank + " articulations" })
           .first();
         await expect(switches).toBeVisible();
-        await switches.getByLabel("Bow velocity").press("End");
+        await switches
+          .getByLabel(wind ? "Wind velocity" : "Bow velocity")
+          .press("End");
         const key = (
-          { violin: "C4", viola: "C3", cello: "C2", bass: "A#1" } as Record<
-            string,
-            string
-          >
+          {
+            violin: "C4",
+            viola: "C3",
+            cello: "C2",
+            bass: "A#1",
+            flute: "C5",
+            horn: "F3",
+            clarinet: "F4",
+            trumpet: "C4",
+            trombone: "F3",
+          } as Record<string, string>
         )[id];
         const board = switches.locator("..");
         await page.evaluate(async () => {
@@ -180,7 +204,33 @@ export function checkStudy(
           await audio.whenMappedInstrumentReady(track.id);
           Reflect.set(window, "watchedNotes", []);
         });
-        for (const art of ["Pizzicato · D0", "Spiccato · C♯0", "Bow · C0"]) {
+        if (wind) {
+          const down = board.getByRole("button", { name: "Octave down" });
+          const up = board.getByRole("button", { name: "Octave up" });
+          const edge = {
+            flute: "G4",
+            clarinet: "D3",
+            horn: "G2",
+            trumpet: "A3",
+            trombone: "F2",
+          }[id];
+          await down.click();
+          await expect(
+            board.getByRole("button", { name: edge, exact: true }),
+          ).toBeVisible();
+          await expect(down).toBeDisabled();
+          await up.click();
+        }
+        const arts = wind
+          ? ["Short · C♯0", "Hold · C0"]
+          : ["Pizzicato · D0", "Spiccato · C♯0", "Bow · C0"];
+        if (wind && id !== "clarinet")
+          arts.unshift(
+            id === "flute" || id === "trombone" ? "Vibrato · D0" : "Mute · D0",
+          );
+        if (id === "clarinet")
+          await expect(switches.getByRole("button")).toHaveCount(2);
+        for (const art of arts) {
           await switches.getByRole("button", { name: art }).click();
           const face = board.getByRole("button", { name: key, exact: true });
           await face.hover();
@@ -196,7 +246,13 @@ export function checkStudy(
             Reflect.deleteProperty(window, "watchedNotes");
             return sources.map((row: { loop: boolean }) => row.loop);
           }),
-        ).toEqual([false, false, true]);
+        ).toEqual(
+          wind
+            ? id === "clarinet"
+              ? [false, true]
+              : [true, false, true]
+            : [false, false, true],
+        );
         await board.screenshot({
           path: out ? join(out, id + ".png") : info.outputPath(id + ".png"),
         });
@@ -254,25 +310,38 @@ export function checkStudy(
         // Check every velocity for every playable note, including switches
         // and both passes of two-take groups. Never double-trigger an attack.
         const bass = id === "finger" || id === "pick";
-        const bow = (
+        const orchestra = (
           {
             violin: [55, 81, 60, "C4"],
             viola: [48, 77, 48, "C3"],
             cello: [36, 65, 36, "C2"],
             bass: [28, 46, 34, "A#1"],
+            flute: [67, 93, 72, "C5"],
+            clarinet: [50, 86, 65, "F4"],
+            horn: [43, 62, 53, "F3"],
+            trumpet: [57, 84, 60, "C4"],
+            trombone: [41, 65, 53, "F3"],
           } as Record<string, [number, number, number, string]>
         )[id];
+        const isWind = [
+          "flute",
+          "clarinet",
+          "horn",
+          "trumpet",
+          "trombone",
+        ].includes(id);
+        const switches = id === "clarinet" ? [12, 13] : [12, 13, 14];
         for (
-          let midi = bow ? bow[0] : bass ? 23 : 40;
-          midi <= (bow ? bow[1] : bass ? 57 : 79);
+          let midi = orchestra ? orchestra[0] : bass ? 23 : 40;
+          midi <= (orchestra ? orchestra[1] : bass ? 57 : 79);
           midi++
         ) {
           const zones = def.zones.filter(
             (z) =>
               z.lowKey <= midi && z.highKey >= midi && z.trigger !== "release",
           );
-          for (const sw of bow
-            ? [12, 13, 14]
+          for (const sw of orchestra
+            ? switches
             : id === "finger"
               ? [60, 61]
               : [undefined]) {
@@ -304,8 +373,8 @@ export function checkStudy(
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
         audio.ensureTrack(track, { reason: "custom-instrument-selected" });
-        const note = bow
-          ? bow[3]
+        const note = orchestra
+          ? orchestra[3]
           : id === "finger" || id === "pick"
             ? "E1"
             : "E3";
@@ -358,7 +427,11 @@ export function checkStudy(
           Math.sqrt(x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0) / x.length);
         const peak = (a: Int16Array) =>
           a.reduce((s, v) => Math.max(s, Math.abs(v)), 0);
-        const key = bow ? bow[2] : id === "finger" || id === "pick" ? 28 : 52;
+        const key = orchestra
+          ? orchestra[2]
+          : id === "finger" || id === "pick"
+            ? 28
+            : 52;
         const pointers = Reflect.get(window, "pointers");
         const rate = pointers?.[0].rate ?? 48000;
         const decode = new OfflineAudioContext(2, 1, rate);
@@ -371,7 +444,10 @@ export function checkStudy(
             await decode.decodeAudioData(await file.blob!.arrayBuffer()),
           );
         }
-        async function hits(velocity: number, sw = bow ? 14 : 60) {
+        async function hits(
+          velocity: number,
+          sw = isWind ? 13 : orchestra ? 14 : 60,
+        ) {
           const ctx = new OfflineAudioContext(2, 3 * rate, rate);
           const player = new MultisamplePlayback(
             ctx,
@@ -380,7 +456,7 @@ export function checkStudy(
             buffers,
             true,
           );
-          if (bow || id === "finger") player.noteOn(sw, 0.6, 0);
+          if (orchestra || id === "finger") player.noteOn(sw, 0.6, 0);
           for (const t of [0, 1, 2]) {
             const event = player.noteOn(key, velocity, t)!;
             player.noteOff(event, t + 0.42);
@@ -394,8 +470,8 @@ export function checkStudy(
         const quiet = await hits(0.34),
           hard = await hits(0.88);
         const a = hard.slice(0, rate);
-        let stringMetrics;
-        if (bow) {
+        let articulationMetrics;
+        if (orchestra) {
           // Recreate the three pointer presses after restoring the project.
           // Verify identical sampled PCM positions, pitch, duration and looping.
           Reflect.set(window, "watchedNotes", []);
@@ -407,7 +483,7 @@ export function checkStudy(
             buffers,
             true,
           );
-          [14, 13, 12].forEach((sw, i) => {
+          [...switches].reverse().forEach((sw, i) => {
             compare.noteOn(sw, 1, i);
             const e = compare.noteOn(key, 1, i)!;
             compare.noteOff(e, i + 0.35);
@@ -420,7 +496,12 @@ export function checkStudy(
             throw Error(
               "Restored note selection differs between live and offline schedulers",
             );
-          const spic = await hits(0.88, 13);
+          const spic = isWind ? hard : await hits(0.88, 13);
+          const alternate = !isWind
+            ? hard
+            : id === "clarinet"
+              ? undefined
+              : await hits(0.88, 14);
           const bowed = await hits(0.88, 12);
           const ctx = new OfflineAudioContext(2, 4 * rate, rate);
           const player = new MultisamplePlayback(
@@ -437,21 +518,27 @@ export function checkStudy(
           const rendered = await ctx.startRendering();
           const sustain = rendered.getChannelData(0);
           player.stopAll();
-          stringMetrics = {
+          articulationMetrics = {
             liveReplayMatches: replay.length,
             sustain: rms(sustain.slice(2.65 * rate, 3.05 * rate)),
             tail: rms(sustain.slice(3.6 * rate)),
-            spic: rms(spic),
-            bowed: rms(bowed),
-            pizzVsSpic: rms(hard.map((v, i) => v - spic[i])),
-            spicVsBow: rms(spic.map((v, i) => v - bowed[i])),
+            short: rms(spic),
+            held: rms(bowed),
+            alternate: alternate && rms(alternate),
+            alternateVsShort:
+              alternate && rms(alternate.map((v, i) => v - spic[i])),
+            alternateVsHeld:
+              alternate && rms(alternate.map((v, i) => v - bowed[i])),
+            shortVsHeld: rms(spic.map((v, i) => v - bowed[i])),
+            medium: rms(await hits(0.59)),
+            allLoops: def.zones.filter((z) => z.loop).length,
             loops: def.zones.filter((z) => z.switchNote === 12 && z.loop)
               .length,
             disposed: player.snapshot().activeSources,
           };
         }
         return {
-          stringMetrics,
+          articulationMetrics,
           name: def.name,
           zones: def.zones.length,
           count: def.assets.length,
@@ -514,15 +601,28 @@ export function checkStudy(
         study: demo,
         group: group + " v1",
       });
-      if (bow) {
-        const m = metrics.stringMetrics!;
+      if (bow || wind) {
+        const m = metrics.articulationMetrics!;
+        expect(m.liveReplayMatches).toBe(id === "clarinet" ? 2 : 3);
         expect(m.sustain).toBeGreaterThan(0.001);
         expect(m.tail).toBeLessThan(0.000001);
-        expect(m.spic).toBeGreaterThan(0.001);
-        expect(m.bowed).toBeGreaterThan(0.001);
-        expect(m.pizzVsSpic).toBeGreaterThan(0.001);
-        expect(m.spicVsBow).toBeGreaterThan(0.001);
-        expect(m.loops).toBe(id === "bass" ? 14 : 18);
+        expect(m.short).toBeGreaterThan(0.001);
+        expect(m.held).toBeGreaterThan(0.001);
+        if (id !== "clarinet") {
+          expect(m.alternate).toBeGreaterThan(0.001);
+          expect(m.alternateVsShort).toBeGreaterThan(0.001);
+          expect(m.alternateVsHeld).toBeGreaterThan(0.001);
+        }
+        expect(m.shortVsHeld).toBeGreaterThan(0.001);
+        expect(m.medium).toBeGreaterThan(metrics.quiet);
+        expect(m.medium).toBeLessThan(metrics.hard);
+        if (wind)
+          expect(m.allLoops).toBe(
+            { flute: 21, clarinet: 30, horn: 22, trumpet: 34, trombone: 27 }[
+              id
+            ],
+          );
+        else expect(m.loops).toBe(id === "bass" ? 14 : 18);
         expect(m.disposed).toBe(0);
       }
       expect(metrics.meter).toBeGreaterThan(-70);

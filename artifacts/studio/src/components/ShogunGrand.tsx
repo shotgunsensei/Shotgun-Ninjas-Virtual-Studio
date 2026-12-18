@@ -1,6 +1,7 @@
-import { bows, bowIds, isBow, type Bow } from "../lib/creative/bowNames";
+import { winds, windIds, isWind } from "../lib/creative/windNames";
+import { bows, bowIds, isBow } from "../lib/creative/bowNames";
 import { useEffect, useRef, useState } from "react";
-import { frets, isFret, fretIds, type Fret } from "../lib/creative/fretNames";
+import { frets, isFret, fretIds } from "../lib/creative/fretNames";
 import { Download, Drum, Music2, Guitar, Piano, Trash2 } from "lucide-react";
 import {
   installed,
@@ -10,14 +11,14 @@ import {
   type Profile,
 } from "../lib/creative/shogun";
 import { mixPreview } from "../lib/creative/mixAudition";
-import { recordedMix } from "../lib/creative/recordedMix";
+import { recordedMix, type MixSource } from "../lib/creative/recordedMix";
 import { getStore, useStore } from "../store";
 import { Button } from "./ui/button";
 
 type PackProps = {
   close(): void;
   playing?: string;
-  audition(drums: boolean | Bow | Fret, mixed: boolean): void;
+  audition(source: MixSource, mixed: boolean): void;
   blocked: boolean;
 };
 
@@ -25,37 +26,69 @@ export function ShogunGrand(props: PackProps) {
   return (
     <>
       <RecordedPack {...props} />
-      <RecordedPack {...props} drums />
-      <RecordedPack {...props} strings />
-      <RecordedPack {...props} strings bowed />
+      <RecordedPack {...props} family="kit" />
+      <RecordedPack {...props} family="fret" />
+      <RecordedPack {...props} family="bow" />
+      <RecordedPack {...props} family="wind" />
     </>
   );
 }
+
+const names = { ...frets, ...bows, ...winds };
+const sections = {
+  piano: {
+    initial: "Lite",
+    title: "Shogun Grand",
+    label: "",
+    instruments: [],
+    Icon: Piano,
+  },
+  kit: {
+    initial: "Forge",
+    title: "Forge Room",
+    label: "",
+    instruments: [],
+    Icon: Drum,
+  },
+  fret: {
+    initial: "finger",
+    title: "Bass & guitar",
+    label: "Recorded instrument",
+    instruments: fretIds,
+    Icon: Guitar,
+  },
+  bow: {
+    initial: "violin",
+    title: "Bowed strings",
+    label: "Orchestral instrument",
+    instruments: bowIds,
+    Icon: Music2,
+  },
+  wind: {
+    initial: "flute",
+    title: "Brass & woodwinds",
+    label: "Wind instrument",
+    instruments: windIds,
+    Icon: Music2,
+  },
+} as const;
 
 function RecordedPack({
   close,
   playing,
   audition,
   blocked,
-  drums = false,
-  strings = false,
-  bowed = false,
-}: PackProps & { drums?: boolean; strings?: boolean; bowed?: boolean }) {
-  const [profile, setProfile] = useState<Profile>(
-    bowed ? "violin" : strings ? "finger" : drums ? "Forge" : "Lite",
-  );
-  const instruments = bowed
-    ? bowIds.map((id) => [id, bows[id]] as const)
-    : fretIds.map((id) => [id, frets[id]] as const);
-  const instrument = isBow(profile)
-    ? bows[profile]
-    : isFret(profile)
-      ? frets[profile]
-      : undefined;
-  const label = bowed ? "Orchestral instrument" : "Recorded instrument";
-  const source = isBow(profile) || isFret(profile) ? profile : drums;
-  const name = instrument?.name ?? (drums ? "Forge Room" : "Shogun Grand");
-  const Icon = bowed ? Music2 : strings ? Guitar : drums ? Drum : Piano;
+  family = "piano",
+}: PackProps & { family?: keyof typeof sections }) {
+  const { initial, title, label, instruments, Icon } = sections[family];
+  const drums = family === "kit",
+    bowed = family === "bow";
+  const selectable = instruments.length > 0;
+  const [profile, setProfile] = useState<Profile>(initial);
+  const source =
+    isWind(profile) || isBow(profile) || isFret(profile) ? profile : drums;
+  const instrument = typeof source === "string" ? names[source] : undefined;
+  const name = instrument?.name ?? title;
   const mix = recordedMix(source);
   const [withMix, setWithMix] = useState(false);
   const preview = mixPreview(source, withMix);
@@ -95,7 +128,7 @@ function RecordedPack({
       if (action === "remove") {
         await removeShogun(profile);
         setMessage(
-          strings
+          selectable
             ? "Offline instrument removed. Saved projects keep their own audio."
             : drums
               ? "Offline kit removed. Saved projects keep their own audio."
@@ -132,11 +165,10 @@ function RecordedPack({
   return (
     <details className="rounded-md border border-amber-300/25 bg-gradient-to-r from-amber-950/30 to-black/30 px-3 py-2">
       <summary className="cursor-pointer text-sm font-semibold text-amber-100">
-        <Icon className="inline mx-2 size-4" />{" "}
-        {bowed ? "Bowed strings" : strings ? "Bass & guitar" : name}{" "}
+        <Icon className="inline mx-2 size-4" /> {title}{" "}
         <span className="ml-2 inline-block text-xs font-normal text-muted-foreground">
-          {strings
-            ? "4 recorded instruments"
+          {selectable
+            ? instruments.length + " recorded instruments"
             : drums
               ? "Recorded acoustic kit"
               : "Recorded concert piano"}
@@ -157,17 +189,28 @@ function RecordedPack({
                   setCached(undefined);
                   setMessage("");
                   setWithMix(false);
-                  setProfile(e.target.value as Fret | Bow);
+                  setProfile(e.target.value as Profile);
                 }}
               >
-                {instruments.map(([id, bank]) => (
+                {instruments.map((id) => (
                   <option key={id} value={id}>
-                    {bank.name} · {bank.family}
+                    {names[id].name} · {names[id].family}
                   </option>
                 ))}
               </select>
             </label>
             <p>{instrument.info}</p>
+            {isWind(profile) && (
+              <p>
+                Each staccato layer alternates two takes. Switch with C0 for
+                sustain and C♯0 for staccato.
+                {winds[profile].alternate &&
+                  " D0 selects " +
+                    (winds[profile].alternate === "Mute"
+                      ? "muted tone."
+                      : "recorded vibrato.")}
+              </p>
+            )}
             {bowed && (
               <p>
                 Switch with C0 for sustained bow, C♯0 for spiccato and D0 for
@@ -181,7 +224,7 @@ function RecordedPack({
             <p className="text-muted-foreground">
               {instrument.credit} ·{" "}
               <a
-                href={bowed ? "/bow/manifest.json" : "/fret/manifest.json"}
+                href={"/" + family + "/manifest.json"}
                 target="_blank"
                 rel="noreferrer"
                 className="underline"

@@ -1,4 +1,5 @@
 import "./Keyboard.css";
+import { windIds, winds, windSwitches } from "../../lib/creative/windNames";
 import { bowIds, bows } from "../../lib/creative/bowNames";
 import { fretIds, frets, isFive } from "../../lib/creative/fretNames";
 import { drumLayout, forgeName } from "../../lib/creative/forgeStudy";
@@ -87,12 +88,14 @@ export function Keyboard({ track }: { track: Track }) {
     mapped.zones.some(z => z.rootNote === (isFive(id) ? 23 : 40)));
   const bowId = bowIds.find(id => bows[id].name === mapped?.name &&
     mapped.zones.length === bows[id].files && mapped.keyswitch?.initial === 12);
-  const bow = bowId && bows[bowId];
-  const strength = forge || fret || bow ? hitVelocity / 127 : 0.85;
-  const [octave, setOctave] = useState(bow?.octave ?? (track.kind === "bass" ? 2 : 4));
+  const windId = windIds.find(id => winds[id].name === mapped?.name &&
+    mapped.zones.length === winds[id].files && mapped.keyswitch?.initial === 12);
+  const orchestra = windId ? winds[windId] : bowId && bows[bowId];
+  const strength = forge || fret || orchestra ? hitVelocity / 127 : 0.85;
+  const [octave, setOctave] = useState(orchestra?.octave ?? (track.kind === "bass" ? 2 : 4));
   useEffect(() => {
-    if (bow) setOctave(bow.octave);
-  }, [bow, track.id]);
+    if (orchestra) setOctave(orchestra.octave);
+  }, [orchestra, track.id]);
 
   // One-shot session toasts: fire once the first time the user plays via
   // QWERTY or hardware MIDI so they know which input is active.
@@ -129,7 +132,7 @@ export function Keyboard({ track }: { track: Track }) {
       e.preventDefault();
       const keyId = e.code || e.key.toLowerCase();
       const midi = forge ? map : fret ? map - 60 + (isFive(fret) ? 24 : 40) : map + (octave - 4) * 12;
-      if (bow && (midi < bow.low || midi > bow.high)) return;
+      if (orchestra && (midi < orchestra.low || midi > orchestra.high)) return;
       if (qwertyHeld.current.has(keyId)) return;
       qwertyHeld.current.set(keyId, midi);
       const note = midiNoteToName(midi);
@@ -161,7 +164,7 @@ export function Keyboard({ track }: { track: Track }) {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [track.id, isRecording, octave, forge, fret, bow, strength]);
+  }, [track.id, isRecording, octave, forge, fret, orchestra, strength]);
 
   useMidiEvents(
     (e) => {
@@ -204,6 +207,9 @@ export function Keyboard({ track }: { track: Track }) {
   let wIdx = 0;
   for (let i = 0; i < numKeys; i++) {
     const midi = startNote + i;
+    // These wind maps end on natural notes. Leave more room for playable keys
+    // by trimming the visible faces at both ends of the recorded range.
+    if (windId && (midi < winds[windId].low || midi > winds[windId].high)) continue;
     const isBlack = [1, 3, 6, 8, 10].includes(midi % 12);
     if (!isBlack) {
       whites.push(midi);
@@ -222,28 +228,28 @@ export function Keyboard({ track }: { track: Track }) {
     }
   };
 
-  const playString = (midi:number) => {
+  const playHeldKey = (midi:number) => {
     const note = midiNoteToName(midi);
-    qwertyHeld.current.set("string"+midi,midi);
+    qwertyHeld.current.set("held"+midi,midi);
     audio.startNote(track.id,note,strength);
     if (isRecording) noteRecorder.noteOn(track.id,note,strength);
     setHeld(h=>new Set(h).add(midi));
   };
-  const releaseString = (midi:number) => {
-    if (!qwertyHeld.current.delete("string"+midi)) return;
+  const releaseHeldKey = (midi:number) => {
+    if (!qwertyHeld.current.delete("held"+midi)) return;
     const note = midiNoteToName(midi);
     audio.endNote(track.id,note);
     if (isRecording) noteRecorder.noteOff(track.id,note);
     setHeld(h=>{const next=new Set(h);next.delete(midi);return next;});
   };
-  const keyProps = (midi:number) => bow ? {
-    disabled: midi < bow.low || midi > bow.high,
+  const keyProps = (midi:number) => orchestra ? {
+    disabled: midi < orchestra.low || midi > orchestra.high,
     onPointerDown: (e:React.PointerEvent<HTMLButtonElement>)=>{
       if (e.button !== 0) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      playString(midi);
+      playHeldKey(midi);
     },
-    onLostPointerCapture: ()=>releaseString(midi),
+    onLostPointerCapture: ()=>releaseHeldKey(midi),
   } : {
     onMouseDown: (e:React.MouseEvent<HTMLButtonElement>)=>{
       e.preventDefault();
@@ -253,7 +259,7 @@ export function Keyboard({ track }: { track: Track }) {
 
   if (fret) return <Suspense fallback={<span role="status">Loading fretboard…</span>}>
     <Fretboard key={track.id} bank={fret} tap={trigger} velocity={hitVelocity} setVelocity={setHitVelocity} held={held}
-      play={playString} release={releaseString}
+      play={playHeldKey} release={releaseHeldKey}
     />
   </Suspense>;
 
@@ -262,10 +268,12 @@ export function Keyboard({ track }: { track: Track }) {
   </Suspense>;
 
   return (
-    <div className="instrument-keys p-3 panel panel-glow" data-voice={track.sampleInstrument ? "sample" : track.preset}>
+    <div className="instrument-keys p-3 panel panel-glow"
+      data-wind={windId ? (windId==="flute" || windId==="clarinet" ? "wood" : "brass") : undefined}
+      data-voice={track.sampleInstrument ? "sample" : track.preset}>
       <div className="flex items-center justify-between mb-2">
         <span className="min-w-0 truncate mr-2 font-mono text-xs uppercase tracking-wide text-muted-foreground" title={track.name}>
-          {track.name}{!bow && <span className="keyboard-suffix"> · Keyboard</span>}
+          {track.name}{!orchestra && <span className="keyboard-suffix"> · Keyboard</span>}
         </span>
         {bowId === "bass" ? <span className="font-mono text-xs">E1–B♭2</span> :
         <div className="flex items-center gap-2 text-xs font-mono">
@@ -273,7 +281,7 @@ export function Keyboard({ track }: { track: Track }) {
           <button
             onClick={() => setOctave((o) => Math.max(0, o - 1))}
             className="px-2 border border-border rounded hover-elevate"
-            disabled={!!bow && (held.size > 0 || startNote <= bow.low)}
+            disabled={!!orchestra && (held.size > 0 || startNote <= orchestra.low)}
             aria-label="Octave down"
           >
             −
@@ -282,20 +290,20 @@ export function Keyboard({ track }: { track: Track }) {
           <button
             onClick={() => setOctave((o) => Math.min(7, o + 1))}
             className="px-2 border border-border rounded hover-elevate"
-            disabled={!!bow && (held.size > 0 || startNote + numKeys > bow.high)}
+            disabled={!!orchestra && (held.size > 0 || startNote + numKeys > orchestra.high)}
             aria-label="Octave up"
           >
             +
           </button>
         </div>}
       </div>
-      {bow && (
-        <div className="bow-touches" role="group" aria-label={bow.name + " articulations"}>
-          {["Bow · C0","Spiccato · C♯0","Pizzicato · D0"].map((label,i) =>
+      {orchestra && (
+        <div className="orchestra-touches" role="group" aria-label={orchestra.name + " articulations"}>
+          {(windId ? windSwitches(windId) : ["Bow · C0","Spiccato · C♯0","Pizzicato · D0"]).map((label,i) =>
             <button key={label} type="button" onClick={()=>trigger(12+i)}>{label}</button>)}
           <label>
             Velocity
-            <input type="range" aria-label="Bow velocity" min={1} max={127} value={hitVelocity}
+            <input type="range" aria-label={windId ? "Wind velocity" : "Bow velocity"} min={1} max={127} value={hitVelocity}
               onChange={e=>setHitVelocity(Number(e.target.value))} />
             <output>{hitVelocity}</output>
           </label>
@@ -364,12 +372,15 @@ export function Keyboard({ track }: { track: Track }) {
         })}
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] font-mono text-muted-foreground">
-        <span>
+        {windId ? <>
+          <span>{winds[windId].family}</span>
+          <span>{noteLabel(winds[windId].low)}–{noteLabel(winds[windId].high)} · Concert pitch</span>
+        </> : <><span>
           Notes: <kbd className="text-foreground">A S D F G H J K L ; '</kbd>
         </span>
         <span>
           Sharps: <kbd className="text-foreground">W E T Y U O P [ ] \</kbd>
-        </span>
+        </span></>}
       </div>
       {track.kind === "bass" && <><InputTuner trackId={track.id} /><InstrumentAmp key={track.id} track={track} /></>}
     </div>

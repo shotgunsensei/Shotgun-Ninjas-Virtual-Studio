@@ -198,6 +198,12 @@ export default function CreditsPage() {
           Library recordings by Sam Gossner (Versilian Studios) and Simon Dalzell (Ivy Audio). Sample cutting by Elan Hickler / Soundemote. CC0 1.0. Studio downmixed, tuned, trimmed, looped and remapped these recordings.
           {" "}<a className="underline" href="/bow/manifest.json">Sources and recording hashes</a>
         </section>
+        <section className="text-sm leading-relaxed">
+          <SectionHeader>Mistglass · Blackwood · Ridgeline · Signal Bell · Copper Slide</SectionHeader>
+          <a className="underline" href="https://versilian-studios.com/vsco-community/">Versilian Studios, VSCO 2 Community Edition</a>.
+          Recording credits for the library include Sam Gossner and Simon Dalzell, with editing by Elan Hickler / Soundemote. CC0 1.0. Studio downmixed, tuned, trimmed, looped and remapped the brass and woodwind recordings.
+          {" "}<a className="underline" href="/wind/manifest.json">Source recordings and hashes</a>
+        </section>
       </main>
 
       <PageFooter />

@@ -1,4 +1,49 @@
 {
+  "flute": {
+    "version": 1,
+    "name": "Gossamer",
+    "summary": "Light low cut and a subtle lift at 7 kHz for the breath tone.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 200, "q": -3 },
+      { "kind": "highshelf", "frequency": 7000, "gain": 1.9 }
+    ]
+  },
+  "clarinet": {
+    "version": 1,
+    "name": "Slate",
+    "summary": "A warm shelf below 310 Hz with a gentle cut around the reed edge.",
+    "inserts": [
+      { "kind": "lowshelf", "frequency": 310, "gain": 1.4 },
+      { "kind": "peaking", "frequency": 2410, "q": 1.4, "gain": -2.3 }
+    ]
+  },
+  "horn": {
+    "version": 1,
+    "name": "Timber",
+    "summary": "High pass at 58 Hz with a lift at 980 Hz for projection.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 58, "q": -3 },
+      { "kind": "peaking", "frequency": 980, "q": 1.15, "gain": 2.3 }
+    ]
+  },
+  "trumpet": {
+    "version": 1,
+    "name": "Fanfare",
+    "summary": "Lower the bite around 2.85 kHz and add body below 470 Hz.",
+    "inserts": [
+      { "kind": "peaking", "frequency": 2850, "q": 1.35, "gain": -2.8 },
+      { "kind": "lowshelf", "frequency": 470, "gain": 1.75 }
+    ]
+  },
+  "trombone": {
+    "version": 1,
+    "name": "Burnish",
+    "summary": "A small 260 Hz dip with added upper harmonics above 3 kHz.",
+    "inserts": [
+      { "kind": "peaking", "frequency": 260, "q": 1.1, "gain": -1.7 },
+      { "kind": "highshelf", "frequency": 3000, "gain": 2.1 }
+    ]
+  },
   "violin": {
     "version": 1,
     "name": "Silk",

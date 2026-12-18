@@ -1,0 +1,46 @@
+{
+  "sourceCount": 282,
+  "manifestSha256": "235d9b8f1f86ec04880161939bd38fd707a0f52a3c29538205653096cde0845d",
+  "earlierInventories": [
+    {
+      "file": "afterglow/Sources.json",
+      "textSha256": "c26a75dc9461b55370ff520d00b33b4af96d5ad63a1daffc11dcb67dd133a293",
+      "matches": []
+    },
+    {
+      "file": "acoustic/MANIFEST.json",
+      "textSha256": "e982b95597757bea30e081df39f8331a83d3085c4171d55f5cbdad5c9fbf8319",
+      "matches": []
+    },
+    {
+      "file": "vault/catalog-v1.json",
+      "textSha256": "1e4b99c8febc3163df5ad32e0d7516bcad62a158872231600d877a0cd8bb54dc",
+      "matches": []
+    },
+    {
+      "file": "fret/manifest.json",
+      "textSha256": "5d1b605e384346e811a81829d21a2cc475c92b387cad18449fccca18120d5814",
+      "matches": []
+    },
+    {
+      "file": "forge/manifest.json",
+      "textSha256": "74695e658130294bea3a39cdd67232235434d9405f5dd8e5c4eeed748dec0eb3",
+      "matches": []
+    },
+    {
+      "file": "shogun/manifest.json",
+      "textSha256": "0d16c00a4fca3ae73c00b985df1edd22c881035f048bf8df695e5de210abf5e7",
+      "matches": []
+    },
+    {
+      "file": "bow/manifest.json",
+      "textSha256": "8b80c96e96f12928d2effe4ba0612d4cc2d3673d8e9a16600809896dca9fbea8",
+      "matches": []
+    }
+  ],
+  "normalizedMonoPCM16": {
+    "distinct": 282,
+    "acousticDistinct": 36,
+    "matches": []
+  }
+}

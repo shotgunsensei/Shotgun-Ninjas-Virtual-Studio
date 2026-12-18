@@ -1,4 +1,4 @@
-import type { Bow } from "../lib/creative/bowNames";
+import type { MixSource } from "../lib/creative/recordedMix";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Tone from "tone";
 import { GenreScores } from "./GenreScores";
@@ -6,7 +6,6 @@ import type { Project } from "../types";
 import { ReferenceSessions } from "./ReferenceSessions";
 import { fetchSession, sessions } from "../lib/creative/referenceSessions";
 import { describeSaveError, saveLibraryProject } from "../lib/storage/db";
-import type { Fret } from "../lib/creative/fretNames";
 import { ShogunGrand } from "./ShogunGrand";
 import { VaultPacks } from "./VaultPacks";
 import { Button } from "./ui/button";
@@ -164,7 +163,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     if (operation === "score") { stop(); setOperation(null); }
   }
 
-  async function auditionPack(source: boolean | Bow | Fret, mixed: boolean) {
+  async function auditionPack(source: MixSource, mixed: boolean) {
     const item = mixPreview(source, mixed);
     if (!item || operation) return;
     stop();

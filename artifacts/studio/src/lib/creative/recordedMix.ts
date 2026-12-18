@@ -1,3 +1,4 @@
+import type { Wind } from "./windNames";
 import type { Bow } from "./bowNames";
 import type { MixerBus } from "../../types";
 import {
@@ -9,7 +10,8 @@ import {
 import mixes from "./recordedMixes.json";
 import type { Fret } from "./fretNames";
 
-export function recordedMix(source: boolean | Bow | Fret) {
+export type MixSource = boolean | Wind | Bow | Fret;
+export function recordedMix(source: MixSource) {
   return typeof source === "string"
     ? mixes[source]
     : source
@@ -19,7 +21,7 @@ export function recordedMix(source: boolean | Bow | Fret) {
 
 /** Capture ordinary, editable mixer state exactly once at insertion. */
 export function makeRecordedGroup(
-  source: boolean | Bow | Fret,
+  source: MixSource,
   previous: MixerBus[],
   id: () => string,
 ): MixerBus {
