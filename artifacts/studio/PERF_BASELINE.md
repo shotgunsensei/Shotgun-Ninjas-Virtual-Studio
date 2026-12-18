@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — Record cold install and warm verification separately for each bank. The local single-run observations in the guide include UI waits and independent dry, mix and bypass bounces.
+
 **[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Separate the 200 ms pitch transition from a zero-glide attack. Match integer PCM between paired short renders. Preserve separate long WAV and dense playback tests.
 
 **[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — The prior microphone path used MediaRecorder. Live pitched tracks retained an allocated voice while playing their MIDI.

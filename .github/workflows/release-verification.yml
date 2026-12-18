@@ -70,6 +70,10 @@ jobs:
         run: python3 scripts/forge/verify.py
       - name: Verify fretted instruments and provenance
         run: python3 scripts/fret/verify.py
+      - name: Verify bowed string instruments and provenance
+        run: python3 scripts/bow/verify.py
+      - name: Audit installed deliveries and known duplicate performances
+        run: python3 scripts/instrument-inventory.py
       - name: Verify runner-provided Chrome
         run: |
           test -x /opt/google/chrome/chrome

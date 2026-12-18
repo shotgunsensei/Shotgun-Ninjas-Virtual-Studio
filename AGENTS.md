@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+**[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Verify the 307 distinct CC0 sources and both preview versions with scripts/bow/verify.py. Run bow, fret, forge-room, shogun and recorded mix tests together. Compare attacks for all three switches, preserve project media after pack removal and check the 320-pixel catalog.
+
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Check tuned-bass, rhythm-lane and flac alongside mapped retriggers, PCM and WAV. Decode the paired files independently. Keep real iOS touch and text inputs separate from simulated browser profiles.
 
 **[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — Run pcm-capture, pcm-production, freeze and revision-safety tests. Verify the real transport with generated input. Keep every displaced take and [the archived MIDI](docs/TRACK_FREEZE.md) through compact restore and rollback. Physical microphone qualification is independent.

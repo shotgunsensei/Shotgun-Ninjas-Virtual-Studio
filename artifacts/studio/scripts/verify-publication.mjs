@@ -63,26 +63,37 @@ for (const session of sessions) {
   assert.equal(bytes.length, session.bytes);
   assert.equal(digest(bytes), session.sha256);
 }
-const fret = JSON.parse(await publicFile("fret/manifest.json"));
-const fretted = new Map();
-for (const item of fret.assets) {
-  assert.match(item.sha256, /^[0-9a-f]{64}$/);
-  fretted.set("fret/" + item.sha256 + ".flac", item.sha256);
-}
-assert.equal(fretted.size, 240);
-for (const [name, hash] of Object.entries(fret.notices)) {
-  assert.match(name, /^[a-z0-9-]+\.txt$/);
-  fretted.set("fret/" + name, hash);
-}
-for (const pair of Object.values(fret.previews)) {
-  for (const preview of [pair.dry, pair.mixed]) {
-    assert.match(preview.file, /^fret-[a-z-]+\.flac$/);
-    fretted.set("demos/" + preview.file, preview.sha256);
+const instruments = new Map();
+for (const [pack, expected, notice] of [
+  ["fret", 240, /^[a-z0-9-]+\.txt$/],
+  ["bow", 307, /^(?:LICENSE|Readme\.txt|README\.md)$/],
+]) {
+  const manifest = JSON.parse(await publicFile(pack + "/manifest.json"));
+  assert.equal(manifest.assets.length, expected);
+  const add = (file, hash) => {
+    assert.match(hash, /^[0-9a-f]{64}$/);
+    assert(!instruments.has(file), "Repeated pack file " + file);
+    instruments.set(file, hash);
+  };
+  for (const item of manifest.assets)
+    add(pack + "/" + item.sha256 + ".flac", item.sha256);
+  for (const [name, hash] of Object.entries(manifest.notices)) {
+    assert.match(name, notice);
+    add(pack + "/" + name, hash);
+  }
+  assert.equal(Object.keys(manifest.previews).length, 4);
+  for (const pair of Object.values(manifest.previews)) {
+    for (const preview of [pair.dry, pair.mixed]) {
+      assert.match(preview.file, /^[a-z-]+\.flac$/);
+      assert(preview.file.startsWith(pack + "-"));
+      add("demos/" + preview.file, preview.sha256);
+    }
   }
 }
 const media = [
   "fret/manifest.json",
-  ...fretted.keys(),
+  "bow/manifest.json",
+  ...instruments.keys(),
   ...sessions.map((item) => "sessions/" + item.file),
   "forge/manifest.json",
   "forge/LICENSE.txt",
@@ -109,7 +120,7 @@ const media = [
 for (const path of media)
   work.push(async () => {
     const bytes = await publicFile(path);
-    if (fretted.has(path)) assert.equal(digest(bytes), fretted.get(path), path);
+    if (instruments.has(path)) assert.equal(digest(bytes), instruments.get(path), path);
     assert.equal(
       digest(await get("/" + path, bytes.length, /.*/)),
       digest(bytes),

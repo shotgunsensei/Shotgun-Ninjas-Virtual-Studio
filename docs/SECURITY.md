@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — The installer verifies content hashes before adding the instrument. Removing the offline pack leaves the project’s media and user files intact. No account or recording upload.
+
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — The title and creator travel in FLAC metadata. Review them before sharing. Encoding runs locally in a module worker. The Safari harness uses a fresh test origin with generated titles.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Recording still requires local permission. Capture does not send media to a server. The project validator checks frozen notes alongside active notes. Older readers must thaw before downgrade using a current reader.

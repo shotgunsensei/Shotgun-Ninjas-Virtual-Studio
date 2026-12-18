@@ -1,4 +1,40 @@
 {
+  "violin": {
+    "version": 1,
+    "name": "Silk",
+    "summary": "Gentle roll-off below 135 Hz and a resonant edge cut at 3.1 kHz.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 135, "q": -3 },
+      { "kind": "peaking", "frequency": 3100, "q": 1.4, "gain": -2.4 }
+    ]
+  },
+  "viola": {
+    "version": 1,
+    "name": "Meadow",
+    "summary": "Low mid dip at 365 Hz and a slight air boost for the section.",
+    "inserts": [
+      { "kind": "peaking", "frequency": 365, "q": 1.1, "gain": -2.1 },
+      { "kind": "highshelf", "frequency": 6000, "gain": 1.7 }
+    ]
+  },
+  "cello": {
+    "version": 1,
+    "name": "Cinder",
+    "summary": "Low cut at 42 Hz and a presence lift at 1.2 kHz.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 42, "q": -3 },
+      { "kind": "peaking", "frequency": 1200, "q": 1.2, "gain": 2.1 }
+    ]
+  },
+  "bass": {
+    "version": 1,
+    "name": "Foundation",
+    "summary": "Extra weight below 110 Hz and a dip at 215 Hz for note definition.",
+    "inserts": [
+      { "kind": "lowshelf", "frequency": 110, "gain": 1.8 },
+      { "kind": "peaking", "frequency": 215, "q": 1.1, "gain": -2.6 }
+    ]
+  },
   "shogun": {
     "version": 1,
     "name": "Blue Lantern",

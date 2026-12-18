@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — 10,617,467 bytes of compressed assets, 12,458,541 including previews. The largest single bank needs 14,742,080 bytes of mono PCM at 48 kHz. This excludes mixer memory, UI and file data.
+
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Chrome measured 155.71 Hz live and 156.58 Hz from WAV in the middle of the 110–220 Hz slide. The independent eight-pair decoder matched 663,120 signed samples. These checks exclude native I/O and sustained export load.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — The stereo fixture delivered 48,000 frames and the restored mono comp followed 220 → 330 → 220 Hz in playback and WAV. A separate [freeze trial](TRACK_FREEZE.md) measured a live signal with the pitched voice parked.

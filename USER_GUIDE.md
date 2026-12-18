@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — In Sound Vault choose Bowed strings. Add a study or an empty instrument. Hold C0, C♯0 or D0 just before a phrase to select bow, spiccato or pizzicato. On the instrument use the three articulation buttons. Keep those low switch notes with the MIDI.
+
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Select an 808 bass, connect its notes and apply glide. In Beat Forge choose a lane and set cycle, hits, rotation and accents. Export song offers stereo FLAC for integer PCM. Stems stay WAV.
 
 **[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — Stop and arm a recording track in Vocal Lab. Choose Punch for a specific beat interval. Select a region from a take lane to replace a section. In Advanced → Tracks, open the options for an unarmed MIDI instrument to [freeze and thaw](docs/TRACK_FREEZE.md).

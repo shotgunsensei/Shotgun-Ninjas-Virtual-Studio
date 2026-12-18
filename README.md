@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Sound Vault includes solo violin and double bass, plus viola and cello sections. Play the three articulations and edit original MIDI studies. Each bank downloads separately.
+
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Slide between connected notes on the two 808s, generate an accented rhythm in an existing drum lane and export stereo FLAC at 16 or 24 bits.
 
 **[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — Try 24-bit WAV recording, punch and comp in Vocal Lab. In the track menu, [freeze an instrument](docs/TRACK_FREEZE.md) or restore its MIDI.

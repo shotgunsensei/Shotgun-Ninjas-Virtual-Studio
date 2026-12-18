@@ -1,4 +1,5 @@
 import "./Keyboard.css";
+import { bowIds, bows } from "../../lib/creative/bowNames";
 import { fretIds, frets, isFive } from "../../lib/creative/fretNames";
 import { drumLayout, forgeName } from "../../lib/creative/forgeStudy";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -84,8 +85,14 @@ export function Keyboard({ track }: { track: Track }) {
   const fret = fretIds.find(id => frets[id].name === mapped?.name &&
     mapped?.zones.length === frets[id].files &&
     mapped.zones.some(z => z.rootNote === (isFive(id) ? 23 : 40)));
-  const strength = forge || fret ? hitVelocity / 127 : 0.85;
-  const [octave, setOctave] = useState(track.kind === "bass" ? 2 : 4);
+  const bowId = bowIds.find(id => bows[id].name === mapped?.name &&
+    mapped.zones.length === bows[id].files && mapped.keyswitch?.initial === 12);
+  const bow = bowId && bows[bowId];
+  const strength = forge || fret || bow ? hitVelocity / 127 : 0.85;
+  const [octave, setOctave] = useState(bow?.octave ?? (track.kind === "bass" ? 2 : 4));
+  useEffect(() => {
+    if (bow) setOctave(bow.octave);
+  }, [bow, track.id]);
 
   // One-shot session toasts: fire once the first time the user plays via
   // QWERTY or hardware MIDI so they know which input is active.
@@ -122,6 +129,7 @@ export function Keyboard({ track }: { track: Track }) {
       e.preventDefault();
       const keyId = e.code || e.key.toLowerCase();
       const midi = forge ? map : fret ? map - 60 + (isFive(fret) ? 24 : 40) : map + (octave - 4) * 12;
+      if (bow && (midi < bow.low || midi > bow.high)) return;
       if (qwertyHeld.current.has(keyId)) return;
       qwertyHeld.current.set(keyId, midi);
       const note = midiNoteToName(midi);
@@ -153,7 +161,7 @@ export function Keyboard({ track }: { track: Track }) {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [track.id, isRecording, octave, forge, fret, strength]);
+  }, [track.id, isRecording, octave, forge, fret, bow, strength]);
 
   useMidiEvents(
     (e) => {
@@ -214,22 +222,38 @@ export function Keyboard({ track }: { track: Track }) {
     }
   };
 
+  const playString = (midi:number) => {
+    const note = midiNoteToName(midi);
+    qwertyHeld.current.set("string"+midi,midi);
+    audio.startNote(track.id,note,strength);
+    if (isRecording) noteRecorder.noteOn(track.id,note,strength);
+    setHeld(h=>new Set(h).add(midi));
+  };
+  const releaseString = (midi:number) => {
+    if (!qwertyHeld.current.delete("string"+midi)) return;
+    const note = midiNoteToName(midi);
+    audio.endNote(track.id,note);
+    if (isRecording) noteRecorder.noteOff(track.id,note);
+    setHeld(h=>{const next=new Set(h);next.delete(midi);return next;});
+  };
+  const keyProps = (midi:number) => bow ? {
+    disabled: midi < bow.low || midi > bow.high,
+    onPointerDown: (e:React.PointerEvent<HTMLButtonElement>)=>{
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      playString(midi);
+    },
+    onLostPointerCapture: ()=>releaseString(midi),
+  } : {
+    onMouseDown: (e:React.MouseEvent<HTMLButtonElement>)=>{
+      e.preventDefault();
+      trigger(midi);
+    },
+  };
+
   if (fret) return <Suspense fallback={<span role="status">Loading fretboard…</span>}>
     <Fretboard key={track.id} bank={fret} tap={trigger} velocity={hitVelocity} setVelocity={setHitVelocity} held={held}
-      play={midi=>{
-        const note=midiNoteToName(midi);
-        qwertyHeld.current.set("fret"+midi,midi);
-        audio.startNote(track.id,note,strength);
-        if(isRecording) noteRecorder.noteOn(track.id,note,strength);
-        setHeld(h=>new Set(h).add(midi));
-      }}
-      release={midi=>{
-        if(!qwertyHeld.current.delete("fret"+midi))return;
-        const note=midiNoteToName(midi);
-        audio.endNote(track.id,note);
-        if(isRecording) noteRecorder.noteOff(track.id,note);
-        setHeld(h=>{const next=new Set(h);next.delete(midi);return next;});
-      }}
+      play={playString} release={releaseString}
     />
   </Suspense>;
 
@@ -241,13 +265,15 @@ export function Keyboard({ track }: { track: Track }) {
     <div className="instrument-keys p-3 panel panel-glow" data-voice={track.sampleInstrument ? "sample" : track.preset}>
       <div className="flex items-center justify-between mb-2">
         <span className="min-w-0 truncate mr-2 font-mono text-xs uppercase tracking-wide text-muted-foreground" title={track.name}>
-          {track.name}<span className="keyboard-suffix"> · Keyboard</span>
+          {track.name}{!bow && <span className="keyboard-suffix"> · Keyboard</span>}
         </span>
+        {bowId === "bass" ? <span className="font-mono text-xs">E1–B♭2</span> :
         <div className="flex items-center gap-2 text-xs font-mono">
           <span className="text-muted-foreground">Octave</span>
           <button
             onClick={() => setOctave((o) => Math.max(0, o - 1))}
             className="px-2 border border-border rounded hover-elevate"
+            disabled={!!bow && (held.size > 0 || startNote <= bow.low)}
             aria-label="Octave down"
           >
             −
@@ -256,12 +282,25 @@ export function Keyboard({ track }: { track: Track }) {
           <button
             onClick={() => setOctave((o) => Math.min(7, o + 1))}
             className="px-2 border border-border rounded hover-elevate"
+            disabled={!!bow && (held.size > 0 || startNote + numKeys > bow.high)}
             aria-label="Octave up"
           >
             +
           </button>
-        </div>
+        </div>}
       </div>
+      {bow && (
+        <div className="bow-touches" role="group" aria-label={bow.name + " articulations"}>
+          {["Bow · C0","Spiccato · C♯0","Pizzicato · D0"].map((label,i) =>
+            <button key={label} type="button" onClick={()=>trigger(12+i)}>{label}</button>)}
+          <label>
+            Velocity
+            <input type="range" aria-label="Bow velocity" min={1} max={127} value={hitVelocity}
+              onChange={e=>setHitVelocity(Number(e.target.value))} />
+            <output>{hitVelocity}</output>
+          </label>
+        </div>
+      )}
       <div className="keybed relative h-32 select-none flex">
         {whites.map((midi) => {
           const isHeld = held.has(midi);
@@ -271,12 +310,9 @@ export function Keyboard({ track }: { track: Track }) {
           return (
             <button
               key={midi}
+              {...keyProps(midi)}
               data-held={isHeld}
               onClick={e=>{ if(e.detail===0)trigger(midi); }}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                trigger(midi);
-              }}
               className={`flex-1 h-full border border-border rounded-b-md flex flex-col items-center justify-end pb-1 font-mono text-[10px] transition-colors ${
                 isHeld
                   ? "bg-primary/40 text-foreground"
@@ -308,12 +344,9 @@ export function Keyboard({ track }: { track: Track }) {
           return (
             <button
               key={midi}
+              {...keyProps(midi)}
               data-held={isHeld}
               onClick={e=>{ if(e.detail===0)trigger(midi); }}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                trigger(midi);
-              }}
               style={{
                 left: `calc(${(offset / whites.length) * 100}% - ${100 / whites.length / 3}%)`,
                 width: `${(100 / whites.length) * 0.6}%`,

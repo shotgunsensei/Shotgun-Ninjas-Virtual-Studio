@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — Load one selected bank at a time. The existing hash cache, owned project media and compact mapping path avoid preloading the orchestra or converting every note into a new file.
+
 **[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Share the pitch scheduler and queue a single PCM batch per worker acknowledgment. Preserve the compressed chunks only. Wrap the export controls and check focus at both narrow sizes.
 
 **[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — Eight reusable PCM blocks bound in-flight recording data, with a 48 MiB PCM take guard and explicit input failure. Freezing removes scheduled MIDI work until thaw or fresh input.

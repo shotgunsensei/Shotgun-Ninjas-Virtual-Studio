@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Four playable banks cover two solo instruments and two sections. The 68 sustained attacks have two dynamics. Further work includes winds, solo viola and cello, and real legato transitions.
+
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Dedicated 808 slides, Euclidean drum editing and stereo FLAC have browser coverage. Global tempo maps, more automated parameters, long FLAC qualification and native phone acceptance remain open.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Optional PCM recording and reversible single-pass replacement have generated-input coverage. [Freeze](TRACK_FREEZE.md) parks pitched MIDI. Continue with tempo maps, loop stacks, swipe comping and physical input calibration.
