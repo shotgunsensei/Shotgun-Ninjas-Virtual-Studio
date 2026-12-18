@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Reference sessions · rc.8](docs/REFERENCE_SESSIONS.md)** — Choose a session, preview the mix and save an independent copy. Use Load to open it. The vocal and podcast cues are synthetic and can be muted before recording.
+
 **[Recorded mixes · rc.7](docs/INSTRUMENT_MIXES.md)** — Choose Track sound in Sound Vault. Use the six-second buttons before downloading an instrument and edit the resulting group in Mix Chamber.
 
 **[Forge Room · rc.6](docs/FORGE_ROOM.md)** — Open Sound Vault → Forge Room and choose Add with Iron Gate MIDI to try the kit. Play the dedicated pads and edit the pattern in the piano roll.

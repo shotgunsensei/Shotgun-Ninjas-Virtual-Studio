@@ -1,0 +1,114 @@
+[
+  {
+    "title": "01 Window Lines",
+    "genre": "Trap",
+    "bpm": 146,
+    "tracks": 6,
+    "buses": 1,
+    "clips": 24,
+    "guideClips": 4,
+    "meter": {
+      "peak": -45.71793373436516,
+      "beat": 7.866155555555558
+    },
+    "exportPeak": 20986,
+    "exportMs": 8307,
+    "guide": "Mute the synthetic vowel guide and record on Lead vocal. The guide and lead feed a high-pass, presence cut and compressor group. Chorus enters at bar 7."
+  },
+  {
+    "title": "02 Clay Porch",
+    "genre": "Country",
+    "bpm": 104,
+    "tracks": 5,
+    "buses": 2,
+    "clips": 24,
+    "guideClips": 0,
+    "meter": {
+      "peak": -26.927821936160832,
+      "beat": 5.302844444444444
+    },
+    "exportPeak": 17440,
+    "exportMs": 11395,
+    "guide": "Use the nylon harmony and dry lead as an acoustic writing bed. Record on Songwriter. Open the Cedar group and compare the two acoustic guitar EQ bands."
+  },
+  {
+    "title": "03 Iron Bridge",
+    "genre": "Metal",
+    "bpm": 162,
+    "tracks": 5,
+    "buses": 1,
+    "clips": 29,
+    "guideClips": 0,
+    "meter": {
+      "peak": -16.856321512908163,
+      "beat": 8.749799999999995
+    },
+    "exportPeak": 21405,
+    "exportMs": 14216,
+    "guide": "The guitar pair uses offset attacks and opposing pans. Open Voltage to bypass the high-gain amp or adjust its speaker tone and low cut."
+  },
+  {
+    "title": "04 Skylight",
+    "genre": "EDM",
+    "bpm": 128,
+    "tracks": 4,
+    "buses": 1,
+    "clips": 24,
+    "guideClips": 0,
+    "meter": {
+      "peak": -31.92261332083541,
+      "beat": 6.674488888888887
+    },
+    "exportPeak": 21512,
+    "exportMs": 8430,
+    "guide": "The kit ducks the chord and melody group through a real post-fader key input. Compare chorus levels with the keyed compressor bypassed."
+  },
+  {
+    "title": "05 Snowfall Study",
+    "genre": "Orchestral",
+    "bpm": 108,
+    "tracks": 5,
+    "buses": 1,
+    "clips": 31,
+    "guideClips": 0,
+    "meter": {
+      "peak": -30.737212298412796,
+      "beat": 5.468399999999998
+    },
+    "exportPeak": 8963,
+    "exportMs": 8919,
+    "guide": "An orchestration sketch with harp, keyboard and mallet parts. Listen to the high register entrance, adjust the low-mid cut and edit the melody in the piano roll."
+  },
+  {
+    "title": "06 Ferry Lights",
+    "genre": "Jazz",
+    "bpm": 138,
+    "tracks": 4,
+    "buses": 1,
+    "clips": 24,
+    "guideClips": 0,
+    "meter": {
+      "peak": -32.688698839083045,
+      "beat": 7.097799999999997
+    },
+    "exportPeak": 10524,
+    "exportMs": 8064,
+    "guide": "Adjust the two ensemble sends or play the swung vibraphone and electric piano parts separately. The ensemble group gently compresses the harmony and melody."
+  },
+  {
+    "title": "07 Field Notes",
+    "genre": "Ambient",
+    "bpm": 66,
+    "tracks": 7,
+    "buses": 2,
+    "clips": 9,
+    "guideClips": 6,
+    "meter": {
+      "peak": -37.864079300765184,
+      "beat": 3.3887333333333323
+    },
+    "exportPeak": 12156,
+    "exportMs": 5766,
+    "guide": "A podcast intro, conversation bed and sign-off. Replace the synthetic level cues with Host and Guest recordings. The cues trigger a duck on the theme. Choose Host as the key once recorded."
+  }
+]

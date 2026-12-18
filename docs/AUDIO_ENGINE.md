@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Audition uses the same bounded eight-beat render as genre scores. The preview source skips the render’s warm-up using its returned start frame.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — A visible filter display samples the connected node at 241 frequencies, combining its complex response with the dry path. Compressor meters read the pre-blend wet detector.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — The existing SFZ player alternates positions 1 and 2 in each zone pair. Open and closed hats share a choke group. One-shots keep their natural duration after key-up.

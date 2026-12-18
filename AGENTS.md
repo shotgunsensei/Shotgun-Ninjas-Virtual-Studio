@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Reference session qualification
+
+For [reference sessions](docs/REFERENCE_SESSIONS.md) verify the checked-in bytes and the shipping index together. Run reference-sessions.spec.ts. Preserve the synthetic cue labels, provenance of the seven arrangements and their independent project keys. Test the preview after the buffer’s render pre-roll.
+
 ## Recorded mixes and transport audition
 
 Keep the [recorded mixes](docs/INSTRUMENT_MIXES.md) dry by default. Use the live graph to verify the wet detector and the combined phase response. Compare with a bypassed and a direct WAV. Confirm an interrupted or corrupted audition leaves playback untouched. Check transport alignment again after a loop wrap.

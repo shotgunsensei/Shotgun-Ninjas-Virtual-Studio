@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.6.0-rc.8 · December 18, 2026
+
+Add seven [reference sessions](docs/REFERENCE_SESSIONS.md) in Sound Vault. Preview an excerpt, keep a new local project or download the editable session. Include live, render and stress evidence.
+
 ## 4.6.0-rc.7 · December 18, 2026
 
 Add optional [Blue Lantern and Backline mixes](docs/INSTRUMENT_MIXES.md), recorded A/B excerpts, live filter plots, compressor reduction and beat-aligned Vault auditions. Restore version history in About and correct the Studio address in exported and shared material.

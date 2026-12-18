@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — All seven sessions were checked with the Studio transport and full WAV exports before distribution. Keep native and heap measurements separate.
+
 **[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Use the isolated rc.6 clean session as a baseline only. The optional instrument groups require their own processor checks.
 
 **[Forge Room · rc.6](../../docs/FORGE_ROOM.md)** — The FLAC package uses 5,096,480 bytes and 33,002,320 bytes of float32 PCM at 48 kHz, excluding browser overhead.

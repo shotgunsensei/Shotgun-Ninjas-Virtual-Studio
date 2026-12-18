@@ -4,7 +4,7 @@
  * Bumped manually as each Phase 3 task lands. Surfaced in the footer,
  * the About dialog, and any future PWA update toast.
  */
-export const APP_VERSION = "4.6.0-rc.7";
+export const APP_VERSION = "4.6.0-rc.8";
 export const APP_NAME = "Shotgun Ninjas Virtual Studio";
 /** Canonical landing URL stamped on exported projects so a JSON file
  *  always tells you where it came from. The browser preview rewrites
@@ -28,6 +28,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: APP_VERSION,
+    date: "2026-12-18",
+    highlights: ["Explore seven production workflows in Sound Vault. Preview the mix, download the project or save a separate copy."],
+  },
+  {
+    version: "4.6.0-rc.7",
     date: "2026-12-18",
     highlights: ["Choose dry recordings or editable piano and drum mixes in Sound Vault.", "See the active filter response and compressor reduction in Mix Chamber."],
   },

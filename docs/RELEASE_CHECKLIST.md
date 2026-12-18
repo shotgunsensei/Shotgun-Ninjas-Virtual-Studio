@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Check the seven extra session files at the public origin. Verify preview, download, repeat save during playback, damaged data and rollback to rc.7.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Compare direct and bypassed WAVs, verify the four excerpts at the deployed origin and check filtered, bypassed and hidden display behavior. Preserve all existing storage during rollback.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — Verify new FLAC bytes and notices in addition to the current and retained bundles. Check project-owned hits after cache removal. The saved instrument uses the current project schema.

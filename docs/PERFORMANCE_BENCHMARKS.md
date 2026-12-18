@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — See the three independent rc.7 stress reports, clock and oscillator counts alongside the seven measured reference renders.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Separate the clean rc.6 endurance result from the insert and audition tests. Processor displays use the shared visibility-aware ticker and no new audio nodes.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — Run forge-room.spec.ts with STUDIO_KIT_REPORT set to a new path. Measure download, warm verification and offline export separately.

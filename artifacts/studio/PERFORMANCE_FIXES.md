@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — Load individual project files only on request. Stop playback of a reference on collapse and abort in-flight transfers on close.
+
 **[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Limit response reads to visible inserts on the common ticker. Fetch a single six-second excerpt on request and dispose it on cancellation or close.
 
 **[Forge Room · rc.6](../../docs/FORGE_ROOM.md)** — Use a dedicated pack cache, sequential decode, transfer cancellation at file boundaries and existing decoded and encoded budgets.
