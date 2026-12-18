@@ -1,4 +1,6 @@
 import { studioAudioContext } from "./toneContext";
+import { applySampleControls, performControl, sampleAttack, sampleRelease, type LiveInstrument, type PerformanceControl } from "./instrumentBackend";
+import { existingInstrumentPcm } from "./instrumentPcm";
 import * as Tone from "tone";
 import type {
   AnyPreset,
@@ -65,7 +67,7 @@ import {
   stopChopEngine,
 } from "./chopEngine";
 import { createLeanDrumVoice, type LeanDrumVoice } from "./leanDrumVoice";
-import { connectToneCompatible, resolveToneContextInput, resolveToneContextOutput } from "./toneConnection";
+import { connectToneCompatible, resolveToneContextInput, resolveToneContextOutput, resolveNativeAudioContext } from "./toneConnection";
 import { LiveMixerRouting } from "./liveMixerRouting";
 import { LeanDrumTrackSettingsCache } from "./leanDrumTrackSettings";
 import { createClipMeter, createStereoSignalMeter, type LevelMeter } from "./meterTypes";
@@ -1507,9 +1509,21 @@ class AudioEngine {
   setProjectSampleLibrary(samples: readonly SampleLibraryItem[] = []): void {
     this.projectSamples = samples;
     if (this.noAudio) return;
+    this.instrumentMemory()?.retain(
+      new Set(samples.flatMap((sample) => sample.blob ? [sample.blob] : [])),
+    );
     this.drumPadSampleManager.syncSamples(samples);
     for (const track of this.projectTrackSnapshots.values()) {
       if (track.sampleInstrument) this.reconcileExistingSoundSelector(track);
+    }
+  }
+
+  instrumentMemory() {
+    if (this.noAudio) return undefined;
+    try {
+      return existingInstrumentPcm(studioAudioContext ?? resolveNativeAudioContext());
+    } catch {
+      return undefined;
     }
   }
 
@@ -2412,8 +2426,8 @@ class AudioEngine {
     });
 
     void tryLoadMelodicSampler(def.layers, {
-      release: Math.max(0.1, recipe.release * 2),
-      attack: Math.max(0, recipe.attack * 0.4),
+      release: sampleRelease(recipe.release),
+      attack: sampleAttack(recipe.attack),
       volume: -8,
       shouldContinue: () => (
         this.isSamplerPromotionCurrent(request!) &&
@@ -2578,8 +2592,7 @@ class AudioEngine {
     }
     if (!v.poly) return;
     if (v.poly instanceof Tone.Sampler || v.poly instanceof SampleInstrumentVoice) {
-      if (partial.attack !== undefined) v.poly.attack = Math.max(0.002, partial.attack * 0.4);
-      if (partial.release !== undefined) v.poly.release = Math.max(0.08, partial.release * 2);
+      applySampleControls(v.poly, partial);
       return;
     }
     // Tone.PolySynth supports `.set()` to live-update voice options.
@@ -3035,7 +3048,8 @@ class AudioEngine {
     const v = this.voices.get(trackId);
     if (!v?.poly) return;
     try {
-      (v.poly as Tone.PolySynth).triggerAttack(note, undefined, velocity);
+      const backend: LiveInstrument = v.poly;
+      backend.triggerAttack(note, undefined, velocity);
       jamCapture.noteOn(trackId, note, velocity);
       if (source) this.notifyFirstNote(source);
       else this.noteEverPlayed = true;
@@ -3052,19 +3066,18 @@ class AudioEngine {
       return;
     }
     try {
-      (v.poly as Tone.PolySynth).triggerRelease(note);
+      const backend: LiveInstrument = v.poly;
+      backend.triggerRelease(note);
     } catch {
       // ignore
     }
     jamCapture.noteOff(trackId, note);
   }
 
-  setMappedInstrumentMidi(trackId: string, control: "sustain" | "bend" | "modulation", value: number) {
+  setMappedInstrumentMidi(trackId: string, control: PerformanceControl, value: number) {
     const voice = this.voices.get(trackId)?.poly;
     if (!(voice instanceof SampleInstrumentVoice)) return;
-    if (control === "sustain") voice.setSustain(value >= 0.5);
-    else if (control === "bend") voice.setPitchBend(value);
-    else voice.setModWheel(value);
+    performControl(voice, control, value);
   }
 
   releaseInstrumentPerformanceKeys(trackId: string) {

@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Ninja Audio Engine 2.0 · rc.9](../../docs/ENGINE_2.md)** — The rc.8 decoder shared concurrent jobs but repeated completed decodes. The old optional processor summed hits at frames 31, 91 and 128 into frame zero.
+
 **[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — All seven sessions were checked with the Studio transport and full WAV exports before distribution. Keep native and heap measurements separate.
 
 **[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Use the isolated rc.6 clean session as a baseline only. The optional instrument groups require their own processor checks.

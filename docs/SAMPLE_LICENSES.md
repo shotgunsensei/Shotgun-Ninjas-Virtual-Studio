@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — The generated SoundFont fixture is a sine. Neither FluidSynth nor the external js-synthesizer package is redistributed. No factory sample counts changed.
+
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Sessions adapt Studio Originals MIDI, include only synthetic guide blobs and reference normal built-in voices. No third-party source samples are embedded in these downloads.
 
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Four processed or dry excerpts use the existing recorded bank licenses and edits. The performances are Glass Steps and Iron Gate. Preserve the manifest credits on redistribution.

@@ -1,5 +1,7 @@
 # Changelog
 
+**[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Fixed early sample hits and zero-velocity playback in the optional worklet. Added cache ownership, shared mapped-bank validation and MIDI expression. WASM evaluation stays external.
+
 ## 4.6.0-rc.8 · December 18, 2026
 
 Add seven [reference sessions](docs/REFERENCE_SESSIONS.md) in Sound Vault. Preview an excerpt, keep a new local project or download the editable session. Include live, render and stress evidence.

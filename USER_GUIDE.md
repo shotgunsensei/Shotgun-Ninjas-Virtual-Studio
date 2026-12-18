@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — With MIDI passthrough enabled, select a mapped instrument. Pedal CC64 holds notes, CC1 adds vibrato and CC11 controls live level unless already assigned. Record volume automation for an exportable level change. Clear idle PCM in Audio Diagnostics to release reusable memory.
+
 **[Reference sessions · rc.8](docs/REFERENCE_SESSIONS.md)** — Choose a session, preview the mix and save an independent copy. Use Load to open it. The vocal and podcast cues are synthetic and can be muted before recording.
 
 **[Recorded mixes · rc.7](docs/INSTRUMENT_MIXES.md)** — Choose Track sound in Sound Vault. Use the six-second buttons before downloading an instrument and edit the resulting group in Mix Chamber.

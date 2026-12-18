@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Mapped instruments share decoded samples on one clock. Use MIDI CC11 for live expression and inspect unique memory usage in Audio Diagnostics.
+
 **[Reference sessions · rc.8](docs/REFERENCE_SESSIONS.md)** — Try seven editable production sessions in Sound Vault, including guitar, keyboard, orchestration and vocal recording templates.
 
 **[Recorded mixes · rc.7](docs/INSTRUMENT_MIXES.md)** — Audition the dry and processed piano or drums, add an editable group and check the running song against a fitted loop.

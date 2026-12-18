@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Ninja Audio Engine 2.0 · rc.9](../../docs/ENGINE_2.md)** — The optional worklet processed an entire block’s events before its first sample and treated zero as missing. The legacy drum wrapper also downloaded a second copy.
+
 **[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — Isolated 128-track runs at 48 kHz passed the measured signal and clock gates on this host. Combined mixer interaction still needs latency work.
 
 **[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Verify intersection-based readout suspension. The two instrument mixes use existing mixer branches and their disposal routines.

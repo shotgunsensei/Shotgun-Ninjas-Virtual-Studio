@@ -3,9 +3,10 @@ import {
   connectToneCompatible,
   resolveNativeAudioContext,
 } from "./toneConnection";
-import { decodeInstrumentSample } from "./sampleInstrumentDecode";
+import { instrumentPcm, type InstrumentLease } from "./instrumentPcm";
 import { MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
-import { defaultMultisampleRelease, MultisamplePlayback } from "./multisamplePlayback";
+import { openMappedInstrument, validateInstrumentBank, type MappedInstrument, type MappedToken } from "./instrumentBackend";
+import { defaultMultisampleRelease } from "./multisamplePlayback";
 import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
 import {
   scheduleSampleEnvelope,
@@ -15,7 +16,7 @@ import {
 
 export const MAX_SAMPLE_INSTRUMENT_VOICES = 32;
 export type SampleInstrumentStatus = "loading" | "ready" | "missing" | "error";
-export type MappedArrangementNote = NonNullable<ReturnType<MultisamplePlayback["noteOn"]>>;
+export type MappedArrangementNote = MappedToken;
 
 interface PlayingSample {
   source: AudioBufferSourceNode;
@@ -37,8 +38,24 @@ export class SampleInstrumentVoice {
   private error?: string;
   private attackSec = 0.002;
   private releaseSec: number;
-  private mapped?: MultisamplePlayback;
+  private mapped?: MappedInstrument;
   private pcmBytes = 0;
+  private readonly leases: InstrumentLease[] = [];
+
+  private async acquire(blob: Blob): Promise<AudioBuffer | null> {
+    const lease = await instrumentPcm(this.context).acquire(blob, () => !this.disposed);
+    if (!lease || this.disposed) {
+      lease?.release();
+      return null;
+    }
+    this.leases.push(lease);
+    return lease.buffer;
+  }
+
+  private releasePcm(): void {
+    for (const lease of this.leases) lease.release();
+    this.leases.length = 0;
+  }
   private polyphony?: number;
   readonly ready: Promise<void>;
 
@@ -87,18 +104,15 @@ export class SampleInstrumentVoice {
         if (estimatedBytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB browser memory budget.");
       }
       for (const [index, asset] of definition.assets.entries()) {
-        const buffer = await decodeInstrumentSample(files[index]!, this.context, () => !this.disposed);
+        const buffer = await this.acquire(files[index]!);
         if (!buffer || this.disposed) return;
         bytes += buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
         if (bytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB browser memory budget.");
         buffers.set(asset.id, buffer);
       }
-      for (const zone of definition.zones) {
-        if (zone.loop && zone.loop.end > buffers.get(zone.sampleId)!.duration + 1 / this.context.sampleRate) {
-          throw new Error("A loop point falls outside its decoded audio sample.");
-        }
-      }
-      this.mapped = new MultisamplePlayback(this.context, this.output, definition, buffers);
+      const bank = { definition, buffers };
+      validateInstrumentBank(bank);
+      this.mapped = openMappedInstrument(this.context, this.output, bank, "live");
       if (this.polyphony !== undefined) this.mapped.setPolyphony(this.polyphony);
       this.mapped.attack = this.attack;
       this.mapped.release = this.release;
@@ -107,6 +121,7 @@ export class SampleInstrumentVoice {
       this.status = "ready";
     } catch (error) {
       if (this.disposed) return;
+      this.releasePcm();
       this.status = "error";
       this.error = error instanceof Error ? error.message : "The instrument samples could not be decoded.";
     }
@@ -123,7 +138,15 @@ export class SampleInstrumentVoice {
 
   setModWheel(value: number): void { this.mapped?.setModWheel(value, this.context.currentTime); }
 
-  releasePerformanceKeys(): void { this.mapped?.releaseKeys(this.context.currentTime); }
+  setExpression(value: number): void {
+    if (!this.mapped || !Number.isFinite(value)) return;
+    this.output.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context.currentTime, 0.008);
+  }
+
+  releasePerformanceKeys(): void {
+    this.mapped?.releaseKeys(this.context.currentTime);
+    this.setExpression(1);
+  }
 
   setPolyphony(value: number): void {
     this.polyphony = value;
@@ -144,11 +167,7 @@ export class SampleInstrumentVoice {
 
   private async decode(blob: Blob): Promise<void> {
     try {
-      const buffer = await decodeInstrumentSample(
-        blob,
-        this.context,
-        () => !this.disposed,
-      );
+      const buffer = await this.acquire(blob);
       // Disposal/project replacement wins even when browser decoding cannot
       // be canceled; stale completions never publish audio or create sources.
       if (this.disposed || !buffer) return;
@@ -233,6 +252,7 @@ export class SampleInstrumentVoice {
   /** Stop also cancels sources already scheduled in the look-ahead window. */
   releaseAll() {
     this.mapped?.stopAll();
+    this.setExpression(1);
     for (const playing of Array.from(this.active)) this.disposeSource(playing);
     return this;
   }
@@ -259,6 +279,7 @@ export class SampleInstrumentVoice {
     this.mapped = undefined;
     this.pcmBytes = 0;
     this.buffer = null;
+    this.releasePcm();
     this.output.disconnect();
     return this;
   }

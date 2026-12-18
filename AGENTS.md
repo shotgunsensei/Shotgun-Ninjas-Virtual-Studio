@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+**[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Run instrument-backend.spec.ts and the [opt-in sample worklet checks](docs/SAMPLE_WORKLET.md). Verify exact offsets, zero-velocity silence and pinned PCM during disposal. Keep the FluidSynth lab outside the distribution.
+
 ## Reference session qualification
 
 For [reference sessions](docs/REFERENCE_SESSIONS.md) verify the checked-in bytes and the shipping index together. Run reference-sessions.spec.ts. Preserve the synthetic cue labels, provenance of the seven arrangements and their independent project keys. Test the preview after the buffer’s render pre-roll.

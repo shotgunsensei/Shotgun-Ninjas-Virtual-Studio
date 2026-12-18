@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
-import { makeBank } from "../../artifacts/studio/tests/helpers/soundFontFixture.ts";
+import { bank, rate } from "./soundfont-fixture.mjs";
 
 const require = createRequire(import.meta.url);
 const dir = resolve(process.argv[2]);
@@ -18,28 +18,6 @@ assert.equal(
 const js = require(dir);
 js.Synthesizer.initializeWithFluidSynthModule(require(binary));
 await js.waitForReady();
-const rate = 48000;
-const bank = makeBank({
-  samples: [
-    {
-      name: "A4",
-      pcm: Array.from({ length: rate }, (_, i) =>
-        Math.round(16000 * Math.sin((2 * Math.PI * 440 * i) / rate)),
-      ),
-      root: 69,
-      rate,
-    },
-  ],
-  instruments: [{ name: "Test", zones: [{ generators: [[53, 0]] }] }],
-  presets: [
-    { name: "Sine", bank: 0, program: 0, zones: [{ generators: [[41, 0]] }] },
-  ],
-});
-// FluidSynth requires an even INAM chunk. Include the existing pad in its size.
-const info = Buffer.from(bank);
-const inam = info.indexOf("INAM") + 4;
-assert.equal(info.readUInt32LE(inam), 5);
-info.writeUInt32LE(6, inam);
 async function run(velocity) {
   const synth = new js.Synthesizer();
   synth.init(rate, { polyphony: 16, reverbActive: false, chorusActive: false });
