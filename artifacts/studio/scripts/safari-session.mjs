@@ -48,3 +48,68 @@ export function trustedControlClick(events) {
   return Array.isArray(events) && events.some(([name, trusted, id]) =>
     name === "click" && trusted === true && id === "plain-button");
 }
+
+// A clean expiration of the polling loop is distinct from a driver timeout,
+// aborted session, failed command or JavaScript exception.
+export class SafariWaitTimeout extends Error {}
+
+export function simulatorInputStatus({ expected, initial, observed }) {
+  if (!observed || !Array.isArray(observed.events)) return "unverified";
+  // Successful traces from earlier runs contain initialLength but no initial.
+  if (typeof expected === "string" && observed.value === expected &&
+      observed.events.some(event => event?.[0] === true)) return "typed";
+  if (typeof initial === "string" && initial !== expected &&
+      observed.focused === true && observed.value === initial &&
+      observed.events.length === 0) return "unchanged";
+  return "unverified";
+}
+
+// Called only after SafariDriver accepts Send Keys. Continue to gather Studio
+// evidence only if every successful observation of the independent input was
+// focused, byte-for-byte unchanged and silent. Never retry a key or a tap.
+export async function observeSimulatorInput(selector, probe, wait, read) {
+  let unchanged = selector === "#plain-name";
+  let samples = 0;
+  try {
+    await wait(async () => {
+      probe.observed = await read();
+      samples++;
+      const status = simulatorInputStatus(probe);
+      if (status !== "unchanged") unchanged = false;
+      return status === "typed";
+    });
+  } catch (error) {
+    if (!unchanged || samples === 0 || !(error instanceof SafariWaitTimeout) ||
+        error.cause !== undefined) throw error;
+    return error;
+  }
+}
+
+// A successful Studio run never compensates for a failed control.
+export function finishSafariChecks(report, blockedInput) {
+  if (blockedInput) {
+    report.phase = report.simulator.plainInputFailure.phase;
+    throw blockedInput;
+  }
+  report.phase = "complete";
+  report.passed = true;
+}
+
+// Reading field state must neither satisfy a project-name assertion nor
+// hide the original failure if SafariDriver stops responding.
+export async function checkDesktopEntry(probe, observe, enterAndVerify) {
+  const snapshot = async () => {
+    try {
+      return await observe();
+    } catch (error) {
+      return { diagnosticError: String(error.message).slice(0, 300) };
+    }
+  };
+  probe.afterClear = await snapshot();
+  try {
+    await enterAndVerify();
+  } catch (error) {
+    probe.afterAttempt = await snapshot();
+    throw error;
+  }
+}

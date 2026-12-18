@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { performSimulatorTap, startSafariSession, trustedControlClick } from "./safari-session.mjs";
+import {
+  SafariWaitTimeout, checkDesktopEntry, finishSafariChecks, observeSimulatorInput, performSimulatorTap,
+  simulatorInputStatus, startSafariSession, trustedControlClick,
+} from "./safari-session.mjs";
 
 const cold = Object.assign(new Error("Could not create a session: The session timed out while connecting to a Safari instance."), {
   driverCode: "session not created",
@@ -110,4 +113,96 @@ test("the independent iOS control rejects PR 33's incomplete press, untrusted an
   assert.equal(trustedControlClick([...partial, ["click", false, "plain-button"]]), false);
   assert.equal(trustedControlClick([...partial, ["click", true, "other-button"]]), false);
   assert.equal(trustedControlClick([...partial, ["touchend", true, "plain-button"], ["click", true, "plain-button"]]), true);
+});
+
+const initial = "Untitled project";
+const expected = "Safari upgrade 18ab";
+const silent = { value: initial, focused: true, events: [] };
+const typed = { value: expected, focused: true, events: [[true, "insertText", expected.length]] };
+const timeout = new SafariWaitTimeout("Timed out waiting for native input for independent field");
+
+function runProbe(observations: unknown[], selector = "#plain-name", failure: Error = timeout) {
+  const probe = { expected, initial, initialLength: initial.length };
+  let i = 0;
+  return observeSimulatorInput(selector, probe, async (check: () => Promise<boolean>) => {
+    while (i < observations.length) if (await check()) return;
+    throw failure;
+  }, () => observations[i++]);
+}
+
+test("previous trusted input traces and delayed real typing keep the original success criterion", async () => {
+  const previous = { stage: "independent field", expected, initialLength: initial.length, observed: typed };
+  assert.equal(simulatorInputStatus(previous), "typed");
+  assert.equal(simulatorInputStatus({ ...previous, observed: silent }), "unverified");
+  assert.equal(await runProbe([silent, typed]), undefined);
+  assert.equal(await runProbe([typed], '[data-testid="project-name-input"]'), undefined);
+  for (const report of [{ passed: false, phase: "last" }, { simulator: {}, passed: false, phase: "last" }]) {
+    finishSafariChecks(report, undefined);
+    assert.equal(report.phase, "complete");
+    assert.equal(report.passed, true);
+  }
+});
+
+test("only a silent focused plain input can defer the same error for subsequent Studio checks", async () => {
+  const blocked = await runProbe([silent, silent]);
+  assert.equal(blocked, timeout);
+  const phase = "iPhone plain HTML text entry";
+  const report = {
+    passed: false, phase: "Second tab stays editable until consent",
+    simulator: { plainInputFailure: { phase }, studioChecks: { startupPlayback: "passed", twoTabUpdate: "passed" } },
+  };
+  assert.throws(() => finishSafariChecks(report, blocked), error => error === timeout);
+  assert.equal(report.passed, false);
+  assert.equal(report.phase, phase);
+  assert.equal(report.simulator.studioChecks.twoTabUpdate, "passed");
+  await assert.rejects(runProbe([silent], '[data-testid="project-name-input"]'), timeout);
+});
+
+test("a partial edit, focus loss or any input event cannot be hidden by a later silent poll", async () => {
+  for (const observation of [
+    { ...silent, value: "x".repeat(initial.length) },
+    { ...silent, value: expected },
+    { ...silent, focused: false },
+    { ...silent, events: [[true, "deleteContentBackward", 0]] },
+    { ...typed, events: [[false, "insertText", expected.length]] },
+    { ...silent, events: null },
+  ]) {
+    await assert.rejects(runProbe([observation, silent]), timeout);
+  }
+});
+
+test("a missing observation, driver error, abort or polling fault remains immediately fatal", async () => {
+  await assert.rejects(runProbe([]), timeout);
+  for (const error of [
+    new Error(timeout.message), new DOMException("Abort", "AbortError"),
+    new SafariWaitTimeout(timeout.message, { cause: new Error("poll failed") }),
+  ]) {
+    await assert.rejects(runProbe([silent], "#plain-name", error), cause => cause === error);
+  }
+});
+
+test("desktop diagnostics observe the cleared field and retain the entry failure without retry", async () => {
+  const probe = {};
+  const cleared = { length: 0, focused: true };
+  const after = { length: 4, focused: false };
+  const observations = [cleared, after];
+  let entries = 0;
+  await assert.rejects(checkDesktopEntry(probe, () => observations.shift(), async () => {
+    entries++;
+    throw timeout;
+  }), error => error === timeout);
+  assert.equal(entries, 1);
+  assert.deepEqual(probe, { afterClear: cleared, afterAttempt: after });
+  const success = {};
+  await checkDesktopEntry(success, () => cleared, async () => {});
+  assert.deepEqual(success, { afterClear: cleared });
+});
+
+test("desktop observation errors cannot turn a failure into a pass or a pass into a failure", async () => {
+  const disconnected = () => { throw Error("no driver"); };
+  const success = {};
+  await checkDesktopEntry(success, disconnected, async () => {});
+  assert.deepEqual(success, { afterClear: { diagnosticError: "no driver" } });
+  await assert.rejects(checkDesktopEntry({}, disconnected, async () => { throw timeout; }),
+    error => error === timeout);
 });
