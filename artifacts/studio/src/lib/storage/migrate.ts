@@ -9,6 +9,7 @@ import type {
 import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
 import { instrumentSampleKeys, normalizeInstrumentDefinition } from "../audio/multisampleDefinition";
 import { normalizeMixerRouting } from "../audio/mixerRouting";
+import { clipEnvelope } from "../audio/clipEnvelope";
 import { normalizeTrackTrim } from "../audio/trackMixControls";
 
 /**
@@ -34,15 +35,18 @@ import { normalizeTrackTrim } from "../audio/trackMixControls";
  *   v10 — Preserve bus inserts, solo, automation and bus auxiliary sends.
  *   v11 — Preserve automation targets for individual bus inserts and sends.
  *   v12 — Preserve track trim, polarity, pre-fader sends and versioned native mixer inserts.
+ *   v13 — Preserve clip gain, playback-relative fades and track-keyed compression.
  */
-export const CURRENT_SCHEMA_VERSION = 12;
+export const CURRENT_SCHEMA_VERSION = 13;
 
 /** Emit the lowest writer version that preserves the project's behavior. */
 export function projectWriteSchemaVersion({ tracks, mixerBuses }: Pick<Project, "tracks" | "mixerBuses">): number {
+  if (tracks.some(t => t.audioClips?.some(c => c.envelope)) ||
+      mixerBuses?.some(bus => bus.inserts?.some(insert => insert.kind === "sidechain"))) return 13;
   if (tracks.some((track) => normalizeTrackTrim(track.trimDb) !== undefined || track.polarityInverted === true ||
       track.preFaderAuxSends?.length)) return 12;
   if (mixerBuses?.some((bus) => bus.inserts?.some((insert) => insert.parameterVersion !== undefined || insert.mix !== undefined ||
-      (insert.kind !== "compressor" && (("q" in insert && insert.q !== undefined) || insert.gain !== undefined || !["highpass", "lowpass"].includes(insert.kind)))) ||
+      (insert.kind !== "compressor" && insert.kind !== "sidechain" && (("q" in insert && insert.q !== undefined) || insert.gain !== undefined || !["highpass", "lowpass"].includes(insert.kind)))) ||
       bus.automationLanes?.some((lane) => lane.interpolation === "smooth" || ["gain", "q", "mix"].includes(lane.param)))) return 12;
   if (mixerBuses?.some((bus) => bus.automationLanes?.some((lane) => "targetId" in lane && lane.breakpoints.length > 0))) return 11;
   if (mixerBuses?.some((bus) => bus.solo || bus.inserts?.length || bus.automationLanes?.length ||
@@ -199,7 +203,7 @@ function migrateTrack(t: unknown): Track {
     armed: !(raw.kind === "vocals" && raw.reference === true) && !!raw.armed,
     reference: raw.kind === "vocals" && raw.reference === true ? true : undefined,
     noteClips: Array.isArray(raw.noteClips) ? (raw.noteClips as Track["noteClips"]) : [],
-    audioClips: Array.isArray(raw.audioClips) ? (raw.audioClips as Track["audioClips"]) : [],
+    audioClips: Array.isArray(raw.audioClips) ? raw.audioClips.map(c=>c?.envelope ? {...c,envelope:clipEnvelope(c)}:c) : [],
     fx: {
       reverb: typeof raw.fx === "object" && raw.fx && typeof (raw.fx as { reverb?: number }).reverb === "number" ? (raw.fx as { reverb: number }).reverb : 0.1,
       delay: typeof raw.fx === "object" && raw.fx && typeof (raw.fx as { delay?: number }).delay === "number" ? (raw.fx as { delay: number }).delay : 0,

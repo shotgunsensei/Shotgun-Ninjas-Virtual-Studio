@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.6.0-rc.4 · Reversible region edits and keyed dynamics
+
+[Gain, fades and track-keyed compression](docs/CLIP_AND_SIDECHAIN.md) use shared native processing during playback and export. Dry stems bypass region processing. The v13 writer is conditional. Save a backup before downgrading.
+
 ## 4.6.0-rc.3 · Local versions and Studio Originals
 
 - Detect conflicting writes across tabs before changing media. Keep individual drafts and expose save failures and quota warnings.

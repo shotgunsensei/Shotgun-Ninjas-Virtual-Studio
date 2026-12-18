@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — Use native detector and region gain graphs. Retire the key analyser after idle and preserve the existing unedited loop optimization.
+
 **[4.6 rc.3](../../docs/LOCAL_VERSIONS.md)** — Compare revisions before writing blobs, keep fingerprints outside IDB, cache only committed writes. Render two chorus bars for genre previews. The full collection is opt-in for QA.
 
 **[4.6 rc.2](../../docs/SHOGUN_GRAND.md)** — Shared audio context, visible-only scope, bounded per-file piano preparation and explicit offline transfer. Bundle budget passed. No increase to decoded limits.

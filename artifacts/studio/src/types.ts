@@ -352,6 +352,8 @@ export interface NoteClip {
 
 export interface AudioClip {
   id: string;
+  /** Non-destructive region gain before track processing, in playback order. */
+  envelope?: import("./lib/audio/clipEnvelope").ClipEnvelope;
   // beats
   start: number;
   // seconds — visible/audible length of the clip
@@ -404,6 +406,7 @@ export type MixerFilterKind = "highpass" | "lowpass" | "bandpass" | "notch" | "p
 export type MixerBusInsert = { id: string; enabled: boolean; parameterVersion?: 1; mix?: number } & (
   | { kind: MixerFilterKind; frequency: number; q?: number; gain?: number }
   | { kind: "compressor"; threshold: number; ratio: number }
+  | { kind: "sidechain"; keyTrackId?: string; threshold: number }
   | { kind: "amp"; drive: number; bass: number; presence: number; frequency: number; gain?: number }
 );
 

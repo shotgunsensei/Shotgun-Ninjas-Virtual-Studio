@@ -52,6 +52,13 @@ export class LiveMixerRouting {
   private readonly retiringBuses = new Set<LiveBus>();
   private readonly meterReaders = new Map<string, number>();
   private readonly tracks = new Set<LiveTrack>();
+  private readonly keyed = new Map<string, Set<LiveBus>>();
+  private bind(source: LiveTrack, active: boolean) {
+    this.keyed.get(source.id)?.forEach(bus=>bus.processing.bindKey(source.id,source.output,active));
+  }
+  keyReduction(busId:string, insertId:string) {
+    return this.buses.get(busId)?.processing.keyReduction(insertId);
+  }
   private baseRouting = normalizeMixerRouting([], []);
   private routing = this.baseRouting;
   private readonly automation = new Set<ReturnType<typeof createMixerBusProcessing>>();
@@ -143,6 +150,7 @@ export class LiveMixerRouting {
       this.setRoutes(node, [], false);
     }
 
+    this.keyed.clear();
     const created = new Set<LiveBus>();
     for (const bus of this.routing.buses) {
       const node = this.buses.get(bus.id);
@@ -158,6 +166,12 @@ export class LiveMixerRouting {
     }
     for (const bus of this.routing.buses) {
       const node = this.buses.get(bus.id)!;
+      for (const insert of bus.inserts ?? []) {
+        if (insert.kind !== "sidechain" || !insert.enabled || !insert.keyTrackId) continue;
+        const targets=this.keyed.get(insert.keyTrackId) ?? new Set<LiveBus>();
+        targets.add(node);
+        this.keyed.set(insert.keyTrackId,targets);
+      }
       const route = { outputBusId: bus.outputBusId, auxSends: bus.auxSends, dryEnabled: this.routing.busDryEnabled.has(bus.id) };
       const sendAutomation = new Set(bus.automationLanes?.flatMap((lane) => lane.param === "send" ? [lane.targetId] : []));
       this.setRoutes(node, this.edgeSpecs(route, master, (id) => plan.busDelay(bus.id, id), sendAutomation), created.has(node));
@@ -171,6 +185,7 @@ export class LiveMixerRouting {
       else this.automation.delete(node.processing);
     }
     for (const source of this.tracks) {
+      this.bind(source,true);
       // A voice can briefly outlive its snapshot. Suppress a new direct path when a custom bus is soloed.
       const route = this.routing.tracks.get(source.id) ?? (this.routing === this.baseRouting ? undefined : { dryEnabled: false });
       this.setRoutes(source, this.edgeSpecs(route, master, plan.trackDelay, undefined, source.preFader), false);
@@ -194,7 +209,9 @@ export class LiveMixerRouting {
       throw error;
     }
     this.tracks.add(source);
+    this.bind(source,true);
     return () => {
+      this.bind(source,false);
       if (this.tracks.delete(source)) this.disposeOutput(source);
     };
   }
@@ -207,6 +224,7 @@ export class LiveMixerRouting {
     this.cleanupTime = undefined;
     for (const source of this.tracks) this.disposeOutput(source);
     this.tracks.clear();
+    this.keyed.clear();
     for (const node of this.buses.values()) this.disposeBus(node);
     for (const node of this.retiringBuses) this.disposeBus(node);
     this.buses.clear();

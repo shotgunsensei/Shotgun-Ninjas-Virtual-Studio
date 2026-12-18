@@ -361,6 +361,7 @@ export function planChanges(source: Project, data: unknown, rights: Permission, 
             start: clip.start + (start * project.bpm) / 60,
             durationSec: end - start,
             offsetSec: (clip.offsetSec ?? 0) + start,
+            envelope: clip.envelope && { ...clip.envelope, skipSec: clip.envelope.skipSec + start },
             sourceDurationSec: clip.sourceDurationSec ?? (clip.offsetSec ?? 0) + clip.durationSec,
           };
         });

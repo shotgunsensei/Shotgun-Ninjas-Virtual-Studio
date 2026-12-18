@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Clip envelope rollback
+
+Write schema 13 only for songs using clip envelopes or sidechain inserts. Keep a version in Load and a portable project with samples before changing builds. To open the arrangement in rc.3, restore a separate copy in rc.4, remove sidechain inserts and their lanes, use Reset this clip on every edited region, save a v2 portable backup, and verify it in a second browser profile. Retain the original processed project and a WAV mix. Older clients cannot reproduce these gain curves. Do not downgrade the active profile or clear IndexedDB.
+
 ## Local revision and version rollback
 
 Before testing a downgrade, save a sample-inclusive portable copy of each open branch and restore it in a second profile. Close editing tabs before switching versions. This change uses additive metadata in the existing v2 IndexedDB stores. A snapshot is a separate project with copied media. Restore it as a working copy before downgrading. Older clients ignore revision counters, treat snapshots as ordinary projects, and only display the most recent recovery slot. Preserve the database, secondary drafts and same-origin assets. Avoid running old writers beside the upgraded editor.

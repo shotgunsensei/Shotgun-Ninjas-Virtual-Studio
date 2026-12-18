@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Audio region and key checks
+
+Keep clip-envelope.spec.ts and sidechain-control.spec.ts independent of any real microphone or loopback. Check sidechain-only stem feeds for leakage. Preserve shared source offsets in Producer splits. Use [listening and rollback notes](docs/CLIP_AND_SIDECHAIN.md).
+
 ## Local versions and score acceptance
 
 Exercise two real tabs and an aborted media write in revision-safety.spec.ts. Keep the draft and durable revisions in the write transaction. Restore an independent snapshot after deletion of the source. Run genre-scores.spec.ts with STUDIO_SCORE_EVIDENCE pointing to a new JSON file for all 25 WAV exports. Never count score parts as new recordings. See [local versions](docs/LOCAL_VERSIONS.md).

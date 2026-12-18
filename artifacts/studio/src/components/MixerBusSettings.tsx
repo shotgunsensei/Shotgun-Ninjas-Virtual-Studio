@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { ChevronDown, ChevronUp, Sliders, Trash2 } from "lucide-react";
 import { BUS_AUTOMATION_RANGES, mixerBusAutomationKey } from "../lib/audio/mixerBusAutomation";
 import { isValidAuxSend } from "../lib/audio/mixerRouting";
 import { MIXER_INSERTS, createMixerInsert, getMixerInsertValue } from "../lib/plugins/mixerInserts";
-import { getStore, makeId } from "../store";
+import { getStore, makeId, useStore } from "../store";
+import { audio } from "../lib/audio/engine";
+import { visualTicker } from "../lib/visualTicker";
 import type { MixerBus, MixerBusAutomationLane, MixerBusAutomationTarget, MixerBusInsert } from "../types";
 import { FloatingMixerWindow } from "./FloatingMixerWindow";
 import {
@@ -55,7 +57,50 @@ function BusNumberField({ label, accessibleName, value, min, max, onCommit }: {
 let insertClipboard: MixerBusInsert | undefined;
 let automationClipboard: Pick<MixerBusAutomationLane, "interpolation" | "breakpoints"> & { param: MixerBusAutomationTarget["param"]; unit: string } | undefined;
 
-function InsertParameters({ insert, label, replace, applyPreset }: {
+function SidechainInput({busId, insert,label, replace}:{
+  busId:string;
+  insert:Extract<MixerBusInsert,{kind:"sidechain"}>;
+  label:string;
+  replace:(next:MixerBusInsert)=>void;
+}) {
+  const tracks=useStore(s=>s.project.tracks);
+  const value=useRef<HTMLOutputElement>(null);
+  const missing=!!insert.keyTrackId && !tracks.some(t=>t.id===insert.keyTrackId && !t.reference);
+  useEffect(()=>{
+    const output=value.current;
+    if(!output || !insert.enabled || !insert.keyTrackId || missing)return;
+    let off:(()=>void)|undefined;
+    let last=0;
+    function show(visible:boolean){
+      off?.();
+      if(!visible)return;
+      off=visualTicker.subscribe(now=>{
+        if(now-last<90)return;
+        last=now;
+        const db=audio.keyReduction(busId,insert.id);
+        output!.textContent=db===undefined?"Idle":db.toFixed(1)+" dB";
+      });
+    }
+    const observer=new IntersectionObserver(entries=>show(entries[0].isIntersecting));
+    observer.observe(output);
+    return ()=>{observer.disconnect();off?.();};
+  },[busId,insert.id,insert.keyTrackId,insert.enabled,missing]);
+  return <div className="space-y-1">
+    <label className={LABEL_CLASS}>Key track · post-fader
+      <select className={CONTROL_CLASS+" w-full"} value={missing?"":insert.keyTrackId??""}
+        aria-label={label+" key track"} onChange={event=>replace({...insert,keyTrackId:event.target.value||undefined})}>
+        <option value="">{missing?"Missing track · choose another":"No key · dry"}</option>
+        {tracks.filter(t=>!t.reference).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>
+    </label>
+    <div className={LABEL_CLASS}>4∶1 · 18 ms · Wet reduction <output aria-live="off" className="text-neon" ref={value}>
+      {insert.enabled && !missing && insert.keyTrackId?"Idle":"Bypassed"}
+    </output></div>
+  </div>;
+}
+
+function InsertParameters({ busId,insert, label, replace, applyPreset }: {
+  busId:string;
   insert: MixerBusInsert;
   label: string;
   replace: (next: MixerBusInsert) => void;
@@ -64,6 +109,7 @@ function InsertParameters({ insert, label, replace, applyPreset }: {
   const { parameters, presets } = MIXER_INSERTS[insert.kind];
   return (
     <>
+      {insert.kind==="sidechain" && <SidechainInput busId={busId} insert={insert} label={label} replace={replace}/>}
       <div className="grid grid-cols-2 gap-1">
         {parameters.map((param) => {
           const scale = param.unit === "%" ? 100 : 1;
@@ -124,7 +170,7 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
         {inserts.map((insert, index) => {
           const { name } = MIXER_INSERTS[insert.kind];
           const label = `${name} insert ${index + 1}`;
-          const applyPreset = (preset?: string) => replace({ ...createMixerInsert(insert.kind, insert.id, preset), enabled: insert.enabled });
+          const applyPreset = (preset?: string) => replace({ ...createMixerInsert(insert.kind, insert.id, preset), enabled: insert.enabled, ...(insert.kind==="sidechain"?{keyTrackId:insert.keyTrackId}:{}) });
           const latencyDescription = insert.kind === "compressor" ? "6 ms compensated" : "";
           return (
             <li key={insert.id} className="space-y-1 rounded border border-border/60 p-1.5">
@@ -138,7 +184,7 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
                     </button>
                   }>
                   <div className="space-y-2">
-                    <InsertParameters insert={insert} label={label} replace={replace} applyPreset={applyPreset} />
+                    <InsertParameters busId={bus.id} insert={insert} label={label} replace={replace} applyPreset={applyPreset} />
                     <div className="flex items-center gap-1">
                       <InsertBypass insert={insert} label={label} replace={replace} />
                       <button type="button" aria-label={`Reset ${label}`} className={BUTTON_CLASS} onClick={() => applyPreset()}>Reset</button>
@@ -146,7 +192,7 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
                   </div>
                 </FloatingMixerWindow>
               </div>
-              <InsertParameters insert={insert} label={label} replace={replace} applyPreset={applyPreset} />
+              <InsertParameters busId={bus.id} insert={insert} label={label} replace={replace} applyPreset={applyPreset} />
               <div className="flex items-center gap-1">
                 <InsertBypass insert={insert} label={label} replace={replace} />
                 <button type="button" aria-label={`Move ${label} up`} disabled={index === 0} className={`${BUTTON_CLASS} disabled:opacity-50`}

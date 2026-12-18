@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — The native sidechain uses post-fader track audio. Processed stems can render the detector without including it in the mix. Region gain and fades are applied before track processing.
+
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Genre previews render the actual two-bar chorus with the existing offline engine. Project BPM is applied to editable event times. Audio playback rate is unchanged. Vault cancellation, project replacement and Panic retain ownership.
 
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — SHA-verified FLAC becomes project-owned PCM16 WAV through the existing SFZ subset. The shared player has 16 or 32 voices. The lab FluidSynth trial is outside the runtime.

@@ -2,6 +2,7 @@ import { studioAudioContext } from "./toneContext";
 import * as Tone from "tone";
 import type {
   AnyPreset,
+  AudioClip,
   AutomationInterpolation,
   AutomationLane,
   AutomationParamId,
@@ -3291,6 +3292,10 @@ class AudioEngine {
     return (this.voices.get(trackId)?.signalMeter ?? this.leanDrumVoices.get(trackId)?.signalMeter)?.getLevels();
   }
 
+  keyReduction(busId:string, insertId:string) {
+    return this.liveMixer.keyReduction(busId,insertId);
+  }
+
   observeMixerBusLevels(busId: string) {
     return this.liveMixer.observeBusLevels(busId);
   }
@@ -3588,14 +3593,7 @@ class AudioEngine {
 
   scheduleAudioClip(
     track: Track,
-    clip: {
-      id: string;
-      start: number;
-      durationSec: number;
-      offsetSec?: number;
-      blob?: Blob;
-      reversed?: boolean;
-    },
+    clip: AudioClip,
   ): { id: number; player: ClipPlayer; ready: Promise<void> } | null {
     const flags = getFirstPlayFlags();
     if (flags.disableProjectSchedules || flags.disableTransportCallbacks) {
@@ -3614,7 +3612,7 @@ class AudioEngine {
       clipId: clip.id,
       durationSec: clip.durationSec,
     });
-    const player = new ClipPlayer(resolveToneContextInput(v.filter));
+    const player = new ClipPlayer(resolveToneContextInput(v.filter), clip);
     trackToneCreate("scheduledPlayer", track.id);
     this.activeAudioPlayers.add(player);
     const origDispose = player.dispose.bind(player);

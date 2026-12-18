@@ -1,4 +1,5 @@
 import type {
+  AudioClip,
   AutomationBreakpoint,
   FxModuleSettings,
   DrumPieceSettings,
@@ -24,6 +25,7 @@ import { createSendEffect } from "./spatialEffects";
 import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope";
 import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
 import { MultisamplePlayback } from "./multisamplePlayback";
+import { clipEnvelope, connectClip } from "./clipEnvelope";
 import { reverseAudioClipSource } from "./audioClipSource";
 import { trackTrimGain } from "./trackMixControls";
 import {
@@ -156,6 +158,7 @@ export interface StemRenderOptions extends RenderOptions {
 }
 
 type RoutingTarget =
+  | { kind:"processed-track"; id:string }
   | { kind: "bus"; id: string; inMix?: boolean }
   | { kind: "dry-source"; id: string };
 
@@ -293,6 +296,7 @@ function scheduleTrackLane(
 interface ExportPlan extends ExportRange {
   sampleRate: number;
   audibleTracks: Track[];
+  detectorOnly: Set<string>;
   trackAutomation: Map<Track, LinearAutomation>;
   drySource: boolean;
   mixerRouting: MixerRouting;
@@ -630,10 +634,22 @@ function createExportPlan(
     ? scopeMixerRouting(mixRouting, new Set([busStem.id]), false)
     : mixRouting;
   const connectsBuiltInSends = !source && !busStem && !baseRouting.buses.some((bus) => bus.solo);
-  const audibleTracks = source
-    ? project.tracks.filter((track) => track.id === source.id && !track.reference)
+  const isolated = source ?? (target?.kind === "processed-track" ? target : undefined);
+  const audibleTracks = isolated
+    ? project.tracks.filter((track) => track.id === isolated.id && !track.reference)
     : tracksForMixdown(project).filter((track) => trackHasRoute(mixerRouting, track));
   const reachableBusIds = reachableMixerBusIds(mixerRouting, audibleTracks);
+  // Process keys excluded by stem routing without adding their sends or audio
+  // to the stem. Reference, muted and track-solo exclusions remain silent.
+  const detectorOnly = new Set<string>();
+  const keyIds = new Set(mixerRouting.buses.flatMap(bus => !reachableBusIds.has(bus.id) ? [] :
+    bus.inserts?.flatMap(i => i.enabled && i.kind === "sidechain" && i.keyTrackId ? [i.keyTrackId] : []) ?? []));
+  if(keyIds.size) for(const track of tracksForMixdown(project)){
+    if(keyIds.has(track.id) && !audibleTracks.includes(track)){
+      detectorOnly.add(track.id);
+      audibleTracks.push(track);
+    }
+  }
   const delayCompensation = planMixerDelayCompensation(mixerRouting, sampleRate);
   const delayFrames = delayCompensation.masterLatencySamples;
   const outputFrames = Math.ceil(outputRange.renderSec * sampleRate);
@@ -676,6 +692,12 @@ function createExportPlan(
   const missingTimelineAudio = new Set<string>();
   const warnings: string[] = [];
   if (truncatedHistory) warnings.push(TRUNCATED_BUS_HISTORY_WARNING);
+  if (!source) for (const bus of mixerRouting.buses) {
+    for(const insert of bus.inserts ?? []) {
+      if(reachableBusIds.has(bus.id) && insert.kind==="sidechain" && insert.enabled && insert.keyTrackId && !audibleTracks.some(t=>t.id===insert.keyTrackId))
+        warnings.push("Sidechain on "+bus.name+" has no audible key track in this render.");
+    }
+  }
 
   for (const track of audibleTracks) {
     let trackNeedsApproximation = false;
@@ -783,6 +805,7 @@ function createExportPlan(
     ...range,
     sampleRate,
     audibleTracks,
+    detectorOnly,
     trackAutomation,
     drySource: source !== undefined,
     mixerRouting,
@@ -1094,6 +1117,7 @@ async function decodeNativeSampleBanks(
 }
 
 interface NativeTrackGraph {
+  postFader?: GainNode;
   input: GainNode;
   nodes: AudioNode[];
   pieceSends?: Record<SendBusId, GainNode>;
@@ -1110,6 +1134,7 @@ interface NativeSendBusGraph {
 }
 
 interface NativeMixerBusGraph {
+  bindKey(id:string,source:AudioNode):void;
   inputs: Map<string, GainNode>;
   dispose(): void;
 }
@@ -1262,7 +1287,8 @@ async function renderNativeMix(
     for (const track of plan.audibleTracks) {
       let graph: NativeTrackGraph;
       if (master && mixerBuses && sendBuses) {
-        const route = plan.mixerRouting.tracks.get(track.id);
+        const control = plan.detectorOnly.has(track.id);
+        const route = control ? undefined : plan.mixerRouting.tracks.get(track.id);
         const dryDestination = route?.dryEnabled
           ? route.outputBusId === undefined ? master.input : mixerBuses.inputs.get(route.outputBusId)
           : undefined;
@@ -1277,7 +1303,12 @@ async function renderNativeMix(
             preFader: route?.preFaderAuxSends?.includes(busId) ?? false,
           });
         }
-        graph = createNativeTrackGraph(ctx, track, destination, sendBuses.inputs, auxSends, plan, project.bpm);
+        const sink = control ? ctx.createGain() : undefined;
+        if(sink) cleanupNodes.push(sink);
+        const returns = sink ? Object.fromEntries(SEND_BUS_IDS.map(id=>[id,sink])) as Record<SendBusId,GainNode> : sendBuses.inputs;
+        graph = createNativeTrackGraph(ctx, track, destination, returns, auxSends, plan, project.bpm);
+        if(control) graph.pieceSends ??= returns;
+        if(graph.postFader) mixerBuses.bindKey(track.id,graph.postFader);
       } else {
         // Both source types feed the same pre-mixer point as a processed stem.
         const input = ctx.createGain();
@@ -1805,7 +1836,10 @@ function createNativeMixerBusGraph(
       // its rendered effects tail.
       processor.schedule(plan.startBeat, plan.endBeat, 0, 60 / bpm);
     }
-    return { inputs, dispose };
+    const keyed=active.filter(bus=>bus.inserts?.some(i=>i.enabled && i.kind==="sidechain"));
+    return { inputs, dispose, bindKey(id,source){
+      for(const bus of keyed)processors.get(bus.id)?.bindKey(id,source,true);
+    } };
   } catch (error) {
     dispose();
     throw error;
@@ -1968,7 +2002,7 @@ function createNativeTrackGraph(
     send.connect(sendDestinations[busId]);
     nodes.push(send);
   }
-  return { input, nodes, pieceSends };
+  return { input, nodes, pieceSends, postFader:fader };
 }
 
 function nativeTrackSendLevels(track: Track): Record<SendBusId, number> {
@@ -2503,7 +2537,7 @@ function scheduleNativeAudioClip(
   ctx: OfflineAudioContext,
   destination: AudioNode,
   buffer: AudioBuffer | undefined,
-  clip: { id: string; start: number; durationSec: number; offsetSec?: number; reversed?: boolean },
+  clip: AudioClip,
   bpm: number,
   plan: ExportPlan,
 ): void {
@@ -2532,6 +2566,8 @@ function scheduleNativeAudioClip(
   if (outputDuration <= 0) return;
   const src = ctx.createBufferSource();
   src.buffer = buffer;
+  const env = !plan.drySource && clip.envelope ? clipEnvelope(clip) : undefined;
+  let target = destination;
   if (outputDuration < available) {
     // Only the selected clip audio drives the effect tail. Fade the range
     // cutoff over its final few milliseconds to avoid driving a click.
@@ -2539,10 +2575,10 @@ function scheduleNativeAudioClip(
     const end = when + outputDuration;
     edge.gain.setValueAtTime(1, Math.max(when, end - 0.003));
     edge.gain.linearRampToValueAtTime(0, end);
-    src.connect(edge).connect(destination);
-  } else {
-    src.connect(destination);
+    edge.connect(destination);
+    target = edge;
   }
+  connectClip(src, target, env, when, sourceOffset-offset, outputDuration);
   src.start(when, sourceOffset, outputDuration);
   recordExportTrace("native-audio-clip", { clipId: clip.id, reversed: !!clip.reversed });
   recordExportTrace("native-source", { kind: "AudioBufferSourceNode", clipId: clip.id });
@@ -2700,15 +2736,7 @@ async function renderTrackStemResult(project: Project, trackId: string, options:
   if (options.stemMode === "dry-source") {
     return renderRoutingTarget(project, "wav", undefined, options, { kind: "dry-source", id: trackId });
   }
-  const soloProject: Project = {
-    ...project,
-    tracks: project.tracks.map((t) => ({
-      ...t,
-      muted: t.id !== trackId,
-      solo: false,
-    })),
-  };
-  return renderProject(soloProject, "wav", undefined, options);
+  return renderRoutingTarget(project, "wav", undefined, options, { kind:"processed-track", id:trackId });
 }
 
 /** Render the bus contribution through its downstream faders without adding other feeds. */
