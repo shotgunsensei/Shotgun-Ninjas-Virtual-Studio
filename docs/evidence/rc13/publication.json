@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T18:14:58.551Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "935295d73caa87a59479e06f38fdd53cfc676eaf",
+  "githubTree": "02d8aee2b7cb1926048a0ce4a0385afb7c8d8fe6",
+  "build": {
+    "version": "4.6.0-rc.13",
+    "revision": "dbd21f9828e20969276a73934edebfdbfad659df",
+    "builtAt": "2026-12-18T18:12:31.011Z"
+  },
+  "entry": "/assets/index-DMslcDa9.js",
+  "active": 125,
+  "activeSha256": "a97bf52c54440a6fe0c65fe0429cecdbb4d789a13f8feb8cf5839df6d0e10fef",
+  "retained": 125,
+  "retainedSha256": "a33789bb8640d7c4223309313582cf26aa0ad4cf49712fab1054e79e02be4a1c",
+  "uniqueBundles": 226,
+  "mediaAndMetadata": 717
+}

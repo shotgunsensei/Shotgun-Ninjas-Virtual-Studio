@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — For 16- or 24-bit WAV and FLAC mixes up to three minutes with the tail, Export song offers an optional intersample ceiling with a post-processing check. Compare the original Night Signal files in the guide.
+
 [Release evidence and remaining device checks](docs/STUDIO_QUALIFICATION.md) · [Manual vocal pitch editing](docs/MANUAL_PITCH.md) · [Playback and layout gallery](docs/evidence/layout14/README.md)
 
 **[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Play five recorded brass and woodwind banks and edit measured notes in [Vocal Lab](docs/MANUAL_PITCH.md). Compare the [original audio fingerprints](docs/evidence/wind/PCM_FINGERPRINTS.md) before counting content.

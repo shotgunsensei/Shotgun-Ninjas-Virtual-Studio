@@ -289,6 +289,9 @@ function MasteringControls() {
             </label>
           </div>
         </div>
+        <p className="text-xs text-muted-foreground">
+          Targeted WAV uses linear gain. For dynamic limiting choose True-peak ceiling in Export song for a stereo 16-bit or 24-bit WAV or FLAC mix up to 180 s.
+        </p>
         {!validTargets && <p className="text-xs text-amber-300">Enter a target from −70 to 0 LUFS and a ceiling from −24 to 0 dBTP.</p>}
         {analysis && analysis.integratedLufs === null && <p className="text-xs text-muted-foreground">The render has no complete 400 ms window above the loudness gate.</p>}
         {advice && <div className="space-y-1 rounded-md border border-border p-3 text-sm" data-testid="mastering-suggestion">

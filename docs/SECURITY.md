@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The limiter uses a local worker. Export readings stay out of shared artwork. Post-publication checks use public factory studies and fresh browser contexts with local saving only.
+
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Only selected assets are fetched. HTTP failures and mismatched hashes remain failures. A network error before a response can retry once. Pitch edits and master recovery remain local. The pitch worker receives the selected source only.
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Cabinet PCM travels in full and compact project backups. Project-only files omit the response audio. The optional cloud serializer separates audio by digest and hosted services remain disabled. Process vocals locally.

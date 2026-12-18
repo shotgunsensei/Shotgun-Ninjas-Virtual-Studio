@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — In Export song → Audio export settings choose integer WAV or FLAC, turn off normalization and choose a True-peak ceiling. Keep the song or selected range and tail within 180 seconds. Read the peak and reduction results in the dialog.
+
 **[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Choose Brass & woodwinds in Sound Vault. Compare dry and mixed examples, then add an instrument with MIDI. In [Vocal Lab](docs/MANUAL_PITCH.md), open Vocal pitch · Cleanup to move a detected note to its target and render a separate track.
 
 **[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — In Amp Arsenal use Load cabinet IR after an amp and compare bypass or wet blend. Open [Vocal pitch · Cleanup](docs/VOCAL_CLEANUP.md) for sharp consonants or a steady noise profile. Audition the processed copy before replacing a take. Click the zoom percentage for 100% at any time.

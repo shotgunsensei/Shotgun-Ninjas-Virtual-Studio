@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Night Signal is an original synthesized musical fixture. WAV and FLAC encode the same limited take. Neither version adds a factory recording, preset or audio catalog entry.
+
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — The new wind files use VSCO 2 Community Edition, CC0. See [all nine inventories](evidence/wind/inventory.json) and [pre-edit PCM audit](evidence/wind/PCM_FINGERPRINTS.md). Forge Room credits on the site include the CC BY 4.0 attribution and adaptation notice.
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — The cabinet impulse and listening signals are original tests. A verified CC0 clarinet was used as a preservation control. User-loaded impulses remain user media. Review distribution rights before sharing archives.

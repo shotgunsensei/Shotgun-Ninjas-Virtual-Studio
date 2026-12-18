@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The native mix renderer finishes first. The shared detector runs in a worker with linked gain and a second measurement. Final PCM uses the common quantizer. It requires no extra live audio context or project format.
+
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — The selected instrument uses [bounded concurrent reads](PACK_TRANSFER.md) with one ordered consumer. The existing pitch worker renders per-note targets to an independent float WAV. No new project fields are required.
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — A bus insert stores a bounded impulse and uses one convolution graph for transport and bounce. Project-only exports omit the response audio and retain a relinking slot. The vocal worker produces an additional muted take.

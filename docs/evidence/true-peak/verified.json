@@ -1,0 +1,601 @@
+{
+  "browser": {
+    "browser": "159.0.8154.112",
+    "measurements": [
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7160840805027836,
+          "outputDbtp": -6.25,
+          "maxReductionDb": 5.533915938097561,
+          "safetyTrimDb": 1.8600343569056885e-08
+        },
+        "same": true,
+        "sampleRate": 44100,
+        "bitDepth": 16,
+        "samplePeak": 0.486907958984375,
+        "frames": 22050,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      },
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7160840805027836,
+          "outputDbtp": -6.25,
+          "maxReductionDb": 5.533915938097561,
+          "safetyTrimDb": 1.8600343569056885e-08
+        },
+        "same": true,
+        "sampleRate": 44100,
+        "bitDepth": 24,
+        "samplePeak": 0.486916184425354,
+        "frames": 22050,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      },
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7157341838884115,
+          "outputDbtp": -6.2500001788676665,
+          "maxReductionDb": 5.5342658161115885,
+          "safetyTrimDb": 0
+        },
+        "same": true,
+        "sampleRate": 48000,
+        "bitDepth": 16,
+        "samplePeak": 0.486846923828125,
+        "frames": 24000,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      },
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7157341838884115,
+          "outputDbtp": -6.2500001788676665,
+          "maxReductionDb": 5.5342658161115885,
+          "safetyTrimDb": 0
+        },
+        "same": true,
+        "sampleRate": 48000,
+        "bitDepth": 24,
+        "samplePeak": 0.4868541955947876,
+        "frames": 24000,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      },
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7141943414321776,
+          "outputDbtp": -6.25,
+          "maxReductionDb": 5.5358057539532695,
+          "safetyTrimDb": 9.538544608431581e-08
+        },
+        "same": true,
+        "sampleRate": 88200,
+        "bitDepth": 16,
+        "samplePeak": 0.4869384765625,
+        "frames": 44100,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      },
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7141943414321776,
+          "outputDbtp": -6.25,
+          "maxReductionDb": 5.5358057539532695,
+          "safetyTrimDb": 9.538544608431581e-08
+        },
+        "same": true,
+        "sampleRate": 88200,
+        "bitDepth": 24,
+        "samplePeak": 0.48695242404937744,
+        "frames": 44100,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      },
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7136249939865467,
+          "outputDbtp": -6.25,
+          "maxReductionDb": 5.5363752879751935,
+          "safetyTrimDb": 2.819617405027051e-07
+        },
+        "same": true,
+        "sampleRate": 96000,
+        "bitDepth": 16,
+        "samplePeak": 0.4869384765625,
+        "frames": 48000,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      },
+      {
+        "report": {
+          "ceilingDbtp": -6,
+          "inputDbtp": -0.7136249939865467,
+          "outputDbtp": -6.25,
+          "maxReductionDb": 5.5363752879751935,
+          "safetyTrimDb": 2.819617405027051e-07
+        },
+        "same": true,
+        "sampleRate": 96000,
+        "bitDepth": 24,
+        "samplePeak": 0.4869382381439209,
+        "frames": 48000,
+        "sameLength": true,
+        "unchanged": true,
+        "progress": true
+      }
+    ]
+  },
+  "scipy": "1.18.1",
+  "libsndfile": "1.2.2",
+  "toneFactor": 64,
+  "renderFactor": 32,
+  "phases": [
+    {
+      "name": "44100-0.25-45",
+      "rate": 44100,
+      "ratio": 0.25,
+      "degrees": 45,
+      "frames": 1764,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.2140029319590346,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4640032140727364,
+      "safetyTrimDb": 2.821137011584738e-07,
+      "measuredInputDbtp": 1.2139640697850236,
+      "measuredOutputDbtp": -1.2500393921738593
+    },
+    {
+      "name": "44100-0.25-39",
+      "rate": 44100,
+      "ratio": 0.25,
+      "degrees": 39,
+      "frames": 1764,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1763374534253381,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4263376993833656,
+      "safetyTrimDb": 2.4595802763545704e-07,
+      "measuredInputDbtp": 1.2137790426474173,
+      "measuredOutputDbtp": -1.2125473582647002
+    },
+    {
+      "name": "44100-0.375-11.25",
+      "rate": 44100,
+      "ratio": 0.375,
+      "degrees": 11.25,
+      "frames": 1764,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.214240962870359,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.464241098900927,
+      "safetyTrimDb": 1.360305677497828e-07,
+      "measuredInputDbtp": 1.2139655965464589,
+      "measuredOutputDbtp": -1.250234560935526
+    },
+    {
+      "name": "44100-0.4375-17",
+      "rate": 44100,
+      "ratio": 0.4375,
+      "degrees": 17,
+      "frames": 1764,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.2121151330375242,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.462115939437887,
+      "safetyTrimDb": 8.064003623937321e-07,
+      "measuredInputDbtp": 1.214099625179684,
+      "measuredOutputDbtp": -1.2476856795130047
+    },
+    {
+      "name": "44100-0.45-60",
+      "rate": 44100,
+      "ratio": 0.45,
+      "degrees": 60,
+      "frames": 1764,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1941074764491892,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4441109616195744,
+      "safetyTrimDb": 3.4851703848406444e-06,
+      "measuredInputDbtp": 1.214316485945221,
+      "measuredOutputDbtp": -1.2295102220862062
+    },
+    {
+      "name": "48000-0.25-45",
+      "rate": 48000,
+      "ratio": 0.25,
+      "degrees": 45,
+      "frames": 1920,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.2140029319590346,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4640032140727364,
+      "safetyTrimDb": 2.821137011584738e-07,
+      "measuredInputDbtp": 1.2139640697850236,
+      "measuredOutputDbtp": -1.25003934601878
+    },
+    {
+      "name": "48000-0.25-39",
+      "rate": 48000,
+      "ratio": 0.25,
+      "degrees": 39,
+      "frames": 1920,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1763374534253381,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.426337680089628,
+      "safetyTrimDb": 2.2666428968254387e-07,
+      "measuredInputDbtp": 1.2137790426474173,
+      "measuredOutputDbtp": -1.2125473927914814
+    },
+    {
+      "name": "48000-0.375-11.25",
+      "rate": 48000,
+      "ratio": 0.375,
+      "degrees": 11.25,
+      "frames": 1920,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.214240962870359,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4642410920737676,
+      "safetyTrimDb": 1.292034088373131e-07,
+      "measuredInputDbtp": 1.2139655965464589,
+      "measuredOutputDbtp": -1.2502346167797949
+    },
+    {
+      "name": "48000-0.4375-17",
+      "rate": 48000,
+      "ratio": 0.4375,
+      "degrees": 17,
+      "frames": 1920,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.211922325093123,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4619225199631156,
+      "safetyTrimDb": 1.948699928563307e-07,
+      "measuredInputDbtp": 1.2140417743611827,
+      "measuredOutputDbtp": -1.2476849055765251
+    },
+    {
+      "name": "48000-0.45-60",
+      "rate": 48000,
+      "ratio": 0.45,
+      "degrees": 60,
+      "frames": 1920,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1941074764491892,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4441106870939553,
+      "safetyTrimDb": 3.210644765350897e-06,
+      "measuredInputDbtp": 1.214316485945221,
+      "measuredOutputDbtp": -1.2295153451344416
+    },
+    {
+      "name": "88200-0.25-45",
+      "rate": 88200,
+      "ratio": 0.25,
+      "degrees": 45,
+      "frames": 3528,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.2140029319590346,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4640032140727364,
+      "safetyTrimDb": 2.821137011584738e-07,
+      "measuredInputDbtp": 1.2139640697850236,
+      "measuredOutputDbtp": -1.2500393452438594
+    },
+    {
+      "name": "88200-0.25-39",
+      "rate": 88200,
+      "ratio": 0.25,
+      "degrees": 39,
+      "frames": 3528,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1763374534253381,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4263376615799963,
+      "safetyTrimDb": 2.081546580262269e-07,
+      "measuredInputDbtp": 1.2137790426474173,
+      "measuredOutputDbtp": -1.212547259431831
+    },
+    {
+      "name": "88200-0.375-11.25",
+      "rate": 88200,
+      "ratio": 0.375,
+      "degrees": 11.25,
+      "frames": 3528,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.214240962870359,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.464241091199367,
+      "safetyTrimDb": 1.2832900778703552e-07,
+      "measuredInputDbtp": 1.2139655965464589,
+      "measuredOutputDbtp": -1.2502345604455487
+    },
+    {
+      "name": "88200-0.4375-17",
+      "rate": 88200,
+      "ratio": 0.4375,
+      "degrees": 17,
+      "frames": 3528,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.211922325093123,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4619228766954118,
+      "safetyTrimDb": 5.516022888990397e-07,
+      "measuredInputDbtp": 1.2140417743611827,
+      "measuredOutputDbtp": -1.2476860598568256
+    },
+    {
+      "name": "88200-0.45-60",
+      "rate": 88200,
+      "ratio": 0.45,
+      "degrees": 60,
+      "frames": 3528,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1941074764491892,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.444109266406812,
+      "safetyTrimDb": 1.7899576222438017e-06,
+      "measuredInputDbtp": 1.214316485945221,
+      "measuredOutputDbtp": -1.2294775833200946
+    },
+    {
+      "name": "96000-0.25-45",
+      "rate": 96000,
+      "ratio": 0.25,
+      "degrees": 45,
+      "frames": 3840,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.2140029319590346,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4640032140727364,
+      "safetyTrimDb": 2.821137011584738e-07,
+      "measuredInputDbtp": 1.2139640697850236,
+      "measuredOutputDbtp": -1.2500393657361406
+    },
+    {
+      "name": "96000-0.25-39",
+      "rate": 96000,
+      "ratio": 0.25,
+      "degrees": 39,
+      "frames": 3840,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1763374534253381,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4263376752547785,
+      "safetyTrimDb": 2.2182943997433506e-07,
+      "measuredInputDbtp": 1.2137790426474173,
+      "measuredOutputDbtp": -1.2125472607464014
+    },
+    {
+      "name": "96000-0.375-11.25",
+      "rate": 96000,
+      "ratio": 0.375,
+      "degrees": 11.25,
+      "frames": 3840,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.214240962870359,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4642411149211036,
+      "safetyTrimDb": 1.520507454231516e-07,
+      "measuredInputDbtp": 1.2139655965464589,
+      "measuredOutputDbtp": -1.250234563340724
+    },
+    {
+      "name": "96000-0.4375-17",
+      "rate": 96000,
+      "ratio": 0.4375,
+      "degrees": 17,
+      "frames": 3840,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.211922325093123,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.4619228609556822,
+      "safetyTrimDb": 5.358625591128442e-07,
+      "measuredInputDbtp": 1.2140417743611827,
+      "measuredOutputDbtp": -1.2476860598839967
+    },
+    {
+      "name": "96000-0.45-60",
+      "rate": 96000,
+      "ratio": 0.45,
+      "degrees": 60,
+      "frames": 3840,
+      "ceilingDbtp": -1,
+      "inputDbtp": 1.1941074764491892,
+      "outputDbtp": -1.25,
+      "maxReductionDb": 2.444108127957926,
+      "safetyTrimDb": 6.515087361232787e-07,
+      "measuredInputDbtp": 1.214316485945221,
+      "measuredOutputDbtp": -1.2295122317329272
+    }
+  ],
+  "pairs": [
+    {
+      "name": "mix-44100-16",
+      "rate": 44100,
+      "bits": 16,
+      "frames": 22050,
+      "matchedWords": 44100,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.250017078139868,
+      "sha256": {
+        "mix-44100-16.wav": "4a85323aa60bcde5d92248fcec665a3868f6c0347ea8216a66ee7c518b6b19a1",
+        "mix-44100-16.flac": "7b35b4e3282895e962362d8e24a5d4a12da0c610f554c9874c9e0d0512f50a7f"
+      }
+    },
+    {
+      "name": "mix-44100-24",
+      "rate": 44100,
+      "bits": 24,
+      "frames": 22050,
+      "matchedWords": 44100,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.249897138502959,
+      "sha256": {
+        "mix-44100-24.wav": "5d3a272ba18493d02c0567855c6bca21976d3dc31374d3395245cbaddfa64ee8",
+        "mix-44100-24.flac": "6532b0943b5aaae2163c4645228b32ba59453c7bcedd92ccdd6e8a2d697bf024"
+      }
+    },
+    {
+      "name": "mix-48000-16",
+      "rate": 48000,
+      "bits": 16,
+      "frames": 24000,
+      "matchedWords": 48000,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.250048353671589,
+      "sha256": {
+        "mix-48000-16.wav": "06589714d6098e73909edc1cbfe7e0ca4815b489b66dec36e4290a07bf6fb281",
+        "mix-48000-16.flac": "6800c6dac50462f938c284e51c99b03902cb67681b14af44ee4bc4c4f7e94298"
+      }
+    },
+    {
+      "name": "mix-48000-24",
+      "rate": 48000,
+      "bits": 24,
+      "frames": 24000,
+      "matchedWords": 48000,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.249920269517254,
+      "sha256": {
+        "mix-48000-24.wav": "32a3338b5f675f93dd8d0626e320f5bed08ba5e8d1698a89b1ca4753dd43f9ae",
+        "mix-48000-24.flac": "d0dbda856e01d7ea66828dd37eaa00ebf6fe1ad5eb641632461ba9d1fc81e136"
+      }
+    },
+    {
+      "name": "mix-88200-16",
+      "rate": 88200,
+      "bits": 16,
+      "frames": 44100,
+      "matchedWords": 88200,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.250194866459463,
+      "sha256": {
+        "mix-88200-16.wav": "db0ba992932dcdd298a6b306fde1d800f614f9a6f02bf6f4e1356fedb3df50c7",
+        "mix-88200-16.flac": "8d522e27595765076b29250acbb80260925174d855d1437f0e5c7d02c36dac51"
+      }
+    },
+    {
+      "name": "mix-88200-24",
+      "rate": 88200,
+      "bits": 24,
+      "frames": 44100,
+      "matchedWords": 88200,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.249976173131337,
+      "sha256": {
+        "mix-88200-24.wav": "b9999f78d9057ecdfa204aaed0203a0e713d2c49d69ec1dbe29a22e8ee08e707",
+        "mix-88200-24.flac": "dc6e7856832cf2a5e035cd935428d9bb71fc98f7e69ca131214af329ee6cb727"
+      }
+    },
+    {
+      "name": "mix-96000-16",
+      "rate": 96000,
+      "bits": 16,
+      "frames": 48000,
+      "matchedWords": 96000,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.250010167570249,
+      "sha256": {
+        "mix-96000-16.wav": "0e273243454160ed550bd509343f70d599689aaaaf02bbb9b6280d7447d41227",
+        "mix-96000-16.flac": "2869d47f2f1aa5217d72436213a286bc0724e1122a2d35a587c835900852dd70"
+      }
+    },
+    {
+      "name": "mix-96000-24",
+      "rate": 96000,
+      "bits": 24,
+      "frames": 48000,
+      "matchedWords": 96000,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.24997878540081,
+      "sha256": {
+        "mix-96000-24.wav": "72257880df6a0052a99baebb1a2f93406874016f29670989e66de619ab9451ab",
+        "mix-96000-24.flac": "0c91b4fa2e22c92bb89452f632a54673c2e4df87fd83ac285b786251c9a9b028"
+      }
+    },
+    {
+      "name": "intersample",
+      "rate": 48000,
+      "bits": 16,
+      "frames": 48000,
+      "matchedWords": 96000,
+      "ceilingDbtp": -1,
+      "measuredDbtp": -1.2495594160325971,
+      "sha256": {
+        "intersample.wav": "89d21e2cbbc19172232c858fab478d579d66569a7821bd69e0cb435fa3f79bcd",
+        "intersample.flac": "67ed3e5367d9025fd0d95529071afda526d1c5562f0464214ef8206262d497a2"
+      }
+    },
+    {
+      "name": "night-signal-limited",
+      "rate": 48000,
+      "bits": 24,
+      "frames": 192000,
+      "matchedWords": 384000,
+      "ceilingDbtp": -6,
+      "measuredDbtp": -6.249920650207233,
+      "sha256": {
+        "night-signal-limited.wav": "0fb776e760f352c1f1700c99e554847dfc2f6acadc0ba0e49d070765fe6574b7",
+        "night-signal-limited.flac": "40dcca955da8654f13b1a74fefde51877f0de8558431202af89cbcaaef54f0c1"
+      }
+    }
+  ],
+  "envelope": {
+    "ceilingDbtp": -1,
+    "inputDbtp": 6.020599913279624,
+    "outputDbtp": -1.25,
+    "maxReductionDb": 7.270600211425524,
+    "safetyTrimDb": 2.981458994435602e-07,
+    "envelope": [
+      {
+        "offset": -500,
+        "linkedGain": 1
+      },
+      {
+        "offset": -150,
+        "linkedGain": 0.5520983330592761
+      },
+      {
+        "offset": 0,
+        "linkedGain": 0.43298214028802307
+      },
+      {
+        "offset": 3840,
+        "linkedGain": 0.7878963531867214
+      },
+      {
+        "offset": 14000,
+        "linkedGain": 0.9849519880868198
+      }
+    ]
+  },
+  "intersample": {
+    "ceilingDbtp": -1,
+    "inputDbtp": 1.2153411102668685,
+    "outputDbtp": -1.2500000506786333,
+    "maxReductionDb": 2.4653411102668685,
+    "safetyTrimDb": 0
+  },
+  "bypass": {
+    "measuredDbtp": -0.6899724157964031,
+    "sha256": "07227b0a66f769fc45c9219958d12ccc9001574535ac695b287f92f1f9a9bc6e"
+  }
+}

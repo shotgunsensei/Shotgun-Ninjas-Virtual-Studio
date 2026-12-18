@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Independent reconstruction differed by at most 0.0374 dB across twenty phase cases. A 45° 12 kHz burst changed from +1.215 to −1.2496 dBTP at a −1 dBTP ceiling. Ten FLAC and WAV pairs matched over 1,032,600 signed channel values.
+
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Controlled 60 ms latency tests for Hollow Five reduced cold install from 7,193 to 1,866 ms on desktop and 6,879 to 3,471 ms on emulated touch. [Protocol and limits](PACK_TRANSFER.md).
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — The 60 ms impulse landed at 2,646, 2,880, 5,292 and 5,760 frames across four rates. The 6.5 kHz burst fell 7.60 dB with a 0.002 dB change at 200 Hz. These are generated probes.

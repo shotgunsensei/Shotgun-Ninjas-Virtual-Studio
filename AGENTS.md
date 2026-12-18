@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+**[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — Test the shared 8× detector, worker cancellation, independent decode and oversampling matrix, locked stereo gain and all excluded modes. Run the post-publication editor check in a new directory with the verified production receipt.
+
 **[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Run the wind verifier, instrument-inventory.py and check-studio-pcm.py. Test all five banks and the interrupted install path. Compare the unedited parts of the vocal pitch render, including silent frames.
 
 **[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Exercise cabinet, cabinet-processing and vocal-cleanup beside freeze, storage and portable recovery. Require independent first-tap and wet tests. The de-esser and noise profile are offline. Check the seven sizes after changing timeline fit or transport groups.

@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+After verifying the manifest on rc.15 or newer, run `node artifacts/studio/scripts/check-live-editor.mjs <publication.json> <empty-folder>` in a checkout with the same catalog. Use installed Chrome, Edge and Playwright Firefox. It checks the build identity before and after, creates fresh browser profiles, opens the three new audition groups, verifies a downloaded bank while offline, freezes and thaws Jetty, and saves an actual 24-bit FLAC to the evidence folder. rc.16 also selects a −6 dBTP ceiling and records the post-export meter. Never use a personal profile for this check.
+
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Compare the Night Signal files. Run the independent true-peak decoder and check unsupported modes and the disabled default. The output receipt includes peak reduction. Downgrade to rc.15 without a schema migration.
+
 See the [release ledger and device matrix](STUDIO_QUALIFICATION.md) for deployment receipts, iPhone infrastructure evidence, recovery and the remaining gates.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Run the [transfer cases](PACK_TRANSFER.md), five bank verifiers, independently check the PCM audit and verify each live audio file. Restore a project with partial master controls and a vocal take with two edited notes. Keep the original recording before rollback.

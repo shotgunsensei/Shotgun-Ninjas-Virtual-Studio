@@ -8,8 +8,27 @@ These are release candidates. A successful desktop run does not qualify a phone,
 | rc.10 | [PR 35](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/35) | [Verified files](evidence/rc10/publication.json) | [Five profiles](evidence/rc10/public-browser.json) |
 | rc.11 | [PR 36](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/36) | [Verified files](evidence/rc11/publication.json) | [Five profiles](evidence/rc11/public-browser.json) |
 | rc.12 | [PR 37](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/37) | [Verified files](evidence/rc12/publication.json) | [Five profiles](evidence/rc12/public-browser.json) |
+| rc.13 | [PR 38](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/38) | [Verified files](evidence/rc13/publication.json) | [Five profiles](evidence/rc13/public-browser.json) |
 
 The rc.12 [sampled bass](evidence/rc12/Hollow-Five.png) was added with MIDI, [frozen](evidence/rc12/Frozen.png), restored and [exported](evidence/rc12/Export.png) on the production site. [Independent decoding](evidence/rc12/Jetty.json) confirmed a 13-second stereo 24-bit FLAC at 48 kHz. The Studio demo plays alongside the new study.
+
+Publication receipts for the next candidates are appended to [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39), [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40) and the true-peak pull request after checking each live build. The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+
+## Short desktop playback runs
+
+[Five isolated trials](evidence/rc15/capacity.json) on the rc.15 production bundle used Windows Chrome 159 at 1440 × 980 in Dense mode. Each session played two-bar generated audio tracks for 16 seconds and changed mixer visibility three times. The observed quantum was 768 frames at 48 kHz with a reported base latency of 80 ms. All observed spectra contained every tone. The browser reported zero underruns and zero transport errors during these windows.
+
+| Audio tracks | Import ms | Enable to play ms | Full spectra | Clock ratio | Maximum observed JS heap MiB | Longest task ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 917 | 323 | 80/80 | 0.99952 | 64.2 | 66 |
+| 16 | 1096 | 287 | 79/79 | 1.00430 | 76.5 | 95 |
+| 32 | 1366 | 388 | 80/80 | 0.99928 | 110.5 | 0 |
+| 64 | 2079 | 693 | 80/80 | 0.99909 | 203.3 | 0 |
+| 128 | 3256 | 1192 | 80/80 | 1.00385 | 158.9 | 63 |
+
+Startup includes the user actions to unlock audio and request playback. CPU seconds cover browser renderers across the trial and include UI work. Heap observations omit native audio memory. These runs exclude synths, compressors, independent DSP utilization, long sessions and physical devices. Run each stress profile alone. See [stress checks](STUDIO_STRESS.md).
+
+A separate local rc.16 exercise downloaded Hollow Five, reopened it offline, inserted Jetty, froze and thawed its score, and exported at 24-bit 48 kHz. With the ceiling set to −6 dBTP the editor reported −6.25 dBTP. [Independent 16× measurement](evidence/true-peak/measured-jetty.json) found −6.228 dBTP over the decoded 13-second stereo file.
 
 ## Device matrix
 
@@ -38,7 +57,7 @@ There are eleven native bus insert types. Seven biquad types share a common impl
 - Grand and upright pianos, pipe organ, nylon and clean electric guitars, fingered and picked bass, upright bass, acoustic drums, solo violin, section viola and cello, flute, clarinet, short tenor sax, trumpet, tenor trombone, horn, marimba and vibraphone are represented. The ranges and articulations vary. Double bass and upright bass count once.
 - Prioritize recorded electromechanical piano, steel-string acoustic, muted electric, slap bass, dedicated jazz and rock kits, solo viola and cello, combined string ensemble, banjo and mandolin. A sampled FM voice does not supply an electromechanical piano.
 - [Manual pitch](MANUAL_PITCH.md) targets single-voice notes. The 24-bit isolated render preserved all 58,560 decoded samples outside the edited regions. Human listening and live low-latency correction remain open.
-- Keep [optional engine work](ENGINE_2.md) outside the client until licensing and backend tests are complete. General tempo and meter maps, swipe comping, full automation parity, pedalboard, multiband mastering, clip scenes, independent device capacity results and assisted-mix listening remain open.
+- Keep [optional engine work](ENGINE_2.md) outside the client until licensing and backend tests are complete. General tempo and meter maps, swipe comping, full automation parity, pedalboard, live true-peak control, multiband mastering, clip scenes, independent device capacity results and assisted-mix listening remain open.
 - Dojo Sessions offers portable reviews. Hosted collaboration is disabled. Enabling it requires a separate decision on cost, identity, access, privacy and rollback.
 
 ## Project protection and rollback

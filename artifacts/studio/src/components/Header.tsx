@@ -333,6 +333,8 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
   const [wavSampleRate, setWavSampleRate] = useState<WavSampleRate>(DEFAULT_EXPORT_SAMPLE_RATE);
   const [wavBitDepth, setWavBitDepth] = useState<WavBitDepth>(16);
   const [normalizeWav, setNormalizeWav] = useState(false);
+  const [exportCeiling, setExportCeiling] = useState<{ projectId: string; dbtp: number }>();
+  const truePeak = exportCeiling?.projectId === project.id ? exportCeiling.dbtp : undefined;
   const [ditherWav, setDitherWav] = useState(false);
   const [wavMetadataDraft, setWavMetadataDraft] = useState<(WavMetadata & { projectId: string })>();
   const includeWavMetadata = wavMetadataDraft?.projectId === project.id;
@@ -411,6 +413,10 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
   }, [exportRangeMode, customStartBar, customEndBar, project.bars, project.bpm, project.loopEnabled, project.loopStartBeat,
     project.loopEndBeat, exportTail, wavSampleRate, wavBitDepth, wavTitle, wavCreator]);
 
+  const peakUnavailable = typeof Worker === "undefined" ? "Requires browser worker support."
+    : wavBitDepth === 32 ? "Choose 16-bit or 24-bit PCM."
+    : normalizeWav ? "Turn off sample-peak normalization first."
+    : exportEstimate.durationSec > 180 ? "Shorten this range to 180 seconds including tail." : undefined;
   const [projectInfoOpen, setProjectInfoOpen] = useState(false);
   const [importSummary, setImportSummary] =
     useState<ProjectImportSummary | null>(null);
@@ -479,7 +485,8 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
         proj,
         format,
         setExportProgress,
-        { ...audioExportOptions, signal: controller.signal },
+        { ...audioExportOptions, signal: controller.signal,
+          truePeakCeilingDbtp: format !== "mp3" && !peakUnavailable ? truePeak : undefined },
       );
       controller.signal.throwIfAborted();
       if (result.clipping?.clipped && (format === "mp3" || !normalizeWav)) {
@@ -511,11 +518,20 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
         downloadBlob(result.blob, filename);
         getStore().setStatus(`Exported ${format.toUpperCase()}`, "info");
       }
+      let peakSummary: string | undefined;
+      if (result.truePeak) {
+        const { inputDbtp, outputDbtp, maxReductionDb } = result.truePeak;
+        const peak = (value: number | null) => value == null ? "silence" : value.toFixed(2) + " dBTP";
+        peakSummary = "Estimated peak " + peak(inputDbtp) + " → " + peak(outputDbtp) +
+          " · max reduction " + maxReductionDb.toFixed(2) + " dB";
+        getStore().setStatus(peakSummary, "info");
+      }
       const exportWarnings = formatExportWarnings(result.warnings);
       if (exportWarnings) getStore().setStatus(exportWarnings, "warn");
       if (format === "wav") setLastWav({ blob: result.blob, filename });
       // Offer the share card after any successful export
       setShareCardData({
+        peakSummary,
         projectName: proj.name,
         bpm: proj.bpm,
         genre: (proj as any).genre as string | undefined,
@@ -1615,6 +1631,23 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                   </div>
                 </div>
                 <div className="space-y-2 px-3 pb-3 text-xs">
+                  <div className="grid gap-1 rounded border border-border bg-muted/25 p-2">
+                    <label className="flex flex-wrap items-center justify-between gap-1">
+                      True-peak ceiling
+                      <select aria-label="True-peak ceiling" aria-describedby="export-peak-scope"
+                        disabled={Boolean(peakUnavailable)} value={peakUnavailable ? "" : truePeak ?? ""}
+                        onChange={event => setExportCeiling(event.target.value
+                          ? { projectId: project.id, dbtp: Number(event.target.value) } : undefined)}
+                        className="h-8 rounded border border-border bg-background px-2 text-foreground disabled:opacity-60">
+                        <option value="">Off</option>
+                        {[-0.5, -1, -2, -3, -6, -12].map(level =>
+                          <option key={level} value={level}>{level} dBTP</option>)}
+                      </select>
+                    </label>
+                    <p id="export-peak-scope" className="text-muted-foreground">
+                      {peakUnavailable ?? "Stereo WAV and FLAC mixes only · 180 s with tail · 8× detection · linked lookahead."}
+                    </p>
+                  </div>
                   <label className="flex gap-2">
                     <input type="checkbox" checked={includeWavMetadata} className="accent-primary"
                       onChange={(event) => setWavMetadataDraft(event.target.checked ? { projectId: project.id } : undefined)} />

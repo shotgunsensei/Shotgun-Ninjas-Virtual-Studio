@@ -47,6 +47,7 @@ import {
   trackAudioResource,
 } from "../../utils/performanceDiagnostics";
 import { recordExportTrace } from "../performance/exportTrace";
+import type { CeilingReport } from "../export/truePeak";
 import { safeFilename } from "../export/download";
 import {
   DEFAULT_EXPORT_SAMPLE_RATE,
@@ -123,6 +124,8 @@ export interface ExportResult {
   extension: string;
   mimeType: string;
   clipping?: { clipped: boolean; peakDb: number };
+  /** Estimated peaks before integer quantization. Only present for limited stereo mixdowns. */
+  truePeak?: CeilingReport;
   route?: "native-wav" | "native-flac" | "native-offline";
   warnings?: string[];
 }
@@ -148,6 +151,8 @@ export interface RenderOptions {
   tailSeconds?: number;
   /** Encoding and sample rate for WAV and FLAC. MP3 uses its fixed existing settings. */
   wav?: WavExportOptions;
+  /** Offline final stereo integer WAV or FLAC only. Omit for transparent bypass. */
+  truePeakCeilingDbtp?: number;
   /** Discard cancelled output once an already-running native render settles. */
   signal?: AbortSignal;
   /** Warm the existing range renderer between adjacent Producer measurements. */
@@ -493,6 +498,15 @@ async function encodeRoutingTarget(
       warnings,
     };
   }
+  if (options.truePeakCeilingDbtp !== undefined) {
+    const { prepareCeiling } = await import("../export/truePeakJob");
+    const { windows, report } = await prepareCeiling(buffer, startFrame, options.truePeakCeilingDbtp,
+      fraction => reportEncodingProgress(0.75 * fraction), signal);
+    const encoded = await encodeWavWindows(plan.outputFrames, plan.sampleRate, CHANNELS, windows, options.wav,
+      fraction => reportEncodingProgress(0.75 + fraction * 0.25), signal, format);
+    signal?.throwIfAborted();
+    return { ...finishPcm(format, plan, options, encoded), truePeak: report };
+  }
   const encoded = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal, format);
   signal?.throwIfAborted();
   return finishPcm(format, plan, options, encoded);
@@ -631,6 +645,15 @@ function createExportPlan(
   }
   if (format === "flac" && bitDepth === 32) throw new Error("Choose 16-bit or 24-bit PCM for FLAC.");
   if (wav?.dither && bitDepth === 32) throw new Error("Dither is available for 16-bit and 24-bit PCM only.");
+  const ceiling = options.truePeakCeilingDbtp;
+  if (ceiling !== undefined) {
+    if (!encodeToFile || target || format === "mp3" || bitDepth === 32)
+      throw Error("True-peak limiting requires a final stereo 16-bit or 24-bit WAV or FLAC mix.");
+    if (wav?.normalize) throw Error("Turn off sample-peak normalization to use true-peak limiting.");
+    if (!Number.isFinite(ceiling) || ceiling < -12 || ceiling > 0)
+      throw Error("Choose a true-peak ceiling from −12 to 0 dBTP.");
+    if (typeof Worker === "undefined") throw Error("True-peak limiting requires a Web Worker.");
+  }
   const outputRange = resolveExportRange(project, options);
   const source = target?.kind === "dry-source" ? target : undefined;
   const busStem = target?.kind === "bus" ? target : undefined;
@@ -665,6 +688,8 @@ function createExportPlan(
   // frame (e.g. 1.1 s at 48 kHz). Keep real fractional frames rounded up.
   const exactFrames = outputRange.renderSec * sampleRate;
   const outputFrames = Math.ceil(exactFrames - Number.EPSILON * exactFrames * 2);
+  if (ceiling !== undefined && outputFrames > WAV_WINDOW_SECONDS * sampleRate * 2)
+    throw Error("True-peak limiting supports up to 180 seconds including tail. Shorten the range or turn off the ceiling.");
   const needsPreRoll = outputRange.startBeat > 0 && (options.analysisWindow || mixerRouting.buses.some((bus) =>
     reachableBusIds.has(bus.id) && !bus.muted && bus.inserts?.some((insert) => insert.enabled),
   ));

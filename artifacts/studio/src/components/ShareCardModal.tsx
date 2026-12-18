@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,8 @@ export interface ShareCardData {
   bpm: number;
   genre?: string;
   exportDate: Date;
+  /** Private completion readout, excluded from the shareable canvas. */
+  peakSummary?: string;
 }
 
 function renderShareCard(
@@ -200,9 +202,11 @@ export function ShareCardModal({
   const [sharing, setSharing] = useState(false);
   const [shareResult, setShareResult] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open || !data || !canvasRef.current) return;
-    renderShareCard(canvasRef.current, data);
+  // The portal can mount after this component's first effect has run.
+  // Paint when the canvas itself becomes available.
+  const attachCanvas = useCallback((node: HTMLCanvasElement | null) => {
+    canvasRef.current = node;
+    if (open && node && data) renderShareCard(node, data);
   }, [open, data]);
 
   const getSafeFilename = () => {
@@ -254,7 +258,7 @@ export function ShareCardModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-mono uppercase tracking-widest text-xs text-primary">
             Your beat is ready — share it?
@@ -263,20 +267,25 @@ export function ShareCardModal({
             Download this card and share it on social media to show off your track.
           </DialogDescription>
         </DialogHeader>
+        {data.peakSummary && (
+          <p role="status" data-testid="peak-export-report" className="font-mono text-xs tabular-nums">
+            {data.peakSummary}
+          </p>
+        )}
         <div className="rounded-lg overflow-hidden border border-border bg-black">
           <canvas
-            ref={canvasRef}
+            ref={attachCanvas}
             className="w-full h-auto"
             style={{ aspectRatio: "1200/630" }}
           />
         </div>
-        <div className="flex items-center gap-3 justify-between pt-1">
+        <div className="flex flex-wrap items-center gap-3 justify-between pt-1">
           <div className="flex-1">
             {shareResult && (
               <p className="font-mono text-xs text-muted-foreground">{shareResult}</p>
             )}
           </div>
-          <div className="flex gap-3">
+          <div className="flex min-w-0 flex-wrap gap-3">
             <Button
               variant="outline"
               size="sm"
