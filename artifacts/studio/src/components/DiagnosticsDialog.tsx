@@ -180,8 +180,8 @@ export function checkBrowserCompat(): CompatResult[] {
   const hasMediaRecorder = typeof MediaRecorder !== "undefined";
   results.push({
     label: "MediaRecorder",
-    status: hasMediaRecorder ? "ok" : "error",
-    note: hasMediaRecorder ? "Vocal recording available" : "Vocal/microphone recording unavailable",
+    status: hasMediaRecorder ? "ok" : "warn",
+    note: hasMediaRecorder ? "Browser encoder available" : "Browser encoder unavailable. PCM requires AudioWorklet and input permission.",
   });
 
   return results;

@@ -345,7 +345,7 @@ test("routed projects keep buses and original media across saves, draft recovery
   assert.notEqual(copy.id, project.id);
   assert.notEqual(copy.tracks[0].audioClips[0].blobKey, project.tracks[0].audioClips[0].blobKey);
   for (const restored of [saved, draft, await storage.loadProject(copy.id)]) {
-    assert.equal(restored.schemaVersion, 13);
+    assert.equal(restored.schemaVersion, 14);
     assert.equal(restored.mixerBuses[1].outputBusId, "group");
     assert.equal(restored.tracks[0].outputBusId, "group");
     assert.equal(restored.tracks[0].auxSends.aux, 0.25);

@@ -36,11 +36,13 @@ import { normalizeTrackTrim } from "../audio/trackMixControls";
  *   v11 — Preserve automation targets for individual bus inserts and sends.
  *   v12 — Preserve track trim, polarity, pre-fader sends and versioned native mixer inserts.
  *   v13 — Preserve clip gain, playback-relative fades and track-keyed compression.
+ *   v14 — Preserve dormant MIDI during a reversible instrument freeze.
  */
-export const CURRENT_SCHEMA_VERSION = 13;
+export const CURRENT_SCHEMA_VERSION = 14;
 
 /** Emit the lowest writer version that preserves the project's behavior. */
 export function projectWriteSchemaVersion({ tracks, mixerBuses }: Pick<Project, "tracks" | "mixerBuses">): number {
+  if (tracks.some(t => t.frozenMidi)) return 14;
   if (tracks.some(t => t.audioClips?.some(c => c.envelope)) ||
       mixerBuses?.some(bus => bus.inserts?.some(insert => insert.kind === "sidechain"))) return 13;
   if (tracks.some((track) => normalizeTrackTrim(track.trimDb) !== undefined || track.polarityInverted === true ||
@@ -202,6 +204,7 @@ function migrateTrack(t: unknown): Track {
     solo: !!raw.solo,
     armed: !(raw.kind === "vocals" && raw.reference === true) && !!raw.armed,
     reference: raw.kind === "vocals" && raw.reference === true ? true : undefined,
+    frozenMidi: raw.frozenMidi,
     noteClips: Array.isArray(raw.noteClips) ? (raw.noteClips as Track["noteClips"]) : [],
     audioClips: Array.isArray(raw.audioClips) ? raw.audioClips.map(c=>c?.envelope ? {...c,envelope:clipEnvelope(c)}:c) : [],
     fx: {

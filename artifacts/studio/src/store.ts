@@ -1,3 +1,4 @@
+import { compTake, sliceTake, type TakeRange } from "./lib/audio/takeComp";
 import { useSyncExternalStore } from "react";
 import { audio } from "./lib/audio/engine";
 import { firstPlayMark, getFirstPlayFlags } from "./lib/performance/firstPlayTrace";
@@ -9,9 +10,10 @@ import { AMP_PRESETS } from "./lib/audio/ampProcessing";
 import { createMixerInsert } from "./lib/plugins/mixerInserts";
 import { clearProjectAutomationTargets, unregisterTrackAutomationTargets, wireTrackAutomationTargets } from "./lib/plugins/automation";
 import { findPreset, presetSoundParams } from "./lib/audio/sounds/presets";
-import { cancelAllRecorders, clearCountInTimers } from "./lib/audio/recorder";
+import { cancelAllRecorders, clearCountInTimers, vocalRecorder } from "./lib/audio/recorder";
 import type {
   AnyPreset,
+  AudioClip,
   AutomationBreakpoint,
   AutomationInterpolation,
   AutomationLane,
@@ -217,6 +219,7 @@ class Store {
     statusMessage: string | null;
     statusVariant: "info" | "warn" | "error" | null;
     vocalDeviceId: string | null;
+    pcmPlan: import("./lib/audio/recorder").PcmPlan | null;
     countInTimers: { interval: number | null; timeout: number | null };
     /**
      * Incrementing key broadcast to all per-track StereoMeter instances
@@ -274,6 +277,7 @@ class Store {
       statusMessage: null,
       statusVariant: null,
       vocalDeviceId: null,
+      pcmPlan: null,
       countInTimers: { interval: null, timeout: null },
       trackClipResetKey: 0,
       pendingSample: null,
@@ -322,7 +326,7 @@ class Store {
     this.state = {
       ...this.state,
       ...patch,
-      ...(clearTrackEdits ? { undoTrackLabel: null, redoTrackLabel: null } : {}),
+      ...(clearTrackEdits ? { pcmPlan: null, undoTrackLabel: null, redoTrackLabel: null } : {}),
       projectRevision: projectChanged
         ? this.state.projectRevision + 1
         : patch.projectRevision ?? this.state.projectRevision,
@@ -338,6 +342,11 @@ class Store {
   }
 
   patchProject(patch: Partial<Project>) {
+    if ((patch.bpm !== undefined || patch.loopEnabled !== undefined ||
+        patch.loopStartBeat !== undefined || patch.loopEndBeat !== undefined) && vocalRecorder.isPcm()) {
+      this.setStatus("Stop PCM recording before changing tempo or loop points.", "warn");
+      return;
+    }
     firstPlayMark("store.patchProject", {
       keys: Object.keys(patch),
     });
@@ -352,7 +361,7 @@ class Store {
     this.state = {
       ...this.state,
       project,
-      ...(clearTrackEdits ? { undoTrackLabel: null, redoTrackLabel: null } : {}),
+      ...(clearTrackEdits ? { pcmPlan: null, undoTrackLabel: null, redoTrackLabel: null } : {}),
       projectRevision: this.state.projectRevision + 1,
       transportScheduleRevision:
         this.state.transportScheduleRevision + (scheduleChanged ? 1 : 0),
@@ -689,6 +698,79 @@ class Store {
     return true;
   }
 
+  /** Atomically park the original score. The mixer, buses and automation keep
+   * their track id. Changes during the async render invalidate its result. */
+  async freezeInstrument(trackId: string, signal?: AbortSignal): Promise<boolean> {
+    const { project, projectLoadRevision } = this.state;
+    const stopped = () => !this.state.isPlaying && !this.state.isRecording && !this.state.countingIn;
+    const current = () => this === getStore() && this.state.projectLoadRevision === projectLoadRevision && this.state.project === project;
+    const track = project.tracks.find(t => t.id === trackId);
+    if (!track || track.frozenMidi || track.reference || track.armed || track.audioClips.length ||
+        track.kind === "drums" || track.kind === "vocals" || !track.noteClips.some(c => c.notes.length) || !stopped()) return false;
+    this.setStatus("Rendering instrument before the mixer…", "info");
+    try {
+      const { renderTrackStemResult } = await import("./lib/audio/export");
+      const { inspectInstrumentWave } = await import("./lib/audio/instrumentWave");
+      const { assertSampleImportAllowed } = await import("./lib/storage/performanceGuards");
+      signal?.throwIfAborted();
+      if (!current() || !stopped()) throw new Error("The song changed. Freeze the instrument again when stopped.");
+      const startBeat = track.noteClips.reduce((first,c)=>Math.min(first,c.start), project.bars * 4);
+      const endBeat = Math.min(project.bars * 4, track.noteClips.reduce((end, c) => Math.max(end, c.start + c.length), 0));
+      const seconds = (endBeat - startBeat) * 60 / project.bpm + 3;
+      if (seconds * 48000 * 6 > 50 * 1024 * 1024 - 512) {
+        throw new Error("The 24-bit freeze would exceed 50 MiB. Export a stem or shorten the arrangement first.");
+      }
+      const result = await renderTrackStemResult(project, trackId, {
+        stemMode: "dry-source", customStartBeat: startBeat, customEndBeat: endBeat,
+        tailSeconds: 3, wav: { sampleRate: 48000, bitDepth: 24, normalize: false }, signal,
+      });
+      const warning = result.warnings?.find(message => !message.startsWith("Dry source WAV used") &&
+        !message.startsWith("Probability and humanized"));
+      if (warning) throw new Error(warning);
+      if (!Number.isFinite(result.clipping?.peakDb) || result.clipping?.clipped)
+        throw new Error("The dry instrument is silent or clipping. Check the notes and source levels.");
+      assertSampleImportAllowed(result.blob);
+      const wav = await inspectInstrumentWave(result.blob, track.name);
+      signal?.throwIfAborted();
+      if (!current() || !stopped()) throw new Error("The song changed. No freeze was applied.");
+      const id = newId();
+      const print = { id, blob: result.blob, blobKey: newId(), name: track.name + " · Frozen",
+        start: startBeat, durationSec: wav.frames / wav.sampleRate, sourceDurationSec: wav.frames / wav.sampleRate };
+      const ok = this.editTrack(trackId, { frozenMidi: { notes: track.noteClips, printId: id, bpm: project.bpm },
+        noteClips: [], audioClips: [print] }, "Freeze instrument");
+      if (ok) this.setStatus("Frozen at " + project.bpm + " BPM. Thaw to restore the score.", "info");
+      return ok;
+    } catch (error) {
+      if (getStore() === this && this.state.projectLoadRevision === projectLoadRevision)
+        this.setStatus(signal?.aborted ? "Freeze cancelled" : error instanceof Error ? error.message : "Freeze failed.", "warn");
+      return false;
+    }
+  }
+
+  thawInstrument(trackId: string): boolean {
+    if (this.state.isPlaying || this.state.isRecording || this.state.countingIn) return false;
+    const { tracks } = this.state.project;
+    const track = tracks.find(t => t.id === trackId);
+    if (!track?.frozenMidi) return false;
+    const { notes, printId } = track.frozenMidi;
+    const print = track.audioClips.find(c => c.id === printId);
+    const ids = new Set([...track.noteClips, ...track.audioClips].map(c => c.id));
+    const restored = { ...track, frozenMidi: undefined,
+      noteClips: [...notes.map(c => ids.has(c.id) ? {...c,id:newId()} : c), ...track.noteClips],
+      audioClips: track.audioClips.filter(c => c !== print) };
+    const next = tracks.map(t => t === track ? restored : t);
+    if (print) {
+      const safety = makeTrack("vocals", track.name + " · Freeze print", "clean");
+      safety.muted = true;
+      safety.fx.reverb = 0;
+      safety.audioClips = [print];
+      next.splice(tracks.indexOf(track) + 1, 0, safety);
+    }
+    const ok = this.commitTrackEdit(next, "Thaw instrument", trackId);
+    if (ok) this.setStatus(print ? "Score restored. The freeze print is on a muted audio track." : "Score restored.", "info");
+    return ok;
+  }
+
   addArrangementTrack(kind: InstrumentKind, reference = false): string | undefined {
     if (reference && kind !== "vocals") return;
     const defaults: Record<InstrumentKind, [name: string, preset: AnyPreset]> = {
@@ -728,6 +810,11 @@ class Store {
     };
     const next = tracks.slice();
     next.splice(index + 1, 0, track);
+    if (source.frozenMidi) {
+      const index = source.audioClips.findIndex(c => c.id === source.frozenMidi!.printId);
+      track.frozenMidi = { ...source.frozenMidi, printId: track.audioClips[index]?.id ?? newId(),
+        notes: source.frozenMidi.notes.map(c => ({ ...c, id: newId() })) };
+    }
     return this.commitTrackEdit(next, "Duplicate track", track.id);
   }
 
@@ -1058,6 +1145,46 @@ class Store {
     });
     if (label) this.commitTrackEdit(tracks, label, trackId);
     else this.patchProject({ tracks });
+  }
+
+  /** An ordinary muted audio track is a portable take lane. No reader has
+   * to understand special playback flags to restore the comp correctly. */
+  private publishComp(trackId: string, take: AudioClip, label: string): boolean {
+    const { project, isRecording, countingIn, isPlaying } = this.state;
+    const track = project.tracks.find((t) => t.id === trackId);
+    if (!track || track.kind !== "vocals" || track.reference || isRecording || countingIn || isPlaying) return false;
+    const { audible, displaced } = compTake(track.audioClips, take, project.bpm, newId);
+    const tracks = project.tracks.slice();
+    const index = tracks.indexOf(track);
+    tracks[index] = { ...track, audioClips: audible };
+    if (displaced.length) {
+      const prefix = track.name.slice(0, 60) + " · Take ";
+      let number = 1;
+      while (tracks.some(t => t.name === prefix + number)) number++;
+      const lane = makeTrack("vocals", prefix + number, "clean");
+      lane.muted = true;
+      lane.audioClips = displaced;
+      tracks.splice(index + 1, 0, lane);
+    }
+    return this.commitTrackEdit(tracks, label, track.id);
+  }
+
+  punchAudioTake(trackId: string, clip: AudioClip & { blob: Blob }): boolean {
+    return this.publishComp(trackId, {
+      ...clip,
+      blobKey: this.state.project.id + ":" + trackId + ":" + clip.id,
+      sourceDurationSec: clip.durationSec,
+    }, "Punch in audio");
+  }
+
+  compAudioTake(trackId: string, sourceClipId: string, range: TakeRange): boolean {
+    const { project } = this.state;
+    const lane = project.tracks.find((t) => t.id !== trackId && t.muted && !t.reference &&
+      t.kind === "vocals" && t.audioClips.some(c => c.id === sourceClipId));
+    const source = lane?.audioClips.find(c => c.id === sourceClipId);
+    if (!source?.blob || source.blob.size === 0) return false;
+    const region = sliceTake(source, range, project.bpm, newId());
+    return !!region && this.publishComp(trackId, region, "Comp audio take");
   }
 
   removeClip(trackId: string, clipId: string) {

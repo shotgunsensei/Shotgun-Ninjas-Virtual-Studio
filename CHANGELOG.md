@@ -1,5 +1,7 @@
 # Changelog
 
+**[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — New optional 24-bit recording and single-pass punch modes use the existing clock. Keep displaced performances in muted lanes. Freeze pitched instruments before the mixer and recover their score with Thaw.
+
 **[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Added four on-demand recorded instruments with a lazy fretboard and four editable MIDI studies. The iOS simulator harness now releases gestures before inspecting events and records cold-driver failures.
 
 **[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Fixed early sample hits and zero-velocity playback in the optional worklet. Added cache ownership, shared mapped-bank validation and MIDI expression. WASM evaluation stays external.

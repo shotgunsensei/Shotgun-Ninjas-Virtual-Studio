@@ -16,6 +16,7 @@ if (legacyPrecache && !process.env.STUDIO_PREVIOUS_PUBLIC_DIR) {
 const chromium = config.projects ?? [];
 const crossBrowser = [
   "basic-production.spec.ts",
+  "pcm-production.spec.ts",
   "pwa-upgrade.spec.ts",
   "vault-recordings-production.spec.ts",
   "producer-production.spec.ts",
@@ -55,6 +56,7 @@ export default defineConfig({
   ],
   testMatch: [
     "static-release.spec.ts",
+    "pcm-production.spec.ts",
     "producer-production.spec.ts",
     "vault-recordings-production.spec.ts",
     "release-select-startup.spec.ts",

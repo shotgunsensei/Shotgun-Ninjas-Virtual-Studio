@@ -377,6 +377,10 @@ export interface AudioClip {
   color?: string;
   /** Hardware input settings reported at capture. The encoder can use a different rate. */
   recording?: {
+    /** PCM worklet output can differ from the hardware input settings. */
+    pcmWarning?: string;
+    pcmRate?: number;
+    pcmChannels?: number;
     inputSampleRate?: number;
     inputChannels?: number;
     mimeType?: string;
@@ -448,6 +452,8 @@ export interface Track {
   /** Monitoring-only audio track for auditioning a reference in the live mix. */
   reference?: boolean;
   noteClips: NoteClip[];
+  /** Source score for an optional dry render. All original instrument settings stay on the track. */
+  frozenMidi?: { notes: NoteClip[]; printId: string; bpm: number };
   audioClips: AudioClip[];
   fx: {
     reverb: number; // 0..1

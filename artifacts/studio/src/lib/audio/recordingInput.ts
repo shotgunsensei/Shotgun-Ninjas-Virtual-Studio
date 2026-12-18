@@ -1,5 +1,9 @@
 import type { RecordingInputChannels } from "../settings";
 
+// Leave room for WAV headers and the final short block inside the sample
+// reviewer's existing 50 MiB per-file guard.
+export const PCM_TAKE_MIB = 48;
+
 /** Prefer the desired channel count and allow the browser to use the device's supported format. */
 export function recordingConstraints(deviceId: string | undefined, channels: RecordingInputChannels): MediaStreamConstraints {
   const audio: MediaTrackConstraints = {};

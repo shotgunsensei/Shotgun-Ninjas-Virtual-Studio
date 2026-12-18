@@ -30,7 +30,7 @@ export function wavFileSize(frames: number, channels: number, bitDepth: WavBitDe
   return (bitDepth === 32 ? 58 : 44) + dataSize + dataSize % 2 + (encodeMetadata(metadata)?.length ?? 0);
 }
 
-function waveHeader(
+export function waveHeader(
   frames: number, channels: number, sampleRate: number, bitDepth: WavBitDepth, metadata?: Uint8Array,
 ): ArrayBuffer {
   const floatingPoint = bitDepth === 32;

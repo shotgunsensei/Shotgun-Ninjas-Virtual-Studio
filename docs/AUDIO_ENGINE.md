@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — The optional worklet passes reusable PCM blocks to a 24-bit encoder. Punch is gated by the scheduled transport edge. The [freeze command](TRACK_FREEZE.md) reuses the dry stem renderer and retains live routing.
+
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Hollow Five supports a short articulation, release samples and three pluck dynamics. Bolt Five uses two pick velocities. Cedar Nylon uses gain over one dynamic. Neon Bridge uses two takes per layer with single dynamics at the top.
 
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — One voice interface handles live Tone and native notes. Mapped banks share validation and a scheduler. See also [sample-worklet timing](SAMPLE_WORKLET.md) for opt-in kick and snare.

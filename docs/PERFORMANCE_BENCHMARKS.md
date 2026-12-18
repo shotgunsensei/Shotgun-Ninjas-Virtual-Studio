@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — The stereo fixture delivered 48,000 frames and the restored mono comp followed 220 → 330 → 220 Hz in playback and WAV. A separate [freeze trial](TRACK_FREEZE.md) measured a live signal with the pitched voice parked.
+
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — 240 encoded FLACs total 11,764,947 bytes. The largest single bank by file count contains 104 recordings and decodes to 31,200,000 bytes at 48 kHz. Browser heap alone excludes native buffers.
 
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — The generated three-file bank reused all 207,360 bytes across a second voice. Two offline contexts measuring the native voice and the planner agreed sample for sample in the fixture.

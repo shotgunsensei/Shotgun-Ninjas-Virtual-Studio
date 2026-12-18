@@ -309,7 +309,18 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
       if (mixerBuses.get(busId)?.kind !== "aux" || !Object.hasOwn((track.auxSends ?? {}) as object, busId) ||
           !((track.auxSends as Record<string, number>)[busId] > 0)) invalid(targetPath, "must name an active auxiliary send");
     }
-    for (const [clipIndex, item] of array(track.noteClips, `${path}.noteClips`).entries()) {
+    const score = array(track.noteClips, `${path}.noteClips`).slice();
+    if (track.frozenMidi !== undefined) {
+      const archive = object(track.frozenMidi, `${path}.frozenMidi`);
+      string(archive.printId, `${path}.frozenMidi.printId`);
+      number(archive.bpm, `${path}.frozenMidi.bpm`, 0, true);
+      const notes = array(archive.notes, `${path}.frozenMidi.notes`, false);
+      if (!notes.length || !["piano", "bass", "guitar"].includes(track.kind as string))
+        invalid(`${path}.frozenMidi`, "must hold a pitched score");
+      // Validate and count dormant notes exactly as we do editable MIDI.
+      for (const clip of notes) score.push(clip);
+    }
+    for (const [clipIndex, item] of score.entries()) {
       const clipPath = `${path}.noteClips[${clipIndex}]`;
       const clip = object(item, clipPath);
       unique(clip.id, `${clipPath}.id`, clipIds);
@@ -345,7 +356,11 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
       }
       if (clip.recording !== undefined) {
         const recording = object(clip.recording, `${clipPath}.recording`);
-        optionalFields(recording, `${clipPath}.recording`, ["mimeType"], []);
+        optionalFields(recording, `${clipPath}.recording`, ["mimeType", "pcmWarning"], []);
+        if (recording.pcmRate !== undefined) number(recording.pcmRate, clipPath + ".recording.pcmRate", 0, true);
+        if (recording.pcmChannels !== undefined && recording.pcmChannels !== 1 && recording.pcmChannels !== 2) {
+          invalid(clipPath + ".recording.pcmChannels", "must be one or two");
+        }
         if (recording.inputSampleRate !== undefined) number(recording.inputSampleRate, `${clipPath}.recording.inputSampleRate`, 0, true);
         if (recording.inputChannels !== undefined &&
             !Number.isInteger(number(recording.inputChannels, `${clipPath}.recording.inputChannels`, 1))) {

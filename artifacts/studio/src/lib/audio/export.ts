@@ -217,6 +217,12 @@ async function renderRoutingTarget(
   options: RenderOptions,
   target?: RoutingTarget,
 ): Promise<ExportResult> {
+  // A frozen print passes through the ordinary track graph. Do not load an
+  // instrument bank that has no live notes to play in this render.
+  if (project.tracks.some(t => t.frozenMidi)) project = {
+    ...project, tracks: project.tracks.map(t => t.frozenMidi && t.noteClips.length === 0
+      ? { ...t, sampleInstrument: undefined, presetId: undefined } : t),
+  };
   return withExportSlot(project, format, () => encodeRoutingTarget(project, format, onProgress, options, target));
 }
 
@@ -2728,7 +2734,7 @@ export async function renderStemForTrack(
   return (await renderTrackStemResult(project, trackId, options)).blob;
 }
 
-async function renderTrackStemResult(project: Project, trackId: string, options: StemRenderOptions): Promise<ExportResult> {
+export async function renderTrackStemResult(project: Project, trackId: string, options: StemRenderOptions): Promise<ExportResult> {
   const track = project.tracks.find(({ id }) => id === trackId);
   if (!track || track.reference) throw new Error("Choose a production track to render a stem.");
   if (options.stemMode === "dry-source") {

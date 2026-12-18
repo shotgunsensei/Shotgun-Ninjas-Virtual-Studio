@@ -1,4 +1,5 @@
 import * as Tone from "tone";
+import type { PcmCapture } from "./pcmCapture";
 import { audio } from "./engine";
 import type { AudioClip, NoteEvent } from "../../types";
 import { jamCapture } from "../performance/jamCapture";
@@ -112,8 +113,14 @@ class NoteRecorder {
 
 export const noteRecorder = new NoteRecorder();
 
-/** Captures the selected microphone with MediaRecorder for timeline playback. */
+// A punch range uses quarter notes, like the arrangement and transport.
+// This is an ephemeral arm setting. Loading a song never enables it.
+export type PcmPlan = {
+  trackId: string;
+  punch?: { startBeat: number; endBeat: number };
+};
 type VocalRecordingResult = {
+  punched?: boolean;
   blob: Blob;
   durationSec: number;
   startBeat: number;
@@ -122,6 +129,8 @@ type VocalRecordingResult = {
 
 class VocalRecorder {
   private rec: MediaRecorder | null = null;
+  private pcm: PcmCapture | null = null;
+  private punched = false;
   private chunks: Blob[] = [];
   private startBeat = 0;
   private startTime = 0;
@@ -134,13 +143,78 @@ class VocalRecorder {
   private inputMeter: { source: MediaStreamAudioSourceNode; analyser: AnalyserNode; muted: GainNode } | null = null;
   private inputSettings: Pick<NonNullable<AudioClip["recording"]>, "inputSampleRate" | "inputChannels"> = {};
 
+  /** A false result permits a free take to fall back to MediaRecorder.
+   * Punch must never silently expand its permission window to a free take.
+   */
+  async preparePcm(
+    trackId: string,
+    deviceId: string | undefined,
+    channels: RecordingInputChannels,
+    onEnd: (warning?: string) => void,
+  ): Promise<boolean> {
+    if (this.isBusy()) throw new Error("A vocal recording is already active.");
+    const generation = ++this.generation;
+    const check = () => {
+      if (this.generation !== generation) throw new DOMException("Capture cancelled.", "AbortError");
+    };
+    this.starting = true;
+    this.trackId = trackId;
+    let stream: MediaStream | undefined;
+    try {
+      const context = resolveNativeAudioContext();
+      if (!context.audioWorklet || typeof AudioWorkletNode === "undefined") return false;
+      let capture: typeof import("./pcmCapture");
+      try {
+        capture = await import("./pcmCapture");
+        check();
+        await capture.preparePcmModule(context);
+      } catch {
+        check();
+        return false;
+      }
+      check();
+      const request = recordingConstraints(deviceId, channels);
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          ...(typeof request.audio === "object" ? request.audio : {}),
+          autoGainControl: { ideal: false },
+          echoCancellation: { ideal: false },
+          noiseSuppression: { ideal: false },
+        },
+      });
+      check();
+      const source = readRecordingSource(stream);
+      const count = channels === "mono" || source.inputChannels === 1 ? 1 : 2;
+      this.pcm = new capture.PcmCapture(context, stream, count, onEnd);
+      this.stream = stream;
+      this.inputSettings = source;
+      this.attachInputMeter(stream);
+      return true;
+    } finally {
+      if (stream && this.stream !== stream) stream.getTracks().forEach((track) => track.stop());
+      if (this.generation === generation) {
+        this.starting = false;
+        if (!this.pcm) this.trackId = null;
+      }
+    }
+  }
+
+  armPcm(time: number, beat: number, bpm: number, compensationMs: number, punch?: PcmPlan["punch"]) {
+    if (!this.pcm) throw new Error("No pending PCM input.");
+    const secondsPerBeat = 60 / bpm;
+    this.startBeat = punch?.startBeat ?? beat;
+    this.punched = !!punch;
+    const first = time + (this.startBeat - beat) * secondsPerBeat + compensationMs / 1000;
+    this.pcm.arm(first, punch && (punch.endBeat - punch.startBeat) * secondsPerBeat);
+  }
+
   async start(
     trackId: string,
     deviceId: string | undefined,
     positionAtStart: (audioTime: number) => number,
     channels: RecordingInputChannels = "device",
   ): Promise<void> {
-    if (this.starting || this.rec || this.stopPromise) {
+    if (this.isBusy()) {
       throw new Error("A vocal recording is already active.");
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -200,11 +274,15 @@ class VocalRecorder {
   }
 
   isActive() {
-    return this.rec?.state === "recording";
+    return !!this.pcm || this.rec?.state === "recording";
+  }
+
+  isPcm() {
+    return !!this.pcm;
   }
 
   isBusy() {
-    return this.starting || this.rec !== null;
+    return this.starting || !!this.pcm || !!this.rec || !!this.stopPromise;
   }
 
   getTrackId(): string | null {
@@ -250,6 +328,31 @@ class VocalRecorder {
     if (this.stopPromise) return this.stopPromise;
     this.generation += 1;
     this.starting = false;
+    if (this.pcm) {
+      const pcm = this.pcm;
+      this.detachInputMeter();
+      const stopped = pcm.stop().then((data): VocalRecordingResult | null => {
+        if (pcm !== this.pcm) return null;
+        this.stream?.getTracks().forEach((track) => track.stop());
+        this.stream = null;
+        this.pcm = null;
+        this.stopPromise = null;
+        this.trackId = null;
+        if (!data) return null;
+        return {
+          blob: data.blob,
+          durationSec: data.frames / data.sampleRate,
+          startBeat: this.startBeat,
+          punched: this.punched,
+          recording: {
+            ...this.inputSettings, mimeType: "audio/wav", pcmRate: data.sampleRate,
+            pcmChannels: data.channels, pcmWarning: data.warning,
+          },
+        };
+      });
+      this.stopPromise = stopped;
+      return stopped;
+    }
     if (!this.rec) {
       this.stream?.getTracks().forEach((track) => track.stop());
       this.stream = null;
@@ -300,6 +403,8 @@ class VocalRecorder {
     this.generation += 1;
     this.starting = false;
     this.detachInputMeter();
+    this.pcm?.cancel();
+    this.pcm = null;
     const rec = this.rec;
     if (rec) {
       rec.ondataavailable = null;

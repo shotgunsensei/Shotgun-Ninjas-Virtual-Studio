@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Recording still requires local permission. Capture does not send media to a server. The project validator checks frozen notes alongside active notes. Older readers must thaw before downgrade using a current reader.
+
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Only the requested recording set or excerpt downloads from the static site. Verify the manifest and all on-disk notices before publication. No accounts, uploads or new hosted service.
 
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — No new endpoint or storage schema. The diagnostic purge operates only on idle in-memory buffers. The WASM laboratory accepts a separately supplied hash-checked package and generated input.

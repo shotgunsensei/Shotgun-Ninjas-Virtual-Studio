@@ -1,0 +1,67 @@
+{
+  "punch": {
+    "rate": 48000,
+    "bits": 24,
+    "frequencies": [
+      330.00001409112997,
+      440.00000418271173
+    ],
+    "frames": 48000,
+    "start": 1,
+    "duration": 1,
+    "undo": true,
+    "redo": true,
+    "restored": true,
+    "muted": true,
+    "archive": 2,
+    "timings": [
+      [
+        0,
+        0.5,
+        0
+      ],
+      [
+        3,
+        0.5,
+        1.5
+      ],
+      [
+        1,
+        1,
+        0
+      ]
+    ]
+  },
+  "comp": {
+    "hz": [
+      220.1834862385321,
+      331.0344827586207,
+      220.1834862385321,
+      220.1834862385321
+    ],
+    "undo": true,
+    "redo": true,
+    "channels": [
+      [
+        false,
+        4
+      ],
+      [
+        true,
+        1
+      ],
+      [
+        true,
+        1
+      ]
+    ],
+    "source": 48000,
+    "wav": 882044,
+    "allAudio": true
+  },
+  "live": [
+    220,
+    330,
+    220
+  ]
+}

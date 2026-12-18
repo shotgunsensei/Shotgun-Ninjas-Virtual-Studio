@@ -9,6 +9,7 @@ import { visualTicker } from "../../lib/visualTicker";
 import { setSettings, useSettings } from "../../lib/settings";
 import { useStore, getStore } from "../../store";
 import type { Track } from "../../types";
+import { CapturePanel } from "./CapturePanel";
 import { VocalPitchPanel } from "./VocalPitchPanel";
 import { vocalMixPresetPatch, VOCAL_MIX_PRESETS } from "../../lib/audio/vocalMixPresets";
 import {
@@ -155,6 +156,7 @@ function RecordingPanel({ track }: { track: Track }) {
             Input Device
           </label>
           <Select
+            disabled={recording}
             value={selectValueOrNone(deviceId)}
             onValueChange={(v) => {
               const inputId = v === SELECT_NONE ? "" : deviceSelectId(v);
@@ -185,7 +187,7 @@ function RecordingPanel({ track }: { track: Track }) {
           <label className="font-mono text-[10px] uppercase text-muted-foreground tracking-widest">
             Capture channels
             <select className="mt-1 block w-full rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground"
-              value={channelPreference} onChange={(event) => {
+              disabled={recording} value={channelPreference} onChange={(event) => {
                 const next = event.target.value;
                 if (next === "device" || next === "mono" || next === "stereo") setSettings({ recordingInputChannels: next });
               }}>
@@ -245,25 +247,30 @@ function RecordingPanel({ track }: { track: Track }) {
           </p>
           {latestRecording && (
             <p className="text-[10px] text-muted-foreground font-mono">
-              Last take · MediaRecorder
+              Last take · {latestRecording.pcmRate ? `PCM 24 · ${latestRecording.pcmRate.toLocaleString()} Hz · ${latestRecording.pcmChannels} ch` : "MediaRecorder"}
               {latestRecording.mimeType ? ` · ${latestRecording.mimeType}` : ""}
               {latestRecording.inputSampleRate || latestRecording.inputChannels ? " · Input" : ""}
               {latestRecording.inputSampleRate ? ` ${latestRecording.inputSampleRate.toLocaleString()} Hz` : ""}
               {latestRecording.inputChannels ? ` · ${latestRecording.inputChannels} ch` : ""}
             </p>
           )}
+          {latestRecording?.pcmWarning && (
+            <p className="text-xs text-amber-400">Partial recording · {latestRecording.pcmWarning}</p>
+          )}
           {track.audioClips.length > 0 && (
             <Button
               size="sm"
               variant="outline"
               className="w-full"
+              disabled={recording}
               onClick={() => getStore().clearTrackClips(track.id)}
             >
-              Clear take
+              Clear all track clips
             </Button>
           )}
         </div>
       </div>
+      <CapturePanel key={projectId + ":" + track.id} track={track} />
       <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border pt-3">
         <label className="min-w-[8rem] flex-1 text-xs">Vocal mix preset
           <select aria-label="Vocal mix preset" className="mt-1 block w-full rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground"

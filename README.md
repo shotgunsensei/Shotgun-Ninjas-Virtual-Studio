@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — Try 24-bit WAV recording, punch and comp in Vocal Lab. In the track menu, [freeze an instrument](docs/TRACK_FREEZE.md) or restore its MIDI.
+
 **[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Sound Vault now offers two basses, nylon guitar and clean electric guitar. Each has a playable fretboard, original MIDI study and a choice of dry or processed sound.
 
 **[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Mapped instruments share decoded samples on one clock. Use MIDI CC11 for live expression and inspect unique memory usage in Audio Diagnostics.
