@@ -661,7 +661,10 @@ function createExportPlan(
   }
   const delayCompensation = planMixerDelayCompensation(mixerRouting, sampleRate);
   const delayFrames = delayCompensation.masterLatencySamples;
-  const outputFrames = Math.ceil(outputRange.renderSec * sampleRate);
+  // A decimal effect tail can land a fraction of an ulp above an exact
+  // frame (e.g. 1.1 s at 48 kHz). Keep real fractional frames rounded up.
+  const exactFrames = outputRange.renderSec * sampleRate;
+  const outputFrames = Math.ceil(exactFrames - Number.EPSILON * exactFrames * 2);
   const needsPreRoll = outputRange.startBeat > 0 && (options.analysisWindow || mixerRouting.buses.some((bus) =>
     reachableBusIds.has(bus.id) && !bus.muted && bus.inserts?.some((insert) => insert.enabled),
   ));
@@ -703,6 +706,9 @@ function createExportPlan(
   if (truncatedHistory) warnings.push(TRUNCATED_BUS_HISTORY_WARNING);
   if (!source) for (const bus of mixerRouting.buses) {
     for(const insert of bus.inserts ?? []) {
+      if (reachableBusIds.has(bus.id) && insert.kind === "cabinet" && insert.enabled && !insert.response) {
+        warnings.push("Missing cabinet response on " + bus.name + ". Load its WAV in the mixer. This insert was bypassed.");
+      }
       if(reachableBusIds.has(bus.id) && insert.kind==="sidechain" && insert.enabled && insert.keyTrackId && !audibleTracks.some(t=>t.id===insert.keyTrackId))
         warnings.push("Sidechain on "+bus.name+" has no audible key track in this render.");
     }

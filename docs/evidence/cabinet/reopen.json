@@ -1,0 +1,15 @@
+{
+  "rejected": true,
+  "redacted": true,
+  "schema": 15,
+  "name": "Ember.wav",
+  "mix": 1,
+  "rate": 48000,
+  "frames": 52800,
+  "restoredError": 0,
+  "alternativePeakDifference": 0.3128093481063843,
+  "dryTail": 0.00034245865247843344,
+  "wetTail": 0.014765338997710722,
+  "rangeTail": 0.014765338997710722,
+  "rangeError": 0
+}

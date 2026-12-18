@@ -2,6 +2,7 @@ import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../typ
 import type { ProjectJson } from "./db";
 import { busAutomationTarget, mixerBusAutomationBounds, mixerBusAutomationKey, supportsBusAutomationTarget } from "../audio/mixerBusAutomation";
 import { busSendDestinations, normalizeMixerRouting } from "../audio/mixerRouting";
+import { CABINET_BUDGET, cabinetCost, validateCabinetResponse } from "../audio/cabinetResponse";
 import { isMixerInsertKind, MIXER_INSERTS } from "../plugins/mixerInserts";
 
 /** Import-only checks run before migration, media decoding, or persistence.
@@ -174,6 +175,7 @@ export function validateMediaTable(data: ProjectJson): void {
 }
 
 function validateMixerBuses(value: unknown): Map<string, MixerBus> {
+  let cabinetBytes = 0;
   const busIds = new Set<string>();
   const buses = array(value, "project.mixerBuses").map((item, index): MixerBus => {
     const path = `project.mixerBuses[${index}]`;
@@ -199,11 +201,18 @@ function validateMixerBuses(value: unknown): Map<string, MixerBus> {
         invalid(`${insertPath}.parameterVersion`, "is unsupported");
       }
       if (insert.kind === "sidechain") optionalFields(insert, insertPath, ["keyTrackId"], []);
+      let cabinet = {};
+      if (insert.kind === "cabinet") {
+        cabinetBytes += cabinetCost(insert.response);
+        if (cabinetBytes > CABINET_BUDGET) invalid(insertPath, "exceeds the cabinet processing budget");
+        try { cabinet = { response: insert.response === null ? null : validateCabinetResponse(insert.response) }; }
+        catch { invalid(insertPath + ".response", "must be a valid bounded cabinet impulse"); }
+      }
       const values = Object.fromEntries(MIXER_INSERTS[insert.kind].parameters.flatMap(({ id: param, min, max }) => {
         const optional = param === "q" || param === "gain" || param === "mix";
         return optional && insert[param] === undefined ? [] : [[param, boundedNumber(insert[param], `${insertPath}.${param}`, min, max)]];
       }));
-      inserts.set(id, { id, kind: insert.kind, enabled: insert.enabled, parameterVersion: insert.parameterVersion, ...values } as MixerBusInsert);
+      inserts.set(id, { id, kind: insert.kind, enabled: insert.enabled, parameterVersion: insert.parameterVersion, ...cabinet, ...values } as MixerBusInsert);
     }
     const params = new Set<string>();
     const automationLanes: MixerBusAutomationLane[] = [];

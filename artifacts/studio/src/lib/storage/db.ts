@@ -1,3 +1,4 @@
+import { missingCabinets } from "../audio/cabinetResponse";
 import { openDB, type IDBPDatabase } from "idb";
 import type {
   ChopLabPersistedState,
@@ -1011,7 +1012,7 @@ export function projectHasUnembeddableSamples(project: Project): {
   hasMissing: boolean;
   missingNames: string[];
 } {
-  const missing: string[] = [];
+  const missing = missingCabinets(project.mixerBuses);
   for (const s of project.samples ?? []) {
     if (!s.blob) missing.push(s.name);
   }
@@ -1065,7 +1066,7 @@ export function summarizeProjectJson(text: string): ProjectImportSummary {
   const project = projectFromEnvelope(data, false);
   let noteClipCount = 0;
   let audioClipCount = 0;
-  const missingSampleNames: string[] = [];
+  const missingSampleNames = missingCabinets(data.project.mixerBuses);
   for (const t of data.project.tracks) {
     noteClipCount += Array.isArray(t.noteClips) ? t.noteClips.length : 0;
     audioClipCount += Array.isArray(t.audioClips) ? t.audioClips.length : 0;

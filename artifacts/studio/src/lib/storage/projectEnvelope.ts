@@ -1,3 +1,4 @@
+import { withoutCabinetAudio, missingCabinets } from "../audio/cabinetResponse";
 import type { Project } from "../../types";
 import { APP_NAME, APP_URL, APP_VERSION, CREATED_WITH } from "../version";
 import type { ProjectExportMode, ProjectJson } from "./db";
@@ -25,6 +26,7 @@ export function projectEnvelope(
     },
     project: {
       ...project,
+      ...(mode === "project-only" && project.mixerBuses ? { mixerBuses: withoutCabinetAudio(project.mixerBuses) } : {}),
       schemaVersion,
       createdAt: project.createdAt ?? project.updatedAt ?? now,
       updatedAt: now,
@@ -36,7 +38,7 @@ export function projectEnvelope(
 /** Build the same compact metadata for Producer review and export. The
  * checksum placeholder has a fixed width. No media bytes are read here. */
 export function compactBackupPlan(project: Project) {
-  let complete = !missingInstrumentSamplePlaceholders(project.tracks, project.samples ?? []).length;
+  let complete = !missingCabinets(project.mixerBuses).length && !missingInstrumentSamplePlaceholders(project.tracks, project.samples ?? []).length;
   const blobs: Blob[] = [];
   const indices = new Map<Blob, number>();
   function index(blob?: Blob): number | undefined {

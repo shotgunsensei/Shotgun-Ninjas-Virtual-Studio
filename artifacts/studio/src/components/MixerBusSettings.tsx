@@ -7,6 +7,7 @@ import { getStore, makeId, useStore } from "../store";
 import { audio } from "../lib/audio/engine";
 import { visualTicker } from "../lib/visualTicker";
 import type { MixerBus, MixerBusAutomationLane, MixerBusAutomationTarget, MixerBusInsert } from "../types";
+import { CabinetControl } from "./CabinetControl";
 import { InsertDisplay } from "./InsertDisplay";
 import { FloatingMixerWindow } from "./FloatingMixerWindow";
 import {
@@ -110,11 +111,12 @@ function InsertParameters({ busId,insert, label, replace, applyPreset }: {
   const { parameters, presets } = MIXER_INSERTS[insert.kind];
   return (
     <>
-      {insert.kind !== "amp" && insert.kind !== "sidechain" &&
+      {insert.kind === "cabinet" && <CabinetControl busId={busId} insert={insert} label={label} />}
+      {insert.kind !== "amp" && insert.kind !== "sidechain" && insert.kind !== "cabinet" &&
         <InsertDisplay busId={busId} insert={insert} label={label} />}
       {insert.kind==="sidechain" && <SidechainInput busId={busId} insert={insert} label={label} replace={replace}/>}
       <div className="grid grid-cols-2 gap-1">
-        {parameters.map((param) => {
+        {(insert.kind !== "cabinet" || insert.response) && parameters.map((param) => {
           const scale = param.unit === "%" ? 100 : 1;
           const fieldLabel = param.unit && param.unit !== ":1" ? `${param.label} (${param.unit})` : param.label;
           return <BusNumberField key={param.id} label={fieldLabel} accessibleName={`${label} ${param.label.toLowerCase()}`}
@@ -123,11 +125,11 @@ function InsertParameters({ busId,insert, label, replace, applyPreset }: {
             onCommit={(value) => replace({ ...insert, [param.id]: value / scale })} />;
         })}
       </div>
-      <select aria-label={`Preset for ${label}`} className={`${CONTROL_CLASS} w-full`} value=""
+      {insert.kind !== "cabinet" && <select aria-label={`Preset for ${label}`} className={`${CONTROL_CLASS} w-full`} value=""
         onChange={(event) => applyPreset(event.currentTarget.value)}>
         <option value="" disabled>Choose preset</option>
         {Object.keys(presets).map((preset) => <option key={preset} value={preset}>{preset}</option>)}
-      </select>
+      </select>}
     </>
   );
 }
@@ -138,10 +140,10 @@ function InsertBypass({ insert, label, replace }: {
   replace: (next: MixerBusInsert) => void;
 }) {
   return (
-    <button type="button" aria-label={`Bypass ${label}`} aria-pressed={!insert.enabled}
+    <button type="button" disabled={insert.kind === "cabinet" && !insert.response} aria-label={`Bypass ${label}`} aria-pressed={!insert.enabled || (insert.kind === "cabinet" && !insert.response)}
       className={`${BUTTON_CLASS} min-w-0 flex-1 ${insert.enabled ? "" : ACTIVE_BUTTON_CLASS}`}
       onClick={() => replace({ ...insert, enabled: !insert.enabled })}>
-      {insert.enabled ? "Enabled" : "Bypassed"}
+      {insert.enabled && (insert.kind !== "cabinet" || insert.response) ? "Enabled" : "Bypassed"}
     </button>
   );
 }
@@ -166,14 +168,17 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
           value={kind} onChange={(event) => setKind(event.currentTarget.value as MixerBusInsert["kind"])}>
           {Object.entries(MIXER_INSERTS).map(([value, { name }]) => <option key={value} value={value}>{name}</option>)}
         </select>
-        <button type="button" className={BUTTON_CLASS} onClick={add}>Add insert</button>
+        {kind !== "cabinet" && <button type="button" className={BUTTON_CLASS} onClick={add}>Add insert</button>}
       </div>
+      {kind === "cabinet" && <CabinetControl busId={bus.id} label={"Cabinet on " + bus.name} />}
       {message && <p role="status" className={LABEL_CLASS}>{message}</p>}
       <ol className="space-y-1">
         {inserts.map((insert, index) => {
           const { name } = MIXER_INSERTS[insert.kind];
           const label = `${name} insert ${index + 1}`;
-          const applyPreset = (preset?: string) => replace({ ...createMixerInsert(insert.kind, insert.id, preset), enabled: insert.enabled, ...(insert.kind==="sidechain"?{keyTrackId:insert.keyTrackId}:{}) });
+          const applyPreset = (preset?: string) => insert.kind === "cabinet"
+            ? replace({ ...insert, mix: 1 })
+            : replace({ ...createMixerInsert(insert.kind, insert.id, preset), enabled: insert.enabled, ...(insert.kind==="sidechain"?{keyTrackId:insert.keyTrackId}:{}) });
           const latencyDescription = insert.kind === "compressor" ? "6 ms compensated" : "";
           return (
             <li key={insert.id} className="space-y-1 rounded border border-border/60 p-1.5">
@@ -210,7 +215,7 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
               <div className="flex flex-wrap items-center gap-1">
                 <button type="button" aria-label={`Reset ${label}`} className={BUTTON_CLASS} onClick={() => applyPreset()}>Reset</button>
                 <button type="button" aria-label={`Copy ${label}`} className={BUTTON_CLASS} onClick={() => {
-                  insertClipboard = { ...insert };
+                  insertClipboard = insert.kind === "cabinet" ? { ...insert, response: null } : { ...insert };
                   setMessage(`${name} settings copied.`);
                 }}>Copy</button>
                 <button type="button" aria-label={`Paste into ${label}`} className={BUTTON_CLASS} onClick={() => {
@@ -218,7 +223,8 @@ function BusInserts({ bus, onChange }: { bus: MixerBus; onChange: (inserts: Mixe
                     setMessage(`Copy ${name} settings before pasting here.`);
                     return;
                   }
-                  replace({ ...insertClipboard, id: insert.id, enabled: insert.enabled });
+                  replace(insert.kind === "cabinet" ? { ...insert, mix: insertClipboard.mix }
+                    : { ...insertClipboard, id: insert.id, enabled: insert.enabled });
                   setMessage(`${name} settings pasted.`);
                 }}>Paste</button>
               </div>

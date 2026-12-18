@@ -407,10 +407,19 @@ export interface Section {
 
 export type MixerFilterKind = "highpass" | "lowpass" | "bandpass" | "notch" | "peaking" | "lowshelf" | "highshelf";
 
+/** Bounded, interleaved little-endian float PCM. No file paths or WAV metadata. */
+export interface CabinetResponse {
+  readonly name: string;
+  readonly sampleRate: number;
+  readonly channels: 1 | 2;
+  readonly samples: string;
+}
+
 export type MixerBusInsert = { id: string; enabled: boolean; parameterVersion?: 1; mix?: number } & (
   | { kind: MixerFilterKind; frequency: number; q?: number; gain?: number }
   | { kind: "compressor"; threshold: number; ratio: number }
   | { kind: "sidechain"; keyTrackId?: string; threshold: number }
+  | { kind: "cabinet"; response: CabinetResponse | null }
   | { kind: "amp"; drive: number; bass: number; presence: number; frequency: number; gain?: number }
 );
 

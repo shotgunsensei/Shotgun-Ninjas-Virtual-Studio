@@ -6,6 +6,7 @@ import { trackListenerSubscription } from "./lib/performance/listenerTrace";
 import { startPerfTimer } from "./utils/performanceDiagnostics";
 import { DEFAULT_MASTER_BUS } from "./lib/audio/master-defaults";
 import { applyMixPreset, DEFAULTS } from "./lib/audio/mixPresets";
+import { cabinetsFit } from "./lib/audio/cabinetResponse";
 import { AMP_PRESETS } from "./lib/audio/ampProcessing";
 import { createMixerInsert } from "./lib/plugins/mixerInserts";
 import { clearProjectAutomationTargets, unregisterTrackAutomationTargets, wireTrackAutomationTargets } from "./lib/plugins/automation";
@@ -433,9 +434,12 @@ class Store {
     if (next.name === bus.name && next.volume === bus.volume && next.pan === bus.pan &&
         next.muted === bus.muted && next.outputBusId === bus.outputBusId && next.solo === bus.solo &&
         next.inserts === bus.inserts && next.automationLanes === bus.automationLanes) return false;
-    return this.commitTrackEdit(tracks, "Edit mixer bus", undefined, {
-      mixerBuses: mixerBuses.map((candidate) => candidate === bus ? next : candidate),
-    });
+    const updated = mixerBuses.map(candidate => candidate === bus ? next : candidate);
+    if (insertsChanged && !cabinetsFit(updated)) {
+      this.setStatus("Cabinet processing memory is full. Remove unused responses first.", "warn");
+      return false;
+    }
+    return this.commitTrackEdit(tracks, "Edit mixer bus", undefined, { mixerBuses: updated });
   }
 
   setMixerBusAuxSend(id: string, auxId: string, amount: number): boolean {

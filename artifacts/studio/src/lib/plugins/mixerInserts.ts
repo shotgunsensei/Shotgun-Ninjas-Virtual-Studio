@@ -1,5 +1,6 @@
 import type { MixerBusInsert } from "../../types";
 import type { PluginParameterDescriptor } from "./types";
+import { validateCabinetResponse } from "../audio/cabinetResponse";
 import { AMP_PRESETS, type AmpParameter } from "../audio/ampProcessing";
 
 export const MIXER_INSERT_PARAMETER_VERSION = 1;
@@ -41,6 +42,7 @@ export const MIXER_INSERTS: Readonly<Record<MixerInsertKind, Definition>> = {
   sidechain: definition("sidechain", "Sidechain compressor", [
     parameter("threshold", "Threshold", -48, 0, -24, "dB"),
   ], { "Gentle pocket": { threshold: -22, mix: 0.5 }, "Deep pulse": { threshold: -36, mix: 1 } }),
+  cabinet: definition("cabinet", "Cabinet", [], {}),
   amp: definition("amp", "Amplifier", [
     parameter("drive", "Drive", 0, 36, AMP_PRESETS.Clean.drive, "dB"),
     parameter("bass", "Bass", -12, 12, AMP_PRESETS.Clean.bass, "dB"),
@@ -68,10 +70,12 @@ export function normalizeMixerInsert(insert: MixerBusInsert): MixerBusInsert | u
   }));
   const key = insert.kind === "sidechain" && typeof insert.keyTrackId === "string" && insert.keyTrackId.trim()
     ? {keyTrackId:insert.keyTrackId} : {};
-  return { id, kind, ...key, enabled: insert.enabled === true, ...(parameterVersion ? { parameterVersion } : {}), ...values } as MixerBusInsert;
+  const cabinet = insert.kind === "cabinet" ? { response: insert.response === null ? null : validateCabinetResponse(insert.response) } : {};
+  return { id, kind, ...key, ...cabinet, enabled: insert.enabled === true, ...(parameterVersion ? { parameterVersion } : {}), ...values } as MixerBusInsert;
 }
 
 export function createMixerInsert(kind: MixerInsertKind, id: string, preset?: string): MixerBusInsert {
+  if (kind === "cabinet") return { id, kind, response: null, parameterVersion: 1, mix: 1, enabled: true };
   const { version, presets } = MIXER_INSERTS[kind];
   return normalizeMixerInsert({ id, kind, enabled: true, parameterVersion: version,
     ...(preset && Object.hasOwn(presets, preset) ? presets[preset] : {}),
