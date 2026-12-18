@@ -116,14 +116,14 @@ export type RenderProgress =
   | { phase: "rendering"; progress: number | null }
   | { phase: "encoding"; progress: number };
 
-export type ExportFormat = "wav" | "mp3";
+export type ExportFormat = "wav" | "flac" | "mp3";
 
 export interface ExportResult {
   blob: Blob;
   extension: string;
   mimeType: string;
   clipping?: { clipped: boolean; peakDb: number };
-  route?: "native-wav" | "native-offline";
+  route?: "native-wav" | "native-flac" | "native-offline";
   warnings?: string[];
 }
 
@@ -146,7 +146,7 @@ export interface RenderOptions {
   customEndBeat?: number;
   /** Extra seconds to capture already-triggered voices and effects after the range. */
   tailSeconds?: number;
-  /** Encoding and sample rate for WAV. MP3 uses its fixed existing settings. */
+  /** Encoding and sample rate for WAV and FLAC. MP3 uses its fixed existing settings. */
   wav?: WavExportOptions;
   /** Discard cancelled output once an already-running native render settles. */
   signal?: AbortSignal;
@@ -197,7 +197,7 @@ async function withExportSlot<T>(project: Project, format: ExportFormat, render:
       "An export is already in progress. Please wait for it to complete before starting another.",
     );
   }
-  const endTiming = startPerfTimer(format === "wav" ? "wav-export" : "mp3-export", {
+  const endTiming = startPerfTimer(`${format}-export`, {
     tracks: project.tracks.length,
     bars: project.bars,
     format,
@@ -320,7 +320,7 @@ interface ExportPlan extends ExportRange {
   approximatedTracks: number;
   estimatedPcmBytes: number;
   estimatedWavBytes: number;
-  route: "native-wav" | "native-offline";
+  route: "native-wav" | "native-flac" | "native-offline";
   warnings: string[];
 }
 
@@ -368,7 +368,7 @@ async function renderMixPcm(
   signal?.throwIfAborted();
 
   recordExportTrace("route", { format, route: plan.route });
-  // Both formats share the bounded native renderer. MP3 is an encoding choice,
+  // All formats share the bounded native renderer. MP3 is an encoding choice,
   // not permission to reconstruct the retired thousands-of-node Tone drum
   // graph inside an OfflineContext.
   onProgress?.({ phase: "rendering", progress: null });
@@ -382,8 +382,9 @@ async function renderMixPcm(
 // blended at unity sum after warming the next graph from the same timeline.
 const WAV_WINDOW_SECONDS = 90;
 
-async function encodeLongWav(
+async function encodeLongPcm(
   project: Project,
+  format: "wav" | "flac",
   plan: ExportPlan,
   options: RenderOptions,
   onProgress?: (p: RenderProgress) => void,
@@ -394,7 +395,7 @@ async function encodeLongWav(
   const step = WAV_WINDOW_SECONDS * sampleRate;
   const overlap = Math.round(sampleRate * 0.025);
   if (!Number.isSafeInteger(outputFrames) || plan.estimatedWavBytes - 8 > 0xffffffff) {
-    throw new Error("This WAV would exceed the RIFF size limit. Choose a smaller range or lower resolution.");
+    throw new Error("This mix exceeds the PCM size limit. Choose a smaller range or lower resolution.");
   }
   onProgress?.({ phase: "decoding", progress: null });
   const decoded = await decodeAudioClips(project, plan, signal);
@@ -406,8 +407,8 @@ async function encodeLongWav(
   const first = origin + plan.preRollFrames;
   const beatAt = (frame: number) => frame / sampleRate * project.bpm / 60;
   const tailFrames = Math.max(0, outputFrames - Math.round((plan.endBeat - beatAt(first)) * 60 / project.bpm * sampleRate));
-  warnings.push("Long WAV rendered in sections. Extended effect tails can sound different near joins.");
-  recordExportTrace("route", { format: "wav", route: plan.route });
+  warnings.push(`Long ${format.toUpperCase()} rendered in sections. Extended effect tails can sound different near joins.`);
+  recordExportTrace("route", { format, route: plan.route });
   async function* windows() {
     let previous: Float32Array[] | undefined;
     for (let cursor = 0; cursor < outputFrames; cursor += step) {
@@ -455,8 +456,8 @@ async function encodeLongWav(
   }
   onProgress?.({ phase: "rendering", progress: 0 });
   const encoded = await encodeWavWindows(outputFrames, sampleRate, CHANNELS, windows, wav,
-    progress => onProgress?.({ phase: "rendering", progress }), signal);
-  return finishWav(plan, options, encoded);
+    progress => onProgress?.({ phase: "rendering", progress }), signal, format);
+  return finishPcm(format, plan, options, encoded);
 }
 
 async function encodeRoutingTarget(
@@ -469,8 +470,8 @@ async function encodeRoutingTarget(
   const { signal } = options;
   signal?.throwIfAborted();
   const plan = createExportPlan(project, format, options, target, true);
-  if (format === "wav" && plan.outputFrames > WAV_WINDOW_SECONDS * plan.sampleRate * 2) {
-    return encodeLongWav(project, plan, options, onProgress);
+  if (format !== "mp3" && plan.outputFrames > WAV_WINDOW_SECONDS * plan.sampleRate * 2) {
+    return encodeLongPcm(project, format, plan, options, onProgress);
   }
   const { buffer, startFrame, warnings } = await renderMixPcm(project, format, onProgress, options, target, plan);
   signal?.throwIfAborted();
@@ -492,18 +493,18 @@ async function encodeRoutingTarget(
       warnings,
     };
   }
-  const encoded = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal);
+  const encoded = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal, format);
   signal?.throwIfAborted();
-  return finishWav(plan, options, encoded);
+  return finishPcm(format, plan, options, encoded);
 }
 
-function finishWav(
+function finishPcm(
+  format: "wav" | "flac",
   plan: ExportPlan,
   options: RenderOptions,
   { blob, sourcePeak, nonFiniteSamples }: Awaited<ReturnType<typeof encodeWav>>,
 ): ExportResult {
   const { warnings } = plan;
-  const format = "wav";
   if (nonFiniteSamples) warnings.push(`Export replaced ${nonFiniteSamples} invalid audio samples with silence.`);
   if (options.wav?.normalize && sourcePeak >= 0.999) {
     warnings.push("The master reached full scale before normalization. Normalization cannot remove distortion already present in the mix.");
@@ -511,13 +512,13 @@ function finishWav(
   recordExportTrace("result", {
     format,
     route: plan.route,
-    wavBytes: blob.size,
+    [format === "wav" ? "wavBytes" : "flacBytes"]: blob.size,
     warnings,
   });
   return {
     blob,
-    extension: "wav",
-    mimeType: "audio/wav",
+    extension: format,
+    mimeType: blob.type,
     clipping: clippingFromPeak(sourcePeak),
     route: plan.route,
     warnings,
@@ -622,12 +623,13 @@ function createExportPlan(
   target?: RoutingTarget,
   encodeToFile = false,
 ): ExportPlan {
-  const wav = format === "wav" ? options.wav : undefined;
+  const wav = format !== "mp3" ? options.wav : undefined;
   const sampleRate = wav?.sampleRate ?? DEFAULT_EXPORT_SAMPLE_RATE;
   const bitDepth = wav?.bitDepth ?? 16;
   if (!WAV_SAMPLE_RATES.includes(sampleRate) || !WAV_BIT_DEPTHS.includes(bitDepth)) {
-    throw new Error("Choose a supported WAV sample rate and bit depth.");
+    throw new Error(`Choose a supported ${format.toUpperCase()} sample rate and bit depth.`);
   }
+  if (format === "flac" && bitDepth === 32) throw new Error("Choose 16-bit or 24-bit PCM for FLAC.");
   if (wav?.dither && bitDepth === 32) throw new Error("Dither is available for 16-bit and 24-bit PCM only.");
   const outputRange = resolveExportRange(project, options);
   const source = target?.kind === "dry-source" ? target : undefined;
@@ -666,7 +668,7 @@ function createExportPlan(
   const outputFirstFrame = Math.round(outputRange.startBeat * 60 / project.bpm * sampleRate);
   // A long file only needs space for its first section and bus history.
   // Whole-buffer callers (analysis and MP3) still reserve the full render.
-  const firstSection = encodeToFile && format === "wav" && outputFrames > 2 * WAV_WINDOW_SECONDS * sampleRate
+  const firstSection = encodeToFile && format !== "mp3" && outputFrames > 2 * WAV_WINDOW_SECONDS * sampleRate
     ? WAV_WINDOW_SECONDS * sampleRate : outputFrames;
   const availablePreRollFrames = Math.max(0,
     Math.min(MAX_RENDER_SEC * sampleRate, MAX_RENDER_PCM_BYTES / (CHANNELS * 4)) - firstSection - delayFrames,
@@ -833,7 +835,7 @@ function createExportPlan(
     approximatedTracks,
     estimatedPcmBytes: (outputFrames + preRollFrames + delayFrames) * CHANNELS * 4,
     estimatedWavBytes: wavFileSize(outputFrames, CHANNELS, bitDepth, wav?.metadata),
-    route: format === "wav" ? "native-wav" : "native-offline",
+    route: format === "wav" ? "native-wav" : format === "flac" ? "native-flac" : "native-offline",
     warnings,
   };
 }

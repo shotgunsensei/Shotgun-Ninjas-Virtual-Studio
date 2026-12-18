@@ -132,13 +132,14 @@ export async function encodeWav(
   options: WavExportOptions = {},
   onProgress?: (progress: number) => void,
   signal?: AbortSignal,
+  format: "wav" | "flac" = "wav",
 ): Promise<{ blob: Blob; sourcePeak: number; nonFiniteSamples: number }> {
   signal?.throwIfAborted();
   const { numberOfChannels, length, sampleRate } = source;
   if (!Number.isSafeInteger(firstFrame) || firstFrame < 0) throw new Error("Invalid first PCM frame.");
   return encodeWavWindows(length - firstFrame, sampleRate, numberOfChannels, async function* () {
     yield Array.from({ length: numberOfChannels }, (_, c) => source.getChannelData(c).subarray(firstFrame));
-  }, options, onProgress, signal);
+  }, options, onProgress, signal, format);
 }
 
 /** Pull bounded planar PCM windows. One header, peak, dither sequence and
@@ -152,16 +153,22 @@ export async function encodeWavWindows(
   options: WavExportOptions = {},
   onProgress?: (progress: number) => void,
   signal?: AbortSignal,
+  format: "wav" | "flac" = "wav",
 ): Promise<{ blob: Blob; sourcePeak: number; nonFiniteSamples: number }> {
   signal?.throwIfAborted();
   const { bitDepth = 16, normalize = false, dither = false } = options;
-  const metadata = encodeMetadata(options.metadata);
+  if (format === "flac" && bitDepth === 32) throw new Error("Choose 16-bit or 24-bit PCM for FLAC.");
+  if (format === "flac" && !WAV_SAMPLE_RATES.some(rate => rate === sampleRate)) {
+    throw new Error("Choose a supported FLAC sample rate.");
+  }
+  const metadata = format === "wav" ? encodeMetadata(options.metadata) : undefined;
   const fileSize = wavFileSize(frames, numberOfChannels, bitDepth) + (metadata?.length ?? 0);
   if (!WAV_BIT_DEPTHS.includes(bitDepth) || ![1, 2].includes(numberOfChannels) ||
     !Number.isSafeInteger(frames) || frames < 1 ||
     !Number.isInteger(sampleRate) || sampleRate < 8000 || sampleRate > 192000 ||
     fileSize - 8 > 0xffffffff) {
-    throw new Error("The rendered PCM cannot be stored as a supported RIFF WAV file.");
+    throw new Error(format === "flac" ? "This mix exceeds the supported FLAC input limits."
+      : "The rendered PCM cannot be stored as a supported RIFF WAV file.");
   }
   if (dither && bitDepth === 32) throw new Error("Dither is available for 16-bit and 24-bit PCM only.");
 
@@ -206,44 +213,54 @@ export async function encodeWavWindows(
   const bytesPerSample = bitDepth / 8;
   const blockAlign = numberOfChannels * bytesPerSample;
   const noise = dither ? ditherGenerator() : undefined;
-  const parts: BlobPart[] = [waveHeader(frames, numberOfChannels, sampleRate, bitDepth, metadata)];
-  for await (const { channels, first, end, cursor } of chunks()) {
-    const bytes = new ArrayBuffer((end - first) * blockAlign);
-    const view = new DataView(bytes);
-    let offset = 0;
-    for (let frame = first; frame < end; frame++) {
-      for (const channel of channels) {
-        let sample = channel[frame];
-        if (!Number.isFinite(sample)) {
-          nonFiniteSamples++;
-          sample = 0;
-        } else if (!normalize) {
-          sourcePeak = Math.max(sourcePeak, Math.abs(sample));
+  const flac = format === "flac" && bitDepth !== 32
+    ? (await import("./flacJob")).startFlacJob({
+        frames, channels: numberOfChannels, sampleRate, bitDepth,
+        title: cleanMetadataText(options.metadata?.title), creator: cleanMetadataText(options.metadata?.creator),
+      }, signal)
+    : undefined;
+  const parts: BlobPart[] = flac ? [] : [waveHeader(frames, numberOfChannels, sampleRate, bitDepth, metadata)];
+  try {
+    for await (const { channels, first, end, cursor } of chunks()) {
+      const bytes = new ArrayBuffer((end - first) * blockAlign);
+      const view = new DataView(bytes);
+      let offset = 0;
+      for (let frame = first; frame < end; frame++) {
+        for (const channel of channels) {
+          let sample = channel[frame];
+          if (!Number.isFinite(sample)) {
+            nonFiniteSamples++;
+            sample = 0;
+          } else if (!normalize) {
+            sourcePeak = Math.max(sourcePeak, Math.abs(sample));
+          }
+          sample *= gain;
+          if (bitDepth === 32) {
+            view.setFloat32(offset, sample, true);
+          } else if (bitDepth === 24) {
+            const word = quantizeSample(sample, 0x800000, noise?.() ?? 0, true);
+            view.setUint8(offset, word & 0xff);
+            view.setUint8(offset + 1, (word >> 8) & 0xff);
+            view.setUint8(offset + 2, (word >> 16) & 0xff);
+          } else {
+            // Preserve the historical quantization of un-dithered 16-bit exports.
+            view.setInt16(offset, quantizeSample(sample, 0x8000, noise?.() ?? 0, dither), true);
+          }
+          offset += bytesPerSample;
         }
-        sample *= gain;
-        if (bitDepth === 32) {
-          view.setFloat32(offset, sample, true);
-        } else if (bitDepth === 24) {
-          const word = quantizeSample(sample, 0x800000, noise?.() ?? 0, true);
-          view.setUint8(offset, word & 0xff);
-          view.setUint8(offset + 1, (word >> 8) & 0xff);
-          view.setUint8(offset + 2, (word >> 16) & 0xff);
-        } else {
-          // Preserve the historical quantization of un-dithered 16-bit exports.
-          view.setInt16(offset, quantizeSample(sample, 0x8000, noise?.() ?? 0, dither), true);
-        }
-        offset += bytesPerSample;
       }
+      // Each Blob owns its small segment. Joining Blobs avoids retaining a
+      // second contiguous copy of the entire encoded mix while it is assembled.
+      parts.push(flac ? await flac.push(bytes, cursor === frames) : new Blob([bytes]));
+      if (cursor < frames) await reportChunk(cursor + (normalize ? frames : 0));
     }
-    // Each Blob owns its small segment. Joining Blobs avoids retaining a
-    // second contiguous copy of the entire encoded mix while it is assembled.
-    parts.push(new Blob([bytes]));
-    if (cursor < frames) await reportChunk(cursor + (normalize ? frames : 0));
+  } finally {
+    flac?.dispose();
   }
-  if ((frames * blockAlign) % 2) parts.push(new ArrayBuffer(1));
+  if (!flac && (frames * blockAlign) % 2) parts.push(new ArrayBuffer(1));
   signal?.throwIfAborted();
-  const blob = new Blob(parts, { type: "audio/wav" });
-  if (blob.size !== fileSize) throw new Error("The encoded WAV has an invalid length.");
+  const blob = new Blob(parts, { type: flac ? "audio/flac" : "audio/wav" });
+  if (!flac && blob.size !== fileSize) throw new Error("The encoded WAV has an invalid length.");
   onProgress?.(1);
   signal?.throwIfAborted();
   return { blob, sourcePeak, nonFiniteSamples };
