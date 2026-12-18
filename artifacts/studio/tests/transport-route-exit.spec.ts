@@ -18,7 +18,7 @@ async function enterStudio(page: Page) {
 
 async function expectHome(page: Page) {
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "Make Beats in Your Browser" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your free recording studio" })).toBeVisible();
 }
 
 async function seedDrumProject(page: Page, metronome: boolean) {

@@ -181,6 +181,12 @@ export default function CreditsPage() {
             If you believe any attribution is missing or incorrect, please reach out via the Feedback link below and we'll correct it promptly.
           </p>
         </section>
+        <section className="text-sm leading-relaxed">
+          <SectionHeader>Shogun Grand</SectionHeader>
+          <a className="underline" href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano v3 by Alexander Holm</a> · <a className="underline" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+          Source remap by kinwie. Studio selected and trimmed recordings, faded tails, converted to 16-bit stereo and authored new velocity and release maps.
+          {" "}<a className="underline" href="/shogun/manifest.json">Recording inventory</a>
+        </section>
       </main>
 
       <PageFooter />

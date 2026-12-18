@@ -16,3 +16,4 @@ artifacts/studio/public/afterglow/*.txt -whitespace
 artifacts/studio/public/afterglow/*.json whitespace=cr-at-eol
 artifacts/studio/public/afterglow/audio/*.wav binary
 artifacts/studio/src/lib/creative/afterglow.json text eol=lf
+artifacts/studio/public/shogun/** -text -whitespace

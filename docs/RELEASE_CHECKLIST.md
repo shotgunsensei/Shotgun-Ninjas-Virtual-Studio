@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Run the manifest verifier with both WAVs. Check invalid file recovery, removal and offline reopening, the seven gallery sizes and MOD. Compare live build time, commit tree, active and retained hashes. Keep physical devices and independent Safari controls separate.
+
 For 4.6 candidates verify studio-build.json, version, merged tree, retained assets and two-tab updates. Follow the [program checks and rollback](PROFESSIONAL_PROGRAM.md). A failed independent simulator control remains a failed check. Keep the iPhone gate open.
 
 ## Long mix release and rollback

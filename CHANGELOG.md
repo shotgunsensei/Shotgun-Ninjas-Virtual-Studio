@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.6.0-rc.2 · Shogun Grand and Studio controls
+
+- Added [Shogun Grand](docs/SHOGUN_GRAND.md) with two resource profiles, offline verification and Glass Steps.
+- Kept MOD reachable in tall and tablet inspectors. Added arrangement Fit, precise clip dragging, keyboard menus and sharper waveforms.
+- Added an interactive studio tour and two real piano exports. Reused the Studio audio clock for waveform decoding.
+
 ## 4.6.0-rc.1 · Release identity and capacity checks
 
 Added UTC build time and Git source identity to Diagnostics and the static build. Reconciled export, reverse, mixer and automation coverage. Added selectable track counts, a seven-size capture script and simulator input diagnostics.

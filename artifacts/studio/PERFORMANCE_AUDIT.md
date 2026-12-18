@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[4.6 rc.2](../../docs/SHOGUN_GRAND.md)** — Waveform decoding could open a separate context. The inspector could crowd the MOD tab. Check browser audio context count before imports and at startup, then verify the drawer on touch.
+
 At 10feaf7 the four-bar demo underfills wide timelines. A small phone exposes only part of the keys above the dock. MOD was visible at 1480 × 940. The tablet drawer lacks the desktop modulation switch.
 
 ## Long mixes on OperatorOS

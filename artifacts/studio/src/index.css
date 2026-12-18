@@ -1,4 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
+@source "../index.html";
+/* Unused UI scaffolding. Remove a name here if importing its component. */
+@source not "./components/ui/{accordion,alert-dialog,alert,aspect-ratio,avatar,badge,breadcrumb,button-group,calendar,carousel,chart,checkbox,collapsible,empty,field,form,hover-card,input-group,item,kbd,menubar,navigation-menu,pagination,popover,progress,radio-group,resizable,scroll-area,sidebar,spinner,table,toaster,toggle-group}.tsx";
 @import "tw-animate-css";
 
 @font-face {

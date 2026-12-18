@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[4.6 rc.2](../../docs/SHOGUN_GRAND.md)** — Shared audio context, visible-only scope, bounded per-file piano preparation and explicit offline transfer. Bundle budget passed. No increase to decoded limits.
+
 Parameterised the existing capacity probe without changing its default. Kept source metadata in the diagnostics chunk. The simulator now sends a single touch sequence with a hold across frames. Require a fresh native result before attributing success.
 
 ## Long mix pass

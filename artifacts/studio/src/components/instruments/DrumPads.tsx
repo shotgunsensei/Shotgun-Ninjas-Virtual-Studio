@@ -415,7 +415,8 @@ export function DrumPads({ track }: { track: Track }) {
                 hit(p);
               }}
               data-pad-trigger={p}
-              className={`touch-pad w-full aspect-square panel-inset rounded-md border-2 transition-colors flex flex-col items-center justify-center ${
+              onClick={e=>{if(e.detail===0)hit(p);}}
+              className={`touch-pad w-full min-h-20 bg-gradient-to-b from-[#333943] to-[#161a22] shadow-inner rounded-md border-2 transition-colors flex flex-col items-center justify-center ${
                 midiFlash.has(p)
                   ? "border-primary bg-primary/30 glow-red"
                   : "border-border hover:border-primary/60 active:bg-primary/30 active:glow-red"

@@ -1,5 +1,11 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+## Recorded piano and arrangement controls
+
+Open Sound Vault → Browse Sound Vault catalog → Shogun Grand. Choose Lite for less memory. Keep offline stores the recordings. Stop transport and add Glass Steps to get an editable performance. Save with samples before changing devices. [Recording credits and listening examples](docs/SHOGUN_GRAND.md).
+
+Choose Fit to see the whole song. Hold Shift while dragging for finer placement. Press Shift+F10 on a clip to open its menu and Escape to return. Find MOD next to MIDI in the Advanced inspector.
+
 When reporting a problem, open About & Diagnostics. Include the version, revision and UTC build time. A tab that has yet to accept an update may show an earlier revision.
 
 Welcome. This guide walks you through the studio end to end. The whole

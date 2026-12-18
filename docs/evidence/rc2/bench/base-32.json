@@ -1,0 +1,393 @@
+{
+  "mode": "playback",
+  "seconds": 14,
+  "manifest": "a214c8d28371fc9307a468cca0e2e4dd9a2973ccd844787f68877dce47700835",
+  "start": "2026-12-18T02:59:56.368Z",
+  "os": "win32",
+  "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+  "logicalProcessors": 20,
+  "installedRamGiB": 64,
+  "errors": [],
+  "consoleErrors": [],
+  "compressorTracks": 0,
+  "synthTracks": 0,
+  "input": {
+    "bytes": 4111148,
+    "sha256": "69bc49aaf4aa4aeed6f590bd8bd69be3cd9ed3d69df158a3888b1b1576273420",
+    "tracks": 32,
+    "bars": 2
+  },
+  "browser": "159.0.8154.112",
+  "renderSamples": [
+    {
+      "contextId": "c69873bf-e119-4ea5-84f8-ebe52b3776be",
+      "currentTime": 5.84,
+      "renderCapacity": 0.0627955859169732,
+      "callbackIntervalMean": 0.0799782820984765,
+      "callbackIntervalVariance": 0.0000014260382976591506
+    },
+    {
+      "contextId": "abbce581-8a3f-4b79-8bd8-c966023b985a",
+      "currentTime": 0.06133333333333333,
+      "renderCapacity": 0.00288112238506827,
+      "callbackIntervalMean": 0.009965331019276444,
+      "callbackIntervalVariance": 2.7224934699866495e-7
+    },
+    {
+      "contextId": "1dee1cd3-6e13-4832-8439-275f602a5079",
+      "currentTime": 0.032,
+      "renderCapacity": 0.0008706467661691541,
+      "callbackIntervalMean": 0.009983945580303214,
+      "callbackIntervalVariance": 3.917358143159083e-8
+    },
+    {
+      "contextId": "291fac58-43a6-4be0-a6f3-552cf8684ed3",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.004330106979113602,
+      "callbackIntervalMean": 0.009939562690192447,
+      "callbackIntervalVariance": 3.6344355135430234e-7
+    },
+    {
+      "contextId": "322e51ab-5e2d-4978-a315-ab7faa916ce8",
+      "currentTime": 0.04,
+      "renderCapacity": 0.002046559222307495,
+      "callbackIntervalMean": 0.009932958200445045,
+      "callbackIntervalVariance": 5.177968686271632e-7
+    },
+    {
+      "contextId": "75a26f29-c04e-4418-9244-aaba31732313",
+      "currentTime": 0.032,
+      "renderCapacity": 0.001120099564405725,
+      "callbackIntervalMean": 0.009968587126144452,
+      "callbackIntervalVariance": 5.1713461833892256e-8
+    },
+    {
+      "contextId": "f8841539-0ce8-4b8e-9c76-090a65b4505d",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "b6d9c2b0-ff77-4bd8-ad80-35fa5b250b40",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.0031541003304295582,
+      "callbackIntervalMean": 0.00996674654438972,
+      "callbackIntervalVariance": 1.1002725633953153e-7
+    },
+    {
+      "contextId": "0f430971-2e7f-4c14-8cb0-49d129f9120d",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "5527b53e-d3b9-4c13-a071-17c9915441f5",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.0020328154493974154,
+      "callbackIntervalMean": 0.009969025132461161,
+      "callbackIntervalVariance": 9.546532022935929e-8
+    },
+    {
+      "contextId": "8ebaccb6-200d-4e72-aeff-f0ec934bbd8b",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.0148861646234676,
+      "callbackIntervalMean": 0.009911861427350132,
+      "callbackIntervalVariance": 7.729630685437826e-7
+    },
+    {
+      "contextId": "e6b4a635-e004-443b-8b3b-4e62bda6ef78",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "5cb45da0-c0b0-48e7-a5f5-a67a171d2bfa",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "9f83897d-a7d8-49e5-b69d-b8f07db34334",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "2a9e743e-a8a7-4a6b-87da-64fc045ecbc9",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.009354536950420954,
+      "callbackIntervalMean": 0.00992177179293596,
+      "callbackIntervalVariance": 6.08910511557031e-7
+    },
+    {
+      "contextId": "a5050a51-308c-4151-ba8b-da9dbea4f54f",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "95c3dc97-a58e-4844-8363-1d8665f1c5e5",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.002978723404255319,
+      "callbackIntervalMean": 0.009947264118870591,
+      "callbackIntervalVariance": 2.7671909682737274e-7
+    },
+    {
+      "contextId": "49410823-4565-4670-964f-148ed724d6dc",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "bc9dea3e-d51b-4055-a7bf-350303a3b0dc",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "4b3c1c0e-4fe0-4128-a7d8-e91fab355701",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "c0329afa-b74f-463a-94a9-5bc7b1e6d472",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.0044943820224719105,
+      "callbackIntervalMean": 0.009927065281381403,
+      "callbackIntervalVariance": 5.292920142943477e-7
+    },
+    {
+      "contextId": "9ca23282-4b25-4bca-a744-236452f2fe37",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "aac19304-7624-447a-86b4-0d4db517fc74",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.005502063273727647,
+      "callbackIntervalMean": 0.009922199650084746,
+      "callbackIntervalVariance": 6.022680415404395e-7
+    },
+    {
+      "contextId": "59af5704-a68c-4580-b688-41901eff9f57",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "df154af1-7174-4687-986b-2efebbeb1668",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "b66ccb02-c21f-4abc-8d8c-2db7c456e229",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "1e7d8812-80fa-4aa0-8aa0-ab225ff13238",
+      "currentTime": 0.04,
+      "renderCapacity": 0.0016407926290546511,
+      "callbackIntervalMean": 0.009923672285371006,
+      "callbackIntervalVariance": 6.760584508658433e-7
+    },
+    {
+      "contextId": "568390a3-9c96-4367-acd6-695f2122b4a5",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.004455583402951824,
+      "callbackIntervalMean": 0.009936229384498419,
+      "callbackIntervalVariance": 4.0463918334818597e-7
+    },
+    {
+      "contextId": "06258f19-d751-4cca-be9d-da0be43ee498",
+      "currentTime": 0.021333333333333333,
+      "renderCapacity": 0.0028996713705780014,
+      "callbackIntervalMean": 0.009951970547507235,
+      "callbackIntervalVariance": 2.2953133887582455e-7
+    },
+    {
+      "contextId": "129541f3-6e73-4ee9-b423-16b5f77db201",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "037c5c1e-b373-4026-b878-57c74b1e553d",
+      "currentTime": 0.010666666666666666,
+      "renderCapacity": 0,
+      "callbackIntervalMean": 0.01,
+      "callbackIntervalVariance": 0
+    },
+    {
+      "contextId": "c69873bf-e119-4ea5-84f8-ebe52b3776be",
+      "currentTime": 9.52,
+      "renderCapacity": 0.06630642800855567,
+      "callbackIntervalMean": 0.0799902856308126,
+      "callbackIntervalVariance": 5.3709323720454145e-8
+    },
+    {
+      "contextId": "c69873bf-e119-4ea5-84f8-ebe52b3776be",
+      "currentTime": 13.2,
+      "renderCapacity": 0.06493506493506493,
+      "callbackIntervalMean": 0.08000088941772114,
+      "callbackIntervalVariance": 9.604750323274416e-9
+    }
+  ],
+  "latencyMode": "dense",
+  "importMs": 1475,
+  "rendererStart": [
+    {
+      "type": "renderer",
+      "id": 25816,
+      "cpuTime": 0.046567
+    },
+    {
+      "type": "renderer",
+      "id": 22488,
+      "cpuTime": 3.06961
+    },
+    {
+      "type": "renderer",
+      "id": 24640,
+      "cpuTime": 0.161473
+    }
+  ],
+  "startupMs": 596.5826999999999,
+  "voices": {
+    "shell": 0,
+    "lean": 0,
+    "tone": 32,
+    "disposed": 0
+  },
+  "mixer": [
+    {
+      "open": true,
+      "elapsedMs": 3734,
+      "latencyMs": 223,
+      "paintMs": 67
+    },
+    {
+      "open": false,
+      "elapsedMs": 7413,
+      "latencyMs": 162,
+      "paintMs": 31
+    },
+    {
+      "open": true,
+      "elapsedMs": 11119,
+      "latencyMs": 203,
+      "paintMs": 75
+    }
+  ],
+  "signal": {
+    "ticks": 70,
+    "transportErrors": 0,
+    "allPresent": 70,
+    "histogram": {
+      "32": 70
+    },
+    "worstGapMs": 262.8999999994412,
+    "maxLevelDb": -27.631820540130608,
+    "missedByTrack": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "worstLongTaskMs": 57,
+    "longTasks": 1,
+    "maxJsHeapBytes": 102659013,
+    "positions": [
+      2.14,
+      4.06,
+      6.14,
+      0.22,
+      2.14,
+      4.124,
+      6.14,
+      0.092,
+      2.14,
+      4.22,
+      6.14,
+      0.22,
+      2.14,
+      4.092
+    ],
+    "tapCount": 1,
+    "glitches": [],
+    "baseLatency": 0.08,
+    "outputLatency": 0.112,
+    "quantumFrames": 768,
+    "rate": 48000,
+    "clockSeconds": 14.08,
+    "underruns": 0,
+    "underrunSeconds": 0
+  },
+  "playedMs": 14017.9306,
+  "clockRatio": 1.0044278575612295,
+  "passed": true,
+  "rendererEnd": [
+    {
+      "type": "renderer",
+      "id": 25816,
+      "cpuTime": 0.046659
+    },
+    {
+      "type": "renderer",
+      "id": 22488,
+      "cpuTime": 13.554053
+    },
+    {
+      "type": "renderer",
+      "id": 24640,
+      "cpuTime": 0.162299
+    }
+  ],
+  "finish": "2026-12-18T03:00:16.662Z"
+}

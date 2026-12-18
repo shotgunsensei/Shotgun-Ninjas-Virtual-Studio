@@ -1,0 +1,35 @@
+/* Mechanical key faces and felt rail. The hardware hints follow actual voices. */
+.instrument-keys {
+  --felt:#d32d42; --case:#23252a;
+  background:linear-gradient(165deg,var(--case),#0d1014 68%);
+  color:#e3e8eb; border:1px solid #ffffff1c; box-shadow:inset 0 1px #ffffff13;
+}
+.instrument-keys[data-voice=electric] { --felt:#49cce5; --case:#294351; }
+.instrument-keys[data-voice=sample] { --case:#433329; --felt:#d9a45e; }
+.instrument-keys[data-voice=synth] { --case:#33284e; --felt:#a49afa; }
+.instrument-keys > div:first-child { min-width:0; gap:4px; }
+.instrument-keys > div:first-child > div { flex:none; gap:5px; }
+.instrument-keys :is(span, kbd) { color:inherit; }
+.instrument-keys > div:first-child button {
+  background:linear-gradient(#3a414b,#191e26); border-color:#ffffff24; min-width:25px; min-height:25px;
+}
+.instrument-keys .keybed { border-top:3px solid var(--felt); box-shadow:0 3px 7px #000b; }
+.keybed button[data-held=false]:not(:active) {
+  background:linear-gradient(#bcbcb9,#f8f7f1 27%,#efede6 92%,#b4b6b6);
+  color:#2a3644; border:solid #13171c; border-width:0 1px 0 0; border-radius:0 0 3px 3px;
+}
+.keybed button.absolute[data-held=false]:not(:active) {
+  background:linear-gradient(90deg,#030508,#262b30 21%,#101517 77%,#050709);
+  color:#e9ecf1; box-shadow:inset 0 -5px #13161a,inset 0 -6px #42474d,1px 3px 3px #0008;
+  padding-bottom:8px;
+}
+.keybed button[data-held=true], .keybed button:active { background:var(--felt); color:#fff; }
+.keybed button:focus-visible { outline:2px solid #1687dc; outline-offset:-3px; }
+@media (max-height:650px) and (max-width:600px) {
+  main[aria-label=Instrument] { padding:5px 8px; }
+  main[aria-label=Instrument] > button { margin-bottom:4px; }
+  .instrument-keys { padding:5px 8px; }
+  .instrument-keys .keybed { height:clamp(70px,16dvh,106px); }
+  .instrument-keys .keybed + div { display:none; }
+}
+@media (min-width:701px) and (max-width:1100px) { .keyboard-suffix { display:none; } }

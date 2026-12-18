@@ -88,8 +88,11 @@ export function Timeline() {
   const [stickyHeaders, setStickyHeaders] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const zoomScroll = useRef<number | null>(null);
-  const pixelsPerBeat = TIMELINE_ZOOM[zoomIndex];
   const totalBeats = bars * 4;
+  const [viewport,setViewport] = useState(0);
+  const [fit,setFit] = useState<boolean | null>(null);
+  const fitting = fit ?? (viewport >= 980 && totalBeats * TIMELINE_ZOOM[DEFAULT_ZOOM_INDEX] < viewport);
+  const pixelsPerBeat = fitting ? Math.max(4,Math.min(128,viewport / totalBeats)) : TIMELINE_ZOOM[zoomIndex];
   const width = totalBeats * pixelsPerBeat;
   const rulerTicks = rulerUnit === "time"
     ? timeRulerTicks(totalBeats, bpm, pixelsPerBeat)
@@ -97,7 +100,8 @@ export function Timeline() {
 
   function setZoom(index: number) {
     const scale = TIMELINE_ZOOM[index];
-    if (!scale || scale === pixelsPerBeat) return;
+    if (!scale || (!fitting && scale === pixelsPerBeat)) return;
+    setFit(false);
     const scroll = scrollRef.current;
     if (scroll) {
       const midpoint = Math.min(width / 2, scroll.clientWidth / 2);
@@ -117,7 +121,10 @@ export function Timeline() {
     const scroll = scrollRef.current;
     if (!scroll || typeof ResizeObserver === "undefined") return;
     // Keep lanes reachable when an expanded mixer leaves a short scrollport.
-    const update = () => setStickyHeaders(scroll.clientHeight >= 200);
+    const update = () => {
+      setStickyHeaders(scroll.clientHeight >= 200);
+      setViewport(scroll.clientWidth);
+    };
     const observer = new ResizeObserver(update);
     observer.observe(scroll);
     update();
@@ -189,7 +196,11 @@ export function Timeline() {
             loopEndBeat={loopEndBeat}
             totalBeats={totalBeats}
           />
-          <div className="pointer-events-none relative h-full overflow-hidden" data-testid="timeline-ruler-labels">
+          <div className="pointer-events-none relative h-full overflow-hidden" data-testid="timeline-ruler-labels"
+            style={rulerUnit === "bars" && pixelsPerBeat >= 16 ? {
+              width, backgroundImage:"linear-gradient(to right, hsl(var(--foreground)/.5) 1px, transparent 1px)",
+              backgroundPosition:"left bottom",backgroundSize:pixelsPerBeat+"px 5px", backgroundRepeat:"repeat-x",
+            }:undefined}>
             {rulerTicks.map(({ beat, label }) => (
               <div
                 key={beat}
@@ -271,8 +282,8 @@ export function Timeline() {
         <button
           type="button"
           aria-label="Zoom timeline out"
-          disabled={zoomIndex === 0}
-          onClick={() => setZoom(zoomIndex - 1)}
+          disabled={pixelsPerBeat <= TIMELINE_ZOOM[0]}
+          onClick={() => setZoom(TIMELINE_ZOOM.filter(x=>x<pixelsPerBeat).length-1)}
           className="flex size-6 items-center justify-center rounded hover:bg-accent disabled:opacity-40"
         >
           <Minus className="size-3" aria-hidden="true" />
@@ -289,12 +300,16 @@ export function Timeline() {
         <button
           type="button"
           aria-label="Zoom timeline in"
-          disabled={zoomIndex === TIMELINE_ZOOM.length - 1}
-          onClick={() => setZoom(zoomIndex + 1)}
+          disabled={pixelsPerBeat >= TIMELINE_ZOOM[TIMELINE_ZOOM.length-1]}
+          onClick={() => setZoom(TIMELINE_ZOOM.findIndex(x=>x>pixelsPerBeat))}
           className="flex size-6 items-center justify-center rounded hover:bg-accent disabled:opacity-40"
         >
           <Plus className="size-3" aria-hidden="true" />
         </button>
+        <button type="button" aria-label="Fit song to timeline" aria-pressed={fitting}
+          title="Fit song to timeline" disabled={!fitting && viewport / totalBeats < 4}
+          className="h-6 px-2 rounded text-xs aria-pressed:bg-neon/15 aria-pressed:text-neon"
+          onClick={() => {setFit(!fitting); if(scrollRef.current)scrollRef.current.scrollLeft=0;}}>Fit</button>
         <select
           aria-label="Timeline ruler units"
           value={rulerUnit}
@@ -980,8 +995,8 @@ function useClipDrag({
     const onMove = (ev: MouseEvent) => {
       const dxPx = ev.clientX - startX;
       const dxBeats = dxPx / pixelsPerBeat;
-      const snapped =
-        Math.round(dxBeats / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS;
+      const grid = ev.shiftKey ? 1/64 : DRAG_SNAP_BEATS;
+      const snapped = Math.round(dxBeats / grid) * grid;
       // prevent dragging before beat 0
       const clamped = Math.max(-startBeat, snapped);
       lastDelta = clamped;
@@ -1056,8 +1071,8 @@ function useClipResize({
     const onMove = (ev: MouseEvent) => {
       const dxPx = ev.clientX - startX;
       const dxBeats = dxPx / pixelsPerBeat;
-      let snapped =
-        Math.round(dxBeats / DRAG_SNAP_BEATS) * DRAG_SNAP_BEATS;
+      const grid = ev.shiftKey ? 1/64 : DRAG_SNAP_BEATS;
+      let snapped = Math.round(dxBeats / grid) * grid;
       if (edge === "left") {
         // shift can't push start below 0 and can't shrink length to <= 0
         snapped = Math.max(
@@ -1213,6 +1228,21 @@ function ClipActionItems({
   );
 }
 
+function onClipKey(event: React.KeyboardEvent<HTMLDivElement>, trackId: string, id: string) {
+  if(event.target!==event.currentTarget)return;
+  const open = event.key==="ContextMenu" || (event.shiftKey && event.key==="F10");
+  if(!open && event.key!=="Enter") return;
+  event.preventDefault();
+  event.stopPropagation();
+  getStore().set({selectedTrackId:trackId});
+  getStore().selectClip(id);
+  if(open){
+    const button=event.currentTarget.querySelector<HTMLButtonElement>("[data-testid=clip-menu-button]");
+    button?.focus();
+    button?.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true,cancelable:true}));
+  }
+}
+
 function ClipMenuButton({
   trackId,
   clipId,
@@ -1317,6 +1347,10 @@ function NoteClipView({
         <div
           onMouseDown={onMouseDown}
           data-testid="note-clip"
+          data-selected={isSelected}
+          tabIndex={0}
+          aria-label={clip.name ?? track.name+" clip"}
+          onKeyDown={event=>onClipKey(event, track.id, clip.id)}
           className={`absolute top-1.5 bottom-1.5 rounded-sm border overflow-hidden cursor-grab active:cursor-grabbing ${
             tint
               ? ""
@@ -1436,7 +1470,8 @@ function AudioClipView({
 
   const offsetSec = clip.offsetSec ?? 0;
   const durationSec = clip.durationSec;
-  const canvasWidth = Math.min(4096, Math.max(50, Math.floor(width)));
+  const resolution = Math.min(2, window.devicePixelRatio || 1);
+  const canvasWidth = Math.min(8192, Math.max(50, Math.ceil(width * resolution)));
 
   useEffect(() => {
     if (!clip.blob || !canvasRef.current) return;
@@ -1446,7 +1481,7 @@ function AudioClipView({
       try {
         const peaks = await getWaveformPeaks(clip.blob!);
         if (cancelled) return;
-        drawWaveformPeaks(cv, peaks, { offsetSec, durationSec, reversed: clip.reversed });
+        drawWaveformPeaks(cv, peaks, { offsetSec, durationSec, reversed: clip.reversed, color: clip.color ?? track.meta?.color });
       } catch {
         // ignore
       }
@@ -1454,7 +1489,7 @@ function AudioClipView({
     return () => {
       cancelled = true;
     };
-  }, [clip.blob, clip.reversed, offsetSec, durationSec, canvasWidth]);
+  }, [clip.blob, clip.reversed, offsetSec, durationSec, canvasWidth, resolution, clip.color, track.meta?.color]);
 
   const tint = isMissing ? "#f59e0b" : clip.color ?? track.meta?.color;
   const containerStyle: React.CSSProperties = tint
@@ -1475,6 +1510,10 @@ function AudioClipView({
         <div
           onMouseDown={onMouseDown}
           data-testid="audio-clip"
+          data-selected={isSelected}
+          tabIndex={0}
+          aria-label={clip.name ?? track.name+" clip"}
+          onKeyDown={event=>onClipKey(event, track.id, clip.id)}
           data-missing={isMissing ? "true" : undefined}
           title={
             isMissing
@@ -1531,7 +1570,7 @@ function AudioClipView({
           <canvas
             ref={canvasRef}
             width={canvasWidth}
-            height={42}
+            height={Math.ceil(42 * resolution)}
             className="block w-full h-[42px] pointer-events-none"
           />
         </div>

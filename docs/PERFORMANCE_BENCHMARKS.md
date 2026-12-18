@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — [Isolated baseline trials](evidence/rc2/bench) cover 8, 16, 32, 64 and 128 audio tracks on Windows Chrome at 48 kHz, 80 ms Dense Mix, 768 frames. Each 14 s run used zero synths and zero inserts. All spectra were complete with zero reported underruns. Clock ratios in order were 1.00462, 0.99966, 1.004428, 1.002331 and 0.998614. These short trials do not qualify phones, mixed DSP loads or endurance.
+
 Run the existing built playback probe with STUDIO_BENCH_TRACKS set to 8, 16, 32, 64 or 128. Default 128. Keep insert, synth, combined and long WAV runs separate. Smoke durations do not establish endurance.
 
 ## December 17 · long mix pass
