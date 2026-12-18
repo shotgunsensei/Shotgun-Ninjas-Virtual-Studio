@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — The prior microphone path used MediaRecorder. Live pitched tracks retained an allocated voice while playing their MIDI.
+
 **[Recorded bass and guitar · rc.10](../../docs/FRETTED_INSTRUMENTS.md)** — The original optional piano and kit share 124 distinct recorded files. Report fretted bank costs separately from those instruments and installed media.
 
 **[Ninja Audio Engine 2.0 · rc.9](../../docs/ENGINE_2.md)** — The rc.8 decoder shared concurrent jobs but repeated completed decodes. The old optional processor summed hits at frames 31, 91 and 128 into frame zero.

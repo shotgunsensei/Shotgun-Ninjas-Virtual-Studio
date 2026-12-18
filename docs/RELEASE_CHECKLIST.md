@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Check free PCM, early stop, punch boundaries, blocked worklet, comp, frozen score restore and portable media. Before rollback to rc.10, thaw schema 14 scores in this release and verify a backup. See [the rollback procedure](TRACK_FREEZE.md).
+
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Verify all four banks, notices and eight previews, independent project copies, offline restore and WAV. Roll back to rc.9 without clearing site data. Separate driver readiness, independent tap delivery and application results on iOS.
 
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Confirm the default and opt-in drum paths independently. Test pool release and failure, Shogun, Forge Room and the offline render. Roll back to rc.8 with the previous assets and local project stores intact.

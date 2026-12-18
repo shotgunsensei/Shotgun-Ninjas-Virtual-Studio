@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — The capture processor receives absolute frame bounds on Studio’s existing clock. Normal audio lanes retain takes. Only [frozen scores](TRACK_FREEZE.md) require the additive v14 project reader.
+
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — The four banks use the existing cache, verified FLAC downloads, SFZ native region scheduler and project-owned media. The fretboard loads on demand.
 
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Native mapped instruments retain the project definition and use isolated note state. Only immutable Blob identity in the owning context shares decoded audio. Export owns its buffers at the chosen render rate.

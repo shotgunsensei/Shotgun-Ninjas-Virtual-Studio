@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Verify physical input and background recovery. Extend single-pass comping to loop stacks and expand freeze beyond pitched sources when mixer parity allows.
+
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Finish additional guitar articulations and qualify longer releases and expanded orchestral recordings on physical devices. Keep the separate iOS trusted-click gate.
 
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Verify controller automation, realistic recordings and device memory before enabling any alternate backend. Keep native fallback and old project compatibility.

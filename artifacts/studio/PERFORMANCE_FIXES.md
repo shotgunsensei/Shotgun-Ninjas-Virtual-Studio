@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — Eight reusable PCM blocks bound in-flight recording data, with a 48 MiB PCM take guard and explicit input failure. Freezing removes scheduled MIDI work until thaw or fresh input.
+
 **[Recorded bass and guitar · rc.10](../../docs/FRETTED_INSTRUMENTS.md)** — Small, hashed recording subsets use the existing decoder and instrument caps. The browser can release the fretboard when no fretted track is selected.
 
 **[Ninja Audio Engine 2.0 · rc.9](../../docs/ENGINE_2.md)** — Bounded frame dispatch replaces block-start dispatch. Reuse decoded project samples with reference counts, separate encoded and decoded idle limits and least-recently-used eviction.
