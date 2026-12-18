@@ -1,0 +1,1098 @@
+{
+  "version": 1,
+  "name": "Forge Room",
+  "edition": "FreePats MuldjordKit 2020-10-18",
+  "artist": "Lars Muldjord",
+  "mapping": "Roberto, FreePats",
+  "archive": "https://github.com/freepats/muldjordkit/releases/download/2020-10-18/MuldjordKit-SFZ+FLAC-20201018.7z",
+  "sha256": "89261006296a9a4d93dfda2c1c5a3925215e24329f408c2c8bc1bcf6ea123c8f",
+  "sfzSha256": "ecf062bdaf554253e7001b174ff7934bfcc61b1b6225c16a1caea173d0d12edb",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "notices": {
+    "README.txt": "d3d69df4db7bd93b568af9cbc901a9ac00bf17a8f98b9229787bd6023cc4d665",
+    "LICENSE.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+  },
+  "changes": "Selected, tail trimmed and faded as needed, resampled to stereo 48 kHz PCM16 FLAC, remapped to MIDI percussion with deterministic rotation.",
+  "assets": [
+    {
+      "key": 36,
+      "label": "Kick",
+      "layer": 1,
+      "take": 1,
+      "frames": 40800,
+      "bytes": 27254,
+      "sha256": "86ecad506e3bae3371b680dd2d1dc26be51a7b68a35224bc51337537570f951e",
+      "source": "samples/KdrumR/9-KdrumR.flac",
+      "sourceSha256": "b81ee87bad25ebaff637406b373f19f1064c1eb97d02118c6329598681f5f6ab",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.36
+    },
+    {
+      "key": 36,
+      "label": "Kick",
+      "layer": 1,
+      "take": 2,
+      "frames": 40800,
+      "bytes": 27877,
+      "sha256": "7087b5a18294e482e97d25b7d6595e62be5106860e7dbef236ded2f9c3618bc9",
+      "source": "samples/KdrumR/11-KdrumR.flac",
+      "sourceSha256": "72d86bb44699409eceadecf9172d666f67f6ccd92105292e92591bf0cea5fa62",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.36
+    },
+    {
+      "key": 36,
+      "label": "Kick",
+      "layer": 2,
+      "take": 1,
+      "frames": 40800,
+      "bytes": 29430,
+      "sha256": "4bef7cefb9e257be39d00fb6c92e0940c445808d172e88940d8a5ad5fcef15d4",
+      "source": "samples/KdrumR/17-KdrumR.flac",
+      "sourceSha256": "730d1ef1d3f6449d7a50dbf320300004bff40c217465dc67beab64426257ba34",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 1.04
+    },
+    {
+      "key": 36,
+      "label": "Kick",
+      "layer": 2,
+      "take": 2,
+      "frames": 40800,
+      "bytes": 31303,
+      "sha256": "4d664cadff944d110e40189b48ca0a1d725c0f6c6a35f0ba191c14b2f0db6540",
+      "source": "samples/KdrumR/19-KdrumR.flac",
+      "sourceSha256": "c7bd6c92bda73f5e0424649660a0915391f9aa3e5437399a53e79af3dc1deaa5",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 1.04
+    },
+    {
+      "key": 36,
+      "label": "Kick",
+      "layer": 3,
+      "take": 1,
+      "frames": 40800,
+      "bytes": 33012,
+      "sha256": "8ca5b4237c348ef5de2dfd83460b8b92730a3ba45c01f1a1d3685f69fd3648e7",
+      "source": "samples/KdrumR/25-KdrumR.flac",
+      "sourceSha256": "2108300ccb64fa08bfbe86c0fb6b1f2e7c873871b74df8062d2c423cfbeed5f1",
+      "sourceGroup": [
+        "109",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 36,
+      "label": "Kick",
+      "layer": 3,
+      "take": 2,
+      "frames": 40800,
+      "bytes": 32195,
+      "sha256": "6bc78276cedd330dcf454f491e587fd5025eab4df95f02b810f634932d991ea4",
+      "source": "samples/KdrumR/26-KdrumR.flac",
+      "sourceSha256": "9df4b6357af99a2a2a5ce90909c133aae5b7491e9b9b03f2a7e9fe15f371f1bf",
+      "sourceGroup": [
+        "109",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 38,
+      "label": "Snare",
+      "layer": 1,
+      "take": 1,
+      "frames": 50400,
+      "bytes": 37748,
+      "sha256": "1b10a06e43f37575ac36a9ee6efdae755978d1b1d5b6a89d95f7f6f777497e34",
+      "source": "samples/Snare1/20-Snare.flac",
+      "sourceSha256": "8237213cadd8084901489612e4c5f5ae2aee44432cf1d7f54b8ec91f001e18af",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 7.0
+    },
+    {
+      "key": 38,
+      "label": "Snare",
+      "layer": 1,
+      "take": 2,
+      "frames": 50400,
+      "bytes": 38068,
+      "sha256": "8ecae24229b9d277ac3cac3f6fa3c1102c8271da9412d3964843a6e40be2c983",
+      "source": "samples/Snare1/25-Snare.flac",
+      "sourceSha256": "4ea47273b9c18e054ba4122cd2c5043312cd6be861f64295ed0164962c2b393f",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 7.0
+    },
+    {
+      "key": 38,
+      "label": "Snare",
+      "layer": 2,
+      "take": 1,
+      "frames": 50400,
+      "bytes": 43842,
+      "sha256": "53ad24877db0f3c7a7096bb9540e04cca4a5f5b9e43502a5bf0aca7feb8cc6b4",
+      "source": "samples/Snare1/39-Snare.flac",
+      "sourceSha256": "7aef4bd065766de37d5b0cde2b947029e3de0988cdd8cb3f32a24d56c564eac0",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.58
+    },
+    {
+      "key": 38,
+      "label": "Snare",
+      "layer": 2,
+      "take": 2,
+      "frames": 50400,
+      "bytes": 45090,
+      "sha256": "c6d7e837688e869ed6128b9a9066b76bc2fbd7bc0cc19530e5ec1541fcad11d6",
+      "source": "samples/Snare1/42-Snare.flac",
+      "sourceSha256": "093ecb3139d52e9a7003c4bdc65beb3d6eda2cbf8fcbc3ba6fd50f41905a0e17",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.58
+    },
+    {
+      "key": 38,
+      "label": "Snare",
+      "layer": 3,
+      "take": 1,
+      "frames": 50400,
+      "bytes": 51470,
+      "sha256": "5ed60e817d4e740b77455a4d58dbba341bd98cdec70cc56c047c6a9c8b46f2ee",
+      "source": "samples/Snare1/55-Snare.flac",
+      "sourceSha256": "fc61d402e6144c4114e918b1d2bd1814c34a0680442cc07e5a406e0d4afdd6cc",
+      "sourceGroup": [
+        "109",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 38,
+      "label": "Snare",
+      "layer": 3,
+      "take": 2,
+      "frames": 50400,
+      "bytes": 49741,
+      "sha256": "9c2bda68f3bf29add5ab14aadf5334ece8a37e3e93658d8e6033fcfa50b8bde7",
+      "source": "samples/Snare1/56-Snare.flac",
+      "sourceSha256": "82ddbadc3bd98061164c58b29055a27b77b960ada726bea4273055e0b6cd6d55",
+      "sourceGroup": [
+        "109",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 42,
+      "label": "Closed hat",
+      "layer": 1,
+      "take": 1,
+      "frames": 27840,
+      "bytes": 22158,
+      "sha256": "250569e7a26dc889fb2a16b5bbb6018332020f9a1a285d665482df4d2e6f33b1",
+      "source": "samples/HihatClosed/8-HihatClosed.flac",
+      "sourceSha256": "e5de2a9629caebadfaa7c2e656b48cdd80675826d9de27e10144c70b2d277906",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 15.85
+    },
+    {
+      "key": 42,
+      "label": "Closed hat",
+      "layer": 1,
+      "take": 2,
+      "frames": 26202,
+      "bytes": 23290,
+      "sha256": "23d6cbd01ef8801aa20252520bc7733e9059f3590395d80989c54e509b8143ee",
+      "source": "samples/HihatClosed/10-HihatClosed.flac",
+      "sourceSha256": "0e4e0dca2ebc29cb2006635d5f93978194b9beba0394dd1280aa17a5b8370066",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 15.85
+    },
+    {
+      "key": 42,
+      "label": "Closed hat",
+      "layer": 2,
+      "take": 1,
+      "frames": 27203,
+      "bytes": 27995,
+      "sha256": "605eb23743c3b64c9b4d622b041a34333768e31db136d18dd3f77bee7373aef9",
+      "source": "samples/HihatClosed/18-HihatClosed.flac",
+      "sourceSha256": "d2df13889aea876226f7620bbe94654945802bf1e25d1daa41d4f275d2f6107b",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 5.98
+    },
+    {
+      "key": 42,
+      "label": "Closed hat",
+      "layer": 2,
+      "take": 2,
+      "frames": 27840,
+      "bytes": 30268,
+      "sha256": "894fa73f36c43ca1e690945c456e661da51374f712920759fb2c8141599c0771",
+      "source": "samples/HihatClosed/20-HihatClosed.flac",
+      "sourceSha256": "935e2d80b4756568f68a402cfaca5bc97239d25797e86cafa6654feedb7071df",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 5.98
+    },
+    {
+      "key": 42,
+      "label": "Closed hat",
+      "layer": 3,
+      "take": 1,
+      "frames": 27840,
+      "bytes": 34955,
+      "sha256": "7b23b1ebb79f85428a1ceeab4c6dc24e481f9dcdfa5b8a031a9902ee91ce1e6e",
+      "source": "samples/HihatClosed/28-HihatClosed.flac",
+      "sourceSha256": "ea2756472757383eb8a20101c6d2b4dbc8930299df807c7d7e231435a0920f04",
+      "sourceGroup": [
+        "109",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 42,
+      "label": "Closed hat",
+      "layer": 3,
+      "take": 2,
+      "frames": 27473,
+      "bytes": 34189,
+      "sha256": "be6261f2f1082e67410b7fdabadf403d906f8204acd21b1ecbba42ebb7787e11",
+      "source": "samples/HihatClosed/29-HihatClosed.flac",
+      "sourceSha256": "a93ae7f24dc3d3f1a68af4fce26b23ce25b5cdd12b1dbce3593b8f461a621688",
+      "sourceGroup": [
+        "109",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 46,
+      "label": "Open hat",
+      "layer": 1,
+      "take": 1,
+      "frames": 69600,
+      "bytes": 86573,
+      "sha256": "253959f9cad5bb6762b88b9fe3a62d4fa180106cae0eeec7a9ae732c326f5e2b",
+      "source": "samples/HihatOpen/8-HihatOpen.flac",
+      "sourceSha256": "5e835073c9271e44570543ea0b08a0e97d43fa15930f6e95b64a967864d1dd67",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 7.3
+    },
+    {
+      "key": 46,
+      "label": "Open hat",
+      "layer": 1,
+      "take": 2,
+      "frames": 56092,
+      "bytes": 89789,
+      "sha256": "162128978007a7cd5a21afc7d6b511c86850c936df6f5f4fb4ead35ecd064ef4",
+      "source": "samples/HihatOpen/10-HihatOpen.flac",
+      "sourceSha256": "ba041a9179d0d7daac3991c7f58ef85834d6fc34092366e1c508499d458251e5",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 7.3
+    },
+    {
+      "key": 46,
+      "label": "Open hat",
+      "layer": 2,
+      "take": 1,
+      "frames": 69600,
+      "bytes": 106352,
+      "sha256": "49b04ff46ef2b419adf9c0a5c1450347e9caf7ea91718a07583668f2384c0b4a",
+      "source": "samples/HihatOpen/18-HihatOpen.flac",
+      "sourceSha256": "210a542aab29a16d646a47adfd9c42fe957064551f4e52f75a300d6fe3cb2cb4",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.19
+    },
+    {
+      "key": 46,
+      "label": "Open hat",
+      "layer": 2,
+      "take": 2,
+      "frames": 69600,
+      "bytes": 111288,
+      "sha256": "693f671e9533a4aa5eb21cb3aecd50b5eed31e08dac101c9283871dc70b91f4c",
+      "source": "samples/HihatOpen/20-HihatOpen.flac",
+      "sourceSha256": "157a9c2c2e85fe54a4c8d84ff188da4835e39a9dd7435366dc3316559e39643a",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.19
+    },
+    {
+      "key": 46,
+      "label": "Open hat",
+      "layer": 3,
+      "take": 1,
+      "frames": 69600,
+      "bytes": 118164,
+      "sha256": "34c8691ee50ec6358f6b3c22f08ac3e0523cd75d5577e28700a73825c1e6a41e",
+      "source": "samples/HihatOpen/29-HihatOpen.flac",
+      "sourceSha256": "fbba50f3b45e4fa316e5365541e2953bc817a1e89417f8bee8e649b02d2967c3",
+      "sourceGroup": [
+        "109",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 46,
+      "label": "Open hat",
+      "layer": 3,
+      "take": 2,
+      "frames": 69600,
+      "bytes": 119090,
+      "sha256": "3b87a189efa207a0280589148d0630d9689c35d99b1e1aae562f217ee55642b9",
+      "source": "samples/HihatOpen/30-HihatOpen.flac",
+      "sourceSha256": "c2413c2daebfa596d7ce4b9e788a5894a5ed605b82beaaf93ff1caaeffbe9240",
+      "sourceGroup": [
+        "109",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 41,
+      "label": "Floor tom",
+      "layer": 1,
+      "take": 1,
+      "frames": 74400,
+      "bytes": 56101,
+      "sha256": "f7bff6e21a39a143a810b7128c6ebc268a97107ec7eb47ced6a6db8dd302b7c0",
+      "source": "samples/Tom4/6-Tom4.flac",
+      "sourceSha256": "38918b5a337928f4639e59434edf520af1d6f9997ff6e2bfca77151e65977355",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.23
+    },
+    {
+      "key": 41,
+      "label": "Floor tom",
+      "layer": 1,
+      "take": 2,
+      "frames": 74400,
+      "bytes": 55588,
+      "sha256": "571b3848a34699d81bc5d940968c49cfba62bf82c3b873a426e8260ff17af4ef",
+      "source": "samples/Tom4/8-Tom4.flac",
+      "sourceSha256": "e667f60c115a4abdf01dcd20d9da61fca829614bd7cb4635fff84e68f55097bd",
+      "sourceGroup": [
+        "27",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.23
+    },
+    {
+      "key": 41,
+      "label": "Floor tom",
+      "layer": 2,
+      "take": 1,
+      "frames": 74400,
+      "bytes": 59093,
+      "sha256": "859e9f28cf69b4af37966be2d7c85b2307bcc6c2f7b17f314898b6dada0315f1",
+      "source": "samples/Tom4/13-Tom4.flac",
+      "sourceSha256": "affbbfda327215720b0f58068113b52a493a5f570db18c0b455770f42632ac6e",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.67
+    },
+    {
+      "key": 41,
+      "label": "Floor tom",
+      "layer": 2,
+      "take": 2,
+      "frames": 74400,
+      "bytes": 59155,
+      "sha256": "a769d7b2a87ba7c1356d12d44cab3f5df8273372cdb0cea78e06d9b03e562b33",
+      "source": "samples/Tom4/14-Tom4.flac",
+      "sourceSha256": "bbf7e91ec0495d94cb46f924fc515906677bc724344747cc1d12b3e6b6c52618",
+      "sourceGroup": [
+        "72",
+        "80"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.67
+    },
+    {
+      "key": 41,
+      "label": "Floor tom",
+      "layer": 3,
+      "take": 1,
+      "frames": 74400,
+      "bytes": 59214,
+      "sha256": "893337123a29eb4e2af4e4fb6052558b9eb993f14060adbf7069e58e182cf916",
+      "source": "samples/Tom4/19-Tom4.flac",
+      "sourceSha256": "c1e75505e6c59087aaaecdd41aae33b31c47be43912b054013a8b67f99e3c0ca",
+      "sourceGroup": [
+        "109",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 41,
+      "label": "Floor tom",
+      "layer": 3,
+      "take": 2,
+      "frames": 74400,
+      "bytes": 61655,
+      "sha256": "e585242855f2772ad545b1610d80c0118a3120c1f42b1855fd790efba6b9ee69",
+      "source": "samples/Tom4/20-Tom4.flac",
+      "sourceSha256": "72d9272ae2ae859e82ae4176fa10014955f980861434a5f7f61936c57c9a3318",
+      "sourceGroup": [
+        "109",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 45,
+      "label": "Mid tom",
+      "layer": 1,
+      "take": 1,
+      "frames": 60000,
+      "bytes": 43965,
+      "sha256": "3c7580768050ff3326df104c1754fe81ce2ceabfc390ffa45bde84b6430a061a",
+      "source": "samples/Tom2/3-Tom2.flac",
+      "sourceSha256": "5ff1d33f9baaa1a6edc23d97418cd3324d20519a08f119e5a799efd2c5490f09",
+      "sourceGroup": [
+        "24",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.4
+    },
+    {
+      "key": 45,
+      "label": "Mid tom",
+      "layer": 1,
+      "take": 2,
+      "frames": 60000,
+      "bytes": 43972,
+      "sha256": "9fbf3bdcd36b49eb0aee84d873ddb33bbddb94c88d22f487cd3c6f71f765de6f",
+      "source": "samples/Tom2/4-Tom2.flac",
+      "sourceSha256": "4dc3c24bf527b268d7c216a797806f04d99f1c714b9848d71051dfd6f80c14a2",
+      "sourceGroup": [
+        "24",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.4
+    },
+    {
+      "key": 45,
+      "label": "Mid tom",
+      "layer": 2,
+      "take": 1,
+      "frames": 60000,
+      "bytes": 47034,
+      "sha256": "ca28ec0708ff885571ee5f585e2926d028a88cda33cee0d65b2df9a0aaf04b8e",
+      "source": "samples/Tom2/7-Tom2.flac",
+      "sourceSha256": "13d2b892acaf01c597474ccaa59cae6f69b370b122e57b50218f3a5f91d30870",
+      "sourceGroup": [
+        "75",
+        "87"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 1.64
+    },
+    {
+      "key": 45,
+      "label": "Mid tom",
+      "layer": 2,
+      "take": 2,
+      "frames": 60000,
+      "bytes": 49436,
+      "sha256": "6df250a9d37ee1a1cbbb91ef8aa19d74d14e70c90442cc2373383a3f79febf48",
+      "source": "samples/Tom2/8-Tom2.flac",
+      "sourceSha256": "d08ecc90d2ae977979344435de04e6a1a478db89e679a871dca832a4a01b10f6",
+      "sourceGroup": [
+        "75",
+        "87"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 1.64
+    },
+    {
+      "key": 45,
+      "label": "Mid tom",
+      "layer": 3,
+      "take": 1,
+      "frames": 60000,
+      "bytes": 49870,
+      "sha256": "2324480da64b9f53586d49bb846da6eb1af0f2c13b8531a2e6fb615dc41b87b9",
+      "source": "samples/Tom2/12-Tom2.flac",
+      "sourceSha256": "5e21b39173a35cc98da0ec081f9c22359932ff8bcc118f097266e57c0c22359f",
+      "sourceGroup": [
+        "114",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 45,
+      "label": "Mid tom",
+      "layer": 3,
+      "take": 2,
+      "frames": 60000,
+      "bytes": 50354,
+      "sha256": "8d02065ab600851ac7cb040b9c95eeff415d322cff2b98a72a3768d3943ed4f7",
+      "source": "samples/Tom2/13-Tom2.flac",
+      "sourceSha256": "d699f7f854c8731119f75eb80a80439ad40570b4c74e2d4bf87d5fe8fd599191",
+      "sourceGroup": [
+        "114",
+        "121"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 48,
+      "label": "High tom",
+      "layer": 1,
+      "take": 1,
+      "frames": 52800,
+      "bytes": 40871,
+      "sha256": "b13d0a205512cd7ef3c580ba5dab21e73ed05ac047e9e64c6ab726ee4383ecc0",
+      "source": "samples/Tom1/3-Tom1.flac",
+      "sourceSha256": "7bef31e11899574d819787c34c064b85828faa17780616e478f9cf19602f33bf",
+      "sourceGroup": [
+        "28",
+        "41"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.37
+    },
+    {
+      "key": 48,
+      "label": "High tom",
+      "layer": 1,
+      "take": 2,
+      "frames": 52800,
+      "bytes": 40872,
+      "sha256": "8a760190c36a0285516365385fc392888a89d436c05f7ef514721fcb8f8fc7b1",
+      "source": "samples/Tom1/4-Tom1.flac",
+      "sourceSha256": "e5b6879111495b4eab41b53e089d82cd7f2dcd4b5826d95a99a3c7f605b5499c",
+      "sourceGroup": [
+        "28",
+        "41"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 3.37
+    },
+    {
+      "key": 48,
+      "label": "High tom",
+      "layer": 2,
+      "take": 1,
+      "frames": 52800,
+      "bytes": 43907,
+      "sha256": "70f6806ebf43ee78537b366be49b3b00500a6189161d79f19097b8171e296a01",
+      "source": "samples/Tom1/6-Tom1.flac",
+      "sourceSha256": "6dee4ce556ef76b599429b49c8e64eab90e9d46943fb3450ac52f88f8dee2a5d",
+      "sourceGroup": [
+        "70",
+        "84"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.07
+    },
+    {
+      "key": 48,
+      "label": "High tom",
+      "layer": 2,
+      "take": 2,
+      "frames": 52800,
+      "bytes": 44365,
+      "sha256": "c74cd0dd613b2f12f054538ad232a96a01e6b702cb7d2ffb3e70cc454bb058a4",
+      "source": "samples/Tom1/7-Tom1.flac",
+      "sourceSha256": "44f04c0510215c94b5efd56c7b0ff385ca9947a84f5158ce09f33b493ba7d681",
+      "sourceGroup": [
+        "70",
+        "84"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.07
+    },
+    {
+      "key": 48,
+      "label": "High tom",
+      "layer": 3,
+      "take": 1,
+      "frames": 52800,
+      "bytes": 47133,
+      "sha256": "08884cf73fb3fc7a49211f0076a1843b09845b5f527c03af39e275f4625d75e5",
+      "source": "samples/Tom1/10-Tom1.flac",
+      "sourceSha256": "7585bcaa82edd0c24f85ed652bd7bbe4d1e9da6bb98a3a13224a384d39516fb8",
+      "sourceGroup": [
+        "112",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 48,
+      "label": "High tom",
+      "layer": 3,
+      "take": 2,
+      "frames": 52800,
+      "bytes": 47413,
+      "sha256": "362565cb003788bc7c7765110224254309cee54294233fc58f4ea2faeb05cad7",
+      "source": "samples/Tom1/11-Tom1.flac",
+      "sourceSha256": "3efc29f553a0deb3b30dd8de450c38130fe3cbd67cdd1b174b9bf48c571d717e",
+      "sourceGroup": [
+        "112",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 49,
+      "label": "Crash",
+      "layer": 1,
+      "take": 1,
+      "frames": 115200,
+      "bytes": 180111,
+      "sha256": "22fdf938a09204bc896ea39b44c49252cd1ed400831f3c87f394d2913a6667ee",
+      "source": "samples/CrashR/3-CrashR.flac",
+      "sourceSha256": "6b99bdd73ab6075da4ff6b0f552e648703f836c297ecfb6ced5867c756371b7f",
+      "sourceGroup": [
+        "24",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 6.89
+    },
+    {
+      "key": 49,
+      "label": "Crash",
+      "layer": 1,
+      "take": 2,
+      "frames": 115200,
+      "bytes": 193380,
+      "sha256": "486c28b95bde378c2d8b5d0f76d1ef3bd61448ee3bdef9c4be43de61c0a44aea",
+      "source": "samples/CrashR/4-CrashR.flac",
+      "sourceSha256": "8de6bf40fc20a5175e2d995255a9d4d03380351b532b53ce38fd5c35b067f441",
+      "sourceGroup": [
+        "24",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 6.89
+    },
+    {
+      "key": 49,
+      "label": "Crash",
+      "layer": 2,
+      "take": 1,
+      "frames": 115200,
+      "bytes": 211175,
+      "sha256": "ad8f2ef7b04a4537ee9d4a7b2000a633254c2b459b856403e2baef4cbeadd238",
+      "source": "samples/CrashR/7-CrashR.flac",
+      "sourceSha256": "e1c40e9b27615d3956f906661ed657cc87fea57f21eb04be2557d68b3e898839",
+      "sourceGroup": [
+        "72",
+        "83"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.15
+    },
+    {
+      "key": 49,
+      "label": "Crash",
+      "layer": 2,
+      "take": 2,
+      "frames": 115200,
+      "bytes": 212911,
+      "sha256": "c8ddf576f1097e4cebab7af827831b427c7cce0b4a9067ae8e5167f30fb47d84",
+      "source": "samples/CrashR/8-CrashR.flac",
+      "sourceSha256": "f1065089cf956062bbc36a8425c7ca2d579dca45f72b38a06e71c5cd09897a6b",
+      "sourceGroup": [
+        "72",
+        "83"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.15
+    },
+    {
+      "key": 49,
+      "label": "Crash",
+      "layer": 3,
+      "take": 1,
+      "frames": 115200,
+      "bytes": 222469,
+      "sha256": "e4f4bad71be5a4597718fe393478b1faba200a39634175f884e13248ea7635bd",
+      "source": "samples/CrashR/11-CrashR.flac",
+      "sourceSha256": "8ac8f73e89099bb563222e6cd81c111b945448f979708e9a992d8cd71199aea2",
+      "sourceGroup": [
+        "110",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 49,
+      "label": "Crash",
+      "layer": 3,
+      "take": 2,
+      "frames": 115200,
+      "bytes": 222358,
+      "sha256": "253249539fd9647273b07a03ed41fb2b25df5d3581f7f7af51f523fc76c1a055",
+      "source": "samples/CrashR/12-CrashR.flac",
+      "sourceSha256": "c29abbc6f6f19d4b5c4830aa7d3277921e5dd45e7f1d229e2dadb28221b9e74a",
+      "sourceGroup": [
+        "110",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 51,
+      "label": "Ride",
+      "layer": 1,
+      "take": 1,
+      "frames": 103200,
+      "bytes": 139059,
+      "sha256": "53726d3e2d675a881064898fac7623c3b4d860c6cb4fb8538e54c8d10d4da218",
+      "source": "samples/RideR/3-RideR.flac",
+      "sourceSha256": "2980defaf183d1ce3d5f882b41ab00fbf4dadd961bfc2bfa7188f2e385905b76",
+      "sourceGroup": [
+        "32",
+        "47"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 5.54
+    },
+    {
+      "key": 51,
+      "label": "Ride",
+      "layer": 1,
+      "take": 2,
+      "frames": 103200,
+      "bytes": 145264,
+      "sha256": "8fbb9468a6386e987085d43bb80177f895af51654a68841241a9316c58e59e19",
+      "source": "samples/RideR/4-RideR.flac",
+      "sourceSha256": "d21948c215ec199d11c98832f01ff011054484b306c39a97a2fd1af53f2b7b13",
+      "sourceGroup": [
+        "32",
+        "47"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 5.54
+    },
+    {
+      "key": 51,
+      "label": "Ride",
+      "layer": 2,
+      "take": 1,
+      "frames": 103200,
+      "bytes": 151800,
+      "sha256": "dad573774a7a7a2806d80eb8c72b7e6941bf6228ae449b0e1548e77c782c3f64",
+      "source": "samples/RideR/5-RideR.flac",
+      "sourceSha256": "5c7c5337ffd0f1e63bab65afafeef776de125e6629431d37c33ef35f4b52baaa",
+      "sourceGroup": [
+        "64",
+        "79"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.21
+    },
+    {
+      "key": 51,
+      "label": "Ride",
+      "layer": 2,
+      "take": 2,
+      "frames": 103200,
+      "bytes": 153771,
+      "sha256": "77f5c3b6c2825677e533c17644fdbda5f4507eda7c36cf2900c140d1cacbe5a0",
+      "source": "samples/RideR/6-RideR.flac",
+      "sourceSha256": "b1f656b81955158ca2c7b1b1999528b43570368ff0f129286c4faf615e967171",
+      "sourceGroup": [
+        "64",
+        "79"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 2.21
+    },
+    {
+      "key": 51,
+      "label": "Ride",
+      "layer": 3,
+      "take": 1,
+      "frames": 103200,
+      "bytes": 158447,
+      "sha256": "9009b337c60130f01c53338d39d763db018d7b20c87de9bf5310f3dc4db8db76",
+      "source": "samples/RideR/9-RideR.flac",
+      "sourceSha256": "42c509f4d9c5aaa70930c836376b5ca26623d5e541cb492a6e5bd3686831f0a6",
+      "sourceGroup": [
+        "96",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 51,
+      "label": "Ride",
+      "layer": 3,
+      "take": 2,
+      "frames": 103200,
+      "bytes": 160752,
+      "sha256": "c282308da3200bc1aae28b89c424e5ab643429966889dc9dd777d567ff36ef34",
+      "source": "samples/RideR/10-RideR.flac",
+      "sourceSha256": "57b222d6c9f3ad7f431a4706fb0386eb0dfa97eb3ab5d855b7b64c879028cc08",
+      "sourceGroup": [
+        "96",
+        "122"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 52,
+      "label": "China",
+      "layer": 1,
+      "take": 1,
+      "frames": 96000,
+      "bytes": 116326,
+      "sha256": "7b4bf313b3e543f947eeaf40c1fa8cbdfcb09501cc50d6d0d8ffa9c0a6fdbc87",
+      "source": "samples/China/3-China.flac",
+      "sourceSha256": "faf37aaa2ab56022d93b0f0be78ffe4fcec9ddcd05181d75ccd144e7fb60d5bc",
+      "sourceGroup": [
+        "24",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 5.13
+    },
+    {
+      "key": 52,
+      "label": "China",
+      "layer": 1,
+      "take": 2,
+      "frames": 96000,
+      "bytes": 124717,
+      "sha256": "e087959b82b0fee823b57b8b3e8c07c81c48e0fcadcc30739d8154aa5fbb3401",
+      "source": "samples/China/4-China.flac",
+      "sourceSha256": "774a38de693381f3e282dc2cbe058d31cee016700b256b8f029f83d83ba4b87b",
+      "sourceGroup": [
+        "24",
+        "35"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 5.13
+    },
+    {
+      "key": 52,
+      "label": "China",
+      "layer": 2,
+      "take": 1,
+      "frames": 96000,
+      "bytes": 134922,
+      "sha256": "d37671ba92f15642e839ea843efe062f279c7f170a93225a72855301d1dc86fb",
+      "source": "samples/China/7-China.flac",
+      "sourceSha256": "7b47fc4c25cf84e2a54e77052b0c761e38314950c17ce707cf5fb4ac1b00910d",
+      "sourceGroup": [
+        "72",
+        "83"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.9
+    },
+    {
+      "key": 52,
+      "label": "China",
+      "layer": 2,
+      "take": 2,
+      "frames": 96000,
+      "bytes": 137663,
+      "sha256": "d42fc1275307a8d66c860ad314c16c92cb061520703b21bdfa46241c04385f5f",
+      "source": "samples/China/8-China.flac",
+      "sourceSha256": "e76b5f2434a0145da56120139115d4e5f87f44938f3ba89515ac47476f154305",
+      "sourceGroup": [
+        "72",
+        "83"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.9
+    },
+    {
+      "key": 52,
+      "label": "China",
+      "layer": 3,
+      "take": 1,
+      "frames": 96000,
+      "bytes": 141532,
+      "sha256": "f88e529d1a597dffa0176e361c76bfcefd3a9ffabec59f53d5d9d91835d40f87",
+      "source": "samples/China/11-China.flac",
+      "sourceSha256": "bf01d7614b87810109675a92c6233a882bf4fa66aa5ef8eb16b608de13aed3f5",
+      "sourceGroup": [
+        "110",
+        "123"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    },
+    {
+      "key": 52,
+      "label": "China",
+      "layer": 3,
+      "take": 2,
+      "frames": 96000,
+      "bytes": 138684,
+      "sha256": "c0b1a5957630f613c89d9de19849c30ccefd82b41b32daaf13d2a39d1174e078",
+      "source": "samples/China/12-China.flac",
+      "sourceSha256": "93105c31ae511888f55bf460b9d1abf36bbfe9d144b5632ee3e87bce98f5ac18",
+      "sourceGroup": [
+        "110",
+        "123"
+      ],
+      "credit": "Lars Muldjord / FreePats",
+      "license": "CC-BY-4.0",
+      "trimDb": 0.0
+    }
+  ]
+}

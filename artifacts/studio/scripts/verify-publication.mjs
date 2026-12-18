@@ -53,7 +53,15 @@ const work = [...unique.values()].map((asset) => async () => {
 const publicFile = (path) =>
   readFile(new URL("../public/" + path, import.meta.url));
 const piano = JSON.parse(await publicFile("shogun/manifest.json"));
+const drums = JSON.parse(await publicFile("forge/manifest.json"));
 const media = [
+  "forge/manifest.json",
+  "forge/LICENSE.txt",
+  "forge/README.txt",
+  ...drums.assets.map((item) => {
+    assert.match(item.sha256, /^[0-9a-f]{64}$/);
+    return "forge/" + item.sha256 + ".flac";
+  }),
   "vault/catalog-v1.json",
   "demos/steinway.wav",
   "demos/shogun.wav",

@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Forge Room · rc.6](FORGE_ROOM.md)** — Sound Vault uses the same verified file loader for Forge Room and Shogun Grand. The existing mapped keyboard editor loads drum pads for the new kit.
+
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — The clip menu loads a separate stretch editor. Sound Vault shares the render job. The local Producer adapts Studio Originals to the existing restricted command interpreter.
 
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Share the clip gain stage and bus detector between the live player and offline graph. Preserve media when splitting.

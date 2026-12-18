@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Forge Room · rc.6](FORGE_ROOM.md)** — Run forge-room.spec.ts with STUDIO_KIT_REPORT set to a new path. Measure download, warm verification and offline export separately.
+
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Test 44.1 and 48 kHz mono and opposed stereo pairs and isolated attacks across 0.5, 0.8, 1.25 and 2 times duration. These worker fixtures measure output. Device deadlines need separate measurements.
 
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — The key consumes a native detector path only while enabled. The audio clip gain node is optional. Check exact loop seams and repeated wet/dry changes independently.

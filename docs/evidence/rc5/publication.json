@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T04:24:39.851Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "c607837cbb3c09355234495b5f8153c2a67cd50c",
+  "githubTree": "04c10acd67a717614ed5f49c79af7a2370d4be8e",
+  "build": {
+    "version": "4.6.0-rc.5",
+    "revision": "536d009de7c10fdb479b9b5b25751a87c00134a0",
+    "builtAt": "2026-12-18T04:23:17.510Z"
+  },
+  "entry": "/assets/index-uIG2xZY3.js",
+  "active": 117,
+  "activeSha256": "83faf36461f0ef5f26c5075ace4e79d4b3ee8ecc0da87a197d5f2b0a95499672",
+  "retained": 113,
+  "retainedSha256": "5196f387088a29e18ab5bce9a40889e6341737a86c404f888d23893a5a8a5e86",
+  "uniqueBundles": 213,
+  "mediaAndMetadata": 70
+}

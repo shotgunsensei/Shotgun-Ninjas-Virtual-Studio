@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Recorded drum acceptance
+
+Run python scripts/forge/verify.py and both forge-room.spec.ts and shogun.spec.ts after changing shared delivery. Keep the upstream archive outside the checkout. Check all 10 pieces, two takes per recorded layer, hi-hat choke, preview, offline compact restore and WAV. Record the [limited scope](docs/FORGE_ROOM.md).
+
 ## Stretch and arrangement checks
 
 Verify file hashes and loop metadata with python scripts/check-vault-loops.py. Test the worker, local Producer and tempo-aware Vault insertion using time-stretch.spec.ts, producer-form.spec.ts and vault-fit.spec.ts. Verify the complete public release including retained resources with [these instructions](docs/STRETCH_AND_FORM.md). Keep source assets and generated takes separate.

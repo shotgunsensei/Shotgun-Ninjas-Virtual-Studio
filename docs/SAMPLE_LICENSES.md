@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Forge Room · rc.6](FORGE_ROOM.md)** — MuldjordKit from Lars Muldjord, FreePats stereo edition 2020-10-18, CC BY 4.0. Preserve attribution, changes and license links. Sixty source and delivery file pairs. The original archive stays external.
+
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — The five tempo-fit loops are existing CC0 WAVs from Stargate. Crossed by Kevin B. / Fugue State Audio is also provided as a 96 BPM comparison output. Exclude it from the asset count.
 
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Two Blocks is original MIDI rendered with local instrument voices and two alternate processing states. No additional sample zones.

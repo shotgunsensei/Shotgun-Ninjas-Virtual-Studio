@@ -1,5 +1,6 @@
 import "./Keyboard.css";
-import { useEffect, useRef, useState } from "react";
+import { drumLayout, forgeName } from "../../lib/creative/forgeStudy";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { audio } from "../../lib/audio/engine";
 import { noteRecorder } from "../../lib/audio/recorder";
 import { useMidiEvents, midiNoteToName } from "../../lib/midi/midi";
@@ -8,6 +9,10 @@ import { getSettings } from "../../lib/settings";
 import type { Track } from "../../types";
 import { InputTuner } from "./InputTuner";
 import { InstrumentAmp } from "./InstrumentAmp";
+
+const ForgeRoom = lazy(() =>
+  import("./ForgeRoom").then((module) => ({ default: module.ForgeRoom })),
+);
 
 /**
  * QWERTY → relative MIDI offset map. The base offset sits on the lower of
@@ -68,6 +73,11 @@ export function Keyboard({ track }: { track: Track }) {
   const midiMappings = useStore((s) => s.project.midiMappings);
   const [held, setHeld] = useState<Set<number>>(new Set());
   const qwertyHeld = useRef(new Map<string, number>());
+  const [hitVelocity, setHitVelocity] = useState(105);
+  const mapped = track.sampleInstrument?.definition;
+  const forge = mapped?.name === forgeName && mapped.zones.length === 60 &&
+    drumLayout.every(([key]) => mapped.zones.some(zone => zone.lowKey === key && zone.highKey === key));
+  const strength = forge ? hitVelocity / 127 : 0.85;
   const [octave, setOctave] = useState(track.kind === "bass" ? 2 : 4);
 
   // One-shot session toasts: fire once the first time the user plays via
@@ -91,20 +101,22 @@ export function Keyboard({ track }: { track: Track }) {
     const onDown = (e: KeyboardEvent) => {
       if (e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
-      const map = QWERTY_MAP[e.key.toLowerCase()];
+      const map = forge
+        ? drumLayout.find(([, , key]) => key === e.key.toLowerCase())?.[0]
+        : QWERTY_MAP[e.key.toLowerCase()];
       if (map === undefined) return;
       e.preventDefault();
       const keyId = e.code || e.key.toLowerCase();
-      const midi = map + (octave - 4) * 12;
+      const midi = forge ? map : map + (octave - 4) * 12;
       if (qwertyHeld.current.has(keyId)) return;
       qwertyHeld.current.set(keyId, midi);
       const note = midiNoteToName(midi);
-      audio.startNote(track.id, note, 0.85, "qwerty");
-      if (isRecording) noteRecorder.noteOn(track.id, note, 0.85);
+      audio.startNote(track.id, note, strength, "qwerty");
+      if (isRecording) noteRecorder.noteOn(track.id, note, strength);
       setHeld((h) => new Set(h).add(midi));
       if (!shownQwertyToast.current) {
         shownQwertyToast.current = true;
-        getStore().setStatus("QWERTY keyboard active — A…J whites, W E T Y U O P [ ] \\ sharps", "info");
+        getStore().setStatus(forge?"Forge Room · Q W E R T Y and A S D F": "QWERTY keyboard active — A…J whites, W E T Y U O P [ ] \\ sharps", "info");
       }
     };
     const onUp = (e: KeyboardEvent) => {
@@ -127,7 +139,7 @@ export function Keyboard({ track }: { track: Track }) {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [track.id, isRecording, octave]);
+  }, [track.id, isRecording, octave, forge, strength]);
 
   useMidiEvents(
     (e) => {
@@ -181,12 +193,16 @@ export function Keyboard({ track }: { track: Track }) {
 
   const trigger = (midi: number) => {
     const note = midiNoteToName(midi);
-    audio.triggerNote(track.id, note, 0.4, 0.85);
+    audio.triggerNote(track.id, note, 0.4, strength);
     if (isRecording) {
-      noteRecorder.noteOn(track.id, note, 0.85);
+      noteRecorder.noteOn(track.id, note, strength);
       window.setTimeout(() => noteRecorder.noteOff(track.id, note), 250);
     }
   };
+
+  if (forge) return <Suspense fallback={<span role="status">Loading drum pads…</span>}>
+    <ForgeRoom trigger={trigger} velocity={hitVelocity} setVelocity={setHitVelocity} held={held}/>
+  </Suspense>;
 
   return (
     <div className="instrument-keys p-3 panel panel-glow" data-voice={track.sampleInstrument ? "sample" : track.preset}>

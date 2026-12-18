@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T04:09:34.289Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "6347d47e5a78a84bca72a5dd12ed64367f7b0056",
+  "githubTree": "5d5a6e3c43f6fd9422e94b329f47814cc9474b63",
+  "build": {
+    "version": "4.6.0-rc.4",
+    "revision": "251b48af70317164070eeb2f3554a3a9f15a2e0b",
+    "builtAt": "2026-12-18T04:07:52.731Z"
+  },
+  "entry": "/assets/index-DvbRUEOG.js",
+  "active": 113,
+  "activeSha256": "5196f387088a29e18ab5bce9a40889e6341737a86c404f888d23893a5a8a5e86",
+  "retained": 113,
+  "retainedSha256": "806233880984c1b80fd9f6569a702edb4524ac2e5c4a28f7fa597299a8796893",
+  "uniqueBundles": 208,
+  "mediaAndMetadata": 70
+}

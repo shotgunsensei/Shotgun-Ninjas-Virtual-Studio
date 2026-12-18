@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Forge Room · rc.6](../../docs/FORGE_ROOM.md)** — The FLAC package uses 5,096,480 bytes and 33,002,320 bytes of float32 PCM at 48 kHz, excluding browser overhead.
+
 **[Time stretch and local song forms · rc.5](../../docs/STRETCH_AND_FORM.md)** — A 48 kHz mono region of one second rendered to 1.5 seconds contains 72,000 PCM16 samples. The stereo five-second loop output contains 480,000 channel samples.
 
 **[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — The direct key detector test passes its first program sample at frame zero. Full data includes active, bypass and release amplitudes.
