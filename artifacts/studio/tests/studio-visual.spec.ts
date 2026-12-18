@@ -112,7 +112,8 @@ test("workspace tour during transport", async ({ page }) => {
       animations: "disabled",
     });
   };
-  await page.getByRole("button", { name: "Fit song to timeline" }).click();
+  const initialFit = page.getByRole("button", { name: "Fit song to timeline" });
+  if ((await initialFit.getAttribute("aria-pressed")) !== "true") await initialFit.click();
   await take("studio-workspace");
   for (const [target, file] of [
     ["Mix Chamber", "console"],
