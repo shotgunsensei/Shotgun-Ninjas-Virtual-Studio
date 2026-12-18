@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Only the requested recording set or excerpt downloads from the static site. Verify the manifest and all on-disk notices before publication. No accounts, uploads or new hosted service.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — No new endpoint or storage schema. The diagnostic purge operates only on idle in-memory buffers. The WASM laboratory accepts a separately supplied hash-checked package and generated input.
 
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Same-origin session requests omit credentials and reject redirects. Check the exact size and hash before parsing and rekey all imported audio.

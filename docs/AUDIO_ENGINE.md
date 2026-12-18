@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Hollow Five supports a short articulation, release samples and three pluck dynamics. Bolt Five uses two pick velocities. Cedar Nylon uses gain over one dynamic. Neon Bridge uses two takes per layer with single dynamics at the top.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — One voice interface handles live Tone and native notes. Mapped banks share validation and a scheduler. See also [sample-worklet timing](SAMPLE_WORKLET.md) for opt-in kick and snare.
 
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Audition uses the same bounded eight-beat render as genre scores. The preview source skips the render’s warm-up using its returned start frame.

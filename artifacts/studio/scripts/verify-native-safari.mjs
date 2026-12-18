@@ -8,7 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createStaticReleaseHandler, readDeployment } from "./static-release-server.mjs";
-import { startSafariSession } from "./safari-session.mjs";
+import { performSimulatorTap, startSafariSession, trustedControlClick } from "./safari-session.mjs";
 
 const execFileAsync = promisify(execFile);
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
@@ -119,28 +119,18 @@ async function nativeClick(element) {
       lastPoint = next;
       return stable ? next : null;
     }, 60_000, driverStopped.signal);
-    (result.touchTargets ??= []).push({ phase: result.phase, ...point });
-    // SafariDriver element clicks and same-tick down/up have left an
-    // unreleased touch on the simulator. Span several display frames.
-    // Never synthesize a DOM click or retry after a partial gesture.
+    const target = { phase: result.phase, ...point };
+    (result.touchTargets ??= []).push(target);
+    const started = performance.now();
     try {
-      const send = actions => command("POST", "/actions", { actions: [{
-        type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions,
-      }] });
-      await send([
-        { type: "pointerMove", origin: "viewport", duration: 0, ...point },
-        { type: "pointerDown", button: 0 },
-        // Keep a complete gesture in one actions command. A second HTTP
-        // request can arrive long after the long-press threshold on CI.
-        { type: "pause", duration: 100 },
-        { type: "pointerUp", button: 0 },
-        { type: "pause", duration: 100 },
-      ]);
-      return;
+      target.method = await performSimulatorTap(command, point, element[elementKey]);
     } catch (error) {
-      if (!["unsupported operation", "unknown command"].includes(error.driverCode)) throw error;
-      result.touchFallback = error.driverCode;
+      target.error = String(error.message).slice(0, 300);
+      throw error;
+    } finally {
+      target.elapsedMs = Math.round(performance.now() - started);
     }
+    return;
   }
   await command("POST", `/element/${element[elementKey]}/click`, {});
 }
@@ -241,7 +231,8 @@ async function launchSimulatorSafari(deviceUDID) {
 }
 
 // Measure the same input on a plain document before loading any Studio code.
-// This is a diagnostic control. It never substitutes for the trusted app click.
+// Both the independent control and the distinct, trusted app click are required.
+// A partial press here stops the simulator job before loading any Studio code.
 async function measureSimulatorTouch() {
   result.phase = "iPhone plain HTML control";
   const control = result.simulator.plainButton = {};
@@ -256,16 +247,18 @@ async function measureSimulatorTouch() {
   `);
   try {
     await click("#plain-button");
-    await delay(1500);
-    control.events = await execute("return window.controlEvents");
-    control.trusted = control.events.some(([name, trusted, id]) =>
-      name === "click" && trusted && id === "plain-button");
+    // A cold simulator may deliver the click well after the WebDriver response.
+    await until("trusted click on the independent iPhone control", async () => {
+      control.events = await command("POST", "/execute/sync", {
+        script: "return window.controlEvents", args: [],
+      }, diagnosticTimeoutMs);
+      control.trusted = trustedControlClick(control.events);
+      return control.trusted;
+    }, 15_000, driverStopped.signal);
   } catch (error) {
     control.error = String(error.message).slice(0, 300);
+    throw error;
   } finally {
-    await command("DELETE", "/actions", undefined, 15000).catch(error => {
-      control.resetError = String(error.message).slice(0, 300);
-    });
     control.elapsedMs = Math.round(performance.now() - start);
     control.status = control.trusted ? "trusted-click" : control.events?.some(([name]) => name === "touchstart")
       ? "incomplete-simulator-gesture" : "control-unverified";
@@ -352,6 +345,10 @@ try {
   const previousScript = script.replace(`"${version}"`, `"${previousVersion}"`);
   const staticHandler = createStaticReleaseHandler(deployment);
   const failures = [];
+  // A retry must prove that the simulator can render a document before asking
+  // SafariDriver for another session. This route never loads Studio or its SW.
+  const warmup = `/__safari_warmup/${randomUUID()}`;
+  let safariReady = false;
   let updated = false;
   result.studioRequests = [];
   server = createServer((req, res) => {
@@ -362,6 +359,14 @@ try {
       }
       if (res.statusCode >= 400 && pathname.startsWith("/assets/")) failures.push({ pathname, status: res.statusCode });
     });
+    if (pathname === warmup) {
+      return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
+        .end(`<!doctype html><title>Safari startup</title><script>fetch("${warmup}/ready")</script>`);
+    }
+    if (pathname === `${warmup}/ready`) {
+      safariReady = true;
+      return res.writeHead(204, { "cache-control": "no-store" }).end();
+    }
     if (pathname === "/__safari_setup") {
       return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html>
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -420,9 +425,17 @@ try {
   }, usesSimulator ? 240_000 : 90_000);
   const opened = await startSafariSession(openSession, usesSimulator, async message => {
     result.simulator.firstSessionError = message;
-    console.warn("MobileSafari was still starting. Waiting for SafariDriver before one more session attempt.", message);
-    await until("SafariDriver after simulator connection timeout", async () =>
+    console.warn("MobileSafari was still starting. Checking a blank document before one more session attempt.", message);
+    result.phase = "iPhone simulator cold-start recovery";
+    const started = performance.now();
+    await execFileAsync("xcrun", ["simctl", "openurl", result.simulator.deviceUDID, origin + warmup], {
+      timeout: 90_000, killSignal: "SIGKILL", signal: driverStopped.signal,
+    });
+    await until("MobileSafari to load its startup document", () => safariReady, 60_000, driverStopped.signal);
+    result.simulator.warmupMs = Math.round(performance.now() - started);
+    await until("SafariDriver after simulator startup", async () =>
       (await request("GET", "/status", undefined, statusTimeoutMs))?.ready, readinessTimeoutMs, driverStopped.signal);
+    result.phase = "SafariDriver session creation after recovery";
   });
   session = opened.sessionId;
   result.safari = opened.capabilities;
@@ -506,6 +519,7 @@ try {
   result.passed = true;
 } catch (error) {
   result.error = error.stack ?? String(error);
+  result.driverCode = error.driverCode ?? error.cause?.driverCode;
   console.error(error);
   if (error.cause instanceof Error) {
     result.errorCauses = [];
@@ -518,6 +532,7 @@ try {
   if (session) {
     result.page = await command("POST", "/execute/sync", { script: `
       return { url: location.href, text: document.body.innerText.slice(0, 2000),
+        plainControlEvents: window.controlEvents, onboardingEvents: window.__studioTapEvents,
         buttons: Array.from(document.querySelectorAll('button')).filter((x) => x.getClientRects().length)
           .map((x) => x.getAttribute('aria-label') || x.textContent.trim()).slice(0, 60),
         controller: navigator.serviceWorker?.controller?.state };

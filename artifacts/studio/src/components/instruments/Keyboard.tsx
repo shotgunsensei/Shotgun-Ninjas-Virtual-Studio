@@ -1,4 +1,5 @@
 import "./Keyboard.css";
+import { fretIds, frets, isFive } from "../../lib/creative/fretNames";
 import { drumLayout, forgeName } from "../../lib/creative/forgeStudy";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { audio } from "../../lib/audio/engine";
@@ -10,6 +11,9 @@ import type { Track } from "../../types";
 import { InputTuner } from "./InputTuner";
 import { InstrumentAmp } from "./InstrumentAmp";
 
+const Fretboard = lazy(() =>
+  import("./Fretboard").then((module) => ({ default: module.Fretboard })),
+);
 const ForgeRoom = lazy(() =>
   import("./ForgeRoom").then((module) => ({ default: module.ForgeRoom })),
 );
@@ -77,7 +81,10 @@ export function Keyboard({ track }: { track: Track }) {
   const mapped = track.sampleInstrument?.definition;
   const forge = mapped?.name === forgeName && mapped.zones.length === 60 &&
     drumLayout.every(([key]) => mapped.zones.some(zone => zone.lowKey === key && zone.highKey === key));
-  const strength = forge ? hitVelocity / 127 : 0.85;
+  const fret = fretIds.find(id => frets[id].name === mapped?.name &&
+    mapped?.zones.length === frets[id].files &&
+    mapped.zones.some(z => z.rootNote === (isFive(id) ? 23 : 40)));
+  const strength = forge || fret ? hitVelocity / 127 : 0.85;
   const [octave, setOctave] = useState(track.kind === "bass" ? 2 : 4);
 
   // One-shot session toasts: fire once the first time the user plays via
@@ -87,7 +94,7 @@ export function Keyboard({ track }: { track: Track }) {
 
   useEffect(() => {
     const keys = qwertyHeld.current;
-    return () => {
+    const releaseKeys = () => {
       for (const midi of keys.values()) {
         const note = midiNoteToName(midi);
         audio.endNote(track.id, note);
@@ -95,7 +102,14 @@ export function Keyboard({ track }: { track: Track }) {
       }
       keys.clear();
     };
-  }, [track.id]);
+    const clear = () => { releaseKeys(); setHeld(new Set()); };
+    window.addEventListener("blur", clear);
+    setHeld(h=>h.size ? new Set() : h);
+    return () => {
+      window.removeEventListener("blur", clear);
+      releaseKeys();
+    };
+  }, [track.id, fret]);
 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
@@ -107,7 +121,7 @@ export function Keyboard({ track }: { track: Track }) {
       if (map === undefined) return;
       e.preventDefault();
       const keyId = e.code || e.key.toLowerCase();
-      const midi = forge ? map : map + (octave - 4) * 12;
+      const midi = forge ? map : fret ? map - 60 + (isFive(fret) ? 24 : 40) : map + (octave - 4) * 12;
       if (qwertyHeld.current.has(keyId)) return;
       qwertyHeld.current.set(keyId, midi);
       const note = midiNoteToName(midi);
@@ -116,7 +130,7 @@ export function Keyboard({ track }: { track: Track }) {
       setHeld((h) => new Set(h).add(midi));
       if (!shownQwertyToast.current) {
         shownQwertyToast.current = true;
-        getStore().setStatus(forge?"Forge Room · Q W E R T Y and A S D F": "QWERTY keyboard active — A…J whites, W E T Y U O P [ ] \\ sharps", "info");
+        getStore().setStatus(forge?"Forge Room · Q W E R T Y and A S D F": fret ? frets[fret].name + " · QWERTY active" : "QWERTY keyboard active — A…J whites, W E T Y U O P [ ] \\ sharps", "info");
       }
     };
     const onUp = (e: KeyboardEvent) => {
@@ -139,7 +153,7 @@ export function Keyboard({ track }: { track: Track }) {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [track.id, isRecording, octave, forge, strength]);
+  }, [track.id, isRecording, octave, forge, fret, strength]);
 
   useMidiEvents(
     (e) => {
@@ -199,6 +213,25 @@ export function Keyboard({ track }: { track: Track }) {
       window.setTimeout(() => noteRecorder.noteOff(track.id, note), 250);
     }
   };
+
+  if (fret) return <Suspense fallback={<span role="status">Loading fretboard…</span>}>
+    <Fretboard key={track.id} bank={fret} tap={trigger} velocity={hitVelocity} setVelocity={setHitVelocity} held={held}
+      play={midi=>{
+        const note=midiNoteToName(midi);
+        qwertyHeld.current.set("fret"+midi,midi);
+        audio.startNote(track.id,note,strength);
+        if(isRecording) noteRecorder.noteOn(track.id,note,strength);
+        setHeld(h=>new Set(h).add(midi));
+      }}
+      release={midi=>{
+        if(!qwertyHeld.current.delete("fret"+midi))return;
+        const note=midiNoteToName(midi);
+        audio.endNote(track.id,note);
+        if(isRecording) noteRecorder.noteOff(track.id,note);
+        setHeld(h=>{const next=new Set(h);next.delete(midi);return next;});
+      }}
+    />
+  </Suspense>;
 
   if (forge) return <Suspense fallback={<span role="status">Loading drum pads…</span>}>
     <ForgeRoom trigger={trigger} velocity={hitVelocity} setVelocity={setHitVelocity} held={held}/>

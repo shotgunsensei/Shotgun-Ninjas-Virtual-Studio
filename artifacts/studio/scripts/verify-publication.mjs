@@ -19,7 +19,7 @@ assert.match(retainedSha256, /^[0-9a-f]{64}$/);
 const githubTree = execFileSync("git", ["rev-parse", githubMerge + "^{tree}"], {
   encoding: "utf8",
 }).trim();
-const deadline = AbortSignal.timeout(150000);
+const deadline = AbortSignal.timeout(240000);
 const get = (url, max = 131072, mime = /^application\/json(?:;|$)/i) =>
   fetchBytes(productionOrigin, url, max, mime, deadline);
 const stamp = await get("/studio-build.json");
@@ -63,7 +63,26 @@ for (const session of sessions) {
   assert.equal(bytes.length, session.bytes);
   assert.equal(digest(bytes), session.sha256);
 }
+const fret = JSON.parse(await publicFile("fret/manifest.json"));
+const fretted = new Map();
+for (const item of fret.assets) {
+  assert.match(item.sha256, /^[0-9a-f]{64}$/);
+  fretted.set("fret/" + item.sha256 + ".flac", item.sha256);
+}
+assert.equal(fretted.size, 240);
+for (const [name, hash] of Object.entries(fret.notices)) {
+  assert.match(name, /^[a-z0-9-]+\.txt$/);
+  fretted.set("fret/" + name, hash);
+}
+for (const pair of Object.values(fret.previews)) {
+  for (const preview of [pair.dry, pair.mixed]) {
+    assert.match(preview.file, /^fret-[a-z-]+\.flac$/);
+    fretted.set("demos/" + preview.file, preview.sha256);
+  }
+}
 const media = [
+  "fret/manifest.json",
+  ...fretted.keys(),
   ...sessions.map((item) => "sessions/" + item.file),
   "forge/manifest.json",
   "forge/LICENSE.txt",
@@ -90,6 +109,7 @@ const media = [
 for (const path of media)
   work.push(async () => {
     const bytes = await publicFile(path);
+    if (fretted.has(path)) assert.equal(digest(bytes), fretted.get(path), path);
     assert.equal(
       digest(await get("/" + path, bytes.length, /.*/)),
       digest(bytes),

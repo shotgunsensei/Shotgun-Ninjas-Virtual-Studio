@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Recorded bass and guitar · rc.10](../../docs/FRETTED_INSTRUMENTS.md)** — Bass source mappings use a written octave above sounding pitch. Verify the measured pitch before treating a mapping as concert pitch. The four derived collections retain source hashes.
+
 **[Ninja Audio Engine 2.0 · rc.9](../../docs/ENGINE_2.md)** — The optional worklet processed an entire block’s events before its first sample and treated zero as missing. The legacy drum wrapper also downloaded a second copy.
 
 **[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — Isolated 128-track runs at 48 kHz passed the measured signal and clock gates on this host. Combined mixer interaction still needs latency work.

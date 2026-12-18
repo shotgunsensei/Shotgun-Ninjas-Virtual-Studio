@@ -187,6 +187,11 @@ export default function CreditsPage() {
           Source remap by kinwie. Studio selected and trimmed recordings, faded tails, converted to 16-bit stereo and authored new velocity and release maps.
           {" "}<a className="underline" href="/shogun/manifest.json">Recording inventory</a>
         </section>
+        <section className="text-sm leading-relaxed">
+          <SectionHeader>Hollow Five · Bolt Five · Cedar Nylon · Neon Bridge</SectionHeader>
+          Karoryfer Samples, Black And Blue Basses v1.002. FreePats, Spanish classical guitar by Roberto and Electric Guitar FSBS clean bridge. CC0 1.0. Selected, trimmed, tuned and remapped.
+          {" "}<a className="underline" href="/fret/manifest.json">Sources, credits and recording hashes</a>
+        </section>
       </main>
 
       <PageFooter />

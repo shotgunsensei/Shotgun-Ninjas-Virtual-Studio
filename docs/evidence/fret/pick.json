@@ -1,0 +1,23 @@
+{
+  "name": "Bolt Five",
+  "zones": 52,
+  "count": 52,
+  "cache": 0,
+  "pan": 0.04,
+  "study": "Turnstile",
+  "notes": 28,
+  "group": "Bearing v1",
+  "meter": -25.283206553431043,
+  "decoded": 18969600,
+  "exportMs": 2135,
+  "mixed": 7176,
+  "dry": 6955,
+  "delta": 92.207853149703,
+  "bypass": 0,
+  "quiet": 0.0038781789838139404,
+  "hard": 0.02808887350462348,
+  "variation": 0.03640437262174958,
+  "cycle": 0,
+  "coldMs": 981,
+  "warmMs": 470
+}

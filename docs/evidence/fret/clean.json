@@ -1,0 +1,23 @@
+{
+  "name": "Neon Bridge",
+  "zones": 50,
+  "count": 50,
+  "cache": 0,
+  "pan": 0.04,
+  "study": "Side Street",
+  "notes": 87,
+  "group": "Chrome v1",
+  "meter": -30.79525068528931,
+  "decoded": 40320000,
+  "exportMs": 2667,
+  "mixed": 10281,
+  "dry": 10369,
+  "delta": 948.9588245267207,
+  "bypass": 0.25570793459237035,
+  "quiet": 0.00415985148366458,
+  "hard": 0.029719817796543105,
+  "variation": 0.030953035982213516,
+  "cycle": 0,
+  "coldMs": 971,
+  "warmMs": 466
+}

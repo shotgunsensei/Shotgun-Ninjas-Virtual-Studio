@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Sound Vault now offers two basses, nylon guitar and clean electric guitar. Each has a playable fretboard, original MIDI study and a choice of dry or processed sound.
+
 **[Ninja Audio Engine 2.0 · rc.9](docs/ENGINE_2.md)** — Mapped instruments share decoded samples on one clock. Use MIDI CC11 for live expression and inspect unique memory usage in Audio Diagnostics.
 
 **[Reference sessions · rc.8](docs/REFERENCE_SESSIONS.md)** — Try seven editable production sessions in Sound Vault, including guitar, keyboard, orchestration and vocal recording templates.

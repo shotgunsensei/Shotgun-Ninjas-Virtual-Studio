@@ -18,5 +18,43 @@
       { "kind": "peaking", "frequency": 460, "q": 1.3, "gain": -3 },
       { "kind": "compressor", "threshold": -26, "ratio": 3.5, "mix": 0.45 }
     ]
+  },
+  "finger": {
+    "version": 1,
+    "name": "Harbor",
+    "summary": "Subsonic roll-off, less boxiness and gentle parallel leveling for fingered bass.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 24, "q": -3 },
+      { "kind": "peaking", "frequency": 285, "q": 1.1, "gain": -2.3 },
+      { "kind": "compressor", "threshold": -24, "ratio": 2.5, "mix": 0.4 }
+    ]
+  },
+  "pick": {
+    "version": 1,
+    "name": "Bearing",
+    "summary": "Extra body below 95 Hz and a presence lift at 1.45 kHz.",
+    "inserts": [
+      { "kind": "lowshelf", "frequency": 95, "gain": 2 },
+      { "kind": "peaking", "frequency": 1450, "q": 1, "gain": 2.2 }
+    ]
+  },
+  "nylon": {
+    "version": 1,
+    "name": "Atrium",
+    "summary": "Low cut at 65 Hz and air above 4.6 kHz.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 65, "q": -3 },
+      { "kind": "highshelf", "frequency": 4600, "gain": 2.5 }
+    ]
+  },
+  "clean": {
+    "version": 1,
+    "name": "Chrome",
+    "summary": "Low cut at 98 Hz, midrange dip and high shelf for crisp chords.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 98, "q": -3 },
+      { "kind": "peaking", "frequency": 610, "q": 1, "gain": -2 },
+      { "kind": "highshelf", "frequency": 3850, "gain": 1.5 }
+    ]
   }
 }

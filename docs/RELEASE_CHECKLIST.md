@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Verify all four banks, notices and eight previews, independent project copies, offline restore and WAV. Roll back to rc.9 without clearing site data. Separate driver readiness, independent tap delivery and application results on iOS.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Confirm the default and opt-in drum paths independently. Test pool release and failure, Shogun, Forge Room and the offline render. Roll back to rc.8 with the previous assets and local project stores intact.
 
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Check the seven extra session files at the public origin. Verify preview, download, repeat save during playback, damaged data and rollback to rc.7.

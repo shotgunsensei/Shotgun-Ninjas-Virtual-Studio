@@ -1,3 +1,5 @@
+import type { Fret } from "./fretNames";
+import fretPreviews from "./fretPreviews.json";
 import index from "./mixPreviews.json";
 import { readVaultBytes } from "./recordingAudio";
 
@@ -17,11 +19,15 @@ type Pair = {
   mixed: Preview;
 };
 export function mixPreview(
-  drums: boolean,
+  source: boolean | Fret,
   mixed: boolean,
 ): Preview | undefined {
+  if (typeof source === "string")
+    return (fretPreviews as Partial<Record<Fret, Pair>>)[source]?.[
+      mixed ? "mixed" : "dry"
+    ];
   const pair: Pair | undefined = (index as Record<string, Pair>)[
-    drums ? "drums" : "piano"
+    source ? "drums" : "piano"
   ];
   return pair?.[mixed ? "mixed" : "dry"];
 }
