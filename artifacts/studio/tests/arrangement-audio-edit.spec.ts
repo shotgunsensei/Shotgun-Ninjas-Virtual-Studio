@@ -49,6 +49,8 @@ test("splitting at the timeline playhead preserves source media, undo and WAV pl
   await page.getByRole("menuitem", { name: "Split at playhead" }).click();
   await expect(originalClip).toHaveCount(1);
 
+  // Start the pixel-specific 150% edit at 100% regardless of the auto-fit scale.
+  await page.getByRole("button", { name: "Reset timeline zoom" }).click();
   await page.getByRole("button", { name: "Zoom timeline in" }).click();
   await expect(page.getByRole("button", { name: "Reset timeline zoom" })).toHaveText("150%");
   await page.getByRole("combobox", { name: "Timeline ruler units" }).selectOption("time");

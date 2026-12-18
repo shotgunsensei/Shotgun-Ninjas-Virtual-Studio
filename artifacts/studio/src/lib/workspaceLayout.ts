@@ -35,6 +35,11 @@ export function readWorkspaceLayout(): WorkspaceLayout {
   try {
     const stored: Partial<WorkspaceLayout> = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
     const result = { ...defaults };
+    // On high-resolution displays give the mixer room for its insert section.
+    // Explicit sizes below always win, even when opening on another display.
+    if (typeof window !== "undefined" && window.innerHeight > 1120) {
+      result.editor = limitPane("editor", defaults.editor + (window.innerHeight - 1120) / 2);
+    }
     for (const pane of ["browser", "inspector", "editor"] as const) {
       const size = stored[pane];
       if (typeof size === "number" && Number.isFinite(size)) result[pane] = limitPane(pane, size);

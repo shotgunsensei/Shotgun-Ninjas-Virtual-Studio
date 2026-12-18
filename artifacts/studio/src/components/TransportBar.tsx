@@ -274,38 +274,40 @@ export function TransportBar() {
       )}
 
       <OfflineReadyIndicator />
-      <MasterScope width={96} height={28} />
-      <MasterMeter bpm={bpm} pulsing={isPlaying} />
-      <ProjectClipBadge />
-      <MasterClipBadge />
+      <div className="workbench-output" role="group" aria-label="Master output">
+        <MasterScope width={96} height={28} />
+        <MasterMeter bpm={bpm} pulsing={isPlaying} />
+        <ProjectClipBadge />
+        <MasterClipBadge />
 
-      <div className="flex items-center gap-2 min-w-[180px]">
-        <Volume2 className="w-4 h-4 text-muted-foreground" />
-        <Slider
-          aria-label="Master volume"
-          value={[masterVolume * 100]}
-          max={100}
-          step={1}
-          onValueChange={([v]) =>
-            getStore().patchProject({ masterVolume: (v ?? 0) / 100 })
-          }
-        />
-        <span className="font-mono text-xs w-8 text-right">
-          {Math.round(masterVolume * 100)}
-        </span>
+        <div className="flex items-center gap-2 min-w-[180px]">
+          <Volume2 className="w-4 h-4 text-muted-foreground" />
+          <Slider
+            aria-label="Master volume"
+            value={[masterVolume * 100]}
+            max={100}
+            step={1}
+            onValueChange={([v]) =>
+              getStore().patchProject({ masterVolume: (v ?? 0) / 100 })
+            }
+          />
+          <span className="font-mono text-xs w-8 text-right">
+            {Math.round(masterVolume * 100)}
+          </span>
+        </div>
+
+        <Tip label="Audio diagnostics panel">
+          <Button
+            size="icon"
+            variant={diagOpen ? "secondary" : "ghost"}
+            onClick={() => setDiagOpen((v) => !v)}
+            className={`h-7 w-7 rounded-md ${diagOpen ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+            aria-label="Toggle audio diagnostics panel"
+          >
+            <Activity className="w-3.5 h-3.5" />
+          </Button>
+        </Tip>
       </div>
-
-      <Tip label="Audio diagnostics panel">
-        <Button
-          size="icon"
-          variant={diagOpen ? "secondary" : "ghost"}
-          onClick={() => setDiagOpen((v) => !v)}
-          className={`h-7 w-7 rounded-md ${diagOpen ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
-          aria-label="Toggle audio diagnostics panel"
-        >
-          <Activity className="w-3.5 h-3.5" />
-        </Button>
-      </Tip>
     </div>
     {diagOpen && (
       <Suspense fallback={null}>

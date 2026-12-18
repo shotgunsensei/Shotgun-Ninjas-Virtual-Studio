@@ -93,7 +93,11 @@ export function Timeline() {
   const totalBeats = bars * 4;
   const [viewport,setViewport] = useState(0);
   const [fit,setFit] = useState<boolean | null>(null);
-  const fitting = fit ?? (viewport >= 980 && totalBeats * TIMELINE_ZOOM[DEFAULT_ZOOM_INDEX] < viewport);
+  // Expand short songs to the actual pane, including after docking. Also
+  // absorb a narrow scrollbar or a few clipped beats at tablet widths.
+  // Once a user chooses a zoom, panel resizing must respect that choice.
+  const naturalWidth = totalBeats * TIMELINE_ZOOM[DEFAULT_ZOOM_INDEX];
+  const fitting = fit ?? (viewport > 0 && naturalWidth <= viewport * 1.06);
   const pixelsPerBeat = fitting ? Math.max(4,Math.min(128,viewport / totalBeats)) : TIMELINE_ZOOM[zoomIndex];
   const width = totalBeats * pixelsPerBeat;
   const rulerTicks = rulerUnit === "time"
@@ -175,6 +179,7 @@ export function Timeline() {
   const arrangement = (
     <div
       ref={scrollRef}
+      data-testid="arrangement-scroll"
       className="flex-1 min-h-0 overflow-auto panel-inset relative"
       style={{ scrollPaddingTop: stickyHeaders ? 100 : 0 }}
       onMouseDown={(e) => {
