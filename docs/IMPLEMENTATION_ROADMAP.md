@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+The [recorded bank index](INSTRUMENT_DISCOVERY.md) and [source comparison](evidence/hand/pcm-audit.md) cover existing deliveries. Qualify more distinct source performances before increasing inventory claims. Track remaining dependencies in [the program](PROFESSIONAL_PROGRAM.md).
+
 The [hand percussion bank](PALM_ROOM.md) covers bongos and congas. Next verify under real touch and hardware MIDI input, then qualify further recordings using the channel-level overlap audit.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Qualify long bounded limiting, dynamic master automation, multiband processing and device-specific latency independently. Keep the current ceiling off by default until a user enables it for a supported mix.
@@ -10,7 +12,7 @@ The [hand percussion bank](PALM_ROOM.md) covers bongos and congas. Next verify u
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Verify brass and woodwinds against all existing banks and Vault sources. Keep solo and section labels distinct and the loop adaptation explicit.
 
-**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Characterize long FLAC peak memory, key slides through loop wrap and physical touch input. Continue with orchestral recordings and measured vocal and cabinet processing.
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Characterize long FLAC peak memory, key slides through loop wrap and physical touch input. Check the later [vocal](VOCAL_CLEANUP.md) and [cabinet](CABINET.md) measurements before expanding processing.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Verify physical input and background recovery. Extend single-pass comping to loop stacks and expand freeze beyond pitched sources when mixer parity allows.
 
@@ -26,7 +28,7 @@ The [hand percussion bank](PALM_ROOM.md) covers bongos and congas. Next verify u
 
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Next measure varied polyphonic and drum material with listeners. Implement tempo maps and qualify write automation separately. Continue real device work.
 
-**[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Next qualify general pitch-preserving stretch, time maps and larger automation matrices. Run hardware listening and mobile export checks before promoting the candidate.
+**[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — [Rendered time stretch](STRETCH_AND_FORM.md) followed in rc.5. Continue with time maps and larger automation matrices. Run hardware listening and mobile export checks before promoting the candidate.
 
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Verify recovery across real device interruption and low storage. Continue catalog work with asset-level deduplication, pitches and audition tests. The 1,000-item target remains open.
 
@@ -82,7 +84,7 @@ Portable v2 remains the default. The [v3 compatibility procedure](PORTABLE_BACKU
 
 ## December 13, 2026 · Recording delivery checkpoint
 
-The P1 catalog now carries 493 individual recordings and five recorded loops, separate from playable preset and factory zone totals. Keep the 19 original recipes usable during network failures. Future collections need a reviewed inventory, a stable path for prior clients, new byte and memory measurements, and playback checks under the same P0 criteria. Physical monitoring, device latency, long exports and sustained large-project editing remain open. Production stays account-free with Dojo Cloud off.
+The P1 catalog now carries 493 individual recordings and five recorded loops, separate from playable preset and factory zone totals. That checkpoint covered 19 original recipes. The current library has 49 local recipes. Keep them usable during network failures. Future collections need a reviewed inventory, a stable path for prior clients, new byte and memory measurements, and playback checks under the same P0 criteria. Physical monitoring, device latency, long exports and sustained large-project editing remain open. Production stays account-free with Dojo Cloud off.
 
 Ship the reliability work on the dedicated development branch in independently reviewable commits. Keep the established Shotgun Ninjas styling, existing audio workflows, and [Free Product Policy](../FREE_PRODUCT_POLICY.md). Competitive parity is an acceptance program with measured exit criteria. The [feature matrix](FEATURE_MATRIX.md) records each current workflow, the remaining gaps, dependencies, and evidence.
 
@@ -104,25 +106,25 @@ Ship the reliability work on the dedicated development branch in independently r
 
 ### Current milestone
 
-Dojo Sessions supports file-based reviews and a separately configured cloud workspace. Staging is the next dependency for real email authentication, production database and object storage, backup restoration, and revocation checks. Continuous synchronization and safe application of granular remote edits remain follow-up work. Sound Vault has 13 original assets and a separate staged acoustic pack. Continue rights and listening review before promoting recorded assets into hosted storage. [Content and cloud feature matrix](FEATURE_MATRIX.md#content-and-cloud-milestone)
+Dojo Sessions supports file-based reviews. Keep hosted collaboration disabled pending owner approval of costs, identity, privacy and rollback. The separate cloud prototype still needs real email, storage, backup restoration and revocation tests in an authorized staging environment. Continuous synchronization and granular remote edits remain open. Sound Vault includes 49 local recipes, 498 on-demand WAVs, 25 editable genre projects and [searchable instrument packs](INSTRUMENT_DISCOVERY.md). These inventories overlap. Continue rights and listening review before promoting more recordings. [Content and cloud feature matrix](FEATURE_MATRIX.md#content-and-cloud-milestone)
 
-The mixing milestone delivers reusable native bus effects and automation, per-track signal controls, offline vocal editing, input tuning, mastering measurement, high-resolution WAV, and separate dry-source and processed stem exports. Finish signal-driven sidechains and track insert parity before expanding the effects catalog. Qualify vocal correction on real recordings and reference devices before routing it into live monitoring. Mastering DSP expansion follows validated loudness and peak measurement. FLAC needs a compatible encoder and decoded fixture checks. [Feature matrix](FEATURE_MATRIX.md#mixing-and-production-milestone)
+The [mixing milestone](FEATURE_MATRIX.md#mixing-and-production-milestone) includes eleven native bus insert types with shared automation, including [track-keyed compression](CLIP_AND_SIDECHAIN.md) and the [cabinet](CABINET.md). Track-rack parity and broader track automation remain open. Test natural vocal recordings and device latency before extending offline cleanup or pitch correction to monitoring. Stereo integer [FLAC](BASS_AND_EXPORT.md) has decoded fixture checks. WAV also supports float output and separate dry or processed stems. The [optional export ceiling](TRUE_PEAK.md) covers final stereo integer mixes up to 180 seconds including tails. Qualify longer renders, multiband processing and live peak protection separately.
 
 P0 starts with a checked-in baseline, issue review, local production fixture, source-confirmed audio ownership or scheduling defects, targeted regressions, and the release gate. Source evidence and current measured evidence are recorded separately in [Audio engine](AUDIO_ENGINE.md), [Performance benchmarks](PERFORMANCE_BENCHMARKS.md), and [Release checklist](RELEASE_CHECKLIST.md).
 
 The existing recording, editing, mixing, persistence, and export paths stay in use while later milestones qualify improvements. Keep features that have no working audio implementation out of normal selection paths, or provide accurate unavailable states. Preserve imported legacy data when a currently unavailable setting is encountered.
 
-The P0 route-exit patch puts playback, count-in and pending capture cleanup under the transport provider. Browser regressions exercise logo navigation, browser Back, reopening Studio and late microphone permission. Finalizing and saving an unfinished take during navigation remains a separate recording workflow. Keep that work separate from cross-tab project conflict handling in P4.
+The P0 route-exit patch puts playback, count-in and pending capture cleanup under the transport provider. Browser regressions exercise logo navigation, browser Back, reopening Studio and late microphone permission. Finalizing and saving an unfinished take during navigation remains a separate recording workflow. The [local revision checks](LOCAL_VERSIONS.md) cover stale writers and interrupted transactions. Test abrupt device suspension and mixed-version recovery separately.
 
 The previously reported desktop MOD overlap did not reproduce at 1480 × 940 on OperatorOS. A tall piano inspector now has a pointer and keyboard regression at that size. Keep other display scales in P6 device testing. Stems and DAW Pack still use older progress reporting and belong in P5 export verification.
 
-December 12 addressed stale preview and automation ownership, repeated saves and odd-byte sample interoperability. Reference monitoring, physical-device latency and broader mobile Safari qualification remain open. [Local content intake](SAMPLE_LICENSES.md) distinguishes optional imports from the 19 built-in Sound Vault entries.
+December 12 addressed stale preview and automation ownership, repeated saves and odd-byte sample interoperability. Reference monitoring, physical-device latency and broader mobile Safari qualification remain open. [Local content intake](SAMPLE_LICENSES.md) distinguishes user imports from local recipes and on-demand recordings.
 
 The next-generation audio milestone adds fractional arrangement clocks, imported multisample instruments, pinned factory-media staging, diagnostic source counts and manual input alignment. Project tempo and meter editing still requires a persisted map, clock transitions while editing, and matching offline and MIDI conversion. Broader SF2 and SFZ controls require shared DSP and parity tests before exposure.
 
-Factory promotion requires rights-checked recordings for each advertised family and articulation, measured memory and download tiers, playback and listening acceptance, and authorized versioned storage. Reversible freeze needs a rendered audio path with clear ownership of the original notes, routing, and effects. It remains separate from existing WAV and stem bounce. Expanded synthesizer topology, wavetable and granular synthesis, arpeggiation and general modulation routing require independent audio tests.
+Factory promotion requires rights-checked recordings for each advertised family and articulation, measured memory and download tiers, playback and listening acceptance, and authorized versioned storage. [Pitched-track freeze](TRACK_FREEZE.md) parks original MIDI and renders a dry stem. Full insert-chain freezing still needs explicit effect ownership and parity tests. Expanded synthesizer topology, wavetable and granular synthesis, arpeggiation and general modulation routing require independent audio tests.
 
-The multitrack workflow milestone adds track commands, source-preserving arrangement edits, expanded note editing, banked patterns with MIDI output, and browser input metering on the existing engine. The next editing and recording milestones need clip gain and envelope parity, project-clock tempo and meter integration, worklet capture, and a take ownership model. Routing and scene launching need explicit graph and transport behavior before exposure. The [multitrack feature matrix](FEATURE_MATRIX.md#professional-multitrack-workflow-milestone) records acceptance by area.
+The multitrack workflow milestone adds track commands, source-preserving arrangement edits, expanded note editing, banked patterns with MIDI output, and browser input metering on the existing engine. [Clip gain and linear fades](CLIP_AND_SIDECHAIN.md), optional [worklet capture, single-pass punch and reversible region comping](PCM_RECORDING.md) have fixtures. Continue with project-clock tempo and meter integration, loop stacks and swipe comping. Scene launching still needs explicit graph and transport behavior. The [multitrack feature matrix](FEATURE_MATRIX.md#professional-multitrack-workflow-milestone) records acceptance by area.
 
 Reference exclusion depends on the new renderer. When rolling a project back to a build without reference-track support, mute any reference lanes before rendering. IndexedDB format and schema version are unchanged. The new optional fields keep previous project data readable.
 
@@ -139,13 +141,25 @@ Reference exclusion depends on the new renderer. When rolling a project back to 
 
 ## Reversible rollout
 
-Project writers emit v12 only for the new mixer fields, effect kinds or curves. Clearing the v12 controls from a disposable copy restores compatibility with the previous writer. An older Studio rejects a v12 project at import before decoding media. Preserve the original portable project and audio assets for rollback.
+Use the current reader to save the original with media, preserve a reference mix and stems, and make a disposable working copy. Restore any snapshot as a separate project and preserve each open draft before closing other writers. Follow the table from the top down for every schema newer than the target reader. Check the resulting `schemaVersion` because even bypassed slots and saved parameters can require a newer reader. A compatibility copy can sound different, including [808 glide](BASS_AND_EXPORT.md) on older builds.
 
-Mixer routing uses optional project fields. Projects with custom buses use project format v9 to protect routing from older readers that would otherwise discard it. Projects with no custom routing retain their existing v7 or v8 writer format. The IndexedDB database version and media keys stay the same. Before rolling back, retain a v9 project backup. For an older build, use the current Studio to save a separate copy with custom buses removed, or transfer a routed mix and WAV stems. The compatibility copy plays its tracks directly through the master and preserves their source media.
+| Project schema | State requiring that reader | Prepare a copy for an earlier reader |
+| --- | --- | --- |
+| 15 | Cabinet slot, including bypassed or missing responses | Preserve the original impulse WAV. Remove each cabinet slot and its lanes. |
+| 14 | Frozen MIDI | [Thaw](TRACK_FREEZE.md) each frozen score while the current reader is available. |
+| 13 | Clip envelope or sidechain slot | Remove sidechain slots and their automation. Use Reset this clip for each region with gain or fades. |
+| 12 | Trim, polarity, pre-fader sends, versioned or extended insert settings and advanced bus automation | Reset track controls, restore post-fader sends and remove incompatible inserts and lanes. Bypass alone leaves the settings stored. |
+| 11 | Populated automation targeting a bus insert or send | Clear the target-specific lanes. |
+| 10 | Inserts, bus solo, automation or nonzero auxiliary sends on a bus | Remove inserts, clear bus automation, disable solo and zero those sends. |
+| 9 | Custom buses | Remove custom routing and buses, then check each source at the master. |
+| 8 | Multisample definition | Retain the mapped project and compatible build. Transfer rendered audio for earlier readers. |
+| 7 | Minimum writer version | Keep a compatible build and the original media if the intended reader cannot open the copy. |
 
-Project format v10 protects configured bus inserts, active bus solo, automation and bus sends from older readers. Before rolling back to a v9 reader, retain the original v10 backup and render the routed mix and stems. To keep editable source tracks in v9, save a separate copy with the four advanced bus settings cleared. The copy retains its basic groups, track sends and original media, and plays without the advanced processing. No IndexedDB migration or media rewrite is required.
+The IndexedDB version stays at 2. [Portable v2 and compact v3](PORTABLE_BACKUP.md) describe the file envelope independently of the project schema. For a reader without compact support, use Export project + samples and verify that v2 copy on the target build in a second profile. Check playback and all media before switching versions. If a copy exceeds the 150 MiB import limit, preserve the compatible build and full backup while preparing smaller copies. A project-only export omits media.
 
-Project format v11 protects automation that targets specific bus inserts or aux sends. For an editable copy in a v10 reader, keep the original backup, then clear the points from those lanes in a separate copy. The copy preserves base insert and send levels, volume and pan automation, routing, and media. The IndexedDB database version stays the same.
+Retain the prior static deployment and its hashed assets at the same origin with hosted collaboration disabled. Preserve browser data and let users finish playback and recording before accepting updates.
+
+### Deployment checks
 
 1. Start from the recorded branch point with a clean status. Keep working changes and milestone commits on the dedicated development branch. Use the hosted PR gate before a production integration.
 2. Keep the initial milestone free of database, IndexedDB schema-version and production configuration changes. Test existing IndexedDB and portable JSON fixtures through the actual user workflows.

@@ -1,6 +1,7 @@
 """Audit installed factory and catalog recordings, excluding demos and generated scores."""
 import json
 import re
+import runpy
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -18,10 +19,11 @@ sources = [
     ("fret", "manifest.json", "assets", "flac"),
     ("bow", "manifest.json", "assets", "flac"),
     ("wind", "manifest.json", "assets", "flac"),
+    ("hand", "manifest.json", "assets", "flac"),
 ]
 counts = {}
 deliveries = {}
-performance_refs = Counter()
+source_refs = Counter()
 
 
 def require(condition, message):
@@ -54,9 +56,10 @@ for folder, index, field, fmt in sources:
         require(len(data) == row["bytes"] and sha256(data).hexdigest() == digest, str(file))
         require(digest not in deliveries, "Repeated delivery " + digest)
         deliveries[digest] = (folder, source, row)
-        performance_refs[source] += 1
+        source_refs[source] += 1
         total += len(data)
-    require(set(base.rglob("*." + fmt)) == expected, "Unindexed assets in " + folder)
+    disk = {f for f in base.rglob("*") if f.suffix.lower() in {".wav", ".flac"}}
+    require(disk == expected, "Unindexed assets in " + folder)
     counts[folder] = dict(deliveries=len(rows), bytes=total, indexLfSha256=sha256(raw.replace(b"\r\n", b"\n")).hexdigest())
 
 # The full upstream takes were also decoded and compared across formats.
@@ -73,13 +76,68 @@ for match in known["overlap"]:
     pairs.add(a[1])
     vault_refs.add(b[1])
 require(len(pairs) == known["overlapCount"], "Incomplete comparisons")
+
+# Pin the exact report rows to the files just checked. File encodings, complete
+# PCM matches and partial attack similarities answer different questions.
+audit = runpy.run_path(str(ROOT / "scripts/check-studio-pcm.py"))
+base = audit["read"](audit["REPORT"])
+extension = audit["read"](audit["HAND_REPORT"])
+related = audit["read"](audit["RELATED_REPORT"])
+for doc, key in ((base, "EXPECTED"), (extension, "HAND_EXPECTED"), (related, "RELATED_EXPECTED")):
+    require(audit["canonical_hash"](doc) == audit[key], "Unexpected PCM evidence " + key)
+require(related["fingerprintReport"] == audit["HAND_EXPECTED"], "Stale attack comparison")
+
+rows = base["rows"] + extension["rows"]
+require(audit["hand_report"](rows, base) == extension, "Stale PCM comparison")
+assets = {row[0]: dict(zip(audit["FIELDS"], row)) for row in rows}
+require(len(assets) == len(deliveries) and
+        {a["deliveredSha256"] for a in assets.values()} == deliveries.keys(),
+        "PCM evidence and shipped files differ")
+for name, asset in assets.items():
+    group = name.split("/")[0]
+    folder, source, _ = deliveries[asset["deliveredSha256"]]
+    require(folder == ("samples/factory/vcsl" if group == "factory" else group) and
+            source == asset["sourceSha256"], "Stale PCM source " + name)
+require({assets[a]["sourceSha256"] for a, _ in extension["matchingSourcePairs"]} == pairs and
+        {assets[b]["sourceSha256"] for _, b in extension["matchingSourcePairs"]} == vault_refs,
+        "Nylon comparison disagrees with source ledger")
+
+# The left and right channels of the same VCSL take can appear as two mono
+# Vault assets. Count those channel confirmations once per Palm Room source.
+
+def matches(group):
+    hits = next(g["pairs"] for g in related["groups"] if g["name"] == group)
+    return {(p["left"], p["right"]) for p in hits}
+
+
+mean = matches("Palm Room and World Percussion")
+left = matches("Palm Room left channel and Vault congas")
+right = matches("Palm Room right channel and Vault congas")
+hand_sources = {a for a, _ in left}
+mono_edits = {b for _, b in mean}
+require(left | right == mean and left.isdisjoint(right) and
+        hand_sources == {a for a, _ in right} and
+        len(mean) == len(mono_edits) == 2 * len(hand_sources) and
+        all(a in assets and b in assets for a, b in mean), "Incomplete channel comparison")
+
 print(json.dumps(dict(
-    scope="Indexed WAV and FLAC deliveries only. Excludes demos, patches, MIDI and arrangements.",
-    limits="Source hashes when known, delivery hashes otherwise. Other edits may share a performance. This is not a count of unique sounds or catalog items.",
+    scope="Indexed WAV and FLAC deliveries across ten inventories. Includes sampled synthesizers and loops.",
+    exclusions="Demos, previews, archive mirrors, kit aliases, patches, alternate mixes, MIDI and arrangements.",
+    limits="A mapped file is not a distinct catalog item. Different PCM fingerprints can share a take. Attack comparisons cover selected families and cannot establish the number of independent performances.",
     inventories=counts,
     deliveredFiles=len(deliveries),
     deliveredBytes=sum(i["bytes"] for i in counts.values()),
-    exactSourceReferences=len(performance_refs),
-    documentedReusedPerformances=len(pairs),
-    upperBoundAfterKnownOverlap=len(performance_refs) - len(pairs - vault_refs),
+    mappedFilesOutsideVault=len(deliveries) - counts["vault"]["deliveries"],
+    vaultFilesByKind=Counter(row["kind"] for folder, _, row in deliveries.values() if folder == "vault"),
+    deliveredFilesBySourceLicense=Counter(a["license"] for a in assets.values()),
+    exactSourceReferences=len(source_refs),
+    distinctSourcePcm32=extension["distinct"]["sourcePcm32"],
+    distinctNormalizedSourceMono16=extension["distinct"]["sourceMono16"],
+    exactNylonSourcePcmPairs=len(pairs),
+    sourcePcmEvidence="docs/evidence/hand/pcm-fingerprints.json",
+    likelySharedCongaTakes=dict(
+        palmRoomStereoSources=len(hand_sources),
+        vaultMonoEdits=len(mono_edits),
+        evidence="docs/evidence/hand/pcm-related.json",
+    ),
 ), indent=2))

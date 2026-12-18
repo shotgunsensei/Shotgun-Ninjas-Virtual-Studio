@@ -1,0 +1,116 @@
+[
+  {
+    "name": "Chrome",
+    "version": "159.0.8154.112",
+    "width": 1480,
+    "height": 940,
+    "errors": [],
+    "files": [
+      "/sessions/07-field-notes.snproj.json",
+      "/sessions/05-snowfall-study.snproj.json",
+      "/demos/drums-mixed.flac",
+      "/demos/fret-finger-dry.flac",
+      "/demos/bow-violin-dry.flac"
+    ],
+    "readyMs": 3385,
+    "entry": "/assets/index-BS7wG6bL.js",
+    "overflow": 0,
+    "fileHash": "4c6f5e3654b7210efb7173b2f3ec978bdbd5f2b1213952243e46ee6c525e8bb7",
+    "packOverflow": 0,
+    "fretOverflow": 0,
+    "installMs": 25203,
+    "fretFiles": 104,
+    "bowOverflow": 0,
+    "thaw": true,
+    "flac": 2156848,
+    "ok": true
+  },
+  {
+    "name": "Edge",
+    "version": "159.0.4402.55",
+    "width": 1366,
+    "height": 768,
+    "errors": [],
+    "files": [
+      "/sessions/07-field-notes.snproj.json",
+      "/sessions/05-snowfall-study.snproj.json",
+      "/demos/drums-mixed.flac",
+      "/demos/fret-finger-dry.flac",
+      "/demos/bow-violin-dry.flac"
+    ],
+    "readyMs": 3519,
+    "entry": "/assets/index-BS7wG6bL.js",
+    "overflow": 0,
+    "fileHash": "4c6f5e3654b7210efb7173b2f3ec978bdbd5f2b1213952243e46ee6c525e8bb7",
+    "packOverflow": 0,
+    "fretOverflow": 0,
+    "bowOverflow": 0,
+    "ok": true
+  },
+  {
+    "name": "Firefox",
+    "version": "150.0.2",
+    "width": 1366,
+    "height": 768,
+    "errors": [],
+    "files": [
+      "/sessions/07-field-notes.snproj.json",
+      "/sessions/05-snowfall-study.snproj.json",
+      "/demos/drums-mixed.flac",
+      "/demos/fret-finger-dry.flac",
+      "/demos/bow-violin-dry.flac"
+    ],
+    "readyMs": 1608,
+    "entry": "/assets/index-BS7wG6bL.js",
+    "overflow": 0,
+    "fileHash": "4c6f5e3654b7210efb7173b2f3ec978bdbd5f2b1213952243e46ee6c525e8bb7",
+    "packOverflow": 0,
+    "fretOverflow": 0,
+    "bowOverflow": 0,
+    "ok": true
+  },
+  {
+    "name": "Touch-320",
+    "version": "159.0.8154.112",
+    "width": 320,
+    "height": 568,
+    "errors": [],
+    "files": [
+      "/sessions/07-field-notes.snproj.json",
+      "/sessions/05-snowfall-study.snproj.json",
+      "/demos/drums-mixed.flac",
+      "/demos/fret-finger-dry.flac",
+      "/demos/bow-violin-dry.flac"
+    ],
+    "readyMs": 3679,
+    "entry": "/assets/index-BS7wG6bL.js",
+    "overflow": 0,
+    "fileHash": "4c6f5e3654b7210efb7173b2f3ec978bdbd5f2b1213952243e46ee6c525e8bb7",
+    "packOverflow": 0,
+    "fretOverflow": 0,
+    "bowOverflow": 0,
+    "ok": true
+  },
+  {
+    "name": "Touch-390",
+    "version": "159.0.8154.112",
+    "width": 390,
+    "height": 844,
+    "errors": [],
+    "files": [
+      "/sessions/07-field-notes.snproj.json",
+      "/sessions/05-snowfall-study.snproj.json",
+      "/demos/drums-mixed.flac",
+      "/demos/fret-finger-dry.flac",
+      "/demos/bow-violin-dry.flac"
+    ],
+    "readyMs": 3583,
+    "entry": "/assets/index-BS7wG6bL.js",
+    "overflow": 0,
+    "fileHash": "4c6f5e3654b7210efb7173b2f3ec978bdbd5f2b1213952243e46ee6c525e8bb7",
+    "packOverflow": 0,
+    "fretOverflow": 0,
+    "bowOverflow": 0,
+    "ok": true
+  }
+]

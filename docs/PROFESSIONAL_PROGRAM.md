@@ -1,5 +1,15 @@
 # Studio professional program · 4.6 candidates
 
+**[Qualification · rc.19](QUALIFICATION.md)** — The published catalog check includes the older WAV libraries and recorded sample credits. Input failures, touch persistence and physical hardware remain separate acceptance gates. Continue with real device acceptance and recorded steel-string guitar coverage.
+
+## Delivery order after the current candidates
+
+1. **Persistence and real devices.** Keep the [recovery checks](LOCAL_VERSIONS.md), trusted-input failures and [published build receipts](STUDIO_QUALIFICATION.md) visible. Require a physical iPhone and Android test covering audio unlock, real input, touch, suspend and resume, local restore, offline startup, PWA update and export. Check Bluetooth and USB MIDI separately.
+2. **Measured audio and capacity.** Reproduce short reference sessions on target hardware. Test heavy DSP and synth workloads separately from clean loops, then qualify long sessions, memory, latency and export windows. Keep experimental engines external until their reuse terms, timing and recovery pass.
+3. **Recordings and content.** The [current bank search](INSTRUMENT_DISCOVERY.md) adds no recordings. Apply the channel comparison before staging steel-string, muted electric and slap instruments, electromechanical keys, orchestral solos and alternate acoustic kits. Test dynamic layers, releases and the saved mix on the same study. Require musician listening and verified license provenance.
+4. **Timeline and DSP.** Generalize tempo and meter before changing global automation or scheduling scenes. Keep originals in loop takes and swipe comping. Require matched gain, bypass, impulse, delay, automation, live and offline measurements before counting a new processor. Prioritize the pedalboard, multiband processing and monitored voice correction. Avoid counting a preset as an effect.
+5. **Assistance and collaboration.** Expand local Producer suggestions with measured examples and reversible edits. No automatic media uploads. Keep Dojo file review available offline. Hosted work depends on a separate cost, identity, privacy, authorization and rollback decision.
+
 **[Palm Room · rc.17](PALM_ROOM.md)** extends the recorded collection with one hand percussion bank. Keep stereo and edited mono variants together when counting. The [current qualification ledger](STUDIO_QUALIFICATION.md) supersedes earlier open items for shipped winds and manual pitch editing.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The optional final export ceiling has independent waveform checks for short stereo integer mixes. Live control, longer limited renders, multiband mastering, hardware measurements and subjective acceptance remain open.

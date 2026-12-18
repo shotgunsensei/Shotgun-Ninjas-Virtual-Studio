@@ -4,7 +4,7 @@
  * Bumped manually as each Phase 3 task lands. Surfaced in the footer,
  * the About dialog, and any future PWA update toast.
  */
-export const APP_VERSION = "4.6.0-rc.17";
+export const APP_VERSION = "4.6.0-rc.19";
 export const APP_NAME = "Shotgun Ninjas Virtual Studio";
 /** Canonical landing URL stamped on exported projects so a JSON file
  *  always tells you where it came from. The browser preview rewrites
@@ -28,6 +28,11 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: APP_VERSION,
+    date: "2026-12-18",
+    highlights: ["Find playable instruments by name or study, audition and collect them in Sound Vault. Hear recorded performances on the public site."],
+  },
+  {
+    version: "4.6.0-rc.17",
     date: "2026-12-18",
     highlights: ["Play recorded bongos and congas in Palm Room, edit the Harbor Steps study and compare it with the High Tide mix."],
   },

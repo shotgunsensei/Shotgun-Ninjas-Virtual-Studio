@@ -7,3 +7,17 @@
 .phone-master-volume {
   min-width: 76px;
 }
+
+/* Leave live drag transforms to Vaul. Shorten only the mixer entry and exit
+   animations, including the backdrop that otherwise intercepts the next tap. */
+.phone-mixer-motion[data-vaul-drawer],
+.phone-mixer-motion[data-vaul-overlay] {
+  animation-duration: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-mixer-motion[data-vaul-drawer],
+  .phone-mixer-motion[data-vaul-overlay] {
+    animation-duration: 1ms;
+    transition-duration: 1ms;
+  }
+}

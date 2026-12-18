@@ -1,5 +1,13 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Release coverage
+
+Check [all ten inventories](docs/QUALIFICATION.md) against the publication tree. Execute the inventory script from source, the media verifier tests, the native Safari controls and the public browser probe. A failed rename stays failed even if touch persistence succeeds. Separate checked evidence from physical device acceptance.
+
+## Vault discovery and listening gallery
+
+Use [bank-index.spec.ts](artifacts/studio/tests/bank-index.spec.ts) to verify that finding a playable instrument downloads no recordings. Preserve the shared favorite and recent records. Run instrument-showcase.spec.ts and public-entry-quality.spec.ts on the landing page. Keep gallery waveforms and FLACs bound to the existing mix indexes. Separate the [screen-size and mix export trials](docs/STUDIO_STRESS.md) from concurrent local builds, playback and export checks.
+
 ## Palm Room and Safari diagnostics
 
 Run python scripts/hand/verify.py --signal, python scripts/check-studio-pcm.py --hand --decode, the hand and hand-touch specs and the existing Forge and Shogun checks. Preserve the [stereo overlap report](docs/evidence/hand/pcm-audit.md). Keep the independent iOS field and trusted-click checks mandatory. Run the safari-session unit suite. A deferred independent failure must keep a failing job even if the app smoke passes.

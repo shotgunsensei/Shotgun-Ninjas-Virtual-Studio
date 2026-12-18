@@ -1,5 +1,9 @@
 # Shotgun Ninjas Virtual Studio
 
+**4.6.0-rc.19** · [Release qualification](docs/QUALIFICATION.md) covers the ten recording inventories, public file checks, release receipts and native device limitations. The candidate keeps the same project format and Studio audio graph as rc.18.
+
+[Hear the instruments](https://shotgunninjas.studio/#instrument-gallery) and find the matching editable studies in [Sound Vault](docs/INSTRUMENT_DISCOVERY.md). Search by instrument, performance title or mix. Browsing the index downloads no recordings.
+
 **[Palm Room · rc.17](docs/PALM_ROOM.md)** adds an eight-pad conga and bongo bank to Sound Vault. Play Harbor Steps dry or through the editable High Tide group. [Release evidence](docs/STUDIO_QUALIFICATION.md) separates browser results from device testing.
 
 **[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — For 16- or 24-bit WAV and FLAC mixes up to three minutes with the tail, Export song offers an optional intersample ceiling with a post-processing check. Compare the original Night Signal files in the guide.

@@ -1,0 +1,14 @@
+{
+  "file": "Jetty.flac",
+  "sha256": "72531b42be7cf954afd4b3e0998f06629593a57eaccccfc2280e04bcbe922b31",
+  "bytes": 2131075,
+  "format": "FLAC",
+  "subtype": "PCM_24",
+  "channels": 2,
+  "sampleRate": 48000,
+  "frames": 624000,
+  "seconds": 13.0,
+  "peak": 0.48696744441986084,
+  "rms": 0.17932124274876118,
+  "decoder": "1.2.2"
+}

@@ -15,7 +15,15 @@ import { recordedMix, type MixSource } from "../lib/creative/recordedMix";
 import { getStore, useStore } from "../store";
 import { Button } from "./ui/button";
 
+import { bankId, profileKey, type Bank } from "../lib/creative/bankIndex";
+
 type PackProps = {
+  reveal?: { key: Bank };
+  favorites: string[];
+  toggleFavorite(id: string): void;
+  remember(id: string): void;
+  saveToCollection(id: string, name: string): boolean;
+  collections: { name: string; items: string[] }[];
   close(): void;
   playing?: string;
   audition(source: MixSource, mixed: boolean): void;
@@ -83,6 +91,12 @@ const sections = {
 
 function RecordedPack({
   close,
+  reveal,
+  favorites,
+  toggleFavorite,
+  remember,
+  saveToCollection,
+  collections,
   playing,
   audition,
   blocked,
@@ -93,6 +107,10 @@ function RecordedPack({
     bowed = family === "bow";
   const selectable = instruments.length > 0;
   const [profile, setProfile] = useState<Profile>(initial);
+  const detail = useRef<HTMLDetailsElement>(null);
+  const [listName, setListName] = useState("");
+  const id = bankId(profile);
+  const starred = favorites.includes(id);
   const source =
     profile === "hand" || isWind(profile) || isBow(profile) || isFret(profile)
       ? profile
@@ -122,6 +140,34 @@ function RecordedPack({
   const revision = useStore((s) => s.projectLoadRevision);
   const busy = progress !== undefined;
   const { count, pcm, bytes } = profileInfo(profile);
+  useEffect(() => {
+    const panel = detail.current;
+    if (
+      !panel ||
+      !reveal ||
+      !(
+        profileKey(initial) === reveal.key ||
+        instruments.some((key) => key === reveal.key)
+      )
+    )
+      return;
+    panel.open = true;
+    if (controller.current) {
+      setMessage(
+        "Finish the current transfer before opening another instrument.",
+      );
+    } else {
+      if (profile !== reveal.key) {
+        setProfile(reveal.key);
+        setCached(undefined);
+        setWithMix(false);
+        setListName("");
+      }
+      setMessage("");
+    }
+    panel.querySelector("summary")?.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  }, [reveal]);
   useEffect(() => () => controller.current?.abort(), [panic, revision]);
   useEffect(() => {
     let stale = false;
@@ -163,6 +209,7 @@ function RecordedPack({
           withMix,
         );
         if (action !== "install") {
+          remember(id);
           getStore().setStatus(
             "Added " + name + ". Undo removes the track.",
             "info",
@@ -183,7 +230,10 @@ function RecordedPack({
     }
   }
   return (
-    <details className="rounded-md border border-amber-300/25 bg-gradient-to-r from-amber-950/30 to-black/30 px-3 py-2">
+    <details
+      ref={detail}
+      className="scroll-mt-3 rounded-md border border-amber-300/25 bg-gradient-to-r from-amber-950/30 to-black/30 px-3 py-2"
+    >
       <summary className="cursor-pointer text-sm font-semibold text-amber-100">
         <Icon className="inline mx-2 size-4" /> {title}{" "}
         <span className="ml-2 inline-block text-xs font-normal text-muted-foreground">
@@ -316,6 +366,52 @@ function RecordedPack({
             </p>
           </>
         )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-pressed={starred}
+            aria-label={"Favorite " + name}
+            onClick={() => toggleFavorite(id)}
+          >
+            {starred ? "★ Saved" : "☆ Favorite"}
+          </Button>
+          <form
+            className="flex min-w-0 flex-1 flex-wrap gap-1"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (listName.trim() && saveToCollection(id, listName.trim())) {
+                setMessage("Saved " + name + " to " + listName.trim() + ".");
+                setListName("");
+              }
+            }}
+          >
+            <input
+              aria-label={name + " collection"}
+              className="min-w-24 flex-1 rounded border bg-background px-2 py-2"
+              placeholder="Collection"
+              maxLength={48}
+              value={listName}
+              list={"lists-" + family}
+              onChange={(event) => setListName(event.target.value)}
+            />
+            <datalist id={"lists-" + family}>
+              {collections.map((item) => (
+                <option key={item.name} value={item.name} />
+              ))}
+            </datalist>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!listName.trim()}
+              type="submit"
+              aria-label={"Collect " + name}
+            >
+              Collect
+            </Button>
+          </form>
+        </div>
         <label className="grid gap-1">
           Track sound
           <select

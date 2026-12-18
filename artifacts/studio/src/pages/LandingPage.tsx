@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import {
   ArrowRight,
@@ -82,7 +82,7 @@ const TUTORIALS = [
   {
     step: "05",
     title: "Export your song",
-    desc: "Press B or click Export in the header to bounce a WAV or MP3 — your file, client-side only.",
+    desc: "Press B or click Export in the header to export WAV, FLAC or MP3 in your browser.",
     param: "?focus=export",
   },
   {
@@ -92,6 +92,43 @@ const TUTORIALS = [
     param: "",
   },
 ];
+
+// Defer instrument metadata and waveforms until the gallery comes into view.
+function ListeningGallery() {
+  const section = useRef<HTMLElement>(null);
+  const [Gallery, setGallery] = useState<typeof import("./InstrumentShowcase").default>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    const load = () => {
+      void import("./InstrumentShowcase").then(module => {
+        if (current) setGallery(() => module.default);
+      }).catch(() => { if (current) setFailed(true); });
+    };
+    const observer = typeof IntersectionObserver === "undefined" ? null :
+      new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          observer?.disconnect();
+          load();
+        }
+      }, { rootMargin: "180px" });
+    if (observer && section.current) observer.observe(section.current);
+    else load();
+    return () => { current = false; observer?.disconnect(); };
+  }, []);
+
+  return (
+    <section id="instrument-gallery" aria-labelledby="instrument-heading" tabIndex={-1} ref={section}
+      className="scroll-mt-24 w-full max-w-5xl mx-auto px-4 sm:px-5 pt-8 pb-3">
+      <p className="mb-2 text-primary text-xs font-mono uppercase tracking-widest">Sound Vault</p>
+      <h2 id="instrument-heading" className="font-display text-3xl font-semibold tracking-tight mb-3">Hear the instruments</h2>
+      <p className="text-sm text-muted-foreground mb-5">Compare each original performance dry and with its Studio mix. Audio loads when you press Play.</p>
+      {Gallery ? <Gallery /> : failed ?
+        <p role="alert">The listening gallery could not load. Reload this page or <a className="underline" href="/studio">open Studio</a>.</p>
+        : <div className="min-h-96 rounded-xl bg-graphite/50" />}
+    </section>
+  );
+}
 
 export default function LandingPage() {
   const [view,setView]=useState(0);
@@ -170,12 +207,10 @@ export default function LandingPage() {
             >
               Launch Studio →
             </button>
-            <button
-              onClick={() => goToStudio("?demo=lofi")}
-              className="border border-border bg-graphite/60 font-mono text-sm uppercase tracking-widest px-8 py-3 rounded-md hover:border-primary/50 hover:bg-graphite transition-colors"
-            >
-              Load Demo
-            </button>
+            <a href="#instrument-gallery"
+              className="inline-flex min-h-11 items-center justify-center gap-2 border border-neon/30 bg-graphite/60 text-neon text-sm px-6 py-3 rounded-md hover:border-neon transition-colors">
+              Listen to the instruments <ChevronDown size={16} aria-hidden="true" />
+            </a>
           </div>
           {pwaPrompt?.prompt && (
             <button
@@ -236,6 +271,7 @@ export default function LandingPage() {
         </div>
         <p className="mt-3 text-xs text-muted-foreground">Salamander Grand Piano v3 by Alexander Holm · CC BY 3.0 · <a href="/credits" className="underline">Recording credits and edits</a></p>
       </section>
+      <ListeningGallery />
       {/* What is this? */}
       <section className="px-6 py-16 max-w-3xl mx-auto w-full">
         <div className="border border-border rounded-xl bg-graphite/40 p-8">
@@ -251,7 +287,7 @@ export default function LandingPage() {
           <p className="text-foreground/75 leading-relaxed">
             Layer drums, melodies, bass, guitar, and vocals. Mix with a full FX
             rack and EQ. Record from a MIDI controller. Export your finished
-            track as a WAV or MP3 — all without ever leaving the tab.
+            track as WAV, FLAC or MP3 in the same tab.
           </p>
         </div>
       </section>
@@ -292,7 +328,7 @@ export default function LandingPage() {
             Export Your First Song
           </h2>
           <p className="text-foreground/65 mb-6 leading-relaxed">
-            Open the studio, load the Lo-Fi Smoke demo, then hit{" "}
+            Open the studio, load the Lo-Fi Smoke Loop demo, then press{" "}
             <kbd className="font-mono text-xs border border-border rounded px-1.5 py-0.5 bg-graphite">
               B
             </kbd>{" "}

@@ -1,5 +1,9 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+For [downgrade and backup guidance](docs/STUDIO_QUALIFICATION.md#project-protection-and-rollback), keep a media-inclusive project and test it in another browser profile first. The free local editor needs no sign-in. Use [Sound Vault](docs/INSTRUMENT_DISCOVERY.md) to find instruments by technique and credit.
+
+**[Find a playable instrument](docs/INSTRUMENT_DISCOVERY.md)** in Advanced → Sound Vault → Browse Sound Vault catalog. Choose Playable instruments or type the name of a study, such as Jetty. Use Play for the dry excerpt, the star to keep a favorite and the instrument name to open its recording, offline and mix options.
+
 **[Palm Room](docs/PALM_ROOM.md)** is in Advanced → Sound Vault → Browse Sound Vault catalog. Add Harbor Steps for four editable bars. Select a pad with Tab and press Enter, play T Y U I and G H J K, or tap a drum. Use Hit velocity to change dynamics. Remove offline instrument keeps the recordings in saved songs.
 
 **[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — In Export song → Audio export settings choose integer WAV or FLAC, turn off normalization and choose a True-peak ceiling. Keep the song or selected range and tail within 180 seconds. Read the peak and reduction results in the dialog.
