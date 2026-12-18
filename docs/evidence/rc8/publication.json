@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T05:16:00.357Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "06e419e833d13b50aa7fd9e6a148fceb767a5316",
+  "githubTree": "15106bb7516157715da2758cfdac09f3a34cfc0c",
+  "build": {
+    "version": "4.6.0-rc.8",
+    "revision": "83cc2942bc6d325e201af02a4215a9161b2f69e3",
+    "builtAt": "2026-12-18T05:14:36.453Z"
+  },
+  "entry": "/assets/index-CeyBTB_0.js",
+  "active": 120,
+  "activeSha256": "478654316ce103ef571ef163d5c9d1ef216972c251c68f4a44889cdd4f697f78",
+  "retained": 120,
+  "retainedSha256": "8780d68d4072f326af6f64245dc81309d6ef738b408b229f801ece02f1b196b2",
+  "uniqueBundles": 219,
+  "mediaAndMetadata": 144
+}

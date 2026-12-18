@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Confirm the default and opt-in drum paths independently. Test pool release and failure, Shogun, Forge Room and the offline render. Roll back to rc.8 with the previous assets and local project stores intact.
+
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Check the seven extra session files at the public origin. Verify preview, download, repeat save during playback, damaged data and rollback to rc.7.
 
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Compare direct and bypassed WAVs, verify the four excerpts at the deployed origin and check filtered, bypassed and hidden display behavior. Preserve all existing storage during rollback.

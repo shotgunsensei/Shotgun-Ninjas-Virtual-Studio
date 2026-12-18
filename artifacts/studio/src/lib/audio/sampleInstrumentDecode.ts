@@ -12,9 +12,8 @@ const inFlight = new WeakMap<BaseAudioContext, WeakMap<Blob, DecodeJob>>();
 const waiting: DecodeJob[] = [];
 let active = 0;
 
-/** Coalesce simultaneous copies of one sample, then release the cache entry.
- * PCM stays owned only by live instruments; project-library Blobs cannot keep
- * every previously auditioned decoded buffer alive indefinitely. */
+/** Only coalesce work while pending. Reuse after completion belongs to the
+ * context's separately budgeted instrument PCM pool. */
 export function decodeInstrumentSample(
   blob: Blob,
   context: BaseAudioContext,

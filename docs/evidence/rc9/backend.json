@@ -1,0 +1,59 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.7778.96 Safari/537.36",
+  "cold": 8.399999998509884,
+  "warm": 0.20000000298023224,
+  "before": {
+    "pinnedBytes": 207360,
+    "idleBytes": 0,
+    "idleEncoded": 0,
+    "idleFiles": 0,
+    "pinnedFiles": 3,
+    "hits": 0,
+    "evictions": 0,
+    "budget": 33554432
+  },
+  "shared": {
+    "pinnedBytes": 207360,
+    "idleBytes": 0,
+    "idleEncoded": 0,
+    "idleFiles": 0,
+    "pinnedFiles": 3,
+    "hits": 3,
+    "evictions": 0,
+    "budget": 33554432
+  },
+  "pinned": {
+    "pinnedBytes": 207360,
+    "idleBytes": 0,
+    "idleEncoded": 0,
+    "idleFiles": 0,
+    "pinnedFiles": 3,
+    "hits": 3,
+    "evictions": 0,
+    "budget": 33554432
+  },
+  "released": {
+    "pinnedBytes": 0,
+    "idleBytes": 207360,
+    "idleEncoded": 103812,
+    "idleFiles": 3,
+    "pinnedFiles": 0,
+    "hits": 3,
+    "evictions": 0,
+    "budget": 33554432
+  },
+  "cleared": {
+    "pinnedBytes": 0,
+    "idleBytes": 0,
+    "idleEncoded": 0,
+    "idleFiles": 0,
+    "pinnedFiles": 0,
+    "hits": 3,
+    "evictions": 3,
+    "budget": 33554432
+  },
+  "delta": 0,
+  "energy": 111.45994759747153,
+  "ratio": 0.25,
+  "first": 961
+}

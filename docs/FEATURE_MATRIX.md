@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Live CC11 and bounded decoded sample reuse are available. Controller recording and production WASM remain open. The optional legacy drum processor has a 128-hit queue.
+
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Seven production arrangements adapt existing MIDI. No new effect, factory recording or independent original score count is claimed. Speaker and singer tracks start empty.
 
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Two optional instrument mixes use existing inserts. Four audition excerpts and the two group recipes add zero effect types or recorded takes. The bus inventory remains ten.

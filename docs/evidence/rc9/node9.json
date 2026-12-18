@@ -1,0 +1,26 @@
+{
+  "soft": {
+    "velocity": 48,
+    "onset": 1284,
+    "rms": 0.00878550176551557,
+    "frequency": 441.6,
+    "ms": 4.287899999999993,
+    "hash": "c2ca367a774e4d32122426c6e3c5857e2ae8fd58966a6c121bee922223ee625c"
+  },
+  "hard": {
+    "velocity": 110,
+    "onset": 1283,
+    "rms": 0.04610696852929462,
+    "frequency": 441.6,
+    "ms": 1.0726000000000226,
+    "hash": "03e6cca005903430b78940b4d4a7e6a9cc2af92464ae13b1d1b9f8116893bccc"
+  },
+  "repeat": {
+    "velocity": 110,
+    "onset": 1283,
+    "rms": 0.04610696852929462,
+    "frequency": 441.6,
+    "ms": 1.3011999999999944,
+    "hash": "03e6cca005903430b78940b4d4a7e6a9cc2af92464ae13b1d1b9f8116893bccc"
+  }
+}

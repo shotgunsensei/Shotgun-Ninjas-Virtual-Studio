@@ -792,7 +792,8 @@ function Studio() {
       const store = getStore();
       const control = e.type === "pitchbend" ? "bend"
         : e.type === "cc" && e.data1 === 64 ? "sustain"
-        : e.type === "cc" && e.data1 === 1 ? "modulation" : undefined;
+        : e.type === "cc" && e.data1 === 1 ? "modulation"
+        : e.type === "cc" && e.data1 === 11 ? "expression" : undefined;
       if (control && selectedInstrumentId && getSettings().midiPassthrough &&
           !store.state.midiLearnTargetId &&
           (midiBus.selectedDeviceChannel === 0 || midiBus.selectedDeviceChannel === e.channel + 1) &&

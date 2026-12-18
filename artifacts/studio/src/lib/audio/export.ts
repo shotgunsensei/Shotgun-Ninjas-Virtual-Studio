@@ -24,7 +24,7 @@ import { scheduleModeledNote } from "./soundQuality";
 import { createSendEffect } from "./spatialEffects";
 import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope";
 import { instrumentSampleKeys, MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
-import { MultisamplePlayback } from "./multisamplePlayback";
+import { openMappedInstrument, validateInstrumentBank, applySampleControls, sampleAttack, sampleRelease, type InstrumentBank, type MappedInstrument, type MappedToken } from "./instrumentBackend";
 import { clipEnvelope, connectClip } from "./clipEnvelope";
 import { reverseAudioClipSource } from "./audioClipSource";
 import { trackTrimGain } from "./trackMixControls";
@@ -1022,7 +1022,7 @@ interface NativeSampleBank {
   releaseSec: number;
   zones: NativeSampleZone[];
   custom?: boolean;
-  mapped?: { definition: MultisampleDefinition; buffers: ReadonlyMap<string, AudioBuffer> };
+  mapped?: InstrumentBank;
 }
 
 type NativeSampleBanks = Map<string, NativeSampleBank>;
@@ -1046,21 +1046,20 @@ async function decodeNativeSampleBanks(
     const definition = track.sampleInstrument.definition;
     if (definition) {
       const buffers = new Map<string, AudioBuffer>();
-      let pcmBytes = 0;
       for (const asset of definition.assets) {
         const buffer = decodedAudio.get(instrumentSampleBufferKey(asset.blobKey));
         if (!buffer) break;
-        pcmBytes += buffer.length * buffer.numberOfChannels * 4;
         buffers.set(asset.id, buffer);
       }
       if (buffers.size === definition.assets.length) {
-        if (pcmBytes > MAX_INSTRUMENT_PCM_BYTES || definition.zones.some((zone) =>
-          zone.loop && zone.loop.end > buffers.get(zone.sampleId)!.duration + 1 / buffers.get(zone.sampleId)!.sampleRate)) {
+        try {
+          validateInstrumentBank({ definition, buffers });
+        } catch {
           warnings.push(`Multisample instrument "${definition.name}" exceeds the PCM budget or has invalid loop bounds. Its notes were omitted.`);
-        } else {
-          banks.set(`custom:${track.id}`, { presetId: definition.id, attackSec: 0.002, releaseSec: 0.6,
-            zones: [], custom: true, mapped: { definition, buffers } });
+          continue;
         }
+        banks.set(`custom:${track.id}`, { presetId: definition.id, attackSec: 0.002, releaseSec: 0.6,
+          zones: [], custom: true, mapped: { definition, buffers } });
       }
       continue;
     }
@@ -1103,8 +1102,8 @@ async function decodeNativeSampleBanks(
       if (!zones.length) return;
       banks.set(preset.id, {
         presetId: preset.id,
-        attackSec: Math.max(0.002, preset.synth.attack * 0.4),
-        releaseSec: Math.max(0.08, preset.synth.release * 2),
+        attackSec: sampleAttack(preset.synth.attack),
+        releaseSec: sampleRelease(preset.synth.release),
         zones,
       });
       recordExportTrace("native-sample-bank", {
@@ -1325,9 +1324,8 @@ async function renderNativeMix(
       const mappedBank = nativeSampleBanks.get(`custom:${track.id}`)?.mapped;
       const isMappedTrack = track.kind !== "drums" && track.sampleInstrument?.definition !== undefined;
       if (isMappedTrack && mappedBank) {
-        const mapped = new MultisamplePlayback(ctx, graph.input, mappedBank.definition, mappedBank.buffers, true);
-        if (track.sound?.attack !== undefined) mapped.attack = Math.max(0.002, track.sound.attack * 0.4);
-        if (track.sound?.release !== undefined) mapped.release = Math.max(0.08, track.sound.release * 2);
+        const mapped = openMappedInstrument(ctx, graph.input, mappedBank, "offline");
+        applySampleControls(mapped, track.sound);
         await scheduleMappedExportNotes(mapped, mappedBank.definition, project, track, plan, groove, signal);
       }
 
@@ -1467,7 +1465,7 @@ async function renderNativeMix(
   }
 }
 
-type MappedNoteToken = NonNullable<ReturnType<MultisamplePlayback["noteOn"]>>;
+type MappedNoteToken = MappedToken;
 
 /** An attack stream and its parallel release stream share one cursor per parent. */
 class MappedExportNote implements MappedArrangementOrder {
@@ -1509,7 +1507,7 @@ class MappedExportNote implements MappedArrangementOrder {
     this.time = this.end ? release : attack;
   }
 
-  playNext(mapped: MultisamplePlayback): boolean {
+  playNext(mapped: MappedInstrument): boolean {
     const { hitIndex } = this;
     const audibleAttack = this.audibleStart === null ? null : this.audibleStart + this.spacing * hitIndex;
     const time = audibleAttack === null ? this.time : this.end ? audibleAttack + this.duration : audibleAttack;
@@ -1574,7 +1572,7 @@ const MAPPED_EXPORT_WORK_CHECK = 128;
 const MAPPED_EXPORT_SLICE_MS = 8;
 
 async function scheduleMappedExportNotes(
-  mapped: MultisamplePlayback,
+  mapped: MappedInstrument,
   definition: MultisampleDefinition,
   project: Project,
   track: Track,
@@ -2453,8 +2451,8 @@ function scheduleNativeMelodicNote(
   if (sampleBank?.zones.length) {
     const bank = {
       ...sampleBank,
-      attackSec: track.sound?.attack === undefined ? sampleBank.attackSec : Math.max(0.002, track.sound.attack * 0.4),
-      releaseSec: track.sound?.release === undefined ? sampleBank.releaseSec : Math.max(0.08, track.sound.release * 2),
+      attackSec: track.sound?.attack === undefined ? sampleBank.attackSec : sampleAttack(track.sound.attack),
+      releaseSec: track.sound?.release === undefined ? sampleBank.releaseSec : sampleRelease(track.sound.release),
     };
     scheduleNativeSampledNote(ctx, destination, bank, ev.note, time, dur, velocity);
     return;

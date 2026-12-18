@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Ninja Audio Engine 2.0 · rc.9](../../docs/ENGINE_2.md)** — Bounded frame dispatch replaces block-start dispatch. Reuse decoded project samples with reference counts, separate encoded and decoded idle limits and least-recently-used eviction.
+
 **[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — Load individual project files only on request. Stop playback of a reference on collapse and abort in-flight transfers on close.
 
 **[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Limit response reads to visible inserts on the common ticker. Fetch a single six-second excerpt on request and dispose it on cancellation or close.

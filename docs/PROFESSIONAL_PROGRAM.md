@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — The native bank and sampler controls now share validation and timing. Optional WebAssembly produced test signals in two desktop browsers. Qualification for project playback and distribution remains open.
+
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — The baseline counts below predate the new optional piano. See the separate asset, browser and signal evidence.
 
 ## Inventory

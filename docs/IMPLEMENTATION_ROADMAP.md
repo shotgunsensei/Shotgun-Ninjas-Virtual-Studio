@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Verify controller automation, realistic recordings and device memory before enabling any alternate backend. Keep native fallback and old project compatibility.
+
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Seven workflows now have editable references and rendered signal evidence. Qualify real recorded voices and physical devices separately.
 
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Tested scope is two opt-in insert chains and constant-tempo loop auditions. Further instruments, controller capture, device qualification and longer material need independent evidence.

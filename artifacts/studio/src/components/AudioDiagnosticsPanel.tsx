@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as Tone from "tone";
 import { Activity, X } from "lucide-react";
+import type { InstrumentPcmPool } from "../lib/audio/instrumentPcm";
 import { audio } from "../lib/audio/engine";
 import { lookaheadScheduler } from "../lib/audio/lookahead-scheduler";
 import { workletManager } from "../lib/audio/worklet-manager";
@@ -34,6 +35,7 @@ interface DiagSnap {
   scheduledEvents: number;
   instrumentTracks: number;
   samplerPcmBytes: number;
+  residency?: ReturnType<InstrumentPcmPool["snapshot"]>;
   samplerActiveSources: number;
   samplerStatuses: Record<SamplerStatus, number>;
   peakDbL: number;
@@ -218,6 +220,7 @@ export function AudioDiagnosticsPanel({
           scheduledEvents: lookaheadScheduler.scheduledEventCount,
           instrumentTracks: audio.getActiveVoiceCount(),
           samplerPcmBytes,
+          residency: audio.instrumentMemory()?.snapshot(),
           samplerActiveSources,
           samplerStatuses,
           peakDbL,
@@ -306,6 +309,16 @@ export function AudioDiagnosticsPanel({
                 Sample instruments
               </div>
               <Row label="Decoded PCM (track sum)" value={formatPcmBytes(snap.samplerPcmBytes)} />
+              {snap.residency && <>
+                <Row label="Pinned PCM (unique)" value={formatPcmBytes(snap.residency.pinnedBytes)} />
+                <Row label="Idle PCM" value={formatPcmBytes(snap.residency.idleBytes)} />
+                <Row label="Reuse / eviction" value={snap.residency.hits + " / " + snap.residency.evictions} />
+                <button type="button" disabled={!snap.residency.idleFiles}
+                  className="rounded border border-border px-2 py-1 text-xs disabled:opacity-50"
+                  onClick={() => audio.instrumentMemory()?.clearIdle()}>
+                  Clear idle PCM
+                </button>
+              </>}
               <Row label="Active sources" value={String(snap.samplerActiveSources)} />
               <div className="flex flex-wrap gap-x-2 py-0.5 text-[10px] font-mono text-muted-foreground">
                 {Object.values(snap.samplerStatuses).every((count) => count === 0)
