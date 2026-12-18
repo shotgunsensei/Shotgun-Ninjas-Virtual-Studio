@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NOTE_NAMES, SCALE_LABELS, type ScaleId } from "../../lib/performance/scaleUtils";
 import { processVocalTake, type VocalPitchSummary, type VocalJobRecipe } from "../../lib/audio/vocalPitchJob";
 import type { VocalPitchSettings } from "../../lib/audio/vocalPitch";
 import type { CleanupReport } from "../../lib/audio/vocalCleanupSettings";
 import { getStore, makeId, useStore } from "../../store";
+import type { PitchTarget } from "../../lib/audio/manualPitch";
 import type { AudioClip, Track } from "../../types";
 
+const ManualPitchEditor = lazy(() => import("./ManualPitchEditor"));
 const initialSettings: VocalPitchSettings = {
   mode: "natural", root: 0, scale: "chromatic", amount: 0.75, speedMs: 95, transpose: 0,
 };
@@ -70,6 +72,7 @@ export function VocalPitchPanel({ track }: { track: Track }) {
 function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip }) {
   const [mode, setMode] = useState<VocalJobRecipe["kind"]>("correction");
   const [settings, setPitchSettings] = useState(initialSettings);
+  const [targets, setTargets] = useState<PitchTarget[]>([]);
   const [harmony, setHarmony] = useState(3);
   const [double, setDouble] = useState({ delayMs: 24, detuneCents: 8, level: 0.45 });
   const [analysis, setAnalysis] = useState<{ source: Blob; summary: VocalPitchSummary }>();
@@ -93,7 +96,8 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
   const correctedUrl = usePreviewUrl(wet);
   const supported = typeof Worker !== "undefined" && typeof OfflineAudioContext !== "undefined";
   const blocked = !supported || !clip.blob || recording;
-  const previewLabel = mode === "deess" ? "De-essed" : mode === "denoise" ? "Denoised"
+  const needsTargets = mode === "manual" && (!summary?.trace || targets.length === 0);
+  const previewLabel = mode === "manual" ? "Pitch edited" : mode === "deess" ? "De-essed" : mode === "denoise" ? "Denoised"
     : mode === "double" ? "Double" : mode === "harmony" ? "Harmony" : "Corrected";
   const validProfile = mode !== "denoise" || (
     Number.isFinite(cleanup.startSec) && cleanup.startSec >= 0 &&
@@ -105,7 +109,10 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
     settings.region.startSec >= 0 && settings.region.endSec - settings.region.startSec >= 0.05
   );
 
-  useEffect(() => () => pending.current?.abort(), [clip.blob]);
+  useEffect(() => {
+    setTargets([]);
+    return () => pending.current?.abort();
+  }, [clip.blob]);
   // Do not retain an old project snapshot after another edit or undo.
   useEffect(() => {
     if (added && !canUndo) setAdded(undefined);
@@ -143,14 +150,15 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
 
   async function run(render: boolean) {
     const source = clip.blob;
-    if (!source || pending.current || blocked || (render && (!validRegion || !validProfile || bypass))) return;
+    if (!source || pending.current || blocked || (render && (!validRegion || !validProfile || bypass || needsTargets))) return;
     const operation = new AbortController();
     pending.current = operation;
     setPhase("Decoding take");
     setError(undefined);
     setNotice(undefined);
     let recipe: VocalJobRecipe | undefined;
-    if (render) {
+    if (mode === "manual") recipe = { kind: mode, edits: render ? targets : [] };
+    else if (render) {
       if (mode === "correction") recipe = { kind: "correction", pitch: settings };
       else if (mode === "harmony") recipe = { kind: "harmony", semitones: harmony };
       else if (mode === "double") recipe = { kind: "double", ...double, reversed: Boolean(clip.reversed) };
@@ -199,6 +207,7 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
     const { recipe } = processed;
     const label = recipe.kind === "harmony" ? `Harmony ${recipe.semitones > 0 ? "+" : ""}${recipe.semitones}`
       : recipe.kind === "deess" ? "De-essed" : recipe.kind === "denoise" ? "Denoised"
+      : recipe.kind === "manual" ? "Pitch edited"
       : recipe.kind === "double" ? "Double" : recipe.pitch.transpose !== 0 ? "Pitch-shifted" : "Tuned";
     const rendered: Track = {
       ...sourceTrack,
@@ -235,19 +244,29 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
       <p className="text-xs text-muted-foreground">{dynamics
         ? "Preview the full source offline. The muted copy keeps trims, fades and reverse."
         : "Offline processing for a single sung voice. The original recording stays in the project."}</p>
-      <fieldset disabled={Boolean(phase) || recording} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <fieldset disabled={Boolean(phase) || recording} className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="text-xs" style={{ gridColumn: "1 / -1" }}>Vocal take mode
           <select aria-label="Vocal take mode" className={fieldStyle} value={mode} onChange={(event) => {
             setMode(event.target.value as VocalJobRecipe["kind"]);
             invalidatePreview();
           }}>
             <option value="correction">Pitch correction</option>
+            <option value="manual">Manual pitch editor</option>
             <option value="harmony">Harmony</option>
             <option value="double">Double</option>
             <option value="deess">Dynamic de-esser</option>
             <option value="denoise">Steady noise reduction</option>
           </select>
         </label>
+        {mode === "manual" && (summary?.trace ? (
+          <Suspense fallback={<p role="status" className="text-xs">Loading pitch editor…</p>}>
+            <ManualPitchEditor trace={summary.trace} sampleRate={summary.sampleRate}
+              disabled={Boolean(phase) || recording} targets={targets}
+              onChange={next => { setTargets(next); invalidatePreview(); }} />
+          </Suspense>
+        ) : <p className="text-xs text-muted-foreground col-span-full">
+          Analyze the full source first. Choose one or more measured notes and set their target pitches.
+        </p>)}
         {mode === "deess" && <>
           <p className="text-xs text-muted-foreground col-span-full">Lower the threshold to soften more S sounds relative to the voice body.</p>
           {slider("Focus", "centerHz", 4500, 9000, 250, " Hz")}
@@ -346,7 +365,7 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
       {!validRegion && <p className="text-xs text-destructive">Select a source range of at least 0.05 seconds.</p>}
       <div className="flex flex-wrap gap-2">
         {!dynamics && <Button size="sm" variant="outline" onClick={() => void run(false)} disabled={blocked || Boolean(phase)}>Analyze pitch</Button>}
-        <Button size="sm" onClick={() => void run(true)} disabled={blocked || Boolean(phase) || !validRegion || !validProfile || bypass}>Render preview</Button>
+        <Button size="sm" onClick={() => void run(true)} disabled={blocked || Boolean(phase) || !validRegion || !validProfile || bypass || needsTargets}>Render preview</Button>
         {phase && <Button size="sm" variant="outline" onClick={() => pending.current?.abort()}>Cancel</Button>}
       </div>
       {wet && processed?.cleanup && <p data-testid="vocal-cleanup-report" className="text-xs font-mono text-muted-foreground">

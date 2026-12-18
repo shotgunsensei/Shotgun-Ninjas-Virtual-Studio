@@ -1,3 +1,4 @@
+import type { PitchTrace } from "./manualPitch";
 import { assertSampleImportAllowed } from "../storage/performanceGuards";
 import { CLEANUP_SAMPLE_BUDGET, type CleanupReport, type VocalCleanupRecipe } from "./vocalCleanupSettings";
 import type { VocalTakeRecipe } from "./vocalTakeRender";
@@ -7,6 +8,7 @@ export interface VocalPitchSummary {
   voicedFraction: number;
   sampleRate: number;
   channels: number;
+  trace?: PitchTrace;
 }
 
 export type VocalJobRecipe = VocalTakeRecipe | VocalCleanupRecipe;
@@ -27,17 +29,20 @@ export async function processVocalTake(
 ): Promise<VocalPitchResult> {
   signal.throwIfAborted();
   const dynamics = recipe?.kind === "deess" || recipe?.kind === "denoise";
+  const bounded = dynamics || recipe?.kind === "manual";
   const rate = 48000;
   assertSampleImportAllowed(source);
-  const tooLong = "Choose a shorter source take. Cleanup can process up to 125 seconds mono or 62.5 seconds stereo.";
-  if (dynamics && (sourceDurationSec ?? 0) * rate > CLEANUP_SAMPLE_BUDGET + 1) throw new Error(tooLong);
+  const tooLong = recipe?.kind === "manual"
+    ? "Manual pitch needs a mono or stereo source up to 125 seconds mono or 62.5 seconds stereo."
+    : "Choose a shorter source take. Cleanup can process up to 125 seconds mono or 62.5 seconds stereo.";
+  if (bounded && (sourceDurationSec ?? 0) * rate > CLEANUP_SAMPLE_BUDGET + 1) throw new Error(tooLong);
   onPhase("Decoding take");
   const encoded = await source.arrayBuffer();
   signal.throwIfAborted();
   // The editor must never open a second live device clock to decode a take.
   const decoded = await new OfflineAudioContext(2, 1, rate).decodeAudioData(encoded);
   signal.throwIfAborted();
-  if (dynamics && (decoded.numberOfChannels > 2 || decoded.length * decoded.numberOfChannels > CLEANUP_SAMPLE_BUDGET)) {
+  if (bounded && (decoded.numberOfChannels > 2 || decoded.length * decoded.numberOfChannels > CLEANUP_SAMPLE_BUDGET)) {
     throw new Error(tooLong);
   }
   // Copy once so the worker owns its input buffers. Never detach the decoded
