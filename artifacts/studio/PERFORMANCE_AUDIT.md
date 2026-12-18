@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Winds, installation and pitch editing · rc.15](../../docs/WIND_INSTRUMENTS.md)** — Serial requests multiplied network delay across samples. A pre-response failure interrupted an initial violin install. A partial master object could leave the mixer reading missing numerical values. Recovered settings preserve valid fields.
+
 **[Cabinet responses and vocal cleanup · rc.14](../../docs/CABINET.md)** — A fractional tail could add one frame. A fixed default zoom left over 400 pixels unused on the 1480-wide demo. The meter and fader could wrap onto different transport rows.
 
 **[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — An overlapping source catalog could overcount performances. Source and delivery hashes were compared independently. The four browser cases check all three live attack choices against the restored maps.

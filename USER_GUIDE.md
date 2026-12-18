@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Choose Brass & woodwinds in Sound Vault. Compare dry and mixed examples, then add an instrument with MIDI. In [Vocal Lab](docs/MANUAL_PITCH.md), open Vocal pitch · Cleanup to move a detected note to its target and render a separate track.
+
 **[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — In Amp Arsenal use Load cabinet IR after an amp and compare bypass or wet blend. Open [Vocal pitch · Cleanup](docs/VOCAL_CLEANUP.md) for sharp consonants or a steady noise profile. Audition the processed copy before replacing a take. Click the zoom percentage for 100% at any time.
 
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — In Sound Vault choose Bowed strings. Add a study or an empty instrument. Hold C0, C♯0 or D0 just before a phrase to select bow, spiccato or pizzicato. On the instrument use the three articulation buttons. Keep those low switch notes with the MIDI.

@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Nine inventories contain 1,589 individual audio files and 1,555 pre-edit PCM fingerprints. The independent catalog target remains open. See [performance and source coverage](evidence/wind/PCM_FINGERPRINTS.md).
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Local short cabinet responses and two reversible offline vocal tools have signal fixtures. Full pedalboard, live correction, graphical pitch editing, natural vocal evaluation and long audio qualification remain open.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Four playable banks cover two solo instruments and two sections. The 68 sustained attacks have two dynamics. Further work includes winds, solo viola and cello, and real legato transitions.

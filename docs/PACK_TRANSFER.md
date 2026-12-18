@@ -49,3 +49,7 @@ python scripts/fret/verify.py --pitch
 python scripts/forge/verify.py
 python scripts/shogun/verify.py artifacts/studio/public/demos/steinway.wav artifacts/studio/public/demos/shogun.wav
 ```
+
+## One missing response
+
+A combined local test initially reported Failed to fetch during the violin install. The supplied error did not identify a network cause. The installer now retries a rejected GET once after 150 ms when the browser reports online and the signal remains active. This happens inside the existing slot and memory reservation. HTTP errors, invalid sizes, corrupt content and user cancellation do not qualify for retry. A persistent transport error leaves the existing verified prefix available. The focused test injects the failed request and checks the exact attempt counts, HTTP 404, cancellation and persistent failure.

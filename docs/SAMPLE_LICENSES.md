@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — The new wind files use VSCO 2 Community Edition, CC0. See [all nine inventories](evidence/wind/inventory.json) and [pre-edit PCM audit](evidence/wind/PCM_FINGERPRINTS.md). Forge Room credits on the site include the CC BY 4.0 attribution and adaptation notice.
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — The cabinet impulse and listening signals are original tests. A verified CC0 clarinet was used as a preservation control. User-loaded impulses remain user media. Review distribution rights before sharing archives.
 
 The [rc.13 file inventory](evidence/bow/inventory.json) covers 1,307 indexed WAV and FLAC deliveries across eight inventories. The 34 confirmed guitar overlaps reduce the upper bound to 1,273 performances. Further source edits can share performances. Many files are components of a single bank, so this cannot establish 1,000 independent catalog items. Run `python scripts/instrument-inventory.py` for delivery hashes and byte counts. Only index digests normalize CRLF to LF.

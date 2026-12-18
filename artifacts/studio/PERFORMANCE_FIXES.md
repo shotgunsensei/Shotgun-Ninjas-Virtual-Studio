@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Winds, installation and pitch editing · rc.15](../../docs/WIND_INSTRUMENTS.md)** — Use two constrained or four desktop slots with a separate encoded budget. Preserve a verified prefix on cancellation. Retry a failed fetch once before headers and validate every delivered byte. Normalize master values during migration.
+
 **[Cabinet responses and vocal cleanup · rc.14](../../docs/CABINET.md)** — Respect sample boundaries, disconnect convolution nodes, bound imported impulses and process vocal takes in the existing worker. Group output controls. Fit against the measured pane until the user selects a zoom.
 
 **[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — Load one selected bank at a time. The existing hash cache, owned project media and compact mapping path avoid preloading the orchestra or converting every note into a new file.

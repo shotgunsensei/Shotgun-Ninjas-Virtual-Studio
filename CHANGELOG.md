@@ -1,5 +1,7 @@
 # Changelog
 
+**[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Added flute, clarinet, French horn, trumpet and tenor trombone. Bounded transfer slots preserve ordering. Vocal Lab edits measured notes on an independent take. Partial master settings receive defaults for missing values during restore.
+
 **[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Added a native cabinet insert and two offline take processors. Grouped the master output controls, expanded short arrangements to pane width and gave the default mixer more room on tall screens.
 
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Added Solstice, Amber Row, Ember Row and Bedrock. Each has switchable bow, spiccato and pizzicato, original MIDI, an optional mixer group and a verified offline install.

@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — The selected instrument uses [bounded concurrent reads](PACK_TRANSFER.md) with one ordered consumer. The existing pitch worker renders per-note targets to an independent float WAV. No new project fields are required.
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — A bus insert stores a bounded impulse and uses one convolution graph for transport and bounce. Project-only exports omit the response audio and retain a relinking slot. The vocal worker produces an additional muted take.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Bowed strings reuse the existing recorded instrument component, shared downloader, imported SFZ subset, project commands and native voice with an articulation panel. Each study remains an ordinary MIDI clip.
