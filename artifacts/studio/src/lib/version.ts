@@ -4,7 +4,7 @@
  * Bumped manually as each Phase 3 task lands. Surfaced in the footer,
  * the About dialog, and any future PWA update toast.
  */
-export const APP_VERSION = "4.6.0-rc.16";
+export const APP_VERSION = "4.6.0-rc.17";
 export const APP_NAME = "Shotgun Ninjas Virtual Studio";
 /** Canonical landing URL stamped on exported projects so a JSON file
  *  always tells you where it came from. The browser preview rewrites
@@ -28,6 +28,51 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: APP_VERSION,
+    date: "2026-12-18",
+    highlights: ["Play recorded bongos and congas in Palm Room, edit the Harbor Steps study and compare it with the High Tide mix."],
+  },
+  {
+    version: "4.6.0-rc.16",
+    date: "2026-12-18",
+    highlights: ["Apply an optional true-peak ceiling to short stereo integer WAV and FLAC mixes."],
+  },
+  {
+    version: "4.6.0-rc.15",
+    date: "2026-12-18",
+    highlights: ["Play five recorded brass and woodwind banks. Set per-note targets for a new offline vocal take."],
+  },
+  {
+    version: "4.6.0-rc.14",
+    date: "2026-12-18",
+    highlights: ["Use a short local cabinet response or create a separate take with less sibilance or steady noise."],
+  },
+  {
+    version: "4.6.0-rc.13",
+    date: "2026-12-18",
+    highlights: ["Play four bowed banks and switch between sustained, spiccato and pizzicato recordings."],
+  },
+  {
+    version: "4.6.0-rc.12",
+    date: "2026-12-18",
+    highlights: ["Link 808 notes, distribute hits with Beat Forge and export lossless FLAC."],
+  },
+  {
+    version: "4.6.0-rc.11",
+    date: "2026-12-18",
+    highlights: ["Record optional 24-bit PCM takes, punch a section or freeze and thaw a pitched MIDI track."],
+  },
+  {
+    version: "4.6.0-rc.10",
+    date: "2026-12-18",
+    highlights: ["Try four recorded bass and guitar instruments on the fretboard."],
+  },
+  {
+    version: "4.6.0-rc.9",
+    date: "2026-12-18",
+    highlights: ["Play mapped instruments with MIDI expression and shared sample memory."],
+  },
+  {
+    version: "4.6.0-rc.8",
     date: "2026-12-18",
     highlights: ["Explore seven production workflows in Sound Vault. Preview the mix, download the project or save a separate copy."],
   },

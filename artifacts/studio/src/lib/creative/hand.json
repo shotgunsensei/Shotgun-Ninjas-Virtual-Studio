@@ -1,0 +1,482 @@
+[
+  {
+    "key": 60,
+    "label": "High bongo",
+    "layer": 1,
+    "take": 1,
+    "frames": 34634,
+    "bytes": 19563,
+    "sha256": "0181a3588fc554c4b435016560fd496d5bc2f5a538d65fa88cd95359cf4ed7d8",
+    "trimDb": 13.9
+  },
+  {
+    "key": 60,
+    "label": "High bongo",
+    "layer": 1,
+    "take": 2,
+    "frames": 43336,
+    "bytes": 21531,
+    "sha256": "14f57585cea814092ab0dd6596dc1fb7aa0cc65f1df119507c7f48a1c7d3032b",
+    "trimDb": 12.64
+  },
+  {
+    "key": 60,
+    "label": "High bongo",
+    "layer": 2,
+    "take": 1,
+    "frames": 45621,
+    "bytes": 25661,
+    "sha256": "d7b85098507e77828a5aa56d91115c4ae6118c2c733d627ad494ee7f466bba34",
+    "trimDb": 3.82
+  },
+  {
+    "key": 60,
+    "label": "High bongo",
+    "layer": 2,
+    "take": 2,
+    "frames": 40845,
+    "bytes": 23404,
+    "sha256": "7783c9a32d57e4c1c9ea6d125a61ae01db25ee0d8378065ab7eb0c737ebea4ed",
+    "trimDb": 8.53
+  },
+  {
+    "key": 60,
+    "label": "High bongo",
+    "layer": 3,
+    "take": 1,
+    "frames": 48277,
+    "bytes": 33965,
+    "sha256": "e95afc2c0952e9bd58f8384feb67da36bae044ec1b1e358f19ba2613b58b296c",
+    "trimDb": -6.21
+  },
+  {
+    "key": 60,
+    "label": "High bongo",
+    "layer": 3,
+    "take": 2,
+    "frames": 43349,
+    "bytes": 31004,
+    "sha256": "42deeca212382860d89795fd47cc870bf9f234947727553685569e3c36fbbb1a",
+    "trimDb": -2.66
+  },
+  {
+    "key": 61,
+    "label": "Low bongo",
+    "layer": 1,
+    "take": 1,
+    "frames": 40756,
+    "bytes": 22020,
+    "sha256": "1eb79f776dc167f97d5b48690d663bba043e4ee8b00f36a9d0639e008b78c5b3",
+    "trimDb": 9.42
+  },
+  {
+    "key": 61,
+    "label": "Low bongo",
+    "layer": 1,
+    "take": 2,
+    "frames": 39243,
+    "bytes": 20025,
+    "sha256": "b707e01636247272fc3acb1ccfb5a25d15fc294f03d6b1c6e9034c6393f78ef7",
+    "trimDb": 14.73
+  },
+  {
+    "key": 61,
+    "label": "Low bongo",
+    "layer": 2,
+    "take": 1,
+    "frames": 38899,
+    "bytes": 23089,
+    "sha256": "38a86b56ed1730468a22ecbc1ab8f4b3815605bca4eecfaa1e500acbc3184759",
+    "trimDb": 3.59
+  },
+  {
+    "key": 61,
+    "label": "Low bongo",
+    "layer": 2,
+    "take": 2,
+    "frames": 47492,
+    "bytes": 28988,
+    "sha256": "956cd64fb790d831128babd6627f2f5b6d097b5705eb051d4081a98ca7181324",
+    "trimDb": -2.54
+  },
+  {
+    "key": 61,
+    "label": "Low bongo",
+    "layer": 3,
+    "take": 1,
+    "frames": 48826,
+    "bytes": 34421,
+    "sha256": "19a98a1ac488ccd3bc4bba86b4caabd8bd64b5b7b72e7883b5367d8aa6b62f9e",
+    "trimDb": -6.52
+  },
+  {
+    "key": 61,
+    "label": "Low bongo",
+    "layer": 3,
+    "take": 2,
+    "frames": 48055,
+    "bytes": 35219,
+    "sha256": "fc035002524470c7aa0ae670dcff2250da841237f58e34902fa30383928ae825",
+    "trimDb": -9.1
+  },
+  {
+    "key": 62,
+    "label": "Tumba FM",
+    "layer": 1,
+    "take": 1,
+    "frames": 24696,
+    "bytes": 14515,
+    "sha256": "5b36df79043f18165f1289bfba7c42e6a032b6e157829d376a69c40a8a932492",
+    "trimDb": 14.06
+  },
+  {
+    "key": 62,
+    "label": "Tumba FM",
+    "layer": 1,
+    "take": 2,
+    "frames": 24533,
+    "bytes": 15325,
+    "sha256": "6f78b8b0fcd66813e23d142df630fa75005a0171d316c62dc42f27c19e31894f",
+    "trimDb": 5.96
+  },
+  {
+    "key": 62,
+    "label": "Tumba FM",
+    "layer": 2,
+    "take": 1,
+    "frames": 25052,
+    "bytes": 21711,
+    "sha256": "37867e84391cf37e188c837c912984b6439c826f3488c7cb4a61aed4533bae5e",
+    "trimDb": 0.73
+  },
+  {
+    "key": 62,
+    "label": "Tumba FM",
+    "layer": 2,
+    "take": 2,
+    "frames": 26545,
+    "bytes": 21246,
+    "sha256": "f233ad59c0c18cbf6859313f69a4c9337efa0df96efea2bfa27be012387d1907",
+    "trimDb": 0.73
+  },
+  {
+    "key": 62,
+    "label": "Tumba FM",
+    "layer": 3,
+    "take": 1,
+    "frames": 41109,
+    "bytes": 32307,
+    "sha256": "f86e9e39ad2cb3150e8774080f70f19448ab1091c162739dbbda431dc2133ff5",
+    "trimDb": -1.27
+  },
+  {
+    "key": 62,
+    "label": "Tumba FM",
+    "layer": 3,
+    "take": 2,
+    "frames": 42825,
+    "bytes": 34587,
+    "sha256": "ea37752a89438f02aae8bbd52444a11282cadeed73078cfa98182074c9431e57",
+    "trimDb": -3.41
+  },
+  {
+    "key": 63,
+    "label": "Quinto",
+    "layer": 1,
+    "take": 1,
+    "frames": 30957,
+    "bytes": 20101,
+    "sha256": "b98823082450a30c52175c092e08e970ad5dc2cb8d5bceea6280761c564941db",
+    "trimDb": 7.44
+  },
+  {
+    "key": 63,
+    "label": "Quinto",
+    "layer": 1,
+    "take": 2,
+    "frames": 41444,
+    "bytes": 24061,
+    "sha256": "c47f88bf2c2e6d575ec81ba1da15e4dd75bc54cac63953bb0271d28c6342fb06",
+    "trimDb": 7.44
+  },
+  {
+    "key": 63,
+    "label": "Quinto",
+    "layer": 2,
+    "take": 1,
+    "frames": 37128,
+    "bytes": 25445,
+    "sha256": "aad2a3374c5c05d7959cc7fd968adc44ce3c4fd60f3c3b13beb536e3fa483f82",
+    "trimDb": 1.12
+  },
+  {
+    "key": 63,
+    "label": "Quinto",
+    "layer": 2,
+    "take": 2,
+    "frames": 40093,
+    "bytes": 26540,
+    "sha256": "0740218b54bf6cc2ea7f66963e7ce8dda750872efc1b4228635f61aedd9fd360",
+    "trimDb": 1.12
+  },
+  {
+    "key": 63,
+    "label": "Quinto",
+    "layer": 3,
+    "take": 1,
+    "frames": 55176,
+    "bytes": 40648,
+    "sha256": "7d80befb8dc776dd0ba2e23dd81a54d711d41d562d6c3c865a0441d57d471652",
+    "trimDb": -5.59
+  },
+  {
+    "key": 63,
+    "label": "Quinto",
+    "layer": 3,
+    "take": 2,
+    "frames": 41948,
+    "bytes": 33719,
+    "sha256": "64dd406a950907adcaf35be8df05e076c616d3a703b7dcd742cc2d6fe306d305",
+    "trimDb": -8.04
+  },
+  {
+    "key": 64,
+    "label": "Tumba",
+    "layer": 1,
+    "take": 1,
+    "frames": 39582,
+    "bytes": 23068,
+    "sha256": "8bb99f57d991e1b4ba864824917497c8863b692375f137ac34ebc0eb440d510d",
+    "trimDb": 8.8
+  },
+  {
+    "key": 64,
+    "label": "Tumba",
+    "layer": 1,
+    "take": 2,
+    "frames": 33762,
+    "bytes": 20502,
+    "sha256": "eefc2c9062024b673c26d6f10003f4c5bf604e9f224a845a3c2b1afb1c78b77c",
+    "trimDb": 8.8
+  },
+  {
+    "key": 64,
+    "label": "Tumba",
+    "layer": 2,
+    "take": 1,
+    "frames": 34739,
+    "bytes": 24689,
+    "sha256": "ab895c35206cb471ba623003fad57e808c4483cf23e6be0cc68d07e3160046c2",
+    "trimDb": 4.19
+  },
+  {
+    "key": 64,
+    "label": "Tumba",
+    "layer": 2,
+    "take": 2,
+    "frames": 32478,
+    "bytes": 23234,
+    "sha256": "76bebc4d065e198f62fef16434e337bdeeb99dea4757c77872f5424986384d14",
+    "trimDb": 4.9
+  },
+  {
+    "key": 64,
+    "label": "Tumba",
+    "layer": 3,
+    "take": 1,
+    "frames": 42866,
+    "bytes": 30512,
+    "sha256": "5db32e159cf30a11760906b0d80ef0944041797c4da5094fe7f166aad1551720",
+    "trimDb": 1.43
+  },
+  {
+    "key": 64,
+    "label": "Tumba",
+    "layer": 3,
+    "take": 2,
+    "frames": 53036,
+    "bytes": 37972,
+    "sha256": "26cac0054bc4c67fd354c322a2681c4abdd5155214e503fe319f83e53f7b4429",
+    "trimDb": -1.39
+  },
+  {
+    "key": 65,
+    "label": "Conga",
+    "layer": 1,
+    "take": 1,
+    "frames": 45309,
+    "bytes": 22714,
+    "sha256": "771adc0258381d0a3a39a7b506ce893e9660680416e7ee1c3f3fd97e691644e8",
+    "trimDb": 10.53
+  },
+  {
+    "key": 65,
+    "label": "Conga",
+    "layer": 1,
+    "take": 2,
+    "frames": 30803,
+    "bytes": 18563,
+    "sha256": "c32fd9b8e433fc1a6feac8c8f1923473f267a4cb9355b7e5c43cb5ca89100635",
+    "trimDb": 6.86
+  },
+  {
+    "key": 65,
+    "label": "Conga",
+    "layer": 2,
+    "take": 1,
+    "frames": 37621,
+    "bytes": 26140,
+    "sha256": "c561522ada3844ed4e8a9208b7644250769d2116c9909cfd09df1f43fa9bbc0f",
+    "trimDb": 0.01
+  },
+  {
+    "key": 65,
+    "label": "Conga",
+    "layer": 2,
+    "take": 2,
+    "frames": 35629,
+    "bytes": 25785,
+    "sha256": "fc910651a5b9d31a94672be8acb78d5963a5f42f6d3fb79c35bc1f2b3c34c9a7",
+    "trimDb": -0.8
+  },
+  {
+    "key": 65,
+    "label": "Conga",
+    "layer": 3,
+    "take": 1,
+    "frames": 60475,
+    "bytes": 37054,
+    "sha256": "f7387744f0eff02330241c8d97c091bf8e655facc774e2d48ccd13565e8e15e3",
+    "trimDb": -2.91
+  },
+  {
+    "key": 65,
+    "label": "Conga",
+    "layer": 3,
+    "take": 2,
+    "frames": 47587,
+    "bytes": 33510,
+    "sha256": "a42de1106ca47146db5ce72e5fd636812ae22c009f8f035593582bcc3469b0fc",
+    "trimDb": -2.91
+  },
+  {
+    "key": 66,
+    "label": "High bongo mute",
+    "layer": 1,
+    "take": 1,
+    "frames": 40025,
+    "bytes": 25053,
+    "sha256": "6c7c5427f4a7fe442cf69e2d07077328e2953da7b102c8d1def050223ffba85d",
+    "trimDb": 4.86
+  },
+  {
+    "key": 66,
+    "label": "High bongo mute",
+    "layer": 1,
+    "take": 2,
+    "frames": 39274,
+    "bytes": 25690,
+    "sha256": "7543c0949ff54f576c95642208edaf175cd6f99e67fc60e0531d9ee684450822",
+    "trimDb": 4.56
+  },
+  {
+    "key": 66,
+    "label": "High bongo mute",
+    "layer": 2,
+    "take": 1,
+    "frames": 43194,
+    "bytes": 29338,
+    "sha256": "918e5fdd5853e2a62b536e0d5de22530f1d2ffda29d53bdef1e0fff22bb56b04",
+    "trimDb": -2.27
+  },
+  {
+    "key": 66,
+    "label": "High bongo mute",
+    "layer": 2,
+    "take": 2,
+    "frames": 40404,
+    "bytes": 29577,
+    "sha256": "92204a4bc29f7eea4bb446157521652f93e1452ae16c171ae5e3edb23fac5cfe",
+    "trimDb": -2.27
+  },
+  {
+    "key": 66,
+    "label": "High bongo mute",
+    "layer": 3,
+    "take": 1,
+    "frames": 50001,
+    "bytes": 33337,
+    "sha256": "827e06a404d28c384a350e862087c9cae65056f528311f9a0cd72f3799a5ee42",
+    "trimDb": -4.36
+  },
+  {
+    "key": 66,
+    "label": "High bongo mute",
+    "layer": 3,
+    "take": 2,
+    "frames": 42063,
+    "bytes": 32429,
+    "sha256": "f54db6fca18df48e4990852bee04def05037f04b69212b63c7b26ecfacbd70ab",
+    "trimDb": -4.32
+  },
+  {
+    "key": 67,
+    "label": "Low bongo mute",
+    "layer": 1,
+    "take": 1,
+    "frames": 31439,
+    "bytes": 16359,
+    "sha256": "f3041e3418d4b4a01c7739a3f78e61ee804652a206e6afa0b16f7cac0da84a9c",
+    "trimDb": 14.72
+  },
+  {
+    "key": 67,
+    "label": "Low bongo mute",
+    "layer": 1,
+    "take": 2,
+    "frames": 34012,
+    "bytes": 15601,
+    "sha256": "138947790eee6ebcd2671e02825152f855fbd8651d8baacf1d973976a236af8c",
+    "trimDb": 18.42
+  },
+  {
+    "key": 67,
+    "label": "Low bongo mute",
+    "layer": 2,
+    "take": 1,
+    "frames": 44940,
+    "bytes": 29239,
+    "sha256": "1a551c5172aa1602f164d9072be8a5a66925d9d9ad26106a3bedbc1af2dffc85",
+    "trimDb": -1.95
+  },
+  {
+    "key": 67,
+    "label": "Low bongo mute",
+    "layer": 2,
+    "take": 2,
+    "frames": 46470,
+    "bytes": 29130,
+    "sha256": "fe3af5d66d9cab855564c695e604d430862ab05b187fdc24dbe4854850be576e",
+    "trimDb": -1.71
+  },
+  {
+    "key": 67,
+    "label": "Low bongo mute",
+    "layer": 3,
+    "take": 1,
+    "frames": 48066,
+    "bytes": 35725,
+    "sha256": "2729005409c088c228d3bf382f5cdd377b097cb7bad62db7acf6afbfd0a7c123",
+    "trimDb": -8.31
+  },
+  {
+    "key": 67,
+    "label": "Low bongo mute",
+    "layer": 3,
+    "take": 2,
+    "frames": 46712,
+    "bytes": 36857,
+    "sha256": "d4bcbc75564a6bf5b04d967114ef5674ee0d6bf686918acdf67c69e4de8424b7",
+    "trimDb": -9.42
+  }
+]

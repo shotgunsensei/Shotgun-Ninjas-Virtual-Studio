@@ -3,7 +3,8 @@ import { windIds, winds, windSwitches } from "../../lib/creative/windNames";
 import { bowIds, bows } from "../../lib/creative/bowNames";
 import { fretIds, frets, isFive } from "../../lib/creative/fretNames";
 import { drumLayout, forgeName } from "../../lib/creative/forgeStudy";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { handLayout, handName } from "../../lib/creative/handStudy";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { audio } from "../../lib/audio/engine";
 import { noteRecorder } from "../../lib/audio/recorder";
 import { useMidiEvents, midiNoteToName } from "../../lib/midi/midi";
@@ -83,6 +84,9 @@ export function Keyboard({ track }: { track: Track }) {
   const mapped = track.sampleInstrument?.definition;
   const forge = mapped?.name === forgeName && mapped.zones.length === 60 &&
     drumLayout.every(([key]) => mapped.zones.some(zone => zone.lowKey === key && zone.highKey === key));
+  const hand = mapped?.name === handName && mapped.zones.length === handLayout.length * 6 &&
+    handLayout.every(([key]) => mapped.zones.some(zone => zone.lowKey === key && zone.highKey === key));
+  const pads = hand ? handLayout : forge ? drumLayout : undefined;
   const fret = fretIds.find(id => frets[id].name === mapped?.name &&
     mapped?.zones.length === frets[id].files &&
     mapped.zones.some(z => z.rootNote === (isFive(id) ? 23 : 40)));
@@ -91,7 +95,7 @@ export function Keyboard({ track }: { track: Track }) {
   const windId = windIds.find(id => winds[id].name === mapped?.name &&
     mapped.zones.length === winds[id].files && mapped.keyswitch?.initial === 12);
   const orchestra = windId ? winds[windId] : bowId && bows[bowId];
-  const strength = forge || fret || orchestra ? hitVelocity / 127 : 0.85;
+  const strength = pads || fret || orchestra ? hitVelocity / 127 : 0.85;
   const [octave, setOctave] = useState(orchestra?.octave ?? (track.kind === "bass" ? 2 : 4));
   useEffect(() => {
     if (orchestra) setOctave(orchestra.octave);
@@ -102,9 +106,18 @@ export function Keyboard({ track }: { track: Track }) {
   const shownQwertyToast = useRef(false);
   const shownMidiToast = useRef(false);
 
+  // One-shot notes ring out in the mapped bank. Record each strike immediately
+  // so a second stroke on the same drum cannot replace a pending note-off.
+  const strike = useCallback((midi: number, velocity: number, source?: "qwerty" | "midi") => {
+    const note = midiNoteToName(midi);
+    audio.triggerNote(track.id, note, .125, velocity, source);
+    if (isRecording) noteRecorder.hit(track.id, note, velocity);
+  }, [track.id, isRecording]);
+
   useEffect(() => {
     const keys = qwertyHeld.current;
     const releaseKeys = () => {
+      if (hand) { keys.clear(); return; }
       for (const midi of keys.values()) {
         const note = midiNoteToName(midi);
         audio.endNote(track.id, note);
@@ -119,29 +132,36 @@ export function Keyboard({ track }: { track: Track }) {
       window.removeEventListener("blur", clear);
       releaseKeys();
     };
-  }, [track.id, fret]);
+  }, [track.id, fret, hand]);
 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
-      if (e.repeat || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return;
-      const map = forge
-        ? drumLayout.find(([, , key]) => key === e.key.toLowerCase())?.[0]
+      if (e.repeat || e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element) {
+        if (e.target.closest('[role="dialog"], [role="alertdialog"]')) return;
+        const padSlider = hand && e.target.matches('.palm-room input[type="range"]');
+        if (!padSlider && e.target.closest('input, textarea, select, [contenteditable]')) return;
+      }
+      const map = pads
+        ? pads.find(([, , key]) => key === e.key.toLowerCase())?.[0]
         : QWERTY_MAP[e.key.toLowerCase()];
       if (map === undefined) return;
       e.preventDefault();
       const keyId = e.code || e.key.toLowerCase();
-      const midi = forge ? map : fret ? map - 60 + (isFive(fret) ? 24 : 40) : map + (octave - 4) * 12;
+      const midi = pads ? map : fret ? map - 60 + (isFive(fret) ? 24 : 40) : map + (octave - 4) * 12;
       if (orchestra && (midi < orchestra.low || midi > orchestra.high)) return;
       if (qwertyHeld.current.has(keyId)) return;
       qwertyHeld.current.set(keyId, midi);
-      const note = midiNoteToName(midi);
-      audio.startNote(track.id, note, strength, "qwerty");
-      if (isRecording) noteRecorder.noteOn(track.id, note, strength);
+      if (hand) strike(midi, strength, "qwerty");
+      else {
+        const note = midiNoteToName(midi);
+        audio.startNote(track.id, note, strength, "qwerty");
+        if (isRecording) noteRecorder.noteOn(track.id, note, strength);
+      }
       setHeld((h) => new Set(h).add(midi));
       if (!shownQwertyToast.current) {
         shownQwertyToast.current = true;
-        getStore().setStatus(forge?"Forge Room · Q W E R T Y and A S D F": fret ? frets[fret].name + " · QWERTY active" : "QWERTY keyboard active — A…J whites, W E T Y U O P [ ] \\ sharps", "info");
+        getStore().setStatus(hand ? "Palm Room · T Y U I and G H J K" : forge ? "Forge Room · Q W E R T Y and A S D F": fret ? frets[fret].name + " · QWERTY active" : "QWERTY keyboard active — A…J whites, W E T Y U O P [ ] \\ sharps", "info");
       }
     };
     const onUp = (e: KeyboardEvent) => {
@@ -149,9 +169,13 @@ export function Keyboard({ track }: { track: Track }) {
       const midi = qwertyHeld.current.get(keyId);
       if (midi === undefined) return;
       qwertyHeld.current.delete(keyId);
-      const note = midiNoteToName(midi);
-      audio.endNote(track.id, note);
-      if (isRecording) noteRecorder.noteOff(track.id, note);
+      if (hand) {
+        if (Array.from(qwertyHeld.current.values()).includes(midi)) return;
+      } else {
+        const note = midiNoteToName(midi);
+        audio.endNote(track.id, note);
+        if (isRecording) noteRecorder.noteOff(track.id, note);
+      }
       setHeld((h) => {
         const n = new Set(h);
         n.delete(midi);
@@ -164,7 +188,7 @@ export function Keyboard({ track }: { track: Track }) {
       window.removeEventListener("keydown", onDown);
       window.removeEventListener("keyup", onUp);
     };
-  }, [track.id, isRecording, octave, forge, fret, orchestra, strength]);
+  }, [track.id, isRecording, octave, forge, hand, pads, fret, orchestra, strength, strike]);
 
   useMidiEvents(
     (e) => {
@@ -176,6 +200,16 @@ export function Keyboard({ track }: { track: Track }) {
       // respond — useful for users who want their controller bound only
       // to specific knobs/pads.
       if (!getSettings().midiPassthrough) return;
+      if (hand && (e.type === "noteon" || e.type === "noteoff")) {
+        if (!handLayout.some(([midi]) => midi === e.data1)) return;
+        const id = "midi:" + e.device + ":" + e.channel + ":" + e.data1;
+        if (e.type === "noteon" && e.data2 > 0) {
+          strike(e.data1, e.data2 / 127, "midi");
+          qwertyHeld.current.set(id, e.data1);
+        } else qwertyHeld.current.delete(id);
+        setHeld(new Set(qwertyHeld.current.values()));
+        return;
+      }
       if (e.type === "noteon") {
         const note = midiNoteToName(e.data1);
         audio.startNote(track.id, note, e.data2 / 127, "midi");
@@ -196,7 +230,7 @@ export function Keyboard({ track }: { track: Track }) {
         });
       }
     },
-    [track.id, isRecording, midiMappings],
+    [track.id, isRecording, midiMappings, hand, strike],
   );
 
   // Render 2 octaves of keyboard
@@ -263,8 +297,9 @@ export function Keyboard({ track }: { track: Track }) {
     />
   </Suspense>;
 
-  if (forge) return <Suspense fallback={<span role="status">Loading drum pads…</span>}>
-    <ForgeRoom trigger={trigger} velocity={hitVelocity} setVelocity={setHitVelocity} held={held}/>
+  if (pads) return <Suspense fallback={<span role="status">Loading drum pads…</span>}>
+    <ForgeRoom hand={hand} trigger={hand ? midi => strike(midi, strength) : trigger}
+      velocity={hitVelocity} setVelocity={setHitVelocity} held={held}/>
   </Suspense>;
 
   return (

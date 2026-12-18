@@ -1,5 +1,7 @@
 # Studio audio engine
 
+The [Palm Room](PALM_ROOM.md) layer and choke tests use the existing live engine and offline player. The high and low bongos use separate choke groups. Triggering a mute on one leaves the other ringing. The bank uses 16 voices and the shared transport clock.
+
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Measure reconstructed peaks at 8×, apply common gain and measure again. Leave 0.25 dB of reserve below the selected ceiling. Live playback, stems and float WAV use their previous paths.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — 134 looped tones and 148 short attacks across five banks. C0 and C♯0 select sustained and short. D0 selects recorded vibrato or mute where available. [Pitch editing](MANUAL_PITCH.md) targets monophonic recordings offline.

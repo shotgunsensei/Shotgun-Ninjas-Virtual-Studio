@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+[Palm Room · VCSL](../artifacts/studio/public/hand/manifest.json) uses 48 CC0 stereo recordings from the pinned factory edition with [edits and notices](../scripts/hand/README.md). The [ten-inventory comparison](evidence/hand/pcm-audit.md) flags 15 likely shared takes across edited variants. Count mapped files separately from performances.
+
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Night Signal is an original synthesized musical fixture. WAV and FLAC encode the same limited take. Neither version adds a factory recording, preset or audio catalog entry.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — The new wind files use VSCO 2 Community Edition, CC0. See [all nine inventories](evidence/wind/inventory.json) and [pre-edit PCM audit](evidence/wind/PCM_FINGERPRINTS.md). Forge Room credits on the site include the CC BY 4.0 attribution and adaptation notice.

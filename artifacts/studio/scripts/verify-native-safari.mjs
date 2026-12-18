@@ -8,7 +8,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createStaticReleaseHandler, readDeployment } from "./static-release-server.mjs";
-import { performSimulatorTap, startSafariSession, trustedControlClick } from "./safari-session.mjs";
+import {
+  SafariWaitTimeout, checkDesktopEntry, finishSafariChecks, observeSimulatorInput,
+  performSimulatorTap, startSafariSession, trustedControlClick,
+} from "./safari-session.mjs";
 
 const execFileAsync = promisify(execFile);
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
@@ -83,7 +86,7 @@ async function until(label, check, timeout = 30_000, signal) {
     await delay(200);
   }
   signal?.throwIfAborted();
-  throw new Error(`Timed out waiting for ${label}${last ? `: ${last.message}` : ""}`, { cause: last });
+  throw new SafariWaitTimeout(`Timed out waiting for ${label}${last ? `: ${last.message}` : ""}`, { cause: last });
 }
 
 function find(selector, text = null) {
@@ -163,26 +166,26 @@ async function typeOnSimulator(selector, text, stage) {
   await nativeClick(el);
   await until("native focus for " + stage,
     () => execute("return document.activeElement === arguments[0]", el), 15000, driverStopped.signal);
-  probe.initialLength = await execute(`
+  probe.initial = await execute(`
     const field = arguments[0];
     window.__typingEvents = [];
     field.addEventListener("input", e => {
       window.__typingEvents.push([e.isTrusted, e.inputType, field.value.length]);
     }, { passive: true });
     field.setSelectionRange(0, field.value.length);
-    return field.value.length;
+    return field.value;
   `, el);
+  probe.initialLength = probe.initial.length;
   try {
     await command("POST", `/element/${el[elementKey]}/value`, { text });
-    await until("native input for " + stage, async () => {
-      const observation = await execute(`
+    const blocked = await observeSimulatorInput(selector, probe,
+      check => until("native input for " + stage, check, 15000, driverStopped.signal),
+      () => execute(`
         const field = arguments[0];
         return { value: field.value, focused: document.activeElement === field,
           events: window.__typingEvents };
-      `, el);
-      probe.observed = observation;
-      return observation.value === text && observation.events.some(([trusted]) => trusted);
-    }, 15000, driverStopped.signal);
+      `, el));
+    if (blocked) return blocked;
     await execute("arguments[0].blur()", el);
     await until("committed name for " + stage,
       () => execute("return arguments[0].value === arguments[1]", el, text), 5000, driverStopped.signal);
@@ -197,10 +200,21 @@ async function setProjectName(name) {
     await expectProjectName(name);
     return;
   }
-  const { [elementKey]: input } = await find(testId("project-name-input"));
+  const selector = testId("project-name-input");
+  const { [elementKey]: input } = await find(selector);
+  const probe = { phase: result.phase, expectedLength: name.length };
+  (result.desktopTyping ??= []).push(probe);
   await command("POST", `/element/${input}/clear`, {});
-  await command("POST", `/element/${input}/value`, { text: name });
-  await expectProjectName(name);
+  await checkDesktopEntry(probe,
+    () => command("POST", "/execute/sync", {
+      script: `const field = document.querySelector(arguments[0]);
+        return { length: field?.value.length ?? null, focused: !!field && field === document.activeElement };`,
+      args: [selector],
+    }, diagnosticTimeoutMs),
+    async () => {
+      await command("POST", `/element/${input}/value`, { text: name });
+      await expectProjectName(name);
+    });
 }
 
 const expectProjectName = (name) => until(`saved project ${name}`, () => execute(
@@ -322,7 +336,7 @@ async function measureSimulatorTouch() {
     console.log("Simulator plain button", JSON.stringify(control));
   }
   result.phase = "iPhone plain HTML text entry";
-  await typeOnSimulator("#plain-name", "Safari upgrade 18ab", "independent field");
+  return typeOnSimulator("#plain-name", "Safari upgrade 18ab", "independent field");
 }
 
 async function startSimulatorOnboarding(studioUrl) {
@@ -377,16 +391,21 @@ async function startSimulatorOnboarding(studioUrl) {
   }, 90_000, driverStopped.signal);
 }
 
-async function captureSimulatorScreenshot() {
-  const screenshot = path.join(path.dirname(reportFile), "iphone-simulator.png");
+async function saveReport() {
+  await mkdir(path.dirname(reportFile), { recursive: true });
+  await writeFile(reportFile, JSON.stringify(result, null, 2) + "\n");
+}
+
+async function captureSimulatorScreenshot(target = result.simulator, filename = "iphone-simulator.png") {
+  const screenshot = path.join(path.dirname(reportFile), filename);
   try {
     await mkdir(path.dirname(screenshot), { recursive: true });
     await execFileAsync("xcrun", ["simctl", "io", result.simulator.deviceUDID, "screenshot", screenshot], {
       timeout: 45000, killSignal: "SIGKILL",
     });
-    result.simulator.screenshot = path.basename(screenshot);
+    target.screenshot = path.basename(screenshot);
   } catch (error) {
-    result.simulator.screenshotError = error.message;
+    target.screenshotError = error.message;
   }
 }
 
@@ -509,12 +528,29 @@ try {
   result.phase = "Studio startup and playback";
   const a = await command("GET", "/window");
   await go(origin + "/__safari_setup");
-  if (usesSimulator) await measureSimulatorTouch();
+  const blockedInput = usesSimulator ? await measureSimulatorTouch() : undefined;
+  if (blockedInput) {
+    // Keep the original failure even if a separate Studio assertion fails or
+    // the driver dies later. No replacement text or simulated DOM events.
+    process.exitCode = 1;
+    const failure = result.simulator.plainInputFailure = {
+      phase: result.phase, error: blockedInput.stack ?? String(blockedInput),
+    };
+    console.error("Independent simulator input failed. Continuing Studio diagnostics.", failure);
+    await saveReport();
+    await captureSimulatorScreenshot(failure, "iphone-plain-input.png");
+  }
+  const checks = usesSimulator ? {
+    startupPlayback: "running", rename: "blocked", save: "blocked", twoTabUpdate: "blocked",
+  } : undefined;
+  if (checks) {
+    result.simulator.studioChecks = checks;
+    result.phase = "iPhone Studio navigation";
+  }
   await execute("localStorage.setItem('studio.settings.v1', arguments[0]);", JSON.stringify({
     uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
   }));
   const studioUrl = origin + "/studio";
-  if (usesSimulator) result.phase = "iPhone Studio navigation";
   await go(studioUrl);
   if (usesSimulator) {
     await startSimulatorOnboarding(studioUrl);
@@ -536,12 +572,19 @@ try {
     return peak > -65 ? peak : null;
   `));
   await click("button", "Stop");
-
   result.phase = "Save and open a second tab";
+  if (checks) {
+    checks.startupPlayback = "passed";
+    checks.rename = "running";
+    if (blockedInput) await saveReport();
+  }
+
   const title = `Safari upgrade ${randomUUID().slice(0, 8)}`;
   await setProjectName(title);
+  if (checks) { checks.rename = "passed"; checks.save = "running"; }
   await click(testId("basic-save"));
   await find('[role="status"]', "Project saved");
+  if (checks) { checks.save = "passed"; checks.twoTabUpdate = "running"; }
   const oldA = await markDocument();
   const b = await openSecondTab();
   await switchTab(b);
@@ -576,9 +619,11 @@ try {
   assert.equal(await markDocument(), updatedA, "Tab A navigated during Tab B's update");
   assert.deepEqual(failures, [], "All requested JS and CSS loaded");
   result.documents = { oldA, updatedA, oldB, updatedB };
-  result.phase = "complete";
-  result.passed = true;
+  if (checks) checks.twoTabUpdate = "passed";
+  finishSafariChecks(result, blockedInput);
 } catch (error) {
+  const checks = result.simulator?.studioChecks;
+  for (const key of Object.keys(checks ?? {})) if (checks[key] === "running") checks[key] = "failed";
   result.error = error.stack ?? String(error);
   result.driverCode = error.driverCode ?? error.cause?.driverCode;
   console.error(error);
@@ -603,7 +648,6 @@ try {
   if (session) await command("DELETE", "", undefined, diagnosticTimeoutMs).catch(() => undefined);
   driver?.kill();
   if (server) await close(server);
-  await mkdir(path.dirname(reportFile), { recursive: true });
-  await writeFile(reportFile, JSON.stringify(result, null, 2) + "\n");
+  await saveReport();
   console.log(JSON.stringify(result, null, 2));
 }

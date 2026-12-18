@@ -2,6 +2,8 @@ import * as Tone from "tone";
 import { makeRecordedGroup } from "./recordedMix";
 import rows from "./shogun.json";
 import kit from "./forge.json";
+import handRows from "./hand.json";
+import { handName, handStudy } from "./handStudy";
 import windsIndex from "./wind.json";
 import { winds, isWind, type Wind } from "./windNames";
 import { windStudy } from "./windStudy";
@@ -28,6 +30,7 @@ function folder(profile: Profile) {
   if (isWind(profile)) return "wind";
   if (isBow(profile)) return "bow";
   if (isFret(profile)) return "fret";
+  if (profile === "hand") return "hand";
   return profile === "Forge" ? "forge" : "shogun";
 }
 const cacheFor = (profile: Profile) =>
@@ -37,7 +40,7 @@ const cacheFor = (profile: Profile) =>
   "-v1";
 const pianoCredit =
   "Salamander Grand Piano v3 · Alexander Holm · CC BY 3.0 · trimmed and remapped";
-export type Profile = "Lite" | "Studio" | "Forge" | Fret | Bow | Wind;
+export type Profile = "Lite" | "Studio" | "Forge" | "hand" | Fret | Bow | Wind;
 type Row =
   | ArticulatedSample
   | FretSample
@@ -49,6 +52,7 @@ function data(profile: Profile): Row[] {
   if (isWind(profile)) return windsIndex[profile];
   if (isBow(profile)) return chamber[profile];
   if (isFret(profile)) return banks[profile];
+  if (profile === "hand") return handRows;
   if (profile === "Forge") return kit;
   return profile === "Studio"
     ? rows
@@ -60,6 +64,7 @@ function study(profile: Profile): NoteClip {
   if (isWind(profile)) return windStudy(profile);
   if (isBow(profile)) return bowStudy(profile);
   if (isFret(profile)) return fretStudy(profile);
+  if (profile === "hand") return handStudy();
   return profile === "Forge" ? forgeStudy() : glassSteps();
 }
 
@@ -88,9 +93,11 @@ export async function installed(profile: Profile) {
     keys.has(new URL(url(profile, r), location.href).href),
   ).length;
 }
-export const removeShogun = exclusivePackOperation(async (profile: Profile = "Studio") => {
-  await caches.delete(cacheFor(profile));
-});
+export const removeShogun = exclusivePackOperation(
+  async (profile: Profile = "Studio") => {
+    await caches.delete(cacheFor(profile));
+  },
+);
 
 async function checked(response: Response, row: Row, signal: AbortSignal) {
   const bytes = await readVaultBytes(response, row.bytes, signal, true);
@@ -120,19 +127,20 @@ async function read(
     }
   }
   signal.throwIfAborted();
-  const request = () => fetch(path, {
-    mode: "same-origin",
-    redirect: "error",
-    credentials: "omit",
-    signal,
-    cache: "no-store",
-  });
+  const request = () =>
+    fetch(path, {
+      mode: "same-origin",
+      redirect: "error",
+      credentials: "omit",
+      signal,
+      cache: "no-store",
+    });
   // Retry a transport failure before response headers once within this slot.
   // Never retry an HTTP error or soften the content and hash checks.
   const response = await request().catch(async (error: unknown) => {
     signal.throwIfAborted();
     if (!(error instanceof TypeError) || !navigator.onLine) throw error;
-    await new Promise<void>(resolve => setTimeout(resolve, 150));
+    await new Promise<void>((resolve) => setTimeout(resolve, 150));
     signal.throwIfAborted();
     return request();
   });
@@ -179,13 +187,16 @@ export const addRecordedBank = exclusivePackOperation(async function (
   const fret = isFret(profile) ? profile : undefined;
   const bow = isBow(profile) ? profile : undefined;
   const wind = isWind(profile) ? profile : undefined;
-  const bankInfo = wind
-    ? winds[wind]
-    : bow
-      ? bows[bow]
-      : fret
-        ? frets[fret]
-        : undefined;
+  const bankInfo =
+    profile === "hand"
+      ? { name: handName, credit: "VCSL · Versilian Studios", voices: 16 }
+      : wind
+        ? winds[wind]
+        : bow
+          ? bows[bow]
+          : fret
+            ? frets[fret]
+            : undefined;
   const credit = bankInfo
     ? bankInfo.credit + " · CC0 1.0 · trimmed"
     : drums
@@ -248,15 +259,24 @@ export const addRecordedBank = exclusivePackOperation(async function (
             : ""),
   ];
   let done = 0;
-  const progress = (n: number) => { current(); onProgress(n); };
+  const progress = (n: number) => {
+    current();
+    onProgress(n);
+  };
   const transfers = orderedPackFiles(list, signal, current, (row, pending) =>
     read(profile, row, cache, pending),
   );
   // A single consumer keeps cache commits, decoding and SFZ generation ordered.
-  for await (const { row, payload: { path, bytes, cached } } of transfers) {
+  for await (const {
+    row,
+    payload: { path, bytes, cached },
+  } of transfers) {
     current();
     if (cache && !cached) {
-      await cache.put(path, new Response(bytes, { headers: { "Content-Type": "audio/flac" } }));
+      await cache.put(
+        path,
+        new Response(bytes, { headers: { "Content-Type": "audio/flac" } }),
+      );
       current();
     }
     if (!install) {
@@ -304,8 +324,16 @@ export const addRecordedBank = exclusivePackOperation(async function (
           "lovel=56 hivel=96",
           "lovel=97 hivel=127",
         ][row.layer - 1];
-        const choke =
-          row.key === 42 || row.key === 46 ? "group=1 off_by=1" : "";
+        // A muted strike closes its own drum. The opposite hand can ring on.
+        const group =
+          profile === "hand"
+            ? ({ 60: 1, 66: 1, 61: 2, 67: 2 } as Record<number, number>)[
+                row.key
+              ]
+            : row.key === 42 || row.key === 46
+              ? 1
+              : undefined;
+        const choke = group ? "group=" + group + " off_by=" + group : "";
         lines.push(
           `<region> sample=${name} lokey=${row.key} hikey=${row.key} pitch_keycenter=${row.key} ${layer} volume=${row.trimDb} loop_mode=one_shot ampeg_attack=0.002 ampeg_decay=0 ampeg_sustain=100 seq_length=2 seq_position=${row.take} ${choke}`,
         );
@@ -376,7 +404,11 @@ export const addRecordedBank = exclusivePackOperation(async function (
   const p = store.state.project;
   const groups = p.mixerBuses ?? [];
   const group = withMix
-    ? makeRecordedGroup(wind ?? bow ?? fret ?? drums, groups, makeId)
+    ? makeRecordedGroup(
+        profile === "hand" ? profile : (wind ?? bow ?? fret ?? drums),
+        groups,
+        makeId,
+      )
     : undefined;
   if (group) track.outputBusId = group.id;
   if (

@@ -1,0 +1,927 @@
+{
+  "schema": "studio-attack-comparison/1",
+  "fingerprintReport": "69567d20be05e4464fa5b3833dd79e7dbed39e0e6095aaae83a667490046b2ec",
+  "scope": "Selected pre-edit family and shared-source comparisons. Matches are candidates, not additional exact PCM matches.",
+  "method": "Channel mean or selected channel at 44100 Hz. Take 14500 samples from 650 samples before the first crossing of 2 percent of absolute peak, clipped to file bounds. Zero-pad to 32768 and omit DC. Divide FFT by magnitude raised to 0.85 with magnitude floored at 0.001 of maximum. Find maximum absolute normalized correlation across lags. Require at least 0.70 after whitening and 0.85 before whitening at the same lag.",
+  "comparisons": 94489,
+  "groups": [
+    {
+      "name": "Palm Room and World Percussion",
+      "leftFiles": 48,
+      "rightFiles": 231,
+      "internal": false,
+      "comparisons": 11088,
+      "strongestExcludedWhitened": 0.3655,
+      "pairs": [
+        {
+          "left": "hand/Tumba FM/014",
+          "right": "vault/World Percussion/308",
+          "pcm32Match": false,
+          "lagSamples": 3,
+          "correlation": 0.98337,
+          "whitened": 0.86111
+        },
+        {
+          "left": "hand/Tumba FM/014",
+          "right": "vault/World Percussion/309",
+          "pcm32Match": false,
+          "lagSamples": 32,
+          "correlation": 0.9802,
+          "whitened": 0.8187
+        },
+        {
+          "left": "hand/Tumba FM/015",
+          "right": "vault/World Percussion/310",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.98478,
+          "whitened": 0.79749
+        },
+        {
+          "left": "hand/Tumba FM/015",
+          "right": "vault/World Percussion/311",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 0.98168,
+          "whitened": 0.78327
+        },
+        {
+          "left": "hand/Tumba FM/016",
+          "right": "vault/World Percussion/304",
+          "pcm32Match": false,
+          "lagSamples": 34,
+          "correlation": 0.97363,
+          "whitened": 0.78807
+        },
+        {
+          "left": "hand/Tumba FM/016",
+          "right": "vault/World Percussion/305",
+          "pcm32Match": false,
+          "lagSamples": 34,
+          "correlation": 0.96821,
+          "whitened": 0.7842
+        },
+        {
+          "left": "hand/Tumba FM/017",
+          "right": "vault/World Percussion/306",
+          "pcm32Match": false,
+          "lagSamples": 21,
+          "correlation": 0.96688,
+          "whitened": 0.80844
+        },
+        {
+          "left": "hand/Tumba FM/017",
+          "right": "vault/World Percussion/307",
+          "pcm32Match": false,
+          "lagSamples": 20,
+          "correlation": 0.96245,
+          "whitened": 0.75857
+        },
+        {
+          "left": "hand/Quinto/020",
+          "right": "vault/World Percussion/288",
+          "pcm32Match": false,
+          "lagSamples": 23,
+          "correlation": 0.95086,
+          "whitened": 0.88534
+        },
+        {
+          "left": "hand/Quinto/020",
+          "right": "vault/World Percussion/289",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 0.97106,
+          "whitened": 0.89559
+        },
+        {
+          "left": "hand/Quinto/021",
+          "right": "vault/World Percussion/290",
+          "pcm32Match": false,
+          "lagSamples": 21,
+          "correlation": 0.9499,
+          "whitened": 0.88579
+        },
+        {
+          "left": "hand/Quinto/021",
+          "right": "vault/World Percussion/291",
+          "pcm32Match": false,
+          "lagSamples": 21,
+          "correlation": 0.97076,
+          "whitened": 0.88297
+        },
+        {
+          "left": "hand/Quinto/022",
+          "right": "vault/World Percussion/292",
+          "pcm32Match": false,
+          "lagSamples": 4,
+          "correlation": 0.95543,
+          "whitened": 0.74936
+        },
+        {
+          "left": "hand/Quinto/022",
+          "right": "vault/World Percussion/293",
+          "pcm32Match": false,
+          "lagSamples": 14,
+          "correlation": 0.96875,
+          "whitened": 0.81406
+        },
+        {
+          "left": "hand/Quinto/023",
+          "right": "vault/World Percussion/294",
+          "pcm32Match": false,
+          "lagSamples": 32,
+          "correlation": 0.9503,
+          "whitened": 0.89713
+        },
+        {
+          "left": "hand/Quinto/023",
+          "right": "vault/World Percussion/295",
+          "pcm32Match": false,
+          "lagSamples": 26,
+          "correlation": 0.97227,
+          "whitened": 0.90541
+        },
+        {
+          "left": "hand/Tumba/026",
+          "right": "vault/World Percussion/284",
+          "pcm32Match": false,
+          "lagSamples": 22,
+          "correlation": 0.91632,
+          "whitened": 0.84902
+        },
+        {
+          "left": "hand/Tumba/026",
+          "right": "vault/World Percussion/285",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 0.94386,
+          "whitened": 0.7888
+        },
+        {
+          "left": "hand/Tumba/027",
+          "right": "vault/World Percussion/286",
+          "pcm32Match": false,
+          "lagSamples": 4,
+          "correlation": 0.93014,
+          "whitened": 0.82708
+        },
+        {
+          "left": "hand/Tumba/027",
+          "right": "vault/World Percussion/287",
+          "pcm32Match": false,
+          "lagSamples": 3,
+          "correlation": 0.94887,
+          "whitened": 0.84758
+        },
+        {
+          "left": "hand/Tumba/028",
+          "right": "vault/World Percussion/282",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.92116,
+          "whitened": 0.82341
+        },
+        {
+          "left": "hand/Tumba/028",
+          "right": "vault/World Percussion/283",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.94747,
+          "whitened": 0.7671
+        },
+        {
+          "left": "hand/Conga/032",
+          "right": "vault/World Percussion/274",
+          "pcm32Match": false,
+          "lagSamples": 7,
+          "correlation": 0.97693,
+          "whitened": 0.85898
+        },
+        {
+          "left": "hand/Conga/032",
+          "right": "vault/World Percussion/275",
+          "pcm32Match": false,
+          "lagSamples": 7,
+          "correlation": 0.94938,
+          "whitened": 0.86225
+        },
+        {
+          "left": "hand/Conga/033",
+          "right": "vault/World Percussion/276",
+          "pcm32Match": false,
+          "lagSamples": 11,
+          "correlation": 0.97758,
+          "whitened": 0.88671
+        },
+        {
+          "left": "hand/Conga/033",
+          "right": "vault/World Percussion/277",
+          "pcm32Match": false,
+          "lagSamples": 11,
+          "correlation": 0.94964,
+          "whitened": 0.85017
+        },
+        {
+          "left": "hand/Conga/034",
+          "right": "vault/World Percussion/278",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.97926,
+          "whitened": 0.88349
+        },
+        {
+          "left": "hand/Conga/034",
+          "right": "vault/World Percussion/279",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 0.95319,
+          "whitened": 0.84708
+        },
+        {
+          "left": "hand/Conga/035",
+          "right": "vault/World Percussion/280",
+          "pcm32Match": false,
+          "lagSamples": 16,
+          "correlation": 0.97491,
+          "whitened": 0.87088
+        },
+        {
+          "left": "hand/Conga/035",
+          "right": "vault/World Percussion/281",
+          "pcm32Match": false,
+          "lagSamples": 0,
+          "correlation": 0.95097,
+          "whitened": 0.80506
+        }
+      ]
+    },
+    {
+      "name": "Palm Room left channel and Vault congas",
+      "leftFiles": 24,
+      "rightFiles": 38,
+      "internal": false,
+      "comparisons": 912,
+      "strongestExcludedWhitened": 0.663,
+      "pairs": [
+        {
+          "left": "hand/Tumba FM/014",
+          "right": "vault/World Percussion/308",
+          "pcm32Match": false,
+          "lagSamples": 3,
+          "correlation": 1.0,
+          "whitened": 0.99966
+        },
+        {
+          "left": "hand/Tumba FM/015",
+          "right": "vault/World Percussion/310",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.99999,
+          "whitened": 0.99942
+        },
+        {
+          "left": "hand/Tumba FM/016",
+          "right": "vault/World Percussion/304",
+          "pcm32Match": false,
+          "lagSamples": 34,
+          "correlation": 0.99999,
+          "whitened": 0.99972
+        },
+        {
+          "left": "hand/Tumba FM/017",
+          "right": "vault/World Percussion/306",
+          "pcm32Match": false,
+          "lagSamples": 21,
+          "correlation": 1.0,
+          "whitened": 0.99988
+        },
+        {
+          "left": "hand/Quinto/020",
+          "right": "vault/World Percussion/288",
+          "pcm32Match": false,
+          "lagSamples": 23,
+          "correlation": 0.99996,
+          "whitened": 0.99923
+        },
+        {
+          "left": "hand/Quinto/021",
+          "right": "vault/World Percussion/290",
+          "pcm32Match": false,
+          "lagSamples": 21,
+          "correlation": 0.99998,
+          "whitened": 0.9988
+        },
+        {
+          "left": "hand/Quinto/022",
+          "right": "vault/World Percussion/292",
+          "pcm32Match": false,
+          "lagSamples": 4,
+          "correlation": 1.0,
+          "whitened": 0.99985
+        },
+        {
+          "left": "hand/Quinto/023",
+          "right": "vault/World Percussion/294",
+          "pcm32Match": false,
+          "lagSamples": 32,
+          "correlation": 1.0,
+          "whitened": 0.99953
+        },
+        {
+          "left": "hand/Tumba/026",
+          "right": "vault/World Percussion/284",
+          "pcm32Match": false,
+          "lagSamples": 22,
+          "correlation": 0.99999,
+          "whitened": 0.99847
+        },
+        {
+          "left": "hand/Tumba/027",
+          "right": "vault/World Percussion/286",
+          "pcm32Match": false,
+          "lagSamples": 4,
+          "correlation": 0.99999,
+          "whitened": 0.99793
+        },
+        {
+          "left": "hand/Tumba/028",
+          "right": "vault/World Percussion/282",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.99997,
+          "whitened": 0.99741
+        },
+        {
+          "left": "hand/Conga/032",
+          "right": "vault/World Percussion/274",
+          "pcm32Match": false,
+          "lagSamples": 7,
+          "correlation": 1.0,
+          "whitened": 0.99842
+        },
+        {
+          "left": "hand/Conga/033",
+          "right": "vault/World Percussion/276",
+          "pcm32Match": false,
+          "lagSamples": 11,
+          "correlation": 1.0,
+          "whitened": 0.99932
+        },
+        {
+          "left": "hand/Conga/034",
+          "right": "vault/World Percussion/278",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.99999,
+          "whitened": 0.9972
+        },
+        {
+          "left": "hand/Conga/035",
+          "right": "vault/World Percussion/280",
+          "pcm32Match": false,
+          "lagSamples": 16,
+          "correlation": 1.0,
+          "whitened": 0.99957
+        }
+      ]
+    },
+    {
+      "name": "Palm Room right channel and Vault congas",
+      "leftFiles": 24,
+      "rightFiles": 38,
+      "internal": false,
+      "comparisons": 912,
+      "strongestExcludedWhitened": 0.66298,
+      "pairs": [
+        {
+          "left": "hand/Tumba FM/014",
+          "right": "vault/World Percussion/309",
+          "pcm32Match": false,
+          "lagSamples": 32,
+          "correlation": 0.9999,
+          "whitened": 0.99968
+        },
+        {
+          "left": "hand/Tumba FM/015",
+          "right": "vault/World Percussion/311",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 1.0,
+          "whitened": 0.99969
+        },
+        {
+          "left": "hand/Tumba FM/016",
+          "right": "vault/World Percussion/305",
+          "pcm32Match": false,
+          "lagSamples": 34,
+          "correlation": 1.0,
+          "whitened": 0.99984
+        },
+        {
+          "left": "hand/Tumba FM/017",
+          "right": "vault/World Percussion/307",
+          "pcm32Match": false,
+          "lagSamples": 20,
+          "correlation": 1.0,
+          "whitened": 0.99988
+        },
+        {
+          "left": "hand/Quinto/020",
+          "right": "vault/World Percussion/289",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 0.99998,
+          "whitened": 0.99843
+        },
+        {
+          "left": "hand/Quinto/021",
+          "right": "vault/World Percussion/291",
+          "pcm32Match": false,
+          "lagSamples": 21,
+          "correlation": 0.99998,
+          "whitened": 0.99733
+        },
+        {
+          "left": "hand/Quinto/022",
+          "right": "vault/World Percussion/293",
+          "pcm32Match": false,
+          "lagSamples": 14,
+          "correlation": 0.99999,
+          "whitened": 0.99893
+        },
+        {
+          "left": "hand/Quinto/023",
+          "right": "vault/World Percussion/295",
+          "pcm32Match": false,
+          "lagSamples": 26,
+          "correlation": 0.99999,
+          "whitened": 0.9984
+        },
+        {
+          "left": "hand/Tumba/026",
+          "right": "vault/World Percussion/285",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 0.99998,
+          "whitened": 0.997
+        },
+        {
+          "left": "hand/Tumba/027",
+          "right": "vault/World Percussion/287",
+          "pcm32Match": false,
+          "lagSamples": 3,
+          "correlation": 1.0,
+          "whitened": 0.99853
+        },
+        {
+          "left": "hand/Tumba/028",
+          "right": "vault/World Percussion/283",
+          "pcm32Match": false,
+          "lagSamples": 18,
+          "correlation": 0.99996,
+          "whitened": 0.99352
+        },
+        {
+          "left": "hand/Conga/032",
+          "right": "vault/World Percussion/275",
+          "pcm32Match": false,
+          "lagSamples": 7,
+          "correlation": 1.0,
+          "whitened": 0.99932
+        },
+        {
+          "left": "hand/Conga/033",
+          "right": "vault/World Percussion/277",
+          "pcm32Match": false,
+          "lagSamples": 11,
+          "correlation": 1.0,
+          "whitened": 0.99979
+        },
+        {
+          "left": "hand/Conga/034",
+          "right": "vault/World Percussion/279",
+          "pcm32Match": false,
+          "lagSamples": 17,
+          "correlation": 1.0,
+          "whitened": 0.99926
+        },
+        {
+          "left": "hand/Conga/035",
+          "right": "vault/World Percussion/281",
+          "pcm32Match": false,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 0.99984
+        }
+      ]
+    },
+    {
+      "name": "Palm Room and Stargate",
+      "leftFiles": 48,
+      "rightFiles": 141,
+      "internal": false,
+      "comparisons": 6768,
+      "strongestExcludedWhitened": 0.38302,
+      "pairs": []
+    },
+    {
+      "name": "Palm Room internal",
+      "leftFiles": 48,
+      "rightFiles": 48,
+      "internal": true,
+      "comparisons": 1128,
+      "strongestExcludedWhitened": 0.51526,
+      "pairs": []
+    },
+    {
+      "name": "World Percussion internal",
+      "leftFiles": 231,
+      "rightFiles": 231,
+      "internal": true,
+      "comparisons": 26565,
+      "strongestExcludedWhitened": 0.70122,
+      "pairs": []
+    },
+    {
+      "name": "World Percussion and Stargate Versilian",
+      "leftFiles": 231,
+      "rightFiles": 52,
+      "internal": false,
+      "comparisons": 12012,
+      "strongestExcludedWhitened": 0.34927,
+      "pairs": []
+    },
+    {
+      "name": "Factory VCSL and Vault Versilian",
+      "leftFiles": 62,
+      "rightFiles": 94,
+      "internal": false,
+      "comparisons": 5828,
+      "strongestExcludedWhitened": 0.67996,
+      "pairs": []
+    },
+    {
+      "name": "Forge and Stargate",
+      "leftFiles": 60,
+      "rightFiles": 141,
+      "internal": false,
+      "comparisons": 8460,
+      "strongestExcludedWhitened": 0.31792,
+      "pairs": []
+    },
+    {
+      "name": "Nylon guitars",
+      "leftFiles": 34,
+      "rightFiles": 38,
+      "internal": false,
+      "comparisons": 1292,
+      "strongestExcludedWhitened": 0.31977,
+      "pairs": [
+        {
+          "left": "fret/nylon/156",
+          "right": "vault/Spanish Classical/000",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/157",
+          "right": "vault/Spanish Classical/001",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/158",
+          "right": "vault/Spanish Classical/002",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/159",
+          "right": "vault/Spanish Classical/003",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/160",
+          "right": "vault/Spanish Classical/004",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/161",
+          "right": "vault/Spanish Classical/005",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/162",
+          "right": "vault/Spanish Classical/006",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/163",
+          "right": "vault/Spanish Classical/007",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/164",
+          "right": "vault/Spanish Classical/008",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/165",
+          "right": "vault/Spanish Classical/009",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/166",
+          "right": "vault/Spanish Classical/010",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/167",
+          "right": "vault/Spanish Classical/011",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/168",
+          "right": "vault/Spanish Classical/012",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/169",
+          "right": "vault/Spanish Classical/013",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/170",
+          "right": "vault/Spanish Classical/014",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/171",
+          "right": "vault/Spanish Classical/015",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/172",
+          "right": "vault/Spanish Classical/016",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/173",
+          "right": "vault/Spanish Classical/017",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/174",
+          "right": "vault/Spanish Classical/018",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/175",
+          "right": "vault/Spanish Classical/019",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/176",
+          "right": "vault/Spanish Classical/020",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/177",
+          "right": "vault/Spanish Classical/021",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/178",
+          "right": "vault/Spanish Classical/022",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/179",
+          "right": "vault/Spanish Classical/023",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/180",
+          "right": "vault/Spanish Classical/024",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/181",
+          "right": "vault/Spanish Classical/025",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/182",
+          "right": "vault/Spanish Classical/026",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/183",
+          "right": "vault/Spanish Classical/027",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/184",
+          "right": "vault/Spanish Classical/028",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/185",
+          "right": "vault/Spanish Classical/029",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/186",
+          "right": "vault/Spanish Classical/030",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/187",
+          "right": "vault/Spanish Classical/031",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/188",
+          "right": "vault/Spanish Classical/032",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        },
+        {
+          "left": "fret/nylon/189",
+          "right": "vault/Spanish Classical/033",
+          "pcm32Match": true,
+          "lagSamples": 0,
+          "correlation": 1.0,
+          "whitened": 1.0
+        }
+      ]
+    },
+    {
+      "name": "Electric guitars",
+      "leftFiles": 50,
+      "rightFiles": 52,
+      "internal": false,
+      "comparisons": 2600,
+      "strongestExcludedWhitened": 0.50911,
+      "pairs": []
+    },
+    {
+      "name": "Bass guitars",
+      "leftFiles": 156,
+      "rightFiles": 36,
+      "internal": false,
+      "comparisons": 5616,
+      "strongestExcludedWhitened": 0.61786,
+      "pairs": []
+    },
+    {
+      "name": "Fingered and picked bass",
+      "leftFiles": 104,
+      "rightFiles": 52,
+      "internal": false,
+      "comparisons": 5408,
+      "strongestExcludedWhitened": 0.66248,
+      "pairs": []
+    },
+    {
+      "name": "Clarinet",
+      "leftFiles": 64,
+      "rightFiles": 24,
+      "internal": false,
+      "comparisons": 1536,
+      "strongestExcludedWhitened": 0.39626,
+      "pairs": []
+    },
+    {
+      "name": "Double bass",
+      "leftFiles": 55,
+      "rightFiles": 12,
+      "internal": false,
+      "comparisons": 660,
+      "strongestExcludedWhitened": 0.55183,
+      "pairs": []
+    },
+    {
+      "name": "Cello sections",
+      "leftFiles": 72,
+      "rightFiles": 26,
+      "internal": false,
+      "comparisons": 1872,
+      "strongestExcludedWhitened": 0.16908,
+      "pairs": []
+    },
+    {
+      "name": "Grand pianos",
+      "leftFiles": 64,
+      "rightFiles": 12,
+      "internal": false,
+      "comparisons": 768,
+      "strongestExcludedWhitened": 0.27985,
+      "pairs": []
+    },
+    {
+      "name": "Upright and grand pianos",
+      "leftFiles": 14,
+      "rightFiles": 76,
+      "internal": false,
+      "comparisons": 1064,
+      "strongestExcludedWhitened": 0.37126,
+      "pairs": []
+    }
+  ]
+}

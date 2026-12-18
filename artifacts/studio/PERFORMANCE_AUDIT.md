@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The [Palm Room browser check](tests/hand.spec.ts) observes no hand-bank media while browsing. It checks 48 downloads, a warm verification, offline insertion and WAV after pack removal. Native device memory remains open.
+
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — Sample values alone can miss a larger reconstructed peak. Gain changes can create new peaks. Mixing two independent level targets would let normalization undo the limiter.
 
 **[Winds, installation and pitch editing · rc.15](../../docs/WIND_INSTRUMENTS.md)** — Serial requests multiplied network delay across samples. A pre-response failure interrupted an initial violin install. A partial master object could leave the mixer reading missing numerical values. Recovered settings preserve valid fields.

@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**Palm Room · rc.17** — [Eight mapped hand percussion pads](PALM_ROOM.md), two takes per layer, three velocities, matched mutes and editable mix. Windows Chrome desktop and touch profiles exercised. Hardware MIDI and physical phones remain open.
+
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — 8× reconstructed, stereo-linked export limiting is opt-in. It supports 16/24-bit stereo WAV and FLAC, up to 180 seconds including tail. This offline stage does not add to the eleven native mixer insert types.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Five additional on-demand banks use 282 recordings. File counts include sustained and alternating short notes. [Manual vocal pitch](MANUAL_PITCH.md) edits a single-voice take offline. Real-time correction remains open.

@@ -11,12 +11,12 @@ export function StatusToast() {
         ? "bg-yellow-600/90 text-black border-yellow-700"
         : "bg-graphite/95 text-foreground border-border";
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+    <div className="fixed bottom-4 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:w-[calc(100%-1.5rem)] left-1/2 -translate-x-1/2 z-50 pointer-events-none">
       <div
         role={variant === "error" ? "alert" : "status"}
         aria-live={variant === "error" ? "assertive" : "polite"}
         aria-atomic="true"
-        className={`pointer-events-auto px-4 py-2 rounded-md border font-mono text-xs uppercase tracking-wider ${color}`}
+        className={`px-4 py-2 rounded-md border font-mono text-xs break-words md:uppercase md:tracking-wider ${color}`}
       >
         {message}
       </div>

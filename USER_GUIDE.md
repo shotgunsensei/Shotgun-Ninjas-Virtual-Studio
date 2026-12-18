@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Palm Room](docs/PALM_ROOM.md)** is in Advanced → Sound Vault → Browse Sound Vault catalog. Add Harbor Steps for four editable bars. Select a pad with Tab and press Enter, play T Y U I and G H J K, or tap a drum. Use Hit velocity to change dynamics. Remove offline instrument keeps the recordings in saved songs.
+
 **[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — In Export song → Audio export settings choose integer WAV or FLAC, turn off normalization and choose a True-peak ceiling. Keep the song or selected range and tail within 180 seconds. Read the peak and reduction results in the dialog.
 
 **[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Choose Brass & woodwinds in Sound Vault. Compare dry and mixed examples, then add an instrument with MIDI. In [Vocal Lab](docs/MANUAL_PITCH.md), open Vocal pitch · Cleanup to move a detected note to its target and render a separate track.

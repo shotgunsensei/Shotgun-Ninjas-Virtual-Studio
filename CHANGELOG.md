@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.6.0-rc.17 · Palm Room
+
+Eight playable hand drums use 48 recorded mappings and the editable Harbor Steps study. The [comparison](docs/evidence/hand/pcm-audit.md) identifies 15 source takes shared with earlier Vault edits. Short phone layouts keep the pads and hit velocity together. Status messages clear the action bar. Safari qualification now reports a silent independent input failure separately from Studio checks.
+
 **[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — Added an optional linked, two-pass intersample limiter for short integer PCM mixdowns. Preserved existing live master behavior, recording, float output and stem rendering. Added a production browser check for the full freeze, restore and download sequence.
 
 **[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Added flute, clarinet, French horn, trumpet and tenor trombone. Bounded transfer slots preserve ordering. Vocal Lab edits measured notes on an independent take. Partial master settings receive defaults for missing values during restore.

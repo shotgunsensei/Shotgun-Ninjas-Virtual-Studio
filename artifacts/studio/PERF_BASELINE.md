@@ -1,5 +1,7 @@
 # Performance Baseline
 
+Palm Room uses 1,291,173 encoded bytes and 15,610,608 decoded stereo bytes at 48 kHz. [Local timings](../../docs/evidence/hand/hand.json) include UI and disk cache overhead.
+
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — The 12 kHz burst has an intersample peak above full scale. Use the same source with bypass for level and timing comparisons. Qualify first use separately from warm conversion.
 
 **[Winds, installation and pitch editing · rc.15](../../docs/WIND_INSTRUMENTS.md)** — The largest new bank needs 13,144,152 bytes of mono PCM at 48 kHz. The 282 files total 12,374,140 bytes plus 2,220,447 preview bytes. Measure cache hits separately from a cold origin.
