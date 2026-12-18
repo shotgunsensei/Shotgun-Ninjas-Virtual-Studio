@@ -182,6 +182,7 @@ test("linked 808 pitches survive undo, storage and restore and slide on the tran
 
 test("Tactical 808 retains its preset glide without sound overrides and releases the current key", async ({ page }) => {
   await page.goto("/studio", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first()).toBeVisible();
   const result = await page.evaluate(async () => {
     const { Tuned808 } = await import("/src/lib/audio/tuned808.ts");
     const { findPreset } = await import("/src/lib/audio/sounds/presets.ts");
