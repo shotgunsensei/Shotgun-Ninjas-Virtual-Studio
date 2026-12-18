@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+[Seven-size comparison and playback tour](evidence/layout14/README.md) · [rc.10 production files](evidence/rc10/publication.json) · [rc.11 production files](evidence/rc11/publication.json)
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Verify the earliest impulse and the tail, automation, bypass, floating editor, orphaned slot, repaired project and independent vocal takes. To roll back save an archive with media. Remove cabinets in a copy, then test that copy in rc.13. Keep the original and impulse.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Run the Bow verifier and all instrument browser cases. Verify 307 deliveries, three notices and eight studio previews against the active deployment. Compare the SHA-256 digest of the retained release index with the previous publication.
