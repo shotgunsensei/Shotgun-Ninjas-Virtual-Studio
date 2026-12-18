@@ -1,10 +1,11 @@
+import { createCabinet } from "./cabinetResponse";
 import { createKeyCompressor } from "./keyCompressor";
 import type { MixerBus, MixerBusInsert } from "../../types";
 import { createAmpProcessing, type AmpProcessing } from "./ampProcessing";
 import { busCompressorLatencySamples, nativeCompressorLatencySamples } from "./mixerDelayCompensation";
 import { createMixerFade, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
 
-type MixerInsertNode = BiquadFilterNode | DynamicsCompressorNode;
+type MixerInsertNode = BiquadFilterNode | DynamicsCompressorNode | ConvolverNode;
 export type MixerInsertSlot = {
   settings: MixerBusInsert;
   node?: MixerInsertNode;
@@ -57,7 +58,12 @@ export function createMixerBusInsertChain(
       let node: MixerInsertNode | undefined;
       const key = insert.kind === "sidechain" ? createKeyCompressor(context) : undefined;
       const amp = insert.kind === "amp" ? createAmpProcessing(context) : undefined;
-      if (insert.kind === "compressor") {
+      if (insert.kind === "cabinet") {
+        node = createCabinet(context, insert.response!);
+        // Let a replacement impulse hear a full block of history before
+        // switching the live branch. No lookahead on the playback path.
+        if (liveTransitions && level === 0) branch.readyAt += node.buffer!.duration;
+      } else if (insert.kind === "compressor") {
         const compressor = context.createDynamicsCompressor();
         compressor.attack.value = 0.003;
         compressor.release.value = 0.15;
@@ -103,10 +109,11 @@ export function createMixerBusInsertChain(
 
   return {
     update(bus: MixerBus, apply: InsertSettings): boolean {
-      const enabled = bus.inserts?.filter((insert) => insert.enabled) ?? [];
+      const enabled = bus.inserts?.filter(insert => insert.enabled && (insert.kind !== "cabinet" || insert.response)) ?? [];
       const currentIds = current && [...current.inserts.keys()];
       if (current && currentIds!.length === enabled.length && enabled.every((insert, index) =>
         insert.id === currentIds![index] && insert.kind === current!.inserts.get(insert.id)?.settings.kind &&
+        (insert.kind !== "cabinet" || insert.response === (current!.inserts.get(insert.id)?.settings as typeof insert).response) &&
         (insert.kind !== "sidechain" || insert.keyTrackId === (current!.inserts.get(insert.id)?.settings as typeof insert).keyTrackId),
       )) {
         for (const insert of enabled) {

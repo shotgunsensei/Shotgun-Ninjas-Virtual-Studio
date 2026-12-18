@@ -37,18 +37,20 @@ import { normalizeTrackTrim } from "../audio/trackMixControls";
  *   v12 — Preserve track trim, polarity, pre-fader sends and versioned native mixer inserts.
  *   v13 — Preserve clip gain, playback-relative fades and track-keyed compression.
  *   v14 — Preserve dormant MIDI during a reversible instrument freeze.
+ *   v15 — Preserve local cabinet responses, including bypassed inserts.
  */
-export const CURRENT_SCHEMA_VERSION = 14;
+export const CURRENT_SCHEMA_VERSION = 15;
 
 /** Emit the lowest writer version that preserves the project's behavior. */
 export function projectWriteSchemaVersion({ tracks, mixerBuses }: Pick<Project, "tracks" | "mixerBuses">): number {
+  if (mixerBuses?.some(bus => bus.inserts?.some(insert => insert.kind === "cabinet"))) return 15;
   if (tracks.some(t => t.frozenMidi)) return 14;
   if (tracks.some(t => t.audioClips?.some(c => c.envelope)) ||
       mixerBuses?.some(bus => bus.inserts?.some(insert => insert.kind === "sidechain"))) return 13;
   if (tracks.some((track) => normalizeTrackTrim(track.trimDb) !== undefined || track.polarityInverted === true ||
       track.preFaderAuxSends?.length)) return 12;
   if (mixerBuses?.some((bus) => bus.inserts?.some((insert) => insert.parameterVersion !== undefined || insert.mix !== undefined ||
-      (insert.kind !== "compressor" && insert.kind !== "sidechain" && (("q" in insert && insert.q !== undefined) || insert.gain !== undefined || !["highpass", "lowpass"].includes(insert.kind)))) ||
+      (insert.kind !== "compressor" && insert.kind !== "sidechain" && insert.kind !== "cabinet" && (("q" in insert && insert.q !== undefined) || insert.gain !== undefined || !["highpass", "lowpass"].includes(insert.kind)))) ||
       bus.automationLanes?.some((lane) => lane.interpolation === "smooth" || ["gain", "q", "mix"].includes(lane.param)))) return 12;
   if (mixerBuses?.some((bus) => bus.automationLanes?.some((lane) => "targetId" in lane && lane.breakpoints.length > 0))) return 11;
   if (mixerBuses?.some((bus) => bus.solo || bus.inserts?.length || bus.automationLanes?.length ||

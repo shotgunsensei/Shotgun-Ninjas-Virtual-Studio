@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T17:56:32.383Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "92c672641e68ac46ddf55110928aec10f51c204d",
+  "githubTree": "a62d814b9652c0c32d322a3358fe9ad34a465f14",
+  "build": {
+    "version": "4.6.0-rc.11",
+    "revision": "4117052df75408b7f0ddae393dba038c440a7268",
+    "builtAt": "2026-12-18T17:54:01.476Z"
+  },
+  "entry": "/assets/index-BXATIcrZ.js",
+  "active": 123,
+  "activeSha256": "a55045e533e217464cc921e2190dbaa7687cd9fa0fe3ec327fac395722c1dd2e",
+  "retained": 122,
+  "retainedSha256": "8e8872def09253a49c22a1deb08bc0f91da61e2c8a453ac4bba636f9de1a2fbb",
+  "uniqueBundles": 223,
+  "mediaAndMetadata": 398
+}

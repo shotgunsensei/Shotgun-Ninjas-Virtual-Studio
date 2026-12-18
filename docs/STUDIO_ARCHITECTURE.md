@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — A bus insert stores a bounded impulse and uses one convolution graph for transport and bounce. Project-only exports omit the response audio and retain a relinking slot. The vocal worker produces an additional muted take.
+
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Bowed strings reuse the existing recorded instrument component, shared downloader, imported SFZ subset, project commands and native voice with an articulation panel. Each study remains an ordinary MIDI clip.
 
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — The transport and offline renderer call the same native oscillator strip. The drum lane writer emits ordinary notes. WAV and FLAC accept the same integer frames. Only FLAC starts the new encoding worker.

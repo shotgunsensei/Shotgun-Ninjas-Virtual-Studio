@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Cabinet responses and vocal cleanup · rc.14](../../docs/CABINET.md)** — Use signed PCM probes at 44.1, 48, 88.2 and 96 kHz. Compare filtered and bypassed responses, including the tail-only range. The offline vocal tests report a separate 7.66 dB reduction in a steady-noise interval.
+
 **[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — Record cold install and warm verification separately for each bank. The local single-run observations in the guide include UI waits and independent dry, mix and bypass bounces.
 
 **[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Separate the 200 ms pitch transition from a zero-glide attack. Match integer PCM between paired short renders. Preserve separate long WAV and dense playback tests.

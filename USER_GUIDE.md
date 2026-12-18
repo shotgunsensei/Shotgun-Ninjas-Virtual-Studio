@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — In Amp Arsenal use Load cabinet IR after an amp and compare bypass or wet blend. Open [Vocal pitch · Cleanup](docs/VOCAL_CLEANUP.md) for sharp consonants or a steady noise profile. Audition the processed copy before replacing a take. Click the zoom percentage for 100% at any time.
+
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — In Sound Vault choose Bowed strings. Add a study or an empty instrument. Hold C0, C♯0 or D0 just before a phrase to select bow, spiccato or pizzicato. On the instrument use the three articulation buttons. Keep those low switch notes with the MIDI.
 
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Select an 808 bass, connect its notes and apply glide. In Beat Forge choose a lane and set cycle, hits, rotation and accents. Export song offers stereo FLAC for integer PCM. Stems stay WAV.

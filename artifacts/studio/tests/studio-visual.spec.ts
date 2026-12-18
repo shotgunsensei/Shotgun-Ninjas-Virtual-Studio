@@ -112,7 +112,8 @@ test("workspace tour during transport", async ({ page }) => {
       animations: "disabled",
     });
   };
-  await page.getByRole("button", { name: "Fit song to timeline" }).click();
+  const initialFit = page.getByRole("button", { name: "Fit song to timeline" });
+  if ((await initialFit.getAttribute("aria-pressed")) !== "true") await initialFit.click();
   await take("studio-workspace");
   for (const [target, file] of [
     ["Mix Chamber", "console"],
@@ -139,4 +140,30 @@ test("workspace tour during transport", async ({ page }) => {
       await page.keyboard.press("Escape");
   }
   await page.getByRole("button", { name: "Stop", exact: true }).first().click();
+});
+
+test("four bars fill the visible arrangement until manual zoom takes over", async ({ page }) => {
+  await page.setViewportSize({ width: 1480, height: 940 });
+  await page.goto("/studio");
+  const scroll = page.getByTestId("arrangement-scroll");
+  const strip = page.getByTestId("sections-strip");
+  const fit = page.getByRole("button", { name: "Fit song to timeline" });
+  const output = page.getByRole("group", { name: "Master output", exact: true });
+  for (const [width,height] of [[1480,940],[1366,768],[1024,768],[1920,1080],[2560,1440]]) {
+    await page.setViewportSize({ width, height });
+    await expect(fit).toHaveAttribute("aria-pressed","true");
+    await expect.poll(async () => Math.abs(
+      await scroll.evaluate(x => x.clientWidth) - await strip.evaluate(x => x.offsetWidth)
+    )).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId("add-section-button")).toBeInViewport({ ratio: 1 });
+    await expect(output).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => width - await output.evaluate(x => x.getBoundingClientRect().right)).toBeLessThanOrEqual(14);
+  }
+  const reset = page.getByRole("button", { name: "Reset timeline zoom" });
+  await reset.click();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(reset).toHaveText("100%");
+  await expect(fit).toHaveAttribute("aria-pressed","false");
+  await fit.click();
+  await expect(fit).toHaveAttribute("aria-pressed","true");
 });

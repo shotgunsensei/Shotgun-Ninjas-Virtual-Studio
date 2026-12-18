@@ -1,0 +1,37 @@
+{
+  "decoder": "libsndfile 1.2.2",
+  "files": {
+    "amp.wav": {
+      "sha256": "d5720b522a51ddb715ae052a1e94a3aab51d560c70b7bae42e65c0e91bd501c3",
+      "bytes": 316844,
+      "rate": 48000,
+      "channels": 2,
+      "frames": 52800,
+      "encoding": "PCM_24",
+      "peak": 0.48119330406188965,
+      "rms": 0.11270298403033177,
+      "leftTailRms": 0.00034245865247843344
+    },
+    "cabinet.wav": {
+      "sha256": "622cea3cfbe755fc7f393d8d2ed7650c09769b0f33c4ebc4ae2aed0e26a33631",
+      "bytes": 316844,
+      "rate": 48000,
+      "channels": 2,
+      "frames": 52800,
+      "encoding": "PCM_24",
+      "peak": 0.437466025352478,
+      "rms": 0.09916376969440374,
+      "leftTailRms": 0.014765338997710722
+    },
+    "impulse.wav": {
+      "sha256": "c89d90b2a0b041051c10f150dc59a6207d94d7798c43cc029df6e81a0d0bdc7a",
+      "bytes": 5806,
+      "rate": 48000,
+      "channels": 1,
+      "frames": 2881,
+      "encoding": "PCM_16",
+      "peak": 0.5,
+      "rms": 0.013984979610758109
+    }
+  }
+}

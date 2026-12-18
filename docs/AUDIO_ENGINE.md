@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Load short mono or stereo impulses. The automated wet mix uses the existing insert parameter. De-essing attenuates a selected band dynamically. Noise reduction estimates steady room tone. Both render in [Vocal Lab](VOCAL_CLEANUP.md), outside the live mixer.
+
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — MIDI 12–14 switch bow, spiccato and pizzicato. The 68 sustained zones have crossfaded loop boundaries, two recorded layers and 8 or 12 voices per track. The remaining 239 are short strokes or plucks.
 
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Oscillator pitch slides linearly in semitones. New attacks release the previous oscillator over four milliseconds. The shared integer quantizer feeds stereo FLAC in bounded batches. Compare decoded samples before assessing compression size.

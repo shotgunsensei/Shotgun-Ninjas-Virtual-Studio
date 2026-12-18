@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+**[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Exercise cabinet, cabinet-processing and vocal-cleanup beside freeze, storage and portable recovery. Require independent first-tap and wet tests. The de-esser and noise profile are offline. Check the seven sizes after changing timeline fit or transport groups.
+
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Verify the 307 distinct CC0 sources and both preview versions with scripts/bow/verify.py. Run bow, fret, forge-room, shogun and recorded mix tests together. Compare attacks for all three switches, preserve project media after pack removal and check the 320-pixel catalog.
 
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Check tuned-bass, rhythm-lane and flac alongside mapped retriggers, PCM and WAV. Decode the paired files independently. Keep real iOS touch and text inputs separate from simulated browser profiles.

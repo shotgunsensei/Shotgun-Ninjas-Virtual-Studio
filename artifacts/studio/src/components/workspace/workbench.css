@@ -123,6 +123,16 @@
 }
 
 .workbench-transport > * { flex-shrink: 0; }
+.workbench-output {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-inline-start: auto;
+  gap: inherit;
+}
+.workbench-output > * { flex-shrink: 0; }
 .workbench-transport .workbench-spacer { flex: 1 0 0; }
 .studio-workbench[data-controls="comfortable"] .workbench-playback > button { min-width: 44px; min-height: 44px; }
 

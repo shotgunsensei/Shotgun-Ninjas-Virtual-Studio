@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — The cabinet impulse and listening signals are original tests. A verified CC0 clarinet was used as a preservation control. User-loaded impulses remain user media. Review distribution rights before sharing archives.
+
 The [rc.13 file inventory](evidence/bow/inventory.json) covers 1,307 indexed WAV and FLAC deliveries across eight inventories. The 34 confirmed guitar overlaps reduce the upper bound to 1,273 performances. Further source edits can share performances. Many files are components of a single bank, so this cannot establish 1,000 independent catalog items. Run `python scripts/instrument-inventory.py` for delivery hashes and byte counts. Only index digests normalize CRLF to LF.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — VSCO 2 Community Edition, CC0. The bank manifest pins source paths, original and delivery hashes, loop adaptations, notices, four studies and eight auditions. The [source comparison](evidence/bow/overlap.json) found no reused source paths or hashes across the six comparison inventories.

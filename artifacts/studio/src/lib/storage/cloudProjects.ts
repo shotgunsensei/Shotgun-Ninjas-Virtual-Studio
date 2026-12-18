@@ -1,3 +1,5 @@
+import { readCabinetResponse, cabinetsFit, withoutCabinetAudio } from "../audio/cabinetResponse";
+import { waveHeader } from "../export/wav";
 import { openDB } from "idb";
 import type { Project } from "../../types";
 import { parseProjectJson, projectHasUnembeddableSamples, remapPadSampleKeys, remapSampleInstrument, saveProject } from "./db";
@@ -51,6 +53,9 @@ export async function captureCloudProject(project: Project, maxAssetBytes: numbe
     throw new Error("Restore the missing project media before syncing to cloud.");
   }
   const { id: _id, updatedAt: _updated, tracks, samples, chopLab, ...settings } = project;
+  // Keep impulse bytes in the existing access-controlled media set, never
+  // in shared JSON metadata. A bus and its response links change atomically.
+  if (settings.mixerBuses) settings.mixerBuses = withoutCabinetAudio(settings.mixerBuses);
   const document: CloudDocument = { project: { value: {
     version: 1, settings: { ...settings, schemaVersion: projectWriteSchemaVersion(project) },
     tracks: tracks.map(track => track.id), samples: (samples ?? []).map(sample => sample.id),
@@ -63,6 +68,19 @@ export async function captureCloudProject(project: Project, maxAssetBytes: numbe
     blobs.set(hash, blob);
     return hash;
   }
+  const cabinetNames: Record<string, string> = {};
+  for (const [b, bus] of (project.mixerBuses ?? []).entries()) {
+    for (const [i, insert] of (bus.inserts ?? []).entries()) {
+      if (insert.kind !== "cabinet" || !insert.response) continue;
+      const { channels, sampleRate, samples, name } = insert.response;
+      const bytes = Uint8Array.from(atob(samples), c => c.charCodeAt(0));
+      const header = waveHeader(bytes.length / (channels * 4), channels, sampleRate, 32);
+      const key = `cabinet-${b}-${i}`;
+      cabinetNames[key] = name;
+      document.project.assets[key] = (await digest(new Blob([header, bytes], { type: "audio/wav" })))!;
+    }
+  }
+  if (Object.keys(cabinetNames).length) document.project.value.cabinetNames = cabinetNames;
   const sampleKeys = new Map((samples ?? []).map(sample => [sample.blobKey, sampleKey(sample.id)]));
   for (const track of tracks) {
     const assets: Section["assets"] = {};
@@ -125,6 +143,17 @@ export async function saveCloudCopy(document: CloudDocument, fetchAsset: (hash: 
     }
     return blob;
   }
+  for (const [b, bus] of (project.mixerBuses ?? []).entries()) {
+    for (const [i, insert] of (bus.inserts ?? []).entries()) {
+      if (insert.kind !== "cabinet") continue;
+      const key = `cabinet-${b}-${i}`;
+      const file = await hydrate(document.project.assets[key]);
+      const name = (root.cabinetNames as Record<string, unknown> | undefined)?.[key];
+      if (!file || typeof name !== "string") throw Error("Missing cabinet media. Keep the original project and retry.");
+      insert.response = await readCabinetResponse(new File([file], name));
+    }
+  }
+  if (!cabinetsFit(project.mixerBuses ?? [])) throw Error("Cabinet processing memory is full.");
   for (const track of project.tracks) {
     for (const clip of track.audioClips) clip.blob = await hydrate(document[`track/${track.id}`]?.assets[clip.id]);
   }

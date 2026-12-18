@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Test cabinets on actual interfaces and review processed vocal material with permission. Keep multi-band processing, true peak limiting, broader automation and tempo maps as separate acceptance targets.
+
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Verify brass and woodwinds against all existing banks and Vault sources. Keep solo and section labels distinct and the loop adaptation explicit.
 
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Characterize long FLAC peak memory, key slides through loop wrap and physical touch input. Continue with orchestral recordings and measured vocal and cabinet processing.

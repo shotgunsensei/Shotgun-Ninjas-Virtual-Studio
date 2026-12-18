@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T17:49:35.105Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "20f802c9d0809d5b8da20e7895a5c2d59bd1b1f8",
+  "githubTree": "34ab748e4b36f840ff5d05e64b7d9de114ef80de",
+  "build": {
+    "version": "4.6.0-rc.10",
+    "revision": "370b60a8fb7fa67885c730465054cb5e92a0bcb9",
+    "builtAt": "2026-12-18T17:47:05.496Z"
+  },
+  "entry": "/assets/index-Ba6RE27b.js",
+  "active": 122,
+  "activeSha256": "8e8872def09253a49c22a1deb08bc0f91da61e2c8a453ac4bba636f9de1a2fbb",
+  "retained": 120,
+  "retainedSha256": "ca210672496d163b43bfd346e564a32a3615a8f095833ca51712c30dead98036",
+  "uniqueBundles": 220,
+  "mediaAndMetadata": 398
+}

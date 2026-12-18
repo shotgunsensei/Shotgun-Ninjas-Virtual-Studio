@@ -5,9 +5,15 @@ export interface InstrumentWaveInfo {
   embeddedLoop: boolean;
 }
 
-const waveInfo = new WeakMap<Blob, Promise<InstrumentWaveInfo>>();
+interface WaveLayout extends InstrumentWaveInfo {
+  codec: number;
+  bits: number;
+  dataOffset: number;
+}
 
-export function inspectInstrumentWave(file: Blob, name: string): Promise<InstrumentWaveInfo> {
+const waveInfo = new WeakMap<Blob, Promise<WaveLayout>>();
+
+export function inspectInstrumentWave(file: Blob, name: string): Promise<WaveLayout> {
   const existing = waveInfo.get(file);
   if (existing) return existing;
   const pending = readWave(file, name);
@@ -17,14 +23,15 @@ export function inspectInstrumentWave(file: Blob, name: string): Promise<Instrum
 }
 
 /** Inspect headers in bounded slices before asking the browser to allocate PCM. */
-async function readWave(file: Blob, name: string): Promise<InstrumentWaveInfo> {
+async function readWave(file: Blob, name: string): Promise<WaveLayout> {
   const fail = (): never => { throw new Error(`"${name}" must be a complete mono or stereo PCM WAV file.`); };
   const header = new DataView(await file.slice(0, 12).arrayBuffer());
   if (header.byteLength !== 12 || header.getUint32(0) !== 0x52494646 || header.getUint32(8) !== 0x57415645) fail();
   const limit = header.getUint32(4, true) + 8;
   if (limit > file.size || limit < 12) fail();
-  let format: { sampleRate: number; channels: number; frameBytes: number } | undefined;
+  let format: { sampleRate: number; channels: number; frameBytes: number; codec: number; bits: number } | undefined;
   let dataBytes = 0;
+  let dataOffset = 0;
   let embeddedLoop = false;
   let offset = 12;
   for (let inspected = 0; offset + 8 <= limit && inspected < 128; inspected++) {
@@ -49,12 +56,13 @@ async function readWave(file: Blob, name: string): Promise<InstrumentWaveInfo> {
         if (!((codec === 1 && [8, 16, 24, 32].includes(bits)) || (codec === 3 && bits === 32)) ||
             ![1, 2].includes(channels) || sampleRate < 8000 || sampleRate > 192000 ||
             frameBytes !== channels * bits / 8) fail();
-        format = { channels, sampleRate, frameBytes };
+        format = { channels, sampleRate, frameBytes, codec, bits };
         break;
       }
       case 0x64617461:
         if (dataBytes) fail();
         dataBytes = length;
+        dataOffset = position;
         break;
       case 0x736d706c: {
         if (length < 36) fail();
@@ -65,7 +73,7 @@ async function readWave(file: Blob, name: string): Promise<InstrumentWaveInfo> {
     }
   }
   if (offset !== limit || !format || dataBytes < format.frameBytes || dataBytes % format.frameBytes) return fail();
-  return { ...format, frames: dataBytes / format.frameBytes, embeddedLoop };
+  return { ...format, dataOffset, frames: dataBytes / format.frameBytes, embeddedLoop };
 }
 
 export function instrumentPcmBytes(info: InstrumentWaveInfo, sampleRate: number): number {
