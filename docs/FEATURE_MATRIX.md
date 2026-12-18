@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Two revised synthesis voices, no new preset or processor entries. Drum cycles commit standard MIDI. 16/24-bit FLAC mixdowns use the shared native PCM path at four sample rates. No FLAC stems or float FLAC.
+
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Mic capture has three choices. Punch and comp retain sources. [Freeze and thaw](TRACK_FREEZE.md) cover pitched MIDI-only tracks, with a rendered audio lane retained when thawing.
 
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Four playable CC0 banks with editable performances, a fretboard and optional mixer groups. The four scores and eight rendered comparisons are excluded from the 240 source recordings.

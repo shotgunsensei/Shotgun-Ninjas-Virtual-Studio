@@ -17,13 +17,14 @@ export async function startSafariSession(open, simulator, onRetry) {
 // https://github.com/garrytan/gstack/issues/3058
 // https://bugs.webkit.org/show_bug.cgi?id=322937
 export async function performSimulatorTap(command, point, elementId) {
+  // A 100 ms hold stretched to 2408 ms on iOS 18 under load. Keep
+  // down and up in consecutive ticks in one command to avoid a long press.
   try {
     await command("POST", "/actions", { actions: [{
       type: "pointer", id: "finger", parameters: { pointerType: "touch" },
       actions: [
         { type: "pointerMove", origin: "viewport", duration: 0, x: point.x, y: point.y },
         { type: "pointerDown", button: 0 },
-        { type: "pause", duration: 100 },
         { type: "pointerUp", button: 0 },
       ],
     }] });

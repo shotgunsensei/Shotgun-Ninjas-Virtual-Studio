@@ -1187,6 +1187,8 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
           onChange={(e) => getStore().patchProject({ name: e.target.value })}
           className="h-8 min-w-0 bg-background border-border px-2 font-mono text-sm"
           aria-label="Project name"
+          autoCorrect="off"
+          spellCheck={false}
           data-testid="project-name-input"
         />
       </div>

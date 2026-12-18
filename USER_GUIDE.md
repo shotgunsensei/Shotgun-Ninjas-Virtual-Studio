@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Select an 808 bass, connect its notes and apply glide. In Beat Forge choose a lane and set cycle, hits, rotation and accents. Export song offers stereo FLAC for integer PCM. Stems stay WAV.
+
 **[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — Stop and arm a recording track in Vocal Lab. Choose Punch for a specific beat interval. Select a region from a take lane to replace a section. In Advanced → Tracks, open the options for an unarmed MIDI instrument to [freeze and thaw](docs/TRACK_FREEZE.md).
 
 **[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Choose Advanced → Sound Vault → Browse Sound Vault catalog → Bass & guitar. Keep an instrument offline, select its sound, then stop and choose Add with MIDI. Shift the first fret to reach other notes. Use C4 or C♯4 on Hollow Five for plucked or short notes.

@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Characterize long FLAC peak memory, key slides through loop wrap and physical touch input. Continue with orchestral recordings and measured vocal and cabinet processing.
+
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Verify physical input and background recovery. Extend single-pass comping to loop stacks and expand freeze beyond pitched sources when mixer parity allows.
 
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Finish additional guitar articulations and qualify longer releases and expanded orchestral recordings on physical devices. Keep the separate iOS trusted-click gate.

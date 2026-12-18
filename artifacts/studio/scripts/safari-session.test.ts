@@ -69,7 +69,6 @@ test("iPhone submits one full gesture and releases it before returning for each 
       actions: [
         { type: "pointerMove", origin: "viewport", duration: 0, ...center },
         { type: "pointerDown", button: 0 },
-        { type: "pause", duration: 100 },
         { type: "pointerUp", button: 0 },
       ],
     }] }],

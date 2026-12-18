@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — The title and creator travel in FLAC metadata. Review them before sharing. Encoding runs locally in a module worker. The Safari harness uses a fresh test origin with generated titles.
+
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Recording still requires local permission. Capture does not send media to a server. The project validator checks frozen notes alongside active notes. Older readers must thaw before downgrade using a current reader.
 
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Only the requested recording set or excerpt downloads from the static site. Verify the manifest and all on-disk notices before publication. No accounts, uploads or new hosted service.

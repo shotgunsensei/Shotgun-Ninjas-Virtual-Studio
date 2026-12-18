@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Oscillator pitch slides linearly in semitones. New attacks release the previous oscillator over four milliseconds. The shared integer quantizer feeds stereo FLAC in bounded batches. Compare decoded samples before assessing compression size.
+
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — The optional worklet passes reusable PCM blocks to a 24-bit encoder. Punch is gated by the scheduled transport edge. The [freeze command](TRACK_FREEZE.md) reuses the dry stem renderer and retains live routing.
 
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Hollow Five supports a short articulation, release samples and three pluck dynamics. Bolt Five uses two pick velocities. Cedar Nylon uses gain over one dynamic. Neon Bridge uses two takes per layer with single dynamics at the top.
