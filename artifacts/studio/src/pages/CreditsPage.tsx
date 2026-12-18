@@ -192,6 +192,12 @@ export default function CreditsPage() {
           Karoryfer Samples, Black And Blue Basses v1.002. FreePats, Spanish classical guitar by Roberto and Electric Guitar FSBS clean bridge. CC0 1.0. Selected, trimmed, tuned and remapped.
           {" "}<a className="underline" href="/fret/manifest.json">Sources, credits and recording hashes</a>
         </section>
+        <section className="text-sm leading-relaxed">
+          <SectionHeader>Solstice · Amber Row · Ember Row · Bedrock</SectionHeader>
+          <a className="underline" href="https://versilian-studios.com/vsco-community/">Versilian Studios, VSCO 2 Community Edition</a>.
+          Library recordings by Sam Gossner (Versilian Studios) and Simon Dalzell (Ivy Audio). Sample cutting by Elan Hickler / Soundemote. CC0 1.0. Studio downmixed, tuned, trimmed, looped and remapped these recordings.
+          {" "}<a className="underline" href="/bow/manifest.json">Sources and recording hashes</a>
+        </section>
       </main>
 
       <PageFooter />

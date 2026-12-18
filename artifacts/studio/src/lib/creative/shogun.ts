@@ -2,6 +2,9 @@ import * as Tone from "tone";
 import { makeRecordedGroup } from "./recordedMix";
 import rows from "./shogun.json";
 import kit from "./forge.json";
+import chamber from "./bow.json";
+import { bows, isBow, type Bow } from "./bowNames";
+import { bowStudy, bowRegion, type BowSample } from "./bowStudy";
 import banks from "./fret.json";
 import { frets, isFret, type Fret } from "./fretNames";
 import { fretRegion, fretStudy, type FretSample } from "./fretStudy";
@@ -14,30 +17,45 @@ import { getStore, makeId, makeTrack } from "../../store";
 import type { NoteClip } from "../../types";
 
 const cacheFor = (profile: Profile) =>
-  isFret(profile)
-    ? "sn-instruments-fret-" + profile + "-v1"
-    : profile === "Forge"
-      ? "sn-instruments-forge-v1"
-      : "sn-instruments-shogun-v1";
+  isBow(profile)
+    ? "sn-instruments-bow-" + profile + "-v1"
+    : isFret(profile)
+      ? "sn-instruments-fret-" + profile + "-v1"
+      : profile === "Forge"
+        ? "sn-instruments-forge-v1"
+        : "sn-instruments-shogun-v1";
 const pianoCredit =
   "Salamander Grand Piano v3 · Alexander Holm · CC BY 3.0 · trimmed and remapped";
-export type Profile = "Lite" | "Studio" | "Forge" | Fret;
-type Row = FretSample | (typeof rows)[number] | (typeof kit)[number];
+export type Profile = "Lite" | "Studio" | "Forge" | Fret | Bow;
+type Row =
+  | BowSample
+  | FretSample
+  | (typeof rows)[number]
+  | (typeof kit)[number];
 const url = (r: Row) =>
   import.meta.env.BASE_URL +
-  ("variation" in r ? "fret/" : "take" in r ? "forge/" : "shogun/") +
+  ("art" in r
+    ? "bow/"
+    : "variation" in r
+      ? "fret/"
+      : "take" in r
+        ? "forge/"
+        : "shogun/") +
   r.sha256 +
   ".flac";
 const data = (profile: Profile): Row[] =>
-  isFret(profile)
-    ? banks[profile]
-    : profile === "Forge"
-      ? kit
-      : profile === "Studio"
-        ? rows
-        : rows.filter(
-            (r) => ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9,
-          );
+  isBow(profile)
+    ? chamber[profile]
+    : isFret(profile)
+      ? banks[profile]
+      : profile === "Forge"
+        ? kit
+        : profile === "Studio"
+          ? rows
+          : rows.filter(
+              (r) =>
+                ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9,
+            );
 
 export function profileInfo(profile: Profile) {
   const list = data(profile);
@@ -147,8 +165,10 @@ export async function addRecordedBank(
   const cacheName = cacheFor(profile);
   const drums = profile === "Forge";
   const fret = isFret(profile) ? profile : undefined;
-  const credit = fret
-    ? frets[fret].credit + " · CC0 1.0 · trimmed"
+  const bow = isBow(profile) ? profile : undefined;
+  const strings = bow ? bows[bow] : fret ? frets[fret] : undefined;
+  const credit = strings
+    ? strings.credit + " · CC0 1.0 · trimmed"
     : drums
       ? "MuldjordKit 2020 · Lars Muldjord / FreePats · CC BY 4.0 · trimmed and remapped"
       : pianoCredit;
@@ -200,7 +220,11 @@ export async function addRecordedBank(
   const files: File[] = [];
   const lines = [
     "<global> loop_mode=no_loop" +
-      (fret === "finger" ? " sw_lokey=60 sw_hikey=61 sw_default=60" : ""),
+      (bow
+        ? " sw_lokey=12 sw_hikey=14 sw_default=12"
+        : fret === "finger"
+          ? " sw_lokey=60 sw_hikey=61 sw_default=60"
+          : ""),
   ];
   let done = 0;
   // One decode at a time. The normal instrument loader owns subsequent live PCM.
@@ -224,7 +248,7 @@ export async function addRecordedBank(
         {
           metadata: {
             title: credit,
-            creator: fret
+            creator: strings
               ? "https://creativecommons.org/publicdomain/zero/1.0/"
               : drums
                 ? "Lars Muldjord / FreePats · https://creativecommons.org/licenses/by/4.0/"
@@ -236,6 +260,11 @@ export async function addRecordedBank(
       );
       const name = row.sha256 + ".wav";
       files.push(new File([blob], name, { type: "audio/wav" }));
+      if ("art" in row) {
+        lines.push(bowRegion(row, name, buffer.sampleRate));
+        progress(++done);
+        continue;
+      }
       if ("variation" in row && fret) {
         lines.push(fretRegion(fret, row, name, roots));
         progress(++done);
@@ -276,8 +305,8 @@ export async function addRecordedBank(
     progress(++done);
   }
   if (install) return;
-  const name = fret
-    ? frets[fret].name
+  const name = strings
+    ? strings.name
     : drums
       ? forgeName
       : "Shogun Grand · " + profile;
@@ -311,18 +340,24 @@ export async function addRecordedBank(
     definition: {
       ...def,
       assets,
-      polyphony: fret ? frets[fret].voices : profile === "Lite" ? 16 : 32,
+      polyphony: strings ? strings.voices : profile === "Lite" ? 16 : 32,
     },
   };
   track.fx.reverb = 0;
   if (action === "study")
     track.noteClips = [
-      fret ? fretStudy(fret) : drums ? forgeStudy() : glassSteps(),
+      bow
+        ? bowStudy(bow)
+        : fret
+          ? fretStudy(fret)
+          : drums
+            ? forgeStudy()
+            : glassSteps(),
     ];
   const p = store.state.project;
   const groups = p.mixerBuses ?? [];
   const group = withMix
-    ? makeRecordedGroup(fret ?? drums, groups, makeId)
+    ? makeRecordedGroup(bow ?? fret ?? drums, groups, makeId)
     : undefined;
   if (group) track.outputBusId = group.id;
   if (

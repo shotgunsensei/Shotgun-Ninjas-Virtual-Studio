@@ -1,3 +1,4 @@
+import type { Bow } from "../lib/creative/bowNames";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Tone from "tone";
 import { GenreScores } from "./GenreScores";
@@ -163,7 +164,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     if (operation === "score") { stop(); setOperation(null); }
   }
 
-  async function auditionPack(source: boolean | Fret, mixed: boolean) {
+  async function auditionPack(source: boolean | Bow | Fret, mixed: boolean) {
     const item = mixPreview(source, mixed);
     if (!item || operation) return;
     stop();
