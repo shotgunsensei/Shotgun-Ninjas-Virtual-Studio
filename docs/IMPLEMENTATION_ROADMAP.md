@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Verify recovery across real device interruption and low storage. Continue catalog work with asset-level deduplication, pitches and audition tests. The 1,000-item target remains open.
+
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Verify device budgets and decay before expanding the piano. Next prioritize independent recovery, editable genre projects and shared processor evidence.
 
 Follow the [professional queue](PROFESSIONAL_PROGRAM.md) in dependency order. Existing milestone sections below retain their historical scope.

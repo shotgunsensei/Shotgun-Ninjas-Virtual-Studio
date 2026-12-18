@@ -131,6 +131,8 @@ import {
   saveDraft,
   saveProject,
   clearDraft,
+  describeSaveError,
+  storageWarning,
   hydrateDraft,
 } from "./lib/storage/db";
 import { checkProjectHealth, type HealthReport } from "./lib/storage/health";
@@ -177,6 +179,8 @@ let bootstrapPromise: Promise<void> | null = null;
 interface BootstrapResult {
   health: HealthReport | null;
   draftAvailable: {
+    projectId: string;
+    revision?: number;
     ts: number;
     /** The draft is for the project that the user just loaded. */
     forCurrentProject: boolean;
@@ -287,18 +291,18 @@ function bootstrap() {
     // user navigates back) but not surfaced here.
     try {
       const [draft, lastSaved] = await Promise.all([
-        loadDraft(),
+        loadDraft(project!.id),
         getLastSavedInfo(),
       ]);
       if (
         draft &&
         draft.projectId === project!.id &&
-        (!lastSaved ||
+        (draft.revision !== undefined || !lastSaved ||
           lastSaved.projectId !== project!.id ||
           draft.ts > lastSaved.ts + 250)
       ) {
         bootstrapResult.draftAvailable = {
-          ts: draft.ts,
+          ts: draft.ts, projectId: draft.projectId, revision: draft.revision,
           forCurrentProject: true,
         };
       }
@@ -1024,6 +1028,17 @@ function Studio() {
     }
   };
 
+  const reportSaveFailure = (error: unknown) => {
+    getStore().setStatus("Unsaved edits. " + describeSaveError(error), "error");
+  };
+  useEffect(() => {
+    let active = true;
+    void storageWarning().then(message => {
+      if (active && message) getStore().setStatus(message, "warn");
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
   // Header, Basic, phone and keyboard saves share the autosave bookkeeping.
   useEffect(() => {
     const onSave = async () => {
@@ -1044,7 +1059,7 @@ function Studio() {
         store.setStatus("Project saved", "info");
       } catch (err) {
         if (stillOpen() && manualSaveRevisionRef.current === projectRevision) {
-          store.setStatus(`Save failed: ${(err as Error).message}`, "error");
+          store.setStatus("Save failed: " + describeSaveError(err), "error");
         }
       } finally {
         if (manualSaveRevisionRef.current === projectRevision) manualSaveRevisionRef.current = null;
@@ -1073,8 +1088,8 @@ function Studio() {
     projectSaveInFlightRef.current = true;
     try {
       await saveProject(project);
-    } catch {
-      throw new Error("Studio could not save your project. Free up storage or export a copy, then try again.");
+    } catch (error) {
+      throw new Error("Studio could not save your project. " + describeSaveError(error));
     } finally {
       projectSaveInFlightRef.current = false;
     }
@@ -1141,7 +1156,7 @@ function Studio() {
               savedDraftRevisionRef.current = revision;
             }
           })
-          .catch(() => { /* ignore quota / serialization errors */ })
+          .catch(reportSaveFailure)
           .finally(() => {
             draftSaveInFlightRef.current = false;
           });
@@ -1199,9 +1214,7 @@ function Studio() {
       countPerf("autosaveAttempts", 1, { kind: "periodic-project" });
       saveProject(snap)
         .then(() => markSaved(revision))
-        .catch(() => {
-          /* ignore quota errors — next tick will retry */
-        })
+        .catch(reportSaveFailure)
         .finally(() => {
           projectSaveInFlightRef.current = false;
         });
@@ -1231,7 +1244,7 @@ function Studio() {
               revision,
             );
           })
-          .catch(() => undefined)
+          .catch(reportSaveFailure)
           .finally(() => {
             draftSaveInFlightRef.current = false;
           });
@@ -1292,10 +1305,9 @@ function Studio() {
   const [healthReport, setHealthReport] = useState<HealthReport | null>(
     () => getBootstrapResult().health,
   );
-  const [draftAvailable, setDraftAvailable] = useState<{ ts: number } | null>(
+  const [draftAvailable, setDraftAvailable] = useState<BootstrapResult["draftAvailable"]>(
     () => {
-      const r = getBootstrapResult().draftAvailable;
-      return r ? { ts: r.ts } : null;
+      return getBootstrapResult().draftAvailable;
     },
   );
 
@@ -1380,7 +1392,10 @@ function Studio() {
 
   const onRecoverDraft = async () => {
     try {
-      const snap = await loadDraft();
+      if (!draftAvailable) return;
+      const snap = await loadDraft(draftAvailable.projectId);
+      if (snap && (snap.ts !== draftAvailable.ts || snap.revision !== draftAvailable.revision))
+        throw Error("The draft changed. Open Load to choose the latest version.");
       if (!snap) {
         setDraftAvailable(null);
         clearBootstrapResult("draftAvailable");
@@ -1403,9 +1418,9 @@ function Studio() {
   };
   const onDiscardDraft = async () => {
     try {
-      await clearDraft();
-    } catch {
-      /* ignore */
+      if (draftAvailable) await clearDraft(draftAvailable);
+    } catch (error) {
+      getStore().setStatus(describeSaveError(error), "error");
     }
     setDraftAvailable(null);
     clearBootstrapResult("draftAvailable");

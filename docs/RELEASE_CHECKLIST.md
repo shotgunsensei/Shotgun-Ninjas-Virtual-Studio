@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Local revision and version rollback
+
+Before testing a downgrade, save a sample-inclusive portable copy of each open branch and restore it in a second profile. Close editing tabs before switching versions. This change uses additive metadata in the existing v2 IndexedDB stores. A snapshot is a separate project with copied media. Restore it as a working copy before downgrading. Older clients ignore revision counters, treat snapshots as ordinary projects, and only display the most recent recovery slot. Preserve the database, secondary drafts and same-origin assets. Avoid running old writers beside the upgraded editor.
+
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Run the manifest verifier with both WAVs. Check invalid file recovery, removal and offline reopening, the seven gallery sizes and MOD. Compare live build time, commit tree, active and retained hashes. Keep physical devices and independent Safari controls separate.
 
 For 4.6 candidates verify studio-build.json, version, merged tree, retained assets and two-tab updates. Follow the [program checks and rollback](PROFESSIONAL_PROGRAM.md). A failed independent simulator control remains a failed check. Keep the iPhone gate open.

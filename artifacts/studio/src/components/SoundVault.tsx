@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Tone from "tone";
+import { GenreScores } from "./GenreScores";
+import type { Project } from "../types";
 import { ShogunGrand } from "./ShogunGrand";
 import { VaultPacks } from "./VaultPacks";
 import { Button } from "./ui/button";
@@ -74,7 +76,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   const [pitch, setPitch] = useState(0);
   const [collection, setCollection] = useState("");
   const [customTag, setCustomTag] = useState("");
-  const [operation, setOperation] = useState<"loading-preview" | "preview" | "add" | "download" | null>(null);
+  const [operation, setOperation] = useState<"score" | "loading-preview" | "preview" | "add" | "download" | null>(null);
   const preview = operation === "loading-preview" || operation === "preview";
   const transferring = operation !== null && operation !== "preview";
   const [status, setStatus] = useState("");
@@ -143,6 +145,50 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     const latest = latestPrefs.current;
     persist({ ...latest, recent: [id, ...latest.recent.filter(item => item !== id)].slice(0, 50) });
   }
+  function stopScore() {
+    if (operation === "score") { stop(); setOperation(null); }
+  }
+
+  async function previewScore(project: Project) {
+    if (operation || getStore().state.isRecording || getStore().state.countingIn) {
+      setError("Finish recording or the current transfer before previewing.");
+      return;
+    }
+    stop();
+    setError("");
+    setStatus("");
+    const controller = job.current = new AbortController();
+    const generation = audio.getSilenceGeneration();
+    const {signal} = controller;
+    setOperation("score");
+    try {
+      await audio.unlock();
+      const {renderProjectPcm} = await import("../lib/audio/export");
+      if (signal.aborted) return;
+      const {buffer,startFrame} = await renderProjectPcm(project, {customStartBeat:24,customEndBeat:32,tailSeconds:.35,signal});
+      if (signal.aborted || generation !== audio.getSilenceGeneration()) return;
+      const voice = new Tone.Player({url:buffer});
+      player.current = voice;
+      voice.volume.value = -5;
+      audio.connectToMaster(voice);
+      voice.onstop = () => {
+        if (signal.aborted) return;
+        player.current = undefined;
+        voice.dispose();
+        setOperation(null);
+      };
+      voice.start(Tone.now()+.02,startFrame/buffer.sampleRate);
+    } catch (error) {
+      if (!signal.aborted) {
+        stop();
+        setOperation(null);
+        setError((error as Error).message);
+      }
+    } finally {
+      if (job.current === controller && !player.current) setOperation(null);
+    }
+  }
+
   async function run(asset: Sound, action: "preview" | "add" | "download", loopMidi = false) {
     stop();
     setError(""); setStatus(""); setOperation(null);
@@ -213,6 +259,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
       <DialogHeader><DialogTitle>Sound Vault catalog</DialogTitle><DialogDescription>{VAULT_ASSETS.length} Studio Originals{recordings.length > 0 && ` · ${recordings.length} recordings`}. Audio loads only for preview, download or use in a project.</DialogDescription></DialogHeader>
       <ShogunGrand close={onClose} />
       <VaultPacks close={onClose} />
+      <GenreScores close={onClose} audition={previewScore} stop={stopScore} previewing={operation === "score"} busy={operation !== null} />
       {!recordings.length && (catalogError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">{catalogError}
         <Button size="sm" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry recordings</Button>
       </div> : <p role="status" className="text-xs">Loading recording index…</p>)}

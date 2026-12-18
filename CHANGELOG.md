@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.6.0-rc.3 · Local versions and Studio Originals
+
+- Detect conflicting writes across tabs before changing media. Keep individual drafts and expose save failures and quota warnings.
+- Save independent snapshots and restore them as editable project copies.
+- [25 genre projects](docs/LOCAL_VERSIONS.md) add original MIDI performances, tempo-aware chorus previews, track insertion and independent saves to Sound Vault.
+
 ## 4.6.0-rc.2 · Shogun Grand and Studio controls
 
 - Added [Shogun Grand](docs/SHOGUN_GRAND.md) with two resource profiles, offline verification and Glass Steps.

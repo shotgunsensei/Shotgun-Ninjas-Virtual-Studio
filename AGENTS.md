@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Local versions and score acceptance
+
+Exercise two real tabs and an aborted media write in revision-safety.spec.ts. Keep the draft and durable revisions in the write transaction. Restore an independent snapshot after deletion of the source. Run genre-scores.spec.ts with STUDIO_SCORE_EVIDENCE pointing to a new JSON file for all 25 WAV exports. Never count score parts as new recordings. See [local versions](docs/LOCAL_VERSIONS.md).
+
 ## Layered piano and Studio gallery
 
 Run scripts/shogun/verify.py with both demo WAVs, the Shogun offline test and studio-visual.spec.ts. Keep the optional WASM trial external. Check all seven gallery sizes and the tablet MOD drawer. See [piano evidence](docs/SHOGUN_GRAND.md).

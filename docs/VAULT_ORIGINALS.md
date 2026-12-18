@@ -1,5 +1,7 @@
 # Studio Originals 1.3
 
+**[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — The separate genre index adds 25 authored editable arrangements. Parts, key changes, previews and project copies are excluded from the asset count.
+
 Open **Sound Vault → Browse Sound Vault catalog**. Choose **Studio Originals** in Sound source to browse without the recorded collections. Type a group name and choose **Audio loops** to find the three matching parts. Insert each at the same position on the timeline. Their two bars follow the project tempo.
 
 | Search | Feel | Original tempo and key | Parts |

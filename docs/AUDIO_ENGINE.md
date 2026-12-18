@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Genre previews render the actual two-bar chorus with the existing offline engine. Project BPM is applied to editable event times. Audio playback rate is unchanged. Vault cancellation, project replacement and Panic retain ownership.
+
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — SHA-verified FLAC becomes project-owned PCM16 WAV through the existing SFZ subset. The shared player has 16 or 32 voices. The lab FluidSynth trial is outside the runtime.
 
 For the shared scheduler, controller and resource limits that govern new instrument profiles, see the [backend audit](PROFESSIONAL_PROGRAM.md#instrument-path).
