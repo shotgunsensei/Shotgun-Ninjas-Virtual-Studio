@@ -96,6 +96,7 @@ export function MobileStudio({ onOpenSessions, onOpenVault }: {
   const [tracksOpen, setTracksOpen] = useState(false);
   const [task, setTask] = useState<PhoneTask>("instrument");
   const content = useRef<HTMLElement>(null);
+  const selectedButton = useRef<HTMLButtonElement>(null);
   const [pianoEditor, setPianoEditor] = useState<{ trackId: string; loadRevision: number } | null>(null);
   const keyboardTrack = selectedTrack?.kind === "piano" || selectedTrack?.kind === "bass" || selectedTrack?.kind === "guitar";
   const pianoTrack = pianoEditor?.loadRevision === loadRevision
@@ -104,6 +105,7 @@ export function MobileStudio({ onOpenSessions, onOpenVault }: {
 
   useEffect(() => {
     if (content.current) content.current.scrollTop = 0;
+    selectedButton.current?.scrollIntoView({block: "nearest", inline: "nearest"});
   }, [task, selectedTrack?.id, loadRevision]);
 
   function openTask(next: PhoneTask) {
@@ -272,6 +274,7 @@ export function MobileStudio({ onOpenSessions, onOpenVault }: {
               <button
                 key={t.id}
                 type="button"
+                ref={active ? selectedButton : undefined}
                 onClick={() => {
                   getStore().set({ selectedTrackId: t.id });
                   if (task === "beat" && t.kind !== "drums") setTask("instrument");

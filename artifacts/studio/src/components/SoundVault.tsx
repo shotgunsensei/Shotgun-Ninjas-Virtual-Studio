@@ -5,6 +5,7 @@ import type { Project } from "../types";
 import { ReferenceSessions } from "./ReferenceSessions";
 import { fetchSession, sessions } from "../lib/creative/referenceSessions";
 import { describeSaveError, saveLibraryProject } from "../lib/storage/db";
+import type { Fret } from "../lib/creative/fretNames";
 import { ShogunGrand } from "./ShogunGrand";
 import { VaultPacks } from "./VaultPacks";
 import { Button } from "./ui/button";
@@ -162,8 +163,8 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     if (operation === "score") { stop(); setOperation(null); }
   }
 
-  async function auditionPack(drums: boolean, mixed: boolean) {
-    const item = mixPreview(drums, mixed);
+  async function auditionPack(source: boolean | Fret, mixed: boolean) {
+    const item = mixPreview(source, mixed);
     if (!item || operation) return;
     stop();
     setError("");

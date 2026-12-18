@@ -6,18 +6,23 @@ import {
   normalizeMixerInsert,
 } from "../plugins/mixerInserts";
 import mixes from "./recordedMixes.json";
+import type { Fret } from "./fretNames";
 
-export function recordedMix(drums: boolean) {
-  return drums ? mixes.forge : mixes.shogun;
+export function recordedMix(source: boolean | Fret) {
+  return typeof source === "string"
+    ? mixes[source]
+    : source
+      ? mixes.forge
+      : mixes.shogun;
 }
 
 /** Capture ordinary, editable mixer state exactly once at insertion. */
 export function makeRecordedGroup(
-  drums: boolean,
+  source: boolean | Fret,
   previous: MixerBus[],
   id: () => string,
 ): MixerBus {
-  const mix = recordedMix(drums);
+  const mix = recordedMix(source);
   const base = mix.name + " v" + mix.version;
   const names = new Set(previous.map((bus) => bus.name));
   let name = base;

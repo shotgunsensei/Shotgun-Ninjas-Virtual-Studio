@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Drum, Piano, Trash2 } from "lucide-react";
+import { frets, isFret, fretIds, type Fret } from "../lib/creative/fretNames";
+import { Download, Drum, Guitar, Piano, Trash2 } from "lucide-react";
 import {
   installed,
   profileInfo,
@@ -15,7 +16,7 @@ import { Button } from "./ui/button";
 type PackProps = {
   close(): void;
   playing?: string;
-  audition(drums: boolean, mixed: boolean): void;
+  audition(drums: boolean | Fret, mixed: boolean): void;
   blocked: boolean;
 };
 
@@ -24,6 +25,7 @@ export function ShogunGrand(props: PackProps) {
     <>
       <RecordedPack {...props} />
       <RecordedPack {...props} drums />
+      <RecordedPack {...props} strings />
     </>
   );
 }
@@ -34,13 +36,18 @@ function RecordedPack({
   audition,
   blocked,
   drums = false,
-}: PackProps & { drums?: boolean }) {
-  const name = drums ? "Forge Room" : "Shogun Grand";
-  const Icon = drums ? Drum : Piano;
-  const [profile, setProfile] = useState<Profile>(drums ? "Forge" : "Lite");
-  const mix = recordedMix(drums);
+  strings = false,
+}: PackProps & { drums?: boolean; strings?: boolean }) {
+  const [profile, setProfile] = useState<Profile>(
+    strings ? "finger" : drums ? "Forge" : "Lite",
+  );
+  const fret = isFret(profile) ? frets[profile] : undefined;
+  const source = isFret(profile) ? profile : drums;
+  const name = fret?.name ?? (drums ? "Forge Room" : "Shogun Grand");
+  const Icon = strings ? Guitar : drums ? Drum : Piano;
+  const mix = recordedMix(source);
   const [withMix, setWithMix] = useState(false);
-  const preview = mixPreview(drums, withMix);
+  const preview = mixPreview(source, withMix);
   const peak = Math.max(1, ...(preview?.peaks ?? []));
   const ownsPreview = !!playing && playing === preview?.file;
   const [cached, setCached] = useState<number>();
@@ -77,9 +84,11 @@ function RecordedPack({
       if (action === "remove") {
         await removeShogun(profile);
         setMessage(
-          drums
-            ? "Offline kit removed. Saved projects keep their own audio."
-            : "Both offline profiles removed. Saved projects keep their own audio.",
+          strings
+            ? "Offline instrument removed. Saved projects keep their own audio."
+            : drums
+              ? "Offline kit removed. Saved projects keep their own audio."
+              : "Both offline profiles removed. Saved projects keep their own audio.",
         );
       } else {
         await addRecordedBank(
@@ -112,13 +121,59 @@ function RecordedPack({
   return (
     <details className="rounded-md border border-amber-300/25 bg-gradient-to-r from-amber-950/30 to-black/30 px-3 py-2">
       <summary className="cursor-pointer text-sm font-semibold text-amber-100">
-        <Icon className="inline mx-2 size-4" /> {name}{" "}
+        <Icon className="inline mx-2 size-4" />{" "}
+        {strings ? "Bass & guitar" : name}{" "}
         <span className="ml-2 text-xs font-normal text-muted-foreground">
-          {drums ? "Recorded acoustic kit" : "Recorded concert piano"}
+          {strings
+            ? "4 recorded instruments"
+            : drums
+              ? "Recorded acoustic kit"
+              : "Recorded concert piano"}
         </span>
       </summary>
       <div className="grid gap-2 py-2 text-xs">
-        {drums ? (
+        {fret ? (
+          <>
+            <label className="grid gap-1">
+              Recorded instrument
+              <select
+                aria-label="Recorded instrument"
+                className="min-w-0 w-full rounded border bg-background p-2"
+                value={profile}
+                disabled={busy}
+                onChange={(e) => {
+                  if (ownsPreview) audition(source, withMix);
+                  setCached(undefined);
+                  setMessage("");
+                  setWithMix(false);
+                  setProfile(e.target.value as Fret);
+                }}
+              >
+                {fretIds.map((id) => (
+                  <option key={id} value={id}>
+                    {frets[id].name} · {frets[id].family}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>{fret.info}</p>
+            <p>
+              {count} recordings · {bytes.toLocaleString()} bytes ·{" "}
+              {(pcm / 1048576).toFixed(1)} MiB decoded
+            </p>
+            <p className="text-muted-foreground">
+              {fret.credit} ·{" "}
+              <a
+                href="/fret/manifest.json"
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                CC0 1.0 · sources and edits
+              </a>
+            </p>
+          </>
+        ) : drums ? (
           <>
             <p>
               MuldjordKit · Lars Muldjord / FreePats ·{" "}
@@ -185,11 +240,15 @@ function RecordedPack({
             value={withMix ? "mix" : "dry"}
             disabled={busy}
             onChange={(e) => {
-              if (ownsPreview) audition(drums, withMix);
+              if (ownsPreview) audition(source, withMix);
               setWithMix(e.target.value === "mix");
             }}
           >
-            <option value="dry">Dry recording</option>
+            <option value="dry">
+              {profile === "clean"
+                ? "Clean recording · no Studio inserts"
+                : "Dry recording"}
+            </option>
             <option value="mix">
               {mix.name} v{mix.version} · editable group
             </option>
@@ -205,12 +264,18 @@ function RecordedPack({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => audition(drums, withMix)}
+              onClick={() => audition(source, withMix)}
               disabled={busy || blocked}
             >
               {ownsPreview ? "Stop" : "Hear"}{" "}
-              {withMix ? mix.name : drums ? "dry drums" : "dry piano"}
-              {drums ? "" : " · Studio"} · 6 s
+              {withMix
+                ? mix.name
+                : fret
+                  ? fret.title
+                  : drums
+                    ? "dry drums"
+                    : "dry piano"}
+              {drums || fret ? "" : " · Studio"} · 6 s
             </Button>
             <svg
               aria-hidden="true"
@@ -251,20 +316,28 @@ function RecordedPack({
           <>
             <progress max={count} value={progress} className="w-full" />
             <Button onClick={() => controller.current?.abort()}>
-              {drums ? "Cancel kit transfer" : "Cancel piano transfer"}
+              {fret
+                ? "Cancel instrument transfer"
+                : drums
+                  ? "Cancel kit transfer"
+                  : "Cancel piano transfer"}
             </Button>
           </>
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void run("playable")}>
-              {drums ? "Add kit" : "Add piano"}
+              {fret ? "Add " + name : drums ? "Add kit" : "Add piano"}
             </Button>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => void run("study")}
             >
-              {drums ? "Add with Iron Gate MIDI" : "Add with Glass Steps MIDI"}
+              {fret
+                ? "Add with " + fret.title + " MIDI"
+                : drums
+                  ? "Add with Iron Gate MIDI"
+                  : "Add with Glass Steps MIDI"}
             </Button>
             {typeof caches !== "undefined" && (
               <Button
@@ -273,17 +346,23 @@ function RecordedPack({
                 onClick={() => void run("install")}
               >
                 <Download className="size-3" />
-                {cached === count
-                  ? drums
-                    ? "Verify kit"
-                    : "Verify download"
-                  : cached
+                {fret
+                  ? cached === count
+                    ? "Verify instrument"
+                    : cached
+                      ? "Resume instrument"
+                      : "Keep instrument offline"
+                  : cached === count
                     ? drums
-                      ? "Resume kit"
-                      : "Resume download"
-                    : drums
-                      ? "Keep kit offline"
-                      : "Keep offline"}
+                      ? "Verify kit"
+                      : "Verify download"
+                    : cached
+                      ? drums
+                        ? "Resume kit"
+                        : "Resume download"
+                      : drums
+                        ? "Keep kit offline"
+                        : "Keep offline"}
               </Button>
             )}
             {!!cached && (
@@ -293,7 +372,11 @@ function RecordedPack({
                 onClick={() => void run("remove")}
               >
                 <Trash2 className="size-3" />
-                {drums ? "Remove offline kit" : "Remove offline piano"}
+                {fret
+                  ? "Remove offline instrument"
+                  : drums
+                    ? "Remove offline kit"
+                    : "Remove offline piano"}
               </Button>
             )}
           </div>
