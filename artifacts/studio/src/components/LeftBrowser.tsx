@@ -553,7 +553,7 @@ function SamplesTab() {
       if (!currentTarget || currentTarget.blobKey !== target.blobKey) return;
       // Validate/decode before replacing the durable blob. A corrupt relink
       // must not destroy the last working sample behind this blobKey.
-      await relocateSampleBlob(currentTarget.blobKey, file);
+      await relocateSampleBlob(currentTarget.blobKey, file, store.state.project.id);
       if (!isCurrentProject()) return;
       const latestTarget = (store.state.project.samples ?? []).find(
         (sample) => sample.id === sampleId,

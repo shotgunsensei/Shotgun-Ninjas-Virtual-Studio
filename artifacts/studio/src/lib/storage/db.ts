@@ -30,6 +30,50 @@ const META_STORE = "meta";
 const META_LAST_PROJECT = "lastProject";
 const META_DRAFT = "draft";
 const META_LAST_SAVED = "lastSaved";
+const revisionKey = (id: string) => "revision:" + id;
+const parkedDraft = (id: string) => "draft:" + id;
+const versions = new Map<string, number>();
+const unresolved = new Set<string>();
+const snapshotPrefix = "sn-snapshot-";
+type Reader = { get(key: string): Promise<unknown> };
+
+export class RevisionConflict extends Error {
+  constructor() {
+    super("Another tab changed this song. Use Save as to keep your edits in a separate project.");
+    this.name = "RevisionConflict";
+  }
+}
+
+async function revision(meta: Reader, id: string) {
+  return (await meta.get(revisionKey(id)) as { revision: number } | undefined)?.revision ?? 0;
+}
+
+// IndexedDB serializes writers across tabs. Compare before the first write,
+// publish the new counter in the same transaction and only remember committed
+// counters. A background read must never grant a stale editor a fresh lease.
+async function nextRevision(meta: Reader, id: string, expected = versions.get(id) ?? 0) {
+  if (unresolved.has(id))
+    throw Error("A newer recovery draft exists. Recover it, discard it or use Save as.");
+  const current = await revision(meta, id);
+  if (current !== expected) throw new RevisionConflict();
+  return current + 1;
+}
+
+export function describeSaveError(error: unknown) {
+  if (error && typeof error === "object" && "name" in error && error.name === "QuotaExceededError")
+    return "Browser storage is full. Export a backup with samples before closing Studio.";
+  return error instanceof Error ? error.message : "Unable to save. Export a backup with samples.";
+}
+
+export async function storageWarning() {
+  const estimate = await navigator.storage?.estimate?.();
+  if (!estimate?.quota || estimate.usage === undefined) return "";
+  const available = Math.max(0, estimate.quota - estimate.usage);
+  return available < Math.min(256 * 1024 ** 2, estimate.quota * 0.15)
+    ? "Low browser storage. About " + Math.floor(available / 1024 ** 2) + " MiB remain. Export a backup with samples."
+    : "";
+}
+
 
 interface Schema {
   projects: { key: string; value: SerializedProject };
@@ -39,6 +83,7 @@ interface Schema {
     value:
       | { lastProjectId?: string }
       | DraftSnapshot
+      | { revision: number }
       | LastSavedInfo;
   };
 }
@@ -57,6 +102,7 @@ interface SerializedProject extends Omit<Project, "tracks" | "samples" | "chopLa
 }
 
 export interface DraftSnapshot {
+  revision?: number;
   project: SerializedProject;
   ts: number;
   /** Project id the draft belongs to — recovery only offers the draft
@@ -281,29 +327,36 @@ async function flushBlobWrites(
   );
 }
 
-async function saveProjectUnqueued(project: Project): Promise<void> {
+async function saveProjectUnqueued(project: Project, remember = true): Promise<void> {
+  if (remember && project.id.startsWith(snapshotPrefix))
+    throw Error("Restore the snapshot as a working copy before editing.");
   await waitForPersistenceTestGate(project);
   return timePerfAsync("project-save", async () => {
     const db = await getDb();
     const { serialized, blobWrites } = await serializeAndCollectBlobs(project);
     const tx = db.transaction([PROJECTS_STORE, BLOBS_STORE, META_STORE], "readwrite");
-    await flushBlobWrites(tx, blobWrites);
-    await tx.objectStore(PROJECTS_STORE).put(serialized, project.id);
-    await tx
-      .objectStore(META_STORE)
-      .put({ lastProjectId: project.id }, META_LAST_PROJECT);
-    const savedInfo: LastSavedInfo = { projectId: project.id, ts: Date.now() };
-    await tx.objectStore(META_STORE).put(savedInfo, META_LAST_SAVED);
-    // A durable save only supersedes a draft of the same project. Replacement
-    // flows may intentionally keep an edited transient demo in the single
-    // recovery slot while saving the new/imported/remixed destination.
-    const pendingDraft = (await tx
-      .objectStore(META_STORE)
-      .get(META_DRAFT)) as DraftSnapshot | undefined;
-    if (!pendingDraft || pendingDraft.projectId === project.id) {
-      await tx.objectStore(META_STORE).delete(META_DRAFT);
+    const meta = tx.objectStore(META_STORE);
+    const token = await nextRevision(meta, project.id);
+    try {
+      await flushBlobWrites(tx, blobWrites);
+      await tx.objectStore(PROJECTS_STORE).put(serialized, project.id);
+      await meta.put({ revision: token }, revisionKey(project.id));
+      if (remember) {
+        await meta.put({ lastProjectId: project.id }, META_LAST_PROJECT);
+        const savedInfo: LastSavedInfo = { projectId: project.id, ts: Date.now() };
+        await meta.put(savedInfo, META_LAST_SAVED);
+      }
+      // Leave unrelated recovery slots alone, including transient demos.
+      await meta.delete(parkedDraft(project.id));
+      const pendingDraft = await meta.get(META_DRAFT) as DraftSnapshot | undefined;
+      if (pendingDraft?.projectId === project.id) await meta.delete(META_DRAFT);
+      await tx.done;
+    } catch (error) {
+      try { tx.abort(); } catch { /* already aborted */ }
+      await tx.done.catch(() => undefined);
+      throw error;
     }
-    await tx.done;
+    versions.set(project.id, token);
     for (const write of blobWrites) {
       blobFpCache.set(write.key, write.fingerprint);
     }
@@ -320,15 +373,27 @@ export function saveProject(project: Project): Promise<void> {
 export async function loadProject(id: string): Promise<Project | null> {
   return timePerfAsync("project-load", async () => {
     const db = await getDb();
-    const raw = (await db.get(PROJECTS_STORE, id)) as SerializedProject | undefined;
+    const tx = db.transaction([PROJECTS_STORE, BLOBS_STORE, META_STORE], "readonly");
+    const meta = tx.objectStore(META_STORE);
+    const [raw, token, latest, parked] = await Promise.all([
+      tx.objectStore(PROJECTS_STORE).get(id),
+      revision(meta, id),
+      meta.get(META_DRAFT) as Promise<DraftSnapshot | undefined>,
+      meta.get(parkedDraft(id)) as Promise<DraftSnapshot | undefined>,
+    ]);
     if (!raw) return null;
-    return hydrateSerialized(raw, db);
+    const project = await hydrateSerialized(raw, tx.objectStore(BLOBS_STORE));
+    if (!versions.has(id)) {
+      versions.set(id, token);
+      if (parked || latest?.projectId === id) unresolved.add(id);
+    }
+    return project;
   }, { projectId: id });
 }
 
 async function hydrateSerialized(
   raw: SerializedProject,
-  db: IDBPDatabase<Schema>,
+  blobs: Reader,
 ): Promise<Project> {
   // Migrate first so the rest of the hydration sees a v{current}-shaped
   // project; then re-attach blobs by key.
@@ -337,7 +402,7 @@ async function hydrateSerialized(
   const readBlob = (key: string): Promise<Blob | undefined> => {
     let pending = reads.get(key);
     if (!pending) {
-      pending = db.get(BLOBS_STORE, key);
+      pending = blobs.get(key) as Promise<Blob | undefined>;
       reads.set(key, pending);
     }
     return pending;
@@ -368,27 +433,31 @@ async function hydrateSerialized(
   return { ...migrated, tracks, samples, chopLab };
 }
 
-export async function listProjects(): Promise<
-  Array<{ id: string; name: string; updatedAt: number }>
-> {
+export async function listProjects(snapshots = false) {
   const db = await getDb();
-  const keys = (await db.getAllKeys(PROJECTS_STORE)) as string[];
-  const out: Array<{ id: string; name: string; updatedAt: number }> = [];
+  const tx = db.transaction([PROJECTS_STORE, META_STORE], "readonly");
+  const store = tx.objectStore(PROJECTS_STORE);
+  const keys = await store.getAllKeys();
+  const out = [];
   for (const k of keys) {
-    const proj = (await db.get(PROJECTS_STORE, k)) as SerializedProject | undefined;
-    if (proj) out.push({ id: proj.id, name: proj.name, updatedAt: proj.updatedAt });
+    if (typeof k !== "string" || k.startsWith(snapshotPrefix) !== snapshots) continue;
+    const proj = await store.get(k);
+    if (proj) out.push({ id: proj.id, name: proj.name, updatedAt: proj.updatedAt,
+      revision: await revision(tx.objectStore(META_STORE), k) });
   }
   return out.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-async function deleteProjectUnqueued(id: string): Promise<void> {
+async function deleteProjectUnqueued(id: string, expected?: number): Promise<void> {
   const db = await getDb();
   const tx = db.transaction([PROJECTS_STORE, BLOBS_STORE, META_STORE], "readwrite");
   // Recovery drafts share the durable project's blob namespace. Keep their
   // referenced media while deleting the saved project record.
-  const draft = (await tx.objectStore(META_STORE).get(META_DRAFT)) as
-    | DraftSnapshot
-    | undefined;
+  const meta = tx.objectStore(META_STORE);
+  const token = await nextRevision(meta, id, expected);
+  const latest = await meta.get(META_DRAFT) as DraftSnapshot | undefined;
+  const draft = latest?.projectId === id ? latest :
+    await meta.get(parkedDraft(id)) as DraftSnapshot | undefined;
   const draftBlobKeys = new Set<string>();
   for (const track of draft?.project.tracks ?? []) {
     for (const clip of track.audioClips ?? []) {
@@ -409,14 +478,16 @@ async function deleteProjectUnqueued(id: string): Promise<void> {
     deletedKeys.map((key) => tx.objectStore(BLOBS_STORE).delete(key)),
   );
   await tx.objectStore(PROJECTS_STORE).delete(id);
+  await meta.put({revision: token}, revisionKey(id));
   await tx.done;
+  versions.set(id, token);
   // An active project can be saved again after deletion. Its unchanged blobs
   // must be written again; invalidate only after the deletion commits.
   for (const key of deletedKeys) blobFpCache.delete(key);
 }
 
-export function deleteProject(id: string): Promise<void> {
-  return enqueuePersistenceWrite(() => deleteProjectUnqueued(id));
+export function deleteProject(id: string, expected?: number): Promise<void> {
+  return enqueuePersistenceWrite(() => deleteProjectUnqueued(id, expected));
 }
 
 export async function getLastProjectId(): Promise<string | null> {
@@ -454,14 +525,26 @@ async function saveDraftUnqueued(project: Project): Promise<void> {
     const db = await getDb();
     const { serialized, blobWrites } = await serializeAndCollectBlobs(project);
     const tx = db.transaction([BLOBS_STORE, META_STORE], "readwrite");
-    await flushBlobWrites(tx, blobWrites);
-    const snapshot: DraftSnapshot = {
-      project: serialized,
-      ts: Date.now(),
-      projectId: project.id,
-    };
-    await tx.objectStore(META_STORE).put(snapshot, META_DRAFT);
-    await tx.done;
+    const meta = tx.objectStore(META_STORE);
+    const token = await nextRevision(meta, project.id);
+    try {
+      const prior = await meta.get(META_DRAFT) as DraftSnapshot | undefined;
+      if (prior && prior.projectId !== project.id)
+        await meta.put(prior, parkedDraft(prior.projectId));
+      await flushBlobWrites(tx, blobWrites);
+      const snapshot: DraftSnapshot = {
+        project: serialized, ts: Date.now(), projectId: project.id, revision: token,
+      };
+      await meta.delete(parkedDraft(project.id));
+      await meta.put(snapshot, META_DRAFT);
+      await meta.put({revision: token}, revisionKey(project.id));
+      await tx.done;
+    } catch (error) {
+      try { tx.abort(); } catch { /* already aborted */ }
+      await tx.done.catch(() => undefined);
+      throw error;
+    }
+    versions.set(project.id, token);
     for (const write of blobWrites) {
       blobFpCache.set(write.key, write.fingerprint);
     }
@@ -484,21 +567,52 @@ export async function preserveProjectForReplacement(
   else await saveProject(project);
 }
 
-export async function loadDraft(): Promise<DraftSnapshot | null> {
+export async function loadDraft(id?: string): Promise<DraftSnapshot | null> {
   const db = await getDb();
-  const snap = (await db.get(META_STORE, META_DRAFT)) as DraftSnapshot | undefined;
-  return snap ?? null;
+  const meta = db.transaction([META_STORE], "readonly").objectStore(META_STORE);
+  const latest = await meta.get(META_DRAFT) as DraftSnapshot | undefined;
+  if (!id) return latest ?? (await listDrafts())[0] ?? null;
+  if (latest?.projectId === id) return latest;
+  return (await meta.get(parkedDraft(id)) as DraftSnapshot | undefined) ?? null;
 }
 
-export async function clearDraft(): Promise<void> {
+export async function listDrafts(): Promise<DraftSnapshot[]> {
   const db = await getDb();
-  await db.delete(META_STORE, META_DRAFT);
+  const meta = db.transaction([META_STORE], "readonly").objectStore(META_STORE);
+  const keys = (await meta.getAllKeys()).filter(k => typeof k === "string" && (k === META_DRAFT || k.startsWith("draft:")));
+  const drafts = await Promise.all(keys.map(k => meta.get(k) as Promise<DraftSnapshot>));
+  return drafts.sort((a, b) => b.ts - a.ts);
 }
 
-/** Hydrate a draft snapshot's serialized project (re-attach blobs). */
+export function clearDraft(expected?: Pick<DraftSnapshot, "projectId" | "ts" | "revision">) {
+  return enqueuePersistenceWrite(async () => {
+    const db = await getDb();
+    const tx = db.transaction([META_STORE], "readwrite");
+    const meta = tx.objectStore(META_STORE);
+    const latest = await meta.get(META_DRAFT) as DraftSnapshot | undefined;
+    const key = expected && expected.projectId !== latest?.projectId ? parkedDraft(expected.projectId) : META_DRAFT;
+    const snap = key === META_DRAFT ? latest : await meta.get(key) as DraftSnapshot | undefined;
+    if (expected && (snap?.ts !== expected.ts || snap.revision !== expected.revision)) throw new RevisionConflict();
+    if (!snap) return;
+    await meta.delete(key);
+    await tx.done;
+    unresolved.delete(snap.projectId);
+  });
+}
+
 export async function hydrateDraft(snap: DraftSnapshot): Promise<Project> {
   const db = await getDb();
-  return hydrateSerialized(snap.project, db);
+  const tx = db.transaction([BLOBS_STORE, META_STORE], "readonly");
+  const meta = tx.objectStore(META_STORE);
+  const latest = await meta.get(META_DRAFT) as DraftSnapshot | undefined;
+  const current = latest?.projectId === snap.projectId ? latest :
+    await meta.get(parkedDraft(snap.projectId)) as DraftSnapshot | undefined;
+  if (current?.ts !== snap.ts || current.revision !== snap.revision) throw new RevisionConflict();
+  const token = await revision(meta, snap.projectId);
+  const project = await hydrateSerialized(snap.project, tx.objectStore(BLOBS_STORE));
+  if (!versions.has(snap.projectId)) versions.set(snap.projectId, token);
+  unresolved.delete(snap.projectId);
+  return project;
 }
 
 /**
@@ -509,16 +623,26 @@ export async function hydrateDraft(snap: DraftSnapshot): Promise<Project> {
 async function relocateSampleBlobUnqueued(
   blobKey: string,
   blob: Blob,
+  projectId?: string,
 ): Promise<void> {
   const db = await getDb();
-  await db.put(BLOBS_STORE, blob, blobKey);
+  const id = projectId ?? blobKey.split(":")[0];
+  const tx = db.transaction([BLOBS_STORE, META_STORE], "readwrite");
+  const meta = tx.objectStore(META_STORE);
+  const token = await nextRevision(meta, id);
+  await tx.objectStore(BLOBS_STORE).put(blob, blobKey);
+  await meta.put({revision: token}, revisionKey(id));
+  await tx.done;
+  versions.set(id, token);
+  blobFpCache.delete(blobKey);
 }
 
 export function relocateSampleBlob(
   blobKey: string,
   blob: Blob,
+  projectId?: string,
 ): Promise<void> {
-  return enqueuePersistenceWrite(() => relocateSampleBlobUnqueued(blobKey, blob));
+  return enqueuePersistenceWrite(() => relocateSampleBlobUnqueued(blobKey, blob, projectId));
 }
 
 /**
@@ -560,9 +684,10 @@ export function remapSampleInstrument(
 async function duplicateProjectUnqueued(
   source: Project,
   newName: string,
+  mode: "normal" | "snapshot" | "restore" = "normal",
 ): Promise<Project> {
   const db = await getDb();
-  const newId = `${Date.now().toString(36)}-${Math.random()
+  const newId = (mode === "snapshot" ? snapshotPrefix : "") + `${Date.now().toString(36)}-${Math.random()
     .toString(36)
     .slice(2, 8)}`;
 
@@ -616,7 +741,7 @@ async function duplicateProjectUnqueued(
   );
   // Copy the ChopLab sample blob under the new project's key.
   let dupChopLab = source.chopLab;
-  if (source.chopLab) {
+  if (source.chopLab && (source.chopLab.sampleBlob || source.chopLab.sampleBlobKey)) {
     let sampleBlob = source.chopLab.sampleBlob;
     if (!sampleBlob && source.chopLab.sampleBlobKey) {
       sampleBlob = (await db.get(
@@ -642,7 +767,12 @@ async function duplicateProjectUnqueued(
     updatedAt: Date.now(),
     schemaVersion: projectWriteSchemaVersion({ tracks, mixerBuses: source.mixerBuses }),
   };
-  await saveProjectUnqueued(dup);
+  if (mode !== "normal" && (
+    samples.some(sample => !sample.blob) ||
+    tracks.some(track => track.audioClips.some(clip => !clip.blob)) ||
+    (dupChopLab?.sampleBlobKey && !dupChopLab.sampleBlob)
+  )) throw Error("Some audio is missing. Relink the missing files before saving a version.");
+  await saveProjectUnqueued(dup, mode === "normal");
   return dup;
 }
 
@@ -651,6 +781,28 @@ export function duplicateProject(
   newName: string,
 ): Promise<Project> {
   return enqueuePersistenceWrite(() => duplicateProjectUnqueued(source, newName));
+}
+
+export function createSnapshot(project: Project) {
+  return enqueuePersistenceWrite(() => duplicateProjectUnqueued(project, project.name, "snapshot"));
+}
+
+export function restoreSnapshot(id: string) {
+  return enqueuePersistenceWrite(async () => {
+    if (!id.startsWith(snapshotPrefix)) throw Error("Invalid snapshot.");
+    const saved = await loadProject(id);
+    if (!saved) throw Error("Snapshot no longer available.");
+    return duplicateProjectUnqueued(saved, saved.name + " · restored", "restore");
+  });
+}
+
+/** Save a new library arrangement without redirecting the active tab on reload. */
+export function saveLibraryProject(project: Project) {
+  return enqueuePersistenceWrite(async () => {
+    const db = await getDb();
+    if (await db.get(PROJECTS_STORE, project.id)) throw Error("This project ID is already in use.");
+    return saveProjectUnqueued(project, false);
+  });
 }
 
 // ---------- JSON export / import ----------

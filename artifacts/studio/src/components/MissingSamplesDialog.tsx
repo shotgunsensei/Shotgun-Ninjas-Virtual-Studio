@@ -135,7 +135,7 @@ async function recoverMissingSampleBlob(
 
   // Write first so the wizard can never report success for an in-memory Blob
   // that will disappear on the next reload.
-  await relocateSampleBlob(entry.blobKey, blob);
+  await relocateSampleBlob(entry.blobKey, blob, projectId);
 
   if (
     store.state.project.id !== projectId ||

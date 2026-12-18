@@ -97,9 +97,13 @@ import {
   summarizeProjectJson,
   getLastProjectId,
   preserveProjectForReplacement,
-  loadDraft,
   hydrateDraft,
   clearDraft,
+  listDrafts,
+  createSnapshot,
+  restoreSnapshot,
+  describeSaveError,
+  storageWarning,
   type ProjectExportMode,
 } from "../lib/storage/db";
 import {
@@ -313,9 +317,11 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
     }
   };
 
-  const [projects, setProjects] = useState<
-    Array<{ id: string; name: string; updatedAt: number }>
-  >([]);
+  type SavedList = Awaited<ReturnType<typeof listProjects>>;
+  const [projects, setProjects] = useState<SavedList>([]);
+  const [snapshots, setSnapshots] = useState<SavedList>([]);
+  const [versionMessage, setVersionMessage] = useState("");
+  const [writingVersion, setWritingVersion] = useState(false);
   // External components (HelpDialog) request the demo picker via a
   // store flag rather than duplicating the dialog markup.
   const requestOpenLoadDialog = useStore((s) => s.requestOpenLoadDialog);
@@ -1039,7 +1045,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
    */
   const onRecoverUnsaved = async () => {
     try {
-      const snap = await loadDraft();
+      const snap = drafts[draftIndex];
       if (!snap) {
         getStore().setStatus("No unsaved draft to recover", "warn");
         return;
@@ -1054,7 +1060,10 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
       ) {
         return;
       }
-      if (!current.isTransientProject && !(await preserveCurrentBeforeReplacement())) {
+      if (!current.isTransientProject && current.project.id === snap.projectId) {
+        // Preserve current edits without overwriting the very draft being restored.
+        await createSnapshot(current.project);
+      } else if (!current.isTransientProject && !(await preserveCurrentBeforeReplacement())) {
         return;
       }
       audio.stop();
@@ -1072,9 +1081,10 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
 
   const onDiscardDraft = async () => {
     try {
-      await clearDraft();
+      await clearDraft(drafts[draftIndex]);
       getStore().setStatus("Unsaved draft discarded", "info");
-      setDraftPresent(false);
+      setDraftIndex(0);
+      setDrafts(await listDrafts());
     } catch (err) {
       getStore().setStatus(
         `Discard failed: ${(err as Error).message}`,
@@ -1094,23 +1104,59 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
     () => subscribeSettings((s) => setAutosaveSec(s.autosaveIntervalSec)),
     [],
   );
-  const [draftPresent, setDraftPresent] = useState(false);
+  const [drafts, setDrafts] = useState<Awaited<ReturnType<typeof listDrafts>>>([]);
+  const [draftIndex, setDraftIndex] = useState(0);
+  const draftPresent = !!drafts[draftIndex];
   useEffect(() => {
     if (!openLoad) return;
     let cancelled = false;
-    loadDraft()
-      .then((d) => {
-        if (!cancelled) setDraftPresent(!!d);
+    setVersionMessage("");
+    Promise.all([listDrafts(), listProjects(true), storageWarning().catch(() => "")])
+      .then(([available, versions, warning]) => {
+        if (cancelled) return;
+        setDraftIndex(0);
+        setDrafts(available);
+        setSnapshots(versions);
+        setVersionMessage(warning);
       })
-      .catch(() => undefined);
+      .catch(error => { if (!cancelled) setVersionMessage(describeSaveError(error)); });
     return () => {
       cancelled = true;
+      setDrafts([]);
+      setSnapshots([]);
     };
   }, [openLoad]);
 
-  const onDelete = async (id: string) => {
-    await deleteProject(id);
-    setProjects(await listProjects());
+  const changeVersion = async (action: "create" | "restore" | "delete", item?: SavedList[number]) => {
+    if (writingVersion) return;
+    if (action === "delete" && !window.confirm("Delete this snapshot and its own media?")) return;
+    setWritingVersion(true);
+    try {
+      if (action === "create") {
+        await createSnapshot(getStore().state.project);
+        setVersionMessage("Snapshot saved. You can keep editing this song.");
+      } else if (item && action === "restore") {
+        const copy = await restoreSnapshot(item.id);
+        setProjects(await listProjects());
+        setVersionMessage("Created " + copy.name + " in Your projects. Your current song is still open.");
+      } else if (item) {
+        await deleteProject(item.id, item.revision);
+        setVersionMessage("Snapshot deleted.");
+      }
+      setSnapshots(await listProjects(true));
+    } catch (error) {
+      setVersionMessage(describeSaveError(error));
+    } finally {
+      setWritingVersion(false);
+    }
+  };
+  const onDelete = async (item: SavedList[number]) => {
+    try {
+      await deleteProject(item.id, item.revision);
+      setProjects(await listProjects());
+    } catch (error) {
+      getStore().setStatus(describeSaveError(error), "error");
+    }
   };
 
   return (
@@ -1897,6 +1943,14 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
               <div className="font-mono text-[10px] uppercase tracking-widest text-primary mb-2">
                 Recovery & autosave
               </div>
+              {drafts.length > 1 && (
+                <select className="mb-2 w-full rounded bg-background p-2 text-xs" aria-label="Recovery draft"
+                  value={draftIndex} onChange={event => setDraftIndex(Number(event.target.value))}>
+                  {drafts.map((d, index) => <option key={d.projectId} value={index}>
+                    {d.project.name} · {new Date(d.ts).toLocaleString()}
+                  </option>)}
+                </select>
+              )}
               <div className="flex flex-wrap gap-2 mb-2">
                 <Button
                   size="sm"
@@ -1948,6 +2002,24 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                   Drafts are written after ~8s of idle editing.
                 </span>
               </label>
+            </section>
+            <section aria-label="Local snapshots" className="space-y-2 rounded-md bg-background p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono uppercase tracking-widest text-primary">Local snapshots</span>
+                <Button size="sm" disabled={writingVersion} onClick={() => void changeVersion("create")}>Save snapshot</Button>
+              </div>
+              <p className="text-muted-foreground">Each version includes its own audio. Restore creates a separate project.</p>
+              {versionMessage && <p role="status" className="break-words text-amber-200">{versionMessage}</p>}
+              {snapshots.map(item => (
+                <div key={item.id} className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
+                  <div className="min-w-0 flex-1 basis-40 break-words">
+                    {item.name}
+                    <div className="text-muted-foreground">{new Date(item.updatedAt).toLocaleString()}</div>
+                  </div>
+                  <Button size="sm" variant="outline" disabled={writingVersion} onClick={() => void changeVersion("restore", item)}>Restore copy</Button>
+                  <Button size="sm" variant="ghost" disabled={writingVersion} onClick={() => void changeVersion("delete", item)}>Delete snapshot</Button>
+                </div>
+              ))}
             </section>
             <section data-testid="demo-list">
               <div className="font-mono text-[10px] uppercase tracking-widest text-primary mb-2">
@@ -2027,15 +2099,15 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
             {projects.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between border border-border rounded-md p-2 bg-background"
+                className="flex flex-wrap gap-2 items-center justify-between border border-border rounded-md p-2 bg-background"
               >
-                <div>
+                <div className="min-w-0 break-words">
                   <div className="font-mono text-sm">{p.name}</div>
                   <div className="text-xs text-muted-foreground">
                     {new Date(p.updatedAt).toLocaleString()}
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => onLoad(p.id)}>
                     Open
                   </Button>
@@ -2049,7 +2121,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                   <Button
                     size="sm"
                     variant="destructive"
-                    onClick={() => onDelete(p.id)}
+                    onClick={() => onDelete(p)}
                   >
                     Delete
                   </Button>

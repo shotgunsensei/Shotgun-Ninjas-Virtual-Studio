@@ -1,5 +1,11 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+## Save a version or try a genre project
+
+Use Load → Save snapshot before a major edit. Restore copy puts a separate song in Your projects. If another tab saved first, use Project → Save as to keep this tab’s version. Keep a backup with samples outside the browser.
+
+Open Sound Vault → Browse Sound Vault catalog → Genre projects. Pick a style and preview its chorus. Select a part to insert at bar one or Save full project to try the entire score independently. [All styles and recovery instructions](docs/LOCAL_VERSIONS.md).
+
 ## Recorded piano and arrangement controls
 
 Open Sound Vault → Browse Sound Vault catalog → Shogun Grand. Choose Lite for less memory. Keep offline stores the recordings. Stop transport and add Glass Steps to get an editable performance. Save with samples before changing devices. [Recording credits and listening examples](docs/SHOGUN_GRAND.md).

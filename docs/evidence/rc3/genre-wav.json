@@ -1,0 +1,227 @@
+[
+  {
+    "genre": "Hip-hop",
+    "title": "Canal Letters",
+    "bpm": 92,
+    "bytes": 7892028,
+    "peak": 18728,
+    "rms": 0.09179028627291187,
+    "ms": 11250
+  },
+  {
+    "genre": "Trap",
+    "title": "Rear Window",
+    "bpm": 146,
+    "bytes": 5168808,
+    "peak": 23864,
+    "rms": 0.16883681291655075,
+    "ms": 7738
+  },
+  {
+    "genre": "Drill",
+    "title": "Cut Stone",
+    "bpm": 142,
+    "bytes": 5299500,
+    "peak": 23312,
+    "rms": 0.13199857024189063,
+    "ms": 6453
+  },
+  {
+    "genre": "Phonk",
+    "title": "Ember Run",
+    "bpm": 156,
+    "bytes": 4871400,
+    "peak": 24126,
+    "rms": 0.1737904658188511,
+    "ms": 8508
+  },
+  {
+    "genre": "EDM",
+    "title": "Paper Sky",
+    "bpm": 128,
+    "bytes": 5821244,
+    "peak": 24437,
+    "rms": 0.15395497048095708,
+    "ms": 8392
+  },
+  {
+    "genre": "House",
+    "title": "Two Blocks",
+    "bpm": 124,
+    "bytes": 5991956,
+    "peak": 21496,
+    "rms": 0.11469267788363453,
+    "ms": 7657
+  },
+  {
+    "genre": "Techno",
+    "title": "Rail Logic",
+    "bpm": 132,
+    "bytes": 5660884,
+    "peak": 19633,
+    "rms": 0.09333561015595357,
+    "ms": 8261
+  },
+  {
+    "genre": "Dubstep",
+    "title": "Low Orbit",
+    "bpm": 140,
+    "bytes": 5367644,
+    "peak": 20520,
+    "rms": 0.08792661460293494,
+    "ms": 7923
+  },
+  {
+    "genre": "Drum and bass",
+    "title": "Split Horizon",
+    "bpm": 174,
+    "bytes": 4422212,
+    "peak": 19030,
+    "rms": 0.08153216163881637,
+    "ms": 6124
+  },
+  {
+    "genre": "Rock",
+    "title": "Overpass",
+    "bpm": 122,
+    "bytes": 6081508,
+    "peak": 23424,
+    "rms": 0.11503316659580697,
+    "ms": 9443
+  },
+  {
+    "genre": "Metal",
+    "title": "Iron Bloom",
+    "bpm": 162,
+    "bytes": 4710580,
+    "peak": 23777,
+    "rms": 0.1549370224390663,
+    "ms": 10024
+  },
+  {
+    "genre": "Country",
+    "title": "Red Clay",
+    "bpm": 104,
+    "bytes": 7042476,
+    "peak": 22463,
+    "rms": 0.13539758556324905,
+    "ms": 10921
+  },
+  {
+    "genre": "Blues",
+    "title": "Corner Light",
+    "bpm": 82,
+    "bytes": 8789928,
+    "peak": 19017,
+    "rms": 0.09828892531427694,
+    "ms": 12524
+  },
+  {
+    "genre": "Jazz",
+    "title": "Night Ferry",
+    "bpm": 138,
+    "bytes": 5437768,
+    "peak": 17145,
+    "rms": 0.10215565411603299,
+    "ms": 8148
+  },
+  {
+    "genre": "Gospel",
+    "title": "Sunday Linen",
+    "bpm": 98,
+    "bytes": 7441244,
+    "peak": 15135,
+    "rms": 0.058853861847011205,
+    "ms": 12361
+  },
+  {
+    "genre": "R&B",
+    "title": "Amber Room",
+    "bpm": 76,
+    "bytes": 9442088,
+    "peak": 22874,
+    "rms": 0.14799299774296099,
+    "ms": 11963
+  },
+  {
+    "genre": "Pop",
+    "title": "Postcard",
+    "bpm": 116,
+    "bytes": 6368696,
+    "peak": 22141,
+    "rms": 0.11979281219577712,
+    "ms": 9239
+  },
+  {
+    "genre": "Reggae",
+    "title": "Cedar Dock",
+    "bpm": 78,
+    "bytes": 9213552,
+    "peak": 18981,
+    "rms": 0.10237781706447298,
+    "ms": 9499
+  },
+  {
+    "genre": "Funk",
+    "title": "Meter Maid",
+    "bpm": 110,
+    "bytes": 6687208,
+    "peak": 21715,
+    "rms": 0.12617919874174113,
+    "ms": 11595
+  },
+  {
+    "genre": "Cinematic",
+    "title": "North Tower",
+    "bpm": 88,
+    "bytes": 8226700,
+    "peak": 22963,
+    "rms": 0.129089871226616,
+    "ms": 7857
+  },
+  {
+    "genre": "Orchestral",
+    "title": "Map of Snow",
+    "bpm": 108,
+    "bytes": 6801244,
+    "peak": 20787,
+    "rms": 0.05949281242763097,
+    "ms": 6821
+  },
+  {
+    "genre": "Ambient",
+    "title": "Violet Shoal",
+    "bpm": 66,
+    "bytes": 10792520,
+    "peak": 19009,
+    "rms": 0.10534650735170073,
+    "ms": 7289
+  },
+  {
+    "genre": "Lo-fi",
+    "title": "Tin Roof",
+    "bpm": 74,
+    "bytes": 9682976,
+    "peak": 16483,
+    "rms": 0.06713157623719154,
+    "ms": 10802
+  },
+  {
+    "genre": "Synthwave",
+    "title": "Night Toll",
+    "bpm": 108,
+    "bytes": 6801244,
+    "peak": 23685,
+    "rms": 0.16923686166328525,
+    "ms": 7719
+  },
+  {
+    "genre": "Industrial",
+    "title": "Cold Mill",
+    "bpm": 126,
+    "bytes": 5905244,
+    "peak": 18569,
+    "rms": 0.07918915683857651,
+    "ms": 8413
+  }
+]

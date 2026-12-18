@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Studio Originals genre scores are authored MIDI arrangements using existing instruments. They add zero recorded files and zero new instrument definitions.
+
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Alexander Holm, Salamander Grand Piano v3, CC BY 3.0. One new optional instrument, 48 attacks and 16 releases. The smaller profile is a subset. Preserve the pinned source, notices and modifications.
 
 Keep the [separate factory and Vault inventories](PROFESSIONAL_PROGRAM.md#inventory) distinct. A new mapping, downloadable score or MIDI representation cannot increase recording counts.
