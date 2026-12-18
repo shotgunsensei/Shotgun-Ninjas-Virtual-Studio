@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Controlled 60 ms latency tests for Hollow Five reduced cold install from 7,193 to 1,866 ms on desktop and 6,879 to 3,471 ms on emulated touch. [Protocol and limits](PACK_TRANSFER.md).
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — The 60 ms impulse landed at 2,646, 2,880, 5,292 and 5,760 frames across four rates. The 6.5 kHz burst fell 7.60 dB with a 0.002 dB change at 200 Hz. These are generated probes.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — 10,617,467 bytes of compressed assets, 12,458,541 including previews. The largest single bank needs 14,742,080 bytes of mono PCM at 48 kHz. This excludes mixer memory, UI and file data.

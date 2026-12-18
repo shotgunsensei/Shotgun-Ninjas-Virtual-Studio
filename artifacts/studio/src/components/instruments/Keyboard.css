@@ -6,6 +6,8 @@
 }
 .instrument-keys[data-voice=electric] { --felt:#49cce5; --case:#294351; }
 .instrument-keys[data-voice=sample] { --case:#433329; --felt:#d9a45e; }
+.instrument-keys[data-wind=wood] { --case:#173d45; --felt:#58e1db; }
+.instrument-keys[data-wind=brass] { --case:#563024; --felt:#ffa755; }
 .instrument-keys[data-voice=synth] { --case:#33284e; --felt:#a49afa; }
 .instrument-keys > div:first-child { min-width:0; gap:4px; }
 .instrument-keys > div:first-child > div { flex:none; gap:5px; }
@@ -14,16 +16,19 @@
   background:linear-gradient(#3a414b,#191e26); border-color:#ffffff24; min-width:25px; min-height:25px;
 }
 .instrument-keys button:disabled { opacity:.35; cursor:default; }
-.bow-touches + .keybed button { touch-action:none; }
-.bow-touches { display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:11px; margin-bottom:8px; }
-.bow-touches button {
+.orchestra-touches + .keybed button { touch-action:none; }
+.orchestra-touches { display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:11px; margin-bottom:8px; }
+.orchestra-touches button {
   min-height:34px; padding-inline:7px; color:#ffe6ba; border-radius:4px;
   background:linear-gradient(#392f2a,#141218); border:1px solid #c9915b70;
 }
-.bow-touches button:is(:active,:focus-visible) { background:#71242b; outline:2px solid #67dcf8; }
-.bow-touches label { display:flex; flex:1; min-width:145px; gap:6px; align-items:center; }
-.bow-touches input { flex:1; width:0; min-height:28px; accent-color:#6ad2ff; }
-.bow-touches output { font-variant-numeric:tabular-nums; min-width:3ch; }
+.instrument-keys[data-wind=wood] .orchestra-touches button {
+  color:#b7fff2; background:linear-gradient(#28494a,#0c1d22); border-color:#59e5ec55;
+}
+.orchestra-touches button:is(:active,:focus-visible) { background:#71242b; outline:2px solid #67dcf8; }
+.orchestra-touches label { display:flex; flex:1; min-width:145px; gap:6px; align-items:center; }
+.orchestra-touches input { flex:1; width:0; min-height:28px; accent-color:#6ad2ff; }
+.orchestra-touches output { font-variant-numeric:tabular-nums; min-width:3ch; }
 .instrument-keys .keybed { border-top:3px solid var(--felt); box-shadow:0 3px 7px #000b; }
 .keybed button[data-held=false]:not(:active) {
   background:linear-gradient(#bcbcb9,#f8f7f1 27%,#efede6 92%,#b4b6b6);

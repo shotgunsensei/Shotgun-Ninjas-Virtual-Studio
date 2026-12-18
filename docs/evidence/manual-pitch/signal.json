@@ -1,0 +1,25 @@
+{
+  "browser": "159.0.8154.112",
+  "originalBytesIdentical": true,
+  "muted": true,
+  "wetTrack": "Solo line · Pitch edited",
+  "gain": -1,
+  "frames": 96000,
+  "changedOutside": 0,
+  "bits": 32,
+  "originalHz": [
+    219.97119419681243,
+    261.59327887807655,
+    195.96086322539847
+  ],
+  "editedHz": [
+    261.36565863599367,
+    232.91925276219627,
+    195.96086322539847
+  ],
+  "exportedHz": [
+    261.3772108267139,
+    232.93175445655558,
+    195.9678467221583
+  ]
+}

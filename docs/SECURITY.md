@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Only selected assets are fetched. HTTP failures and mismatched hashes remain failures. A network error before a response can retry once. Pitch edits and master recovery remain local. The pitch worker receives the selected source only.
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Cabinet PCM travels in full and compact project backups. Project-only files omit the response audio. The optional cloud serializer separates audio by digest and hosted services remain disabled. Process vocals locally.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — The installer verifies content hashes before adding the instrument. Removing the offline pack leaves the project’s media and user files intact. No account or recording upload.

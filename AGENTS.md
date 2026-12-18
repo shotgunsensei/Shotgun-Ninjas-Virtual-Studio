@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+**[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Run the wind verifier, instrument-inventory.py and check-studio-pcm.py. Test all five banks and the interrupted install path. Compare the unedited parts of the vocal pitch render, including silent frames.
+
 **[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Exercise cabinet, cabinet-processing and vocal-cleanup beside freeze, storage and portable recovery. Require independent first-tap and wet tests. The de-esser and noise profile are offline. Check the seven sizes after changing timeline fit or transport groups.
 
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Verify the 307 distinct CC0 sources and both preview versions with scripts/bow/verify.py. Run bow, fret, forge-room, shogun and recorded mix tests together. Compare attacks for all three switches, preserve project media after pack removal and check the 320-pixel catalog.

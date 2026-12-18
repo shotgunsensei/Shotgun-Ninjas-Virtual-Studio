@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+See the [release ledger and device matrix](STUDIO_QUALIFICATION.md) for deployment receipts, iPhone infrastructure evidence, recovery and the remaining gates.
+
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Run the [transfer cases](PACK_TRANSFER.md), five bank verifiers, independently check the PCM audit and verify each live audio file. Restore a project with partial master controls and a vocal take with two edited notes. Keep the original recording before rollback.
+
 [Seven-size comparison and playback tour](evidence/layout14/README.md) · [rc.10 production files](evidence/rc10/publication.json) · [rc.11 production files](evidence/rc11/publication.json)
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Verify the earliest impulse and the tail, automation, bypass, floating editor, orphaned slot, repaired project and independent vocal takes. To roll back save an archive with media. Remove cabinets in a copy, then test that copy in rc.13. Keep the original and impulse.

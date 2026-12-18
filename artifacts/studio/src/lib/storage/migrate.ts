@@ -6,7 +6,7 @@ import type {
   SampleLibraryItem,
   Track,
 } from "../../types";
-import { DEFAULT_MASTER_BUS } from "../audio/master-defaults";
+import { restoreMasterBus } from "../audio/master-defaults";
 import { instrumentSampleKeys, normalizeInstrumentDefinition } from "../audio/multisampleDefinition";
 import { normalizeMixerRouting } from "../audio/mixerRouting";
 import { clipEnvelope } from "../audio/clipEnvelope";
@@ -303,7 +303,7 @@ export function migrateProject(input: unknown): MigrationResult {
     sections: Array.isArray(raw.sections) ? raw.sections : [],
     updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now(),
     globalGroove: raw.globalGroove,
-    masterBus: raw.masterBus ?? { ...DEFAULT_MASTER_BUS },
+    masterBus: restoreMasterBus(raw.masterBus),
     mixPresetId: raw.mixPresetId,
     schemaVersion: CURRENT_SCHEMA_VERSION,
     createdAt:

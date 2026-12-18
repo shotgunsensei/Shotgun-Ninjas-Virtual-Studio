@@ -130,3 +130,17 @@ test("migration rejects malformed custom instruments rather than substituting a 
     assert.throws(() => migrateProject(legacyProject({ tracks: [{ sampleInstrument }] })), /Invalid custom instrument/);
   }
 });
+
+test("older and partial master settings reopen with safe defaults and retain valid values", () => {
+  const old = { width: 0, glueEnabled: false, oversample: true };
+  const normal = migrateProject(legacyProject()).project.masterBus!;
+  const reopened = migrateProject(legacyProject({ masterBus: old })).project;
+  assert.deepEqual(reopened.masterBus, { ...normal, ...old });
+  assert.equal(reopened.masterBus!.limiterThresholdDb.toFixed(1), "-0.6");
+  assert.deepEqual(migrateProject(reopened).project.masterBus, reopened.masterBus);
+  assert.deepEqual(Object.keys(old), ["width", "glueEnabled", "oversample"]);
+  const damaged = migrateProject(legacyProject({
+    masterBus: { width: Infinity, limiterThresholdDb: "0", glueRatio: -1, softClip: "true", limiterGainDb: 98, glueRelease: NaN }
+  })).project.masterBus;
+  assert.deepEqual(damaged, { ...normal, glueRatio: 1, limiterGainDb: 12 });
+});

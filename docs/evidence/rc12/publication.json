@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T18:04:44.679Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "26fba8aa9347bd40908417a6212b9967733401bf",
+  "githubTree": "6536f07a4e6c77655e414def645e10d6a0bab14e",
+  "build": {
+    "version": "4.6.0-rc.12",
+    "revision": "c50eb5813b51e0861a565c4099dfb3d5914b3260",
+    "builtAt": "2026-12-18T18:02:17.968Z"
+  },
+  "entry": "/assets/index-Duh4SR1i.js",
+  "active": 125,
+  "activeSha256": "a33789bb8640d7c4223309313582cf26aa0ad4cf49712fab1054e79e02be4a1c",
+  "retained": 123,
+  "retainedSha256": "a55045e533e217464cc921e2190dbaa7687cd9fa0fe3ec327fac395722c1dd2e",
+  "uniqueBundles": 227,
+  "mediaAndMetadata": 398
+}

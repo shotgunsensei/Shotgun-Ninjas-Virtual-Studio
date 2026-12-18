@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Nine inventories contain 1,589 individual audio files and 1,555 pre-edit PCM fingerprints. The independent catalog target remains open. See [performance and source coverage](evidence/wind/PCM_FINGERPRINTS.md).
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Local short cabinet responses and two reversible offline vocal tools have signal fixtures. Full pedalboard, live correction, graphical pitch editing, natural vocal evaluation and long audio qualification remain open.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Four playable banks cover two solo instruments and two sections. The 68 sustained attacks have two dynamics. Further work includes winds, solo viola and cello, and real legato transitions.
@@ -14,7 +16,7 @@
 
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — The baseline counts below predate the new optional piano. See the separate asset, browser and signal evidence.
 
-## Inventory
+## Historical inventory before 4.6
 
 The pre-change release uses version 4.5.0-instruments. On 18 December the live entry was index-BHI9QqZZ.js. SHA-256 of studio-release-assets.json was a214c8d28371fc9307a468cca0e2e4dd9a2973ccd844787f68877dce47700835. All 111 listed assets matched live bytes and a clean production rebuild of 10feaf70f044fcd1d20bc55440b2690aecb8068f. PR #25 head eca36dab31b3094faca68721f1446944e9e9e595 has the identical tree 6aa1f12c23103a9e6e944f0077beb556d855eb36. The old site cannot distinguish commits with identical source. This comparison covers the manifest, not all public media.
 

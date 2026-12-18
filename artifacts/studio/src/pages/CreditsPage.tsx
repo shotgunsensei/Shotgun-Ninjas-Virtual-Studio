@@ -182,6 +182,13 @@ export default function CreditsPage() {
           </p>
         </section>
         <section className="text-sm leading-relaxed">
+          <SectionHeader>Forge Room</SectionHeader>
+          <a className="underline" href="https://github.com/freepats/muldjordkit/releases/tag/2020-10-18">MuldjordKit by Lars Muldjord, FreePats edition of 18 October 2020</a>
+          {" · "}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+          Studio selected takes, trimmed and faded tails, resampled to 48 kHz stereo FLAC and mapped velocity layers and alternating hits.
+          {" "}<a className="underline" href="/forge/manifest.json">Recording inventory</a>
+        </section>
+        <section className="text-sm leading-relaxed">
           <SectionHeader>Shogun Grand</SectionHeader>
           <a className="underline" href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano v3 by Alexander Holm</a> · <a className="underline" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
           Source remap by kinwie. Studio selected and trimmed recordings, faded tails, converted to 16-bit stereo and authored new velocity and release maps.
@@ -197,6 +204,12 @@ export default function CreditsPage() {
           <a className="underline" href="https://versilian-studios.com/vsco-community/">Versilian Studios, VSCO 2 Community Edition</a>.
           Library recordings by Sam Gossner (Versilian Studios) and Simon Dalzell (Ivy Audio). Sample cutting by Elan Hickler / Soundemote. CC0 1.0. Studio downmixed, tuned, trimmed, looped and remapped these recordings.
           {" "}<a className="underline" href="/bow/manifest.json">Sources and recording hashes</a>
+        </section>
+        <section className="text-sm leading-relaxed">
+          <SectionHeader>Mistglass · Blackwood · Ridgeline · Signal Bell · Copper Slide</SectionHeader>
+          <a className="underline" href="https://versilian-studios.com/vsco-community/">Versilian Studios, VSCO 2 Community Edition</a>.
+          Recording credits for the library include Sam Gossner and Simon Dalzell, with editing by Elan Hickler / Soundemote. CC0 1.0. Studio downmixed, tuned, trimmed, looped and remapped the brass and woodwind recordings.
+          {" "}<a className="underline" href="/wind/manifest.json">Source recordings and hashes</a>
         </section>
       </main>
 

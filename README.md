@@ -1,5 +1,9 @@
 # Shotgun Ninjas Virtual Studio
 
+[Release evidence and remaining device checks](docs/STUDIO_QUALIFICATION.md) · [Manual vocal pitch editing](docs/MANUAL_PITCH.md) · [Playback and layout gallery](docs/evidence/layout14/README.md)
+
+**[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Play five recorded brass and woodwind banks and edit measured notes in [Vocal Lab](docs/MANUAL_PITCH.md). Compare the [original audio fingerprints](docs/evidence/wind/PCM_FINGERPRINTS.md) before counting content.
+
 **[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Load a local impulse in Amp Arsenal or on a bus. [Vocal Lab](docs/VOCAL_CLEANUP.md) can render a de-essed or noise-reduced take while retaining the source. Short arrangements now fill the timeline.
 
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Sound Vault includes solo violin and double bass, plus viola and cello sections. Play the three articulations and edit original MIDI studies. Each bank downloads separately.

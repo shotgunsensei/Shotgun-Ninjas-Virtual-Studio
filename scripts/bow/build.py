@@ -9,15 +9,16 @@ import soundfile as sf
 from scipy.signal import resample_poly, correlate
 
 sys.dont_write_bytecode = True
-from verify import check, root, creative, sources, tuning
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bow.verify import BOW_LOCK, BOW_SIZES, check, studio, creative, sources, tuning
 
 
-def sustain(x, key):
+def sustain(x, key, wind):
     # Choose the best matching seam within two periods and blend with a
     # correlation-compensated crossfade. Preserve interpolation guard samples.
     fade = 7200
-    first = 33600
-    end = 79200
+    first = 30240 if wind else 33600
+    end = 71800 if wind else 79200
     radius = round(96000 / (440 * 2 ** ((key - 69) / 12)))
     target = x[first-fade:first]
     area = x[end-fade-radius:end+radius]
@@ -31,10 +32,11 @@ def sustain(x, key):
     return np.concatenate((x[:end], x[first:first+960])), first, end
 
 
-def build():
+def build(family="bow", sizes=BOW_SIZES, source_lock=BOW_LOCK):
+    root = studio / "public" / family
     folder = Path(sys.argv[1]).resolve()
     manifest = json.loads((root / "manifest.json").read_bytes())
-    sources(manifest)
+    sources(manifest, root, source_lock, sum(n for n, _, _ in sizes.values()))
     for name, pin in manifest["notices"].items():
         data = (folder / name).read_bytes()
         check(sha256(data).hexdigest() == pin, name)
@@ -49,15 +51,15 @@ def build():
             x = resample_poly(x, 160, 147)
         else:
             check(rate == 48000, rate)
-        long = a["kind"] == "bow"
+        long = a["kind"] not in ("spic", "short", "pizz")
         start = max(0, int(np.argmax(np.abs(x) > .05 * np.max(np.abs(x)))) - (960 if long else 288))
         x = x[start:]
         x[:32] *= np.linspace(0, 1, 32)
         if long:
-            x, loop_start, loop_end = sustain(x, a["key"])
+            x, loop_start, loop_end = sustain(x, a["key"], family == "wind")
         else:
             loop_start = loop_end = 0
-            x = x[:23040 if a["kind"] == "spic" else 39360]
+            x = x[:{"spic": 23040, "short": 20320, "pizz": 39360}[a["kind"]]]
             n = min(9600, len(x) // 3)
             x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
         x *= .88 / np.max(np.abs(x))
@@ -77,7 +79,7 @@ def build():
             if k not in ("bank", "source", "license", "sourceSha256", "start48")})
     for name, rows in banks.items():
         print(name, len(rows), sum(r["bytes"] for r in rows), sum(r["frames"] * 4 for r in rows))
-    for path, value in [(root / "manifest.json", manifest), (creative / "bow.json", banks)]:
+    for path, value in [(root / "manifest.json", manifest), (creative / f"{family}.json", banks)]:
         path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 

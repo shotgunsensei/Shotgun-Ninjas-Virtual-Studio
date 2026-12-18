@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — 134 looped tones and 148 short attacks across five banks. C0 and C♯0 select sustained and short. D0 selects recorded vibrato or mute where available. [Pitch editing](MANUAL_PITCH.md) targets monophonic recordings offline.
+
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Load short mono or stereo impulses. The automated wet mix uses the existing insert parameter. De-essing attenuates a selected band dynamically. Noise reduction estimates steady room tone. Both render in [Vocal Lab](VOCAL_CLEANUP.md), outside the live mixer.
 
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — MIDI 12–14 switch bow, spiccato and pizzicato. The 68 sustained zones have crossfaded loop boundaries, two recorded layers and 8 or 12 voices per track. The remaining 239 are short strokes or plucks.

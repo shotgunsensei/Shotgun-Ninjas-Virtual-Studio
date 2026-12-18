@@ -72,8 +72,12 @@ jobs:
         run: python3 scripts/fret/verify.py
       - name: Verify bowed string instruments and provenance
         run: python3 scripts/bow/verify.py
+      - name: Verify brass and woodwinds, including preview assets
+        run: python3 scripts/wind/verify.py
       - name: Audit installed deliveries and known duplicate performances
         run: python3 scripts/instrument-inventory.py
+      - name: Verify instrument PCM evidence against every delivery
+        run: python3 scripts/check-studio-pcm.py
       - name: Verify runner-provided Chrome
         run: |
           test -x /opt/google/chrome/chrome
