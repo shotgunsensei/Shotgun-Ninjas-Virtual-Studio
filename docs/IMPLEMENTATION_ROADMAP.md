@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Forge Room · rc.6](FORGE_ROOM.md)** — Next review decay, velocity transitions and repeated notes with players. Continue string and bass staging after checking existing editions. No separate rock and jazz counts for one kit.
+
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Next measure varied polyphonic and drum material with listeners. Implement tempo maps and qualify write automation separately. Continue real device work.
 
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Next qualify general pitch-preserving stretch, time maps and larger automation matrices. Run hardware listening and mobile export checks before promoting the candidate.

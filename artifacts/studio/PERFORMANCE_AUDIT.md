@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Forge Room · rc.6](../../docs/FORGE_ROOM.md)** — The mapped notes share one sampler. The pad UI loads separately and has no animation timer. The project owns an additional WAV copy of each hit.
+
 **[Time stretch and local song forms · rc.5](../../docs/STRETCH_AND_FORM.md)** — The decoded source can exceed the region size. Check input, copied region, float output and encoded take separately. Native browser decode cannot be interrupted once submitted.
 
 **[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — MIDI-triggered ducking could not follow recorded audio. A clip-level envelope must survive range playback and split edits without copying the original media.

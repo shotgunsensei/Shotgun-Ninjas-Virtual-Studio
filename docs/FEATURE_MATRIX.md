@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Forge Room · rc.6](FORGE_ROOM.md)** — One additional mapped acoustic kit with 60 source recordings. Ten pieces and 60 zones are separate from drum-machine presets, Vault WAVs and the Shogun Grand profiles.
+
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Offline pitch-preserving stretch of audio regions, tempo fit of five Vault WAVs and configurable local song forms are available. No new recording, effect or preset count is claimed.
 
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Ten bus insert types. Audio-driven sidechain compression with fixed ratio and detector, gain and linear fades on audio clips and overlapping crossfade pairs. Real-time stretching, equal-power curves and broader automation parity remain open.

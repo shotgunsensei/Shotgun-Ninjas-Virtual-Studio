@@ -1,0 +1,3 @@
+Running 1 tests using 1 worker(s)
+ok chromium > basic-production.spec.ts > production playback stays responsive for ten minutes across studio versions (attempt 1, 603495ms)
+Playwright finished with status: passed; outcomes: {"expected":1}

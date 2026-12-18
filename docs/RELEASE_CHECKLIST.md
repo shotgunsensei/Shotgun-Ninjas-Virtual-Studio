@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Forge Room · rc.6](FORGE_ROOM.md)** — Verify new FLAC bytes and notices in addition to the current and retained bundles. Check project-owned hits after cache removal. The saved instrument uses the current project schema.
+
 **[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Run the new grid verifier, worker and form tests and confirm active and retained public asset bytes. Preserve a sample-inclusive backup. Rollback requires no new storage migration.
 
 ## Clip envelope rollback

@@ -1,0 +1,12 @@
+{
+  "max_reconstruction_error": 2.3759662957489186e-07,
+  "harmonic_gain_db": 2.44,
+  "percussion_gain_db": 4.22,
+  "hiss_gain_db": 5.73,
+  "chamber_harmonic_gain_db": 2.24,
+  "chamber_percussion_gain_db": 1.21,
+  "chamber_hiss_gain_db": 5.24,
+  "clicks_repaired": 8,
+  "unchanged_samples_modified": 0,
+  "declick_gain_db": 58.84
+}

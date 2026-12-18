@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.6.0-rc.6 · December 18, 2026
+
+Add [Forge Room](docs/FORGE_ROOM.md), a licensed stereo drum set with one-shot pads and an editable Iron Gate performance. Use the shared pack loader and preserve original project media.
+
 ## 4.6.0-rc.5 · December 18, 2026
 
 Add offline time stretch, tempo fitting for five WAV loops, eight-section Producer plans, PCM and rights verification and public rollback asset checks. [Scope, tests and limitations](docs/STRETCH_AND_FORM.md).

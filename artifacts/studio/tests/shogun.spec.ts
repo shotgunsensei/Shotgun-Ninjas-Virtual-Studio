@@ -7,6 +7,7 @@ test("Shogun Grand verifies, resumes, plays and exports after offline cache remo
   context,
 }) => {
   test.setTimeout(120000);
+  page.setDefaultTimeout(15000);
   const requests: string[] = [];
   page.on("request", (r) => {
     if (r.url().endsWith(".flac")) requests.push(r.url());

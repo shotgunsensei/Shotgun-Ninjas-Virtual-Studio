@@ -1,17 +1,34 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Piano, Trash2 } from "lucide-react";
+import { Download, Drum, Piano, Trash2 } from "lucide-react";
 import {
   installed,
   profileInfo,
   removeShogun,
-  shogun,
+  addRecordedBank,
   type Profile,
 } from "../lib/creative/shogun";
 import { getStore, useStore } from "../store";
 import { Button } from "./ui/button";
 
 export function ShogunGrand({ close }: { close(): void }) {
-  const [profile, setProfile] = useState<Profile>("Lite");
+  return (
+    <>
+      <RecordedPack close={close} />
+      <RecordedPack close={close} drums />
+    </>
+  );
+}
+
+function RecordedPack({
+  close,
+  drums = false,
+}: {
+  close(): void;
+  drums?: boolean;
+}) {
+  const name = drums ? "Forge Room" : "Shogun Grand";
+  const Icon = drums ? Drum : Piano;
+  const [profile, setProfile] = useState<Profile>(drums ? "Forge" : "Lite");
   const [cached, setCached] = useState<number>();
   const [progress, setProgress] = useState<number>();
   const [message, setMessage] = useState("");
@@ -44,15 +61,17 @@ export function ShogunGrand({ close }: { close(): void }) {
     setMessage("");
     try {
       if (action === "remove") {
-        await removeShogun();
+        await removeShogun(profile);
         setMessage(
-          "Both offline profiles removed. Saved projects keep their own audio.",
+          drums
+            ? "Offline kit removed. Saved projects keep their own audio."
+            : "Both offline profiles removed. Saved projects keep their own audio.",
         );
       } else {
-        await shogun(profile, action, abort.signal, setProgress);
+        await addRecordedBank(profile, action, abort.signal, setProgress);
         if (action !== "install") {
           getStore().setStatus(
-            "Added Shogun Grand. Undo removes the track.",
+            "Added " + name + ". Undo removes the track.",
             "info",
           );
           close();
@@ -73,44 +92,71 @@ export function ShogunGrand({ close }: { close(): void }) {
   return (
     <details className="rounded-md border border-amber-300/25 bg-gradient-to-r from-amber-950/30 to-black/30 px-3 py-2">
       <summary className="cursor-pointer text-sm font-semibold text-amber-100">
-        <Piano className="inline mx-2 size-4" /> Shogun Grand{" "}
+        <Icon className="inline mx-2 size-4" /> {name}{" "}
         <span className="ml-2 text-xs font-normal text-muted-foreground">
-          Recorded concert piano
+          {drums ? "Recorded acoustic kit" : "Recorded concert piano"}
         </span>
       </summary>
       <div className="grid gap-2 py-2 text-xs">
-        <p>
-          Salamander Grand Piano v3 by Alexander Holm ·{" "}
-          <a
-            className="underline"
-            href="/shogun/manifest.json"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC BY 3.0 · sources and edits
-          </a>
-        </p>
-        <label>
-          Resource profile{" "}
-          <select
-            disabled={busy}
-            value={profile}
-            className="bg-background rounded border p-2"
-            onChange={(e) => {
-              setCached(undefined);
-              setMessage("");
-              setProfile(e.target.value as Profile);
-            }}
-          >
-            <option value="Lite">Lite · 9 roots · 2 velocities</option>
-            <option value="Studio">Studio · 16 roots · 3 velocities</option>
-          </select>
-        </label>
-        <p>
-          88 keys · hammer releases · finite attacks up to 2.4 s ·{" "}
-          {bytes.toLocaleString()} bytes · {(pcm / 1048576).toFixed(1)} MiB
-          decoded
-        </p>
+        {drums ? (
+          <>
+            <p>
+              MuldjordKit · Lars Muldjord / FreePats ·{" "}
+              <a
+                className="underline"
+                href="/forge/manifest.json"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC BY 4.0 · sources and edits
+              </a>
+            </p>
+            <p>
+              10 pieces · 3 velocity layers · 2 alternating hits ·{" "}
+              {bytes.toLocaleString()} bytes · {(pcm / 1048576).toFixed(1)} MiB
+              decoded
+            </p>
+            <p>
+              Plays on a mapped MIDI track with dedicated pads. Edit the notes
+              in the piano roll.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              Salamander Grand Piano v3 by Alexander Holm ·{" "}
+              <a
+                className="underline"
+                href="/shogun/manifest.json"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC BY 3.0 · sources and edits
+              </a>
+            </p>
+            <label>
+              Resource profile{" "}
+              <select
+                disabled={busy}
+                value={profile}
+                className="bg-background rounded border p-2"
+                onChange={(e) => {
+                  setCached(undefined);
+                  setMessage("");
+                  setProfile(e.target.value as Profile);
+                }}
+              >
+                <option value="Lite">Lite · 9 roots · 2 velocities</option>
+                <option value="Studio">Studio · 16 roots · 3 velocities</option>
+              </select>
+            </label>
+            <p>
+              88 keys · hammer releases · finite attacks up to 2.4 s ·{" "}
+              {bytes.toLocaleString()} bytes · {(pcm / 1048576).toFixed(1)} MiB
+              decoded
+            </p>
+          </>
+        )}
         <p role="status">
           {busy
             ? `Preparing ${progress} / ${count}`
@@ -125,20 +171,20 @@ export function ShogunGrand({ close }: { close(): void }) {
           <>
             <progress max={count} value={progress} className="w-full" />
             <Button onClick={() => controller.current?.abort()}>
-              Cancel piano transfer
+              {drums ? "Cancel kit transfer" : "Cancel piano transfer"}
             </Button>
           </>
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => void run("playable")}>
-              Add piano
+              {drums ? "Add kit" : "Add piano"}
             </Button>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => void run("study")}
             >
-              Add with Glass Steps MIDI
+              {drums ? "Add with Iron Gate MIDI" : "Add with Glass Steps MIDI"}
             </Button>
             {typeof caches !== "undefined" && (
               <Button
@@ -148,10 +194,16 @@ export function ShogunGrand({ close }: { close(): void }) {
               >
                 <Download className="size-3" />
                 {cached === count
-                  ? "Verify download"
+                  ? drums
+                    ? "Verify kit"
+                    : "Verify download"
                   : cached
-                    ? "Resume download"
-                    : "Keep offline"}
+                    ? drums
+                      ? "Resume kit"
+                      : "Resume download"
+                    : drums
+                      ? "Keep kit offline"
+                      : "Keep offline"}
               </Button>
             )}
             {!!cached && (
@@ -161,7 +213,7 @@ export function ShogunGrand({ close }: { close(): void }) {
                 onClick={() => void run("remove")}
               >
                 <Trash2 className="size-3" />
-                Remove offline piano
+                {drums ? "Remove offline kit" : "Remove offline piano"}
               </Button>
             )}
           </div>

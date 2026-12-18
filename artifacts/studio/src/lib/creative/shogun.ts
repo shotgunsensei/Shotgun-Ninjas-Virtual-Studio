@@ -1,5 +1,7 @@
 import * as Tone from "tone";
 import rows from "./shogun.json";
+import kit from "./forge.json";
+import { forgeStudy, forgeName } from "./forgeStudy";
 import { readVaultBytes } from "./recordingAudio";
 import { encodeWav } from "../export/wav";
 import { importSfz } from "../audio/instrumentImport";
@@ -7,19 +9,25 @@ import { MAX_INSTRUMENT_PCM_BYTES } from "../audio/multisampleDefinition";
 import { getStore, makeId, makeTrack } from "../../store";
 import type { NoteClip } from "../../types";
 
-const cacheName = "sn-instruments-shogun-v1";
-const credit =
+const cacheFor = (profile: Profile) =>
+  profile === "Forge" ? "sn-instruments-forge-v1" : "sn-instruments-shogun-v1";
+const pianoCredit =
   "Salamander Grand Piano v3 · Alexander Holm · CC BY 3.0 · trimmed and remapped";
-export type Profile = "Lite" | "Studio";
-type Row = (typeof rows)[number];
+export type Profile = "Lite" | "Studio" | "Forge";
+type Row = (typeof rows)[number] | (typeof kit)[number];
 const url = (r: Row) =>
-  import.meta.env.BASE_URL + "shogun/" + r.sha256 + ".flac";
-const data = (profile: Profile) =>
-  profile === "Studio"
-    ? rows
-    : rows.filter(
-        (r) => ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9,
-      );
+  import.meta.env.BASE_URL +
+  ("take" in r ? "forge/" : "shogun/") +
+  r.sha256 +
+  ".flac";
+const data = (profile: Profile): Row[] =>
+  profile === "Forge"
+    ? kit
+    : profile === "Studio"
+      ? rows
+      : rows.filter(
+          (r) => ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9,
+        );
 
 export function profileInfo(profile: Profile) {
   const list = data(profile);
@@ -34,6 +42,7 @@ export function profileInfo(profile: Profile) {
   };
 }
 export async function installed(profile: Profile) {
+  const cacheName = cacheFor(profile);
   if (!globalThis.caches || !(await caches.has(cacheName))) return 0;
   const keys = new Set(
     (await (await caches.open(cacheName)).keys()).map((k) => k.url),
@@ -42,8 +51,8 @@ export async function installed(profile: Profile) {
     keys.has(new URL(url(r), location.href).href),
   ).length;
 }
-export async function removeShogun() {
-  await caches.delete(cacheName);
+export async function removeShogun(profile: Profile = "Studio") {
+  await caches.delete(cacheFor(profile));
 }
 
 async function checked(response: Response, row: Row, signal: AbortSignal) {
@@ -53,7 +62,7 @@ async function checked(response: Response, row: Row, signal: AbortSignal) {
     Array.from(hash, (x) => x.toString(16).padStart(2, "0")).join("") !==
     row.sha256
   )
-    throw Error("Piano checksum mismatch. Retry the download.");
+    throw Error("Instrument checksum mismatch. Retry the download.");
   return bytes;
 }
 
@@ -103,26 +112,29 @@ export function glassSteps(): NoteClip {
     length: 16,
     name: "Glass Steps",
     notes: cells.flatMap((bar, b) =>
-      bar
-        .split(" ")
-        .map((note, i) => ({
-          note,
-          time: b * 4 + i / 2,
-          duration: i === 0 ? 3.65 : i === 1 ? 2.45 : 0.45,
-          velocity:
-            [0.38, 0.56, 0.76, 0.91][b] +
-            [0.04, -0.06, 0.02, -0.03, 0.07, 0, -0.02, 0.03][i],
-        })),
+      bar.split(" ").map((note, i) => ({
+        note,
+        time: b * 4 + i / 2,
+        duration: i === 0 ? 3.65 : i === 1 ? 2.45 : 0.45,
+        velocity:
+          [0.38, 0.56, 0.76, 0.91][b] +
+          [0.04, -0.06, 0.02, -0.03, 0.07, 0, -0.02, 0.03][i],
+      })),
     ),
   };
 }
 
-export async function shogun(
+export async function addRecordedBank(
   profile: Profile,
   action: "install" | "playable" | "study",
   signal: AbortSignal,
   progress: (done: number) => void,
 ) {
+  const cacheName = cacheFor(profile);
+  const drums = profile === "Forge";
+  const credit = drums
+    ? "MuldjordKit 2020 · Lars Muldjord / FreePats · CC BY 4.0 · trimmed and remapped"
+    : pianoCredit;
   const store = getStore();
   const { projectLoadRevision, project } = store.state;
   const install = action === "install";
@@ -137,7 +149,7 @@ export async function shogun(
         store.state.countingIn)
     )
       throw Error(
-        "Stop playback and choose the intended project before adding a piano.",
+        "Stop playback and choose the intended project before adding an instrument.",
       );
   }
   current();
@@ -147,7 +159,7 @@ export async function shogun(
     (pcm > MAX_INSTRUMENT_PCM_BYTES || Tone.getContext().sampleRate > 96000)
   )
     throw Error(
-      "This audio rate exceeds the piano memory budget. Use a device rate up to 96 kHz.",
+      "This audio rate exceeds the instrument memory budget. Use a device rate up to 96 kHz.",
     );
   if (install) {
     const estimate = await navigator.storage?.estimate?.();
@@ -185,15 +197,16 @@ export async function shogun(
         buffer.numberOfChannels !== 2 ||
         Math.abs(buffer.duration - row.frames / 48000) > 0.001
       )
-        throw Error("Unexpected decoded piano format.");
+        throw Error("Unexpected decoded sample format.");
       const { blob } = await encodeWav(
         buffer,
         0,
         {
           metadata: {
             title: credit,
-            creator:
-              "Alexander Holm · https://creativecommons.org/licenses/by/3.0/",
+            creator: drums
+              ? "Lars Muldjord / FreePats · https://creativecommons.org/licenses/by/4.0/"
+              : "Alexander Holm · https://creativecommons.org/licenses/by/3.0/",
           },
         },
         undefined,
@@ -201,6 +214,20 @@ export async function shogun(
       );
       const name = row.sha256 + ".wav";
       files.push(new File([blob], name, { type: "audio/wav" }));
+      if ("take" in row) {
+        const layer = [
+          "lovel=1 hivel=55",
+          "lovel=56 hivel=96",
+          "lovel=97 hivel=127",
+        ][row.layer - 1];
+        const choke =
+          row.key === 42 || row.key === 46 ? "group=1 off_by=1" : "";
+        lines.push(
+          `<region> sample=${name} lokey=${row.key} hikey=${row.key} pitch_keycenter=${row.key} ${layer} volume=${row.trimDb} loop_mode=one_shot ampeg_attack=0.002 ampeg_decay=0 ampeg_sustain=100 seq_length=2 seq_position=${row.take} ${choke}`,
+        );
+        progress(++done);
+        continue;
+      }
       const i = roots.indexOf(row.key);
       const lo = i === 0 ? 21 : Math.floor((roots[i - 1] + row.key) / 2) + 1;
       const hi =
@@ -222,7 +249,7 @@ export async function shogun(
     progress(++done);
   }
   if (install) return;
-  const name = "Shogun Grand · " + profile;
+  const name = drums ? forgeName : "Shogun Grand · " + profile;
   const { instrument, samples } = await importSfz(
     new File([lines.join("\n")], name + ".sfz"),
     files,
@@ -232,7 +259,13 @@ export async function shogun(
   const track = makeTrack("piano", name, "grand");
   const bank = samples.map((s, i) => ({
     ...s,
-    name: credit + " · " + list[i].key + " v" + list[i].layer,
+    name:
+      credit +
+      " · " +
+      list[i].key +
+      " v" +
+      list[i].layer +
+      ("take" in list[i] ? " #" + list[i].take : ""),
     blobKey: project.id + ":sample:" + s.id,
   }));
   const def = instrument.definition!;
@@ -243,7 +276,8 @@ export async function shogun(
     definition: { ...def, assets, polyphony: profile === "Lite" ? 16 : 32 },
   };
   track.fx.reverb = 0;
-  if (action === "study") track.noteClips = [glassSteps()];
+  if (action === "study")
+    track.noteClips = [drums ? forgeStudy() : glassSteps()];
   const p = store.state.project;
   if (
     !store.commitTrackEdit(
@@ -257,5 +291,5 @@ export async function shogun(
       },
     )
   )
-    throw Error("Could not add piano.");
+    throw Error("Could not add instrument.");
 }
