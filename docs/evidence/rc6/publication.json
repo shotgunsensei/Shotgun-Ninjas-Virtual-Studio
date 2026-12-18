@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T04:44:33.380Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "5e628b38e2ca6459d0dbed6ab4235f9ecf0778fe",
+  "githubTree": "a279c5749195b4593d8867cca1449c917d102dc6",
+  "build": {
+    "version": "4.6.0-rc.6",
+    "revision": "295af921abf14400506dcdda408e7e01adb8f5e4",
+    "builtAt": "2026-12-18T04:43:00.317Z"
+  },
+  "entry": "/assets/index-DTWFCIPv.js",
+  "active": 120,
+  "activeSha256": "55007d58b8711ba4c11beed149e768a8aa00bd356201bc285a6d50bcefa94544",
+  "retained": 117,
+  "retainedSha256": "83faf36461f0ef5f26c5075ace4e79d4b3ee8ecc0da87a197d5f2b0a95499672",
+  "uniqueBundles": 216,
+  "mediaAndMetadata": 133
+}

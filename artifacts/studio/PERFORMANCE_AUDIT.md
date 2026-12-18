@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — Isolated 128-track runs at 48 kHz passed the measured signal and clock gates on this host. Combined mixer interaction still needs latency work.
+
 **[Recorded mixes · rc.7](../../docs/INSTRUMENT_MIXES.md)** — Verify intersection-based readout suspension. The two instrument mixes use existing mixer branches and their disposal routines.
 
 **[Forge Room · rc.6](../../docs/FORGE_ROOM.md)** — The mapped notes share one sampler. The pad UI loads separately and has no animation timer. The project owns an additional WAV copy of each hit.

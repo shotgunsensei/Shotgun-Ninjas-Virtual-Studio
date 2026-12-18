@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "sessions": [
+    {
+      "title": "01 Window Lines",
+      "bpm": 146,
+      "tracks": 6,
+      "buses": 1,
+      "guideClips": 4,
+      "guide": "Mute the synthetic vowel guide and record on Lead vocal. The guide and lead feed a high-pass, presence cut and compressor group. Chorus enters at bar 7.",
+      "style": "Trap vocal",
+      "score": "Rear Window",
+      "file": "01-window-lines.snproj.json",
+      "bytes": 243535,
+      "sha256": "aef0b62ed96b59a55c8c9b6aecc24161cecab04bfb8eb89cd607c424a3a96027"
+    },
+    {
+      "title": "02 Clay Porch",
+      "bpm": 104,
+      "tracks": 5,
+      "buses": 2,
+      "guideClips": 0,
+      "guide": "Write over nylon chords and a clean guitar melody. Record on Songwriter. Open the Cedar group to adjust the two guitar EQ bands.",
+      "style": "Singer-songwriter",
+      "score": "Red Clay",
+      "file": "02-clay-porch.snproj.json",
+      "bytes": 38540,
+      "sha256": "e456770cc7f80fac14bf3a2db454a571f78077cd7822d45a5be08cd441472187"
+    },
+    {
+      "title": "03 Iron Bridge",
+      "bpm": 162,
+      "tracks": 5,
+      "buses": 1,
+      "guideClips": 0,
+      "guide": "The guitar pair uses offset attacks and opposing pans. Open Voltage to bypass the high-gain amp or adjust its speaker tone and low cut.",
+      "style": "Heavy metal",
+      "score": "Iron Bloom",
+      "file": "03-iron-bridge.snproj.json",
+      "bytes": 75700,
+      "sha256": "45c97abe669249b6b57561032146c34bb0a777bf5588f4c02bc8ed0b7ee2fc09"
+    },
+    {
+      "title": "04 Skylight",
+      "bpm": 128,
+      "tracks": 4,
+      "buses": 1,
+      "guideClips": 0,
+      "guide": "The kit ducks the chord and melody group through a real post-fader key input. Compare chorus levels with the keyed compressor bypassed.",
+      "style": "EDM",
+      "score": "Paper Sky",
+      "file": "04-skylight.snproj.json",
+      "bytes": 33919,
+      "sha256": "1df2653cc50f870d711107e34deeb292353113b5f0deca6c16c9fded881bddf0"
+    },
+    {
+      "title": "05 Snowfall Study",
+      "bpm": 108,
+      "tracks": 5,
+      "buses": 1,
+      "guideClips": 0,
+      "guide": "An orchestration sketch with harp, keyboard and mallet parts. Listen to the high register entrance, adjust the low-mid cut and edit the melody in the piano roll.",
+      "style": "Orchestral sketch",
+      "score": "Map of Snow",
+      "file": "05-snowfall-study.snproj.json",
+      "bytes": 33774,
+      "sha256": "4c6f5e3654b7210efb7173b2f3ec978bdbd5f2b1213952243e46ee6c525e8bb7"
+    },
+    {
+      "title": "06 Ferry Lights",
+      "bpm": 138,
+      "tracks": 4,
+      "buses": 1,
+      "guideClips": 0,
+      "guide": "Adjust the two ensemble sends or play the swung vibraphone and electric piano parts separately. The ensemble group gently compresses the harmony and melody.",
+      "style": "Jazz ensemble",
+      "score": "Night Ferry",
+      "file": "06-ferry-lights.snproj.json",
+      "bytes": 34084,
+      "sha256": "4780404c786fb30f62644771cd67849a8b53673fd2c8ad54a92eeb190c93d21b"
+    },
+    {
+      "title": "07 Field Notes",
+      "bpm": 66,
+      "tracks": 7,
+      "buses": 2,
+      "guideClips": 6,
+      "guide": "A podcast intro, conversation bed and sign-off. Replace the synthetic level cues with Host and Guest recordings. The cues trigger a duck on the theme. Choose Host as the key once recorded.",
+      "style": "Podcast",
+      "score": "Violet Shoal",
+      "file": "07-field-notes.snproj.json",
+      "bytes": 478882,
+      "sha256": "4d168719e87ab01594b5830b16965a2ac29382cb169e84e9cf0eba3294f41a55"
+    }
+  ]
+}

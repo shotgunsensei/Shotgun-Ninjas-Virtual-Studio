@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — The existing catalog uses one checked compact import per explicit preview, save or download. The active song stays open.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Both banks reuse the ordinary group and undo transaction. The master transport starts matching loops at the decoded audition’s current project phase.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — Sound Vault uses the same verified file loader for Forge Room and Shogun Grand. The existing mapped keyboard editor loads drum pads for the new kit.

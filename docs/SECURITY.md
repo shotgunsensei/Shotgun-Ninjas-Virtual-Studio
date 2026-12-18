@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Same-origin session requests omit credentials and reject redirects. Check the exact size and hash before parsing and rekey all imported audio.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Preview bytes are bounded and SHA-256 checked before decoding. Playback and effect selection involve no upload or remote identity.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — The tool checks the pinned upstream archive hash before extraction. At runtime only bundled file digests contribute to same-origin sample requests. Removing offline files is scoped to the instrument cache.

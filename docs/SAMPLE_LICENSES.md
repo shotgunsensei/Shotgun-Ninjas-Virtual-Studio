@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Sessions adapt Studio Originals MIDI, include only synthetic guide blobs and reference normal built-in voices. No third-party source samples are embedded in these downloads.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Four processed or dry excerpts use the existing recorded bank licenses and edits. The performances are Glass Steps and Iron Gate. Preserve the manifest credits on redistribution.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — MuldjordKit from Lars Muldjord, FreePats stereo edition 2020-10-18, CC BY 4.0. Preserve attribution, changes and license links. Sixty source and delivery file pairs. The original archive stays external.

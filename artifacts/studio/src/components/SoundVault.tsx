@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Tone from "tone";
 import { GenreScores } from "./GenreScores";
 import type { Project } from "../types";
+import { ReferenceSessions } from "./ReferenceSessions";
+import { fetchSession, sessions } from "../lib/creative/referenceSessions";
+import { describeSaveError, saveLibraryProject } from "../lib/storage/db";
 import { ShogunGrand } from "./ShogunGrand";
 import { VaultPacks } from "./VaultPacks";
 import { Button } from "./ui/button";
@@ -80,7 +83,8 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   const [collection, setCollection] = useState("");
   const [customTag, setCustomTag] = useState("");
   const [listening, setListening] = useState<string>();
-  const [operation, setOperation] = useState<"score" | "loading-preview" | "preview" | "add" | "download" | null>(null);
+  const [sessionStatus, showSession] = useState("");
+  const [operation, setOperation] = useState<"session" | "copy" | "score" | "loading-preview" | "preview" | "add" | "download" | null>(null);
   const preview = operation === "loading-preview" || operation === "preview";
   const transferring = operation !== null && operation !== "preview";
   const [status, setStatus] = useState("");
@@ -138,7 +142,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   }
 
   useLayoutEffect(() => {
-    setOperation(null); setError(""); setStatus("");
+    setOperation(null); setError(""); setStatus(""); showSession("");
     return stop;
   }, [selected?.id, previewBpm, transpose, panic, revision, bpm]);
   useLayoutEffect(() => { if (results.current) results.current.scrollTop = 0; }, [query, kind, genre, source, view, currentPage]);
@@ -195,7 +199,43 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     }
   }
 
-  async function previewScore(project: Project) {
+  function stopSession() {
+    if (operation === "session") { stop(); setOperation(null); }
+    showSession("");
+  }
+
+  async function runSession(index: number, action: "preview" | "save" | "download") {
+    if (operation) return;
+    if (action === "preview") {
+      showSession("");
+      await previewScore(index);
+      return;
+    }
+    stop();
+    setError(""); setStatus("");
+    const item = sessions[index];
+    const controller = job.current = new AbortController();
+    const {signal} = controller;
+    setOperation("copy");
+    showSession("Checking session…");
+    try {
+      const { project, bytes } = await fetchSession(item, signal);
+      if (signal.aborted) return;
+      if (action === "save") {
+        await saveLibraryProject(project);
+        if (!signal.aborted) showSession("Saved " + project.name + " separately. Open it from Load → Your projects.");
+      } else {
+        downloadBlob(new Blob([bytes], {type:"application/json"}),item.file);
+        showSession("Downloaded " + project.name + ".");
+      }
+    } catch (error) {
+      if (!signal.aborted) showSession(error instanceof Error ? error.message : describeSaveError(error));
+    } finally {
+      if (job.current === controller) setOperation(null);
+    }
+  }
+
+  async function previewScore(source: Project | number) {
     if (operation || getStore().state.isRecording || getStore().state.countingIn) {
       setError("Finish recording or the current transfer before previewing.");
       return;
@@ -206,9 +246,11 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     const controller = job.current = new AbortController();
     const generation = audio.getSilenceGeneration();
     const {signal} = controller;
-    setOperation("score");
+    setOperation(typeof source === "number" ? "session" : "score");
     try {
       await audio.unlock();
+      signal.throwIfAborted();
+      const project = typeof source === "number" ? (await fetchSession(sessions[source], signal)).project : source;
       const {renderProjectPcm} = await import("../lib/audio/export");
       if (signal.aborted) return;
       const {buffer,startFrame} = await renderProjectPcm(project, {customStartBeat:24,customEndBeat:32,tailSeconds:.35,signal});
@@ -228,7 +270,8 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
       if (!signal.aborted) {
         stop();
         setOperation(null);
-        setError((error as Error).message);
+        if (typeof source === "number") showSession((error as Error).message);
+        else setError((error as Error).message);
       }
     } finally {
       if (job.current === controller && !player.current) setOperation(null);
@@ -317,6 +360,8 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
       <DialogHeader><DialogTitle>Sound Vault catalog</DialogTitle><DialogDescription>{VAULT_ASSETS.length} Studio Originals{recordings.length > 0 && ` · ${recordings.length} recordings`}. Audio loads only for preview, download or use in a project.</DialogDescription></DialogHeader>
       <ShogunGrand close={onClose} playing={listening} audition={auditionPack} blocked={!!operation} />
       <VaultPacks close={onClose} />
+      <ReferenceSessions run={runSession} stop={stopSession} busy={operation !== null}
+        active={operation === "session"} status={sessionStatus} />
       <GenreScores close={onClose} audition={previewScore} stop={stopScore} previewing={operation === "score"} busy={operation !== null} />
       {!recordings.length && (catalogError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">{catalogError}
         <Button size="sm" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry recordings</Button>
@@ -378,7 +423,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
               favorites: prefs.favorites.includes(selected.id) ? prefs.favorites.filter(id => id !== selected.id) : [...prefs.favorites, selected.id],
             })}>{prefs.favorites.includes(selected.id) ? "Remove favorite" : "Favorite"}</Button>
           </div>
-          {transferring && <div role="status" className="flex items-center gap-2 text-xs">Loading WAV…
+          {transferring && operation !== "session" && operation !== "copy" && <div role="status" className="flex items-center gap-2 text-xs">Loading WAV…
             {!preview && <Button size="sm" variant="outline" onClick={() => { stop(); setOperation(null); }}>Cancel</Button>}
           </div>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

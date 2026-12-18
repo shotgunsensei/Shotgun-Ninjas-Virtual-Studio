@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Seven production arrangements adapt existing MIDI. No new effect, factory recording or independent original score count is claimed. Speaker and singer tracks start empty.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Two optional instrument mixes use existing inserts. Four audition excerpts and the two group recipes add zero effect types or recorded takes. The bus inventory remains ten.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — One additional mapped acoustic kit with 60 source recordings. Ten pieces and 60 zones are separate from drum-machine presets, Vault WAVs and the Shogun Grand profiles.

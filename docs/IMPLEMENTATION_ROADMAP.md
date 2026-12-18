@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Seven workflows now have editable references and rendered signal evidence. Qualify real recorded voices and physical devices separately.
+
 **[Recorded mixes · rc.7](INSTRUMENT_MIXES.md)** — Tested scope is two opt-in insert chains and constant-tempo loop auditions. Further instruments, controller capture, device qualification and longer material need independent evidence.
 
 **[Forge Room · rc.6](FORGE_ROOM.md)** — Next review decay, velocity transitions and repeated notes with players. Continue string and bass staging after checking existing editions. No separate rock and jazz counts for one kit.

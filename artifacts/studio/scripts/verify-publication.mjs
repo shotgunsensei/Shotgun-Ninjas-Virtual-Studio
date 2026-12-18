@@ -54,7 +54,17 @@ const publicFile = (path) =>
   readFile(new URL("../public/" + path, import.meta.url));
 const piano = JSON.parse(await publicFile("shogun/manifest.json"));
 const drums = JSON.parse(await publicFile("forge/manifest.json"));
+const { sessions } = JSON.parse(
+  await readFile(new URL("../src/lib/creative/sessions.json", import.meta.url)),
+);
+assert.equal(sessions.length, 7);
+for (const session of sessions) {
+  const bytes = await publicFile("sessions/" + session.file);
+  assert.equal(bytes.length, session.bytes);
+  assert.equal(digest(bytes), session.sha256);
+}
 const media = [
+  ...sessions.map((item) => "sessions/" + item.file),
   "forge/manifest.json",
   "forge/LICENSE.txt",
   "forge/README.txt",
