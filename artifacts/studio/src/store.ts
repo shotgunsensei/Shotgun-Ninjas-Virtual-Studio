@@ -9,6 +9,7 @@ import { applyMixPreset, DEFAULTS } from "./lib/audio/mixPresets";
 import { AMP_PRESETS } from "./lib/audio/ampProcessing";
 import { createMixerInsert } from "./lib/plugins/mixerInserts";
 import { clearProjectAutomationTargets, unregisterTrackAutomationTargets, wireTrackAutomationTargets } from "./lib/plugins/automation";
+import { usesTuned808 } from "./lib/audio/tuned808";
 import { findPreset, presetSoundParams } from "./lib/audio/sounds/presets";
 import { cancelAllRecorders, clearCountInTimers, vocalRecorder } from "./lib/audio/recorder";
 import type {
@@ -574,8 +575,12 @@ class Store {
     // Applying or undoing a blend on the same instrument keeps the live voice.
     tracks.forEach((track, index) => {
       const old = previous[index];
-      if (track.id === old?.id && old.sound !== track.sound && track.sound &&
-          !track.sampleInstrument && track.presetId === old.presetId && track.presetId?.startsWith("shape.")) {
+      if (track.id !== old?.id || old.sound === track.sound || track.sampleInstrument || track.presetId !== old.presetId) return;
+      if (usesTuned808(track)) {
+        // Undo may restore an older project with no explicit sound overrides.
+        const preset = findPreset(track.presetId);
+        if (preset) audio.setSoundParams(track.id, { ...presetSoundParams(preset), ...track.sound });
+      } else if (track.sound && track.presetId?.startsWith("shape.")) {
         audio.setSoundParams(track.id, track.sound);
       }
     });

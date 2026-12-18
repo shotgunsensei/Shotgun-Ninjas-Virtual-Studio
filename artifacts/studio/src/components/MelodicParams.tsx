@@ -1,6 +1,9 @@
 import { audio } from "../lib/audio/engine";
 import { DEFAULT_SOUND_PARAMS } from "../lib/audio/sounds/soundParamsDefaults";
-import { getStore } from "../store";
+import { useState } from "react";
+import { getStore, useStore } from "../store";
+import { findPreset, presetSoundParams } from "../lib/audio/sounds/presets";
+import { shapeBassGates, usesTuned808 } from "../lib/audio/tuned808";
 import type { SoundParams, Track } from "../types";
 
 /**
@@ -14,7 +17,8 @@ import type { SoundParams, Track } from "../types";
  * values that match the engine's bypass state for the relevant nodes.
  */
 export function MelodicParams({ track }: { track: Track }) {
-  const cur: SoundParams = { ...DEFAULT_SOUND_PARAMS, ...(track.sound ?? {}) };
+  const bass = usesTuned808(track) && findPreset(track.presetId);
+  const cur: SoundParams = { ...(bass ? presetSoundParams(bass) : DEFAULT_SOUND_PARAMS), ...track.sound };
 
   const set = (patch: Partial<SoundParams>) => {
     audio.setSoundParams(track.id, patch);
@@ -28,6 +32,7 @@ export function MelodicParams({ track }: { track: Track }) {
       <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
         Sound
       </div>
+      {bass && <BassSlides key={`${track.id}:${cur.glide}`} track={track} current={cur} />}
       {!track.sampleInstrument?.definition && <Group label="Envelope">
         <Row label="Attack" value={cur.attack} onChange={(v) => set({ attack: v })} />
         {!track.sampleInstrument && <Row label="Decay" value={cur.decay} onChange={(v) => set({ decay: v })} />}
@@ -44,7 +49,7 @@ export function MelodicParams({ track }: { track: Track }) {
         <Row label="Chorus" value={cur.chorusSend} onChange={(v) => set({ chorusSend: v })} />
         <Row label="Drive" value={cur.drive} onChange={(v) => set({ drive: v })} />
         <Row label="Width" value={cur.width} onChange={(v) => set({ width: v })} />
-        {!track.sampleInstrument && <Row
+        {!track.sampleInstrument && !bass && <Row
           label="Glide"
           value={cur.glide / 0.4}
           onChange={(v) => set({ glide: v * 0.4 })}
@@ -52,6 +57,47 @@ export function MelodicParams({ track }: { track: Track }) {
       </Group>
     </div>
   );
+}
+
+function BassSlides({ track, current }: { track: Track; current: SoundParams }) {
+  const label = "808 glide";
+  const [ms, setMs] = useState(Math.round(current.glide * 1000));
+  const selected = useStore(s => s.selectedClipId);
+  const busy = useStore(s => s.isRecording || s.countingIn);
+  const canUndo = useStore(s => s.undoTrackLabel === label && getStore().canUndoSoundEdit(track.id, label));
+  const clip = track.noteClips.find(c => c.id === selected) ?? (track.noteClips.length === 1 ? track.noteClips[0] : undefined);
+  const changeGates = (link: boolean) => {
+    const store = getStore();
+    if (!clip || store.state.project.tracks.find(t => t.id === track.id) !== track) return;
+    const next = shapeBassGates(clip, link, store.state.project.bpm);
+    if (next !== clip) store.updateNoteClip(track.id, next, link ? "Link 808 notes" : "Separate 808 notes");
+  };
+  const button = "rounded bg-secondary px-2 py-1 hover:text-primary disabled:opacity-50";
+  return <fieldset disabled={busy || !!track.reference} className="space-y-1 text-[11px] pb-2">
+    <legend className="font-mono text-primary">808 · Mono glide</legend>
+    <svg viewBox="0 0 200 28" aria-label="Proposed pitch slide" role="img" className="w-full text-sky-400">
+      <path d="M38 1V27 M194 1V27" stroke="currentColor" strokeDasharray="2 3" opacity=".5" />
+      <path d={`M2 23 H38 L${38 + ms * 0.39} 5 H198`} stroke="currentColor" strokeWidth="2" fill="none"/>
+    </svg>
+    <label className="flex gap-2 items-center font-mono">
+      <input type="range" aria-label="808 glide milliseconds" min="0" max="400" step="1" value={ms}
+        className="min-w-0 flex-1 accent-primary" onChange={e => setMs(Number(e.target.value))}/>
+      <output>{ms ? `${ms} ms` : "Off"}</output>
+    </label>
+    <div className="flex flex-wrap gap-1">
+      <button type="button" className={button} disabled={ms === Math.round(current.glide * 1000)}
+        onClick={() => getStore().editTrack(track.id, { sound: { ...current, glide: ms / 1000 } }, label)}>Apply glide</button>
+      {canUndo && <button type="button" className={button} onClick={() => getStore().replayTrackHistory("undo")}>Undo glide</button>}
+    </div>
+    <p className="text-muted-foreground">Touch or overlap different pitches to slide. Leave a gap to retrigger.</p>
+    {clip ? <>
+      <p className="truncate" title={clip.name}>Edit gates · {clip.name || "MIDI clip"}</p>
+      <div className="flex flex-wrap gap-1">
+        <button type="button" className={button} onClick={() => changeGates(true)}>Link notes</button>
+        <button type="button" className={button} onClick={() => changeGates(false)}>Separate notes</button>
+      </div>
+    </> : <p>Select a MIDI clip to edit its gates.</p>}
+  </fieldset>;
 }
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {

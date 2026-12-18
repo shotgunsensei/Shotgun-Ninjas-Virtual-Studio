@@ -105,19 +105,32 @@ async function nativeClick(element) {
     // Let the dialog settle after scrolling. Centering a moving element and
     // immediately issuing an element click can leave iOS without a tap.
     await execute("arguments[0].scrollIntoView({block:'center',inline:'center',behavior:'instant'})", element);
-    let lastPoint;
+    // Sample the visible part twice on the page. Two separate SafariDriver
+    // commands can take longer than the entire readiness deadline on cold iOS.
     const point = await until("stable iPhone touch target", async () => {
-      const next = await execute(`
-      const button = arguments[0];
-      if (!button.isConnected) throw new Error("Detached touch target");
-      const rect = button.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      if (!hit || !button.contains(hit) || button.disabled) return null;
-      return { x: Math.round(rect.left + rect.width/2), y: Math.round(rect.top + rect.height/2) };
+      const check = await executeAsync(`
+        const [button, done] = arguments;
+        function sample() {
+          const rect = button.getBoundingClientRect();
+          const left = Math.max(0, rect.left), right = Math.min(innerWidth, rect.right);
+          const top = Math.max(0, rect.top), bottom = Math.min(innerHeight, rect.bottom);
+          if (!button.isConnected || button.disabled || right-left < 2 || bottom-top < 2)
+            return { unavailable: true };
+          const x = Math.round((left+right)/2);
+          for (const fraction of [0.5, 0.25, 0.75]) {
+            const y = Math.round(top+(bottom-top)*fraction);
+            if (button.contains(document.elementFromPoint(x, y))) return { x, y };
+          }
+          return { obscured: true, left, right, top, bottom };
+        }
+        const first = sample();
+        setTimeout(() => {
+          const next = sample();
+          done({ next, stable: first.x != null && first.x === next.x && first.y === next.y });
+        }, 180);
       `, element);
-      const stable = next && lastPoint?.x === next.x && lastPoint?.y === next.y;
-      lastPoint = next;
-      return stable ? next : null;
+      result.simulator.lastTarget = check;
+      return check.stable ? check.next : null;
     }, 60_000, driverStopped.signal);
     const target = { phase: result.phase, ...point };
     (result.touchTargets ??= []).push(target);
@@ -139,7 +152,51 @@ async function click(selector, text) {
   await nativeClick(await find(selector, text));
 }
 
+// SafariDriver's Clear Element can modify the displayed value without
+// delivering an input event to a controlled field. Exercise actual keyboard
+// input on both a plain HTML field and the React editor. Only selection uses
+// script. A failure to type must never be recovered by assigning a value.
+async function typeOnSimulator(selector, text, stage) {
+  const el = await find(selector);
+  const probe = { stage, expected: text };
+  (result.simulator.typing ??= []).push(probe);
+  await nativeClick(el);
+  await until("native focus for " + stage,
+    () => execute("return document.activeElement === arguments[0]", el), 15000, driverStopped.signal);
+  probe.initialLength = await execute(`
+    const field = arguments[0];
+    window.__typingEvents = [];
+    field.addEventListener("input", e => {
+      window.__typingEvents.push([e.isTrusted, e.inputType, field.value.length]);
+    }, { passive: true });
+    field.setSelectionRange(0, field.value.length);
+    return field.value.length;
+  `, el);
+  try {
+    await command("POST", `/element/${el[elementKey]}/value`, { text });
+    await until("native input for " + stage, async () => {
+      const observation = await execute(`
+        const field = arguments[0];
+        return { value: field.value, focused: document.activeElement === field,
+          events: window.__typingEvents };
+      `, el);
+      probe.observed = observation;
+      return observation.value === text && observation.events.some(([trusted]) => trusted);
+    }, 15000, driverStopped.signal);
+    await execute("arguments[0].blur()", el);
+    await until("committed name for " + stage,
+      () => execute("return arguments[0].value === arguments[1]", el, text), 5000, driverStopped.signal);
+  } finally {
+    console.log("Simulator text input", JSON.stringify(probe));
+  }
+}
+
 async function setProjectName(name) {
+  if (result.simulator) {
+    await typeOnSimulator(testId("project-name-input"), name, "Studio project name");
+    await expectProjectName(name);
+    return;
+  }
   const { [elementKey]: input } = await find(testId("project-name-input"));
   await command("POST", `/element/${input}/clear`, {});
   await command("POST", `/element/${input}/value`, { text: name });
@@ -264,6 +321,8 @@ async function measureSimulatorTouch() {
       ? "incomplete-simulator-gesture" : "control-unverified";
     console.log("Simulator plain button", JSON.stringify(control));
   }
+  result.phase = "iPhone plain HTML text entry";
+  await typeOnSimulator("#plain-name", "Safari upgrade 18ab", "independent field");
 }
 
 async function startSimulatorOnboarding(studioUrl) {
@@ -371,7 +430,9 @@ try {
       return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Safari test setup</title>
-        <button id="plain-button" style="display:block;margin:35vh auto;width:200px;height:60px;touch-action:manipulation">Tap control</button>`);
+        <button id="plain-button" style="display:block;margin:25vh auto 12px;width:200px;height:60px;touch-action:manipulation">Tap control</button>
+        <input id="plain-name" aria-label="Test name" value="Untitled project" autocorrect="off"
+           style="display:block;margin:0 auto;width:200px;font-size:16px;height:40px">`);
     }
     if (!updated && pathname === "/sw.js") {
       return res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" }).end(previousScript);

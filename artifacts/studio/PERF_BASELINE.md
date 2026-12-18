@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Separate the 200 ms pitch transition from a zero-glide attack. Match integer PCM between paired short renders. Preserve separate long WAV and dense playback tests.
+
 **[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — The prior microphone path used MediaRecorder. Live pitched tracks retained an allocated voice while playing their MIDI.
 
 **[Recorded bass and guitar · rc.10](../../docs/FRETTED_INSTRUMENTS.md)** — The original optional piano and kit share 124 distinct recorded files. Report fretted bank costs separately from those instruments and installed media.

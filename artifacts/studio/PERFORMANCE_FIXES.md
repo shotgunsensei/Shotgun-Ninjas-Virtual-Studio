@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Share the pitch scheduler and queue a single PCM batch per worker acknowledgment. Preserve the compressed chunks only. Wrap the export controls and check focus at both narrow sizes.
+
 **[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — Eight reusable PCM blocks bound in-flight recording data, with a 48 MiB PCM take guard and explicit input failure. Freezing removes scheduled MIDI work until thaw or fresh input.
 
 **[Recorded bass and guitar · rc.10](../../docs/FRETTED_INSTRUMENTS.md)** — Small, hashed recording subsets use the existing decoder and instrument caps. The browser can release the fretboard when no fretted track is selected.

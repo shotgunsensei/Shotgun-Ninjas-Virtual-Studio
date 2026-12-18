@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T17:37:43.123Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "80c766b813c157fe286676f49102659430a520bc",
+  "githubTree": "857044dc2a476f9ddb718f483a6c07d377a5e666",
+  "build": {
+    "version": "4.6.0-rc.9",
+    "revision": "cb657bef15ec732ec2c8347a2aabb13e7233f73b",
+    "builtAt": "2026-12-18T17:35:28.390Z"
+  },
+  "entry": "/assets/index-IHfzEH7L.js",
+  "active": 120,
+  "activeSha256": "ca210672496d163b43bfd346e564a32a3615a8f095833ca51712c30dead98036",
+  "retained": 120,
+  "retainedSha256": "478654316ce103ef571ef163d5c9d1ef216972c251c68f4a44889cdd4f697f78",
+  "uniqueBundles": 218,
+  "mediaAndMetadata": 144
+}

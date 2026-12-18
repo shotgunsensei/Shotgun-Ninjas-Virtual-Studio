@@ -20,6 +20,7 @@ import { planMixerDelayCompensation } from "./mixerDelayCompensation";
 import { findKit } from "./sounds/kits";
 import { getGroove, GROOVE_TEMPLATES } from "./sounds/groove";
 import { findPreset } from "./sounds/presets";
+import { Tuned808, usesTuned808 } from "./tuned808";
 import { scheduleModeledNote } from "./soundQuality";
 import { createSendEffect } from "./spatialEffects";
 import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope";
@@ -115,14 +116,14 @@ export type RenderProgress =
   | { phase: "rendering"; progress: number | null }
   | { phase: "encoding"; progress: number };
 
-export type ExportFormat = "wav" | "mp3";
+export type ExportFormat = "wav" | "flac" | "mp3";
 
 export interface ExportResult {
   blob: Blob;
   extension: string;
   mimeType: string;
   clipping?: { clipped: boolean; peakDb: number };
-  route?: "native-wav" | "native-offline";
+  route?: "native-wav" | "native-flac" | "native-offline";
   warnings?: string[];
 }
 
@@ -145,7 +146,7 @@ export interface RenderOptions {
   customEndBeat?: number;
   /** Extra seconds to capture already-triggered voices and effects after the range. */
   tailSeconds?: number;
-  /** Encoding and sample rate for WAV. MP3 uses its fixed existing settings. */
+  /** Encoding and sample rate for WAV and FLAC. MP3 uses its fixed existing settings. */
   wav?: WavExportOptions;
   /** Discard cancelled output once an already-running native render settles. */
   signal?: AbortSignal;
@@ -196,7 +197,7 @@ async function withExportSlot<T>(project: Project, format: ExportFormat, render:
       "An export is already in progress. Please wait for it to complete before starting another.",
     );
   }
-  const endTiming = startPerfTimer(format === "wav" ? "wav-export" : "mp3-export", {
+  const endTiming = startPerfTimer(`${format}-export`, {
     tracks: project.tracks.length,
     bars: project.bars,
     format,
@@ -319,7 +320,7 @@ interface ExportPlan extends ExportRange {
   approximatedTracks: number;
   estimatedPcmBytes: number;
   estimatedWavBytes: number;
-  route: "native-wav" | "native-offline";
+  route: "native-wav" | "native-flac" | "native-offline";
   warnings: string[];
 }
 
@@ -367,7 +368,7 @@ async function renderMixPcm(
   signal?.throwIfAborted();
 
   recordExportTrace("route", { format, route: plan.route });
-  // Both formats share the bounded native renderer. MP3 is an encoding choice,
+  // All formats share the bounded native renderer. MP3 is an encoding choice,
   // not permission to reconstruct the retired thousands-of-node Tone drum
   // graph inside an OfflineContext.
   onProgress?.({ phase: "rendering", progress: null });
@@ -381,8 +382,9 @@ async function renderMixPcm(
 // blended at unity sum after warming the next graph from the same timeline.
 const WAV_WINDOW_SECONDS = 90;
 
-async function encodeLongWav(
+async function encodeLongPcm(
   project: Project,
+  format: "wav" | "flac",
   plan: ExportPlan,
   options: RenderOptions,
   onProgress?: (p: RenderProgress) => void,
@@ -393,7 +395,7 @@ async function encodeLongWav(
   const step = WAV_WINDOW_SECONDS * sampleRate;
   const overlap = Math.round(sampleRate * 0.025);
   if (!Number.isSafeInteger(outputFrames) || plan.estimatedWavBytes - 8 > 0xffffffff) {
-    throw new Error("This WAV would exceed the RIFF size limit. Choose a smaller range or lower resolution.");
+    throw new Error("This mix exceeds the PCM size limit. Choose a smaller range or lower resolution.");
   }
   onProgress?.({ phase: "decoding", progress: null });
   const decoded = await decodeAudioClips(project, plan, signal);
@@ -405,8 +407,8 @@ async function encodeLongWav(
   const first = origin + plan.preRollFrames;
   const beatAt = (frame: number) => frame / sampleRate * project.bpm / 60;
   const tailFrames = Math.max(0, outputFrames - Math.round((plan.endBeat - beatAt(first)) * 60 / project.bpm * sampleRate));
-  warnings.push("Long WAV rendered in sections. Extended effect tails can sound different near joins.");
-  recordExportTrace("route", { format: "wav", route: plan.route });
+  warnings.push(`Long ${format.toUpperCase()} rendered in sections. Extended effect tails can sound different near joins.`);
+  recordExportTrace("route", { format, route: plan.route });
   async function* windows() {
     let previous: Float32Array[] | undefined;
     for (let cursor = 0; cursor < outputFrames; cursor += step) {
@@ -454,8 +456,8 @@ async function encodeLongWav(
   }
   onProgress?.({ phase: "rendering", progress: 0 });
   const encoded = await encodeWavWindows(outputFrames, sampleRate, CHANNELS, windows, wav,
-    progress => onProgress?.({ phase: "rendering", progress }), signal);
-  return finishWav(plan, options, encoded);
+    progress => onProgress?.({ phase: "rendering", progress }), signal, format);
+  return finishPcm(format, plan, options, encoded);
 }
 
 async function encodeRoutingTarget(
@@ -468,8 +470,8 @@ async function encodeRoutingTarget(
   const { signal } = options;
   signal?.throwIfAborted();
   const plan = createExportPlan(project, format, options, target, true);
-  if (format === "wav" && plan.outputFrames > WAV_WINDOW_SECONDS * plan.sampleRate * 2) {
-    return encodeLongWav(project, plan, options, onProgress);
+  if (format !== "mp3" && plan.outputFrames > WAV_WINDOW_SECONDS * plan.sampleRate * 2) {
+    return encodeLongPcm(project, format, plan, options, onProgress);
   }
   const { buffer, startFrame, warnings } = await renderMixPcm(project, format, onProgress, options, target, plan);
   signal?.throwIfAborted();
@@ -491,18 +493,18 @@ async function encodeRoutingTarget(
       warnings,
     };
   }
-  const encoded = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal);
+  const encoded = await encodeWav(buffer, startFrame, options.wav, reportEncodingProgress, signal, format);
   signal?.throwIfAborted();
-  return finishWav(plan, options, encoded);
+  return finishPcm(format, plan, options, encoded);
 }
 
-function finishWav(
+function finishPcm(
+  format: "wav" | "flac",
   plan: ExportPlan,
   options: RenderOptions,
   { blob, sourcePeak, nonFiniteSamples }: Awaited<ReturnType<typeof encodeWav>>,
 ): ExportResult {
   const { warnings } = plan;
-  const format = "wav";
   if (nonFiniteSamples) warnings.push(`Export replaced ${nonFiniteSamples} invalid audio samples with silence.`);
   if (options.wav?.normalize && sourcePeak >= 0.999) {
     warnings.push("The master reached full scale before normalization. Normalization cannot remove distortion already present in the mix.");
@@ -510,13 +512,13 @@ function finishWav(
   recordExportTrace("result", {
     format,
     route: plan.route,
-    wavBytes: blob.size,
+    [format === "wav" ? "wavBytes" : "flacBytes"]: blob.size,
     warnings,
   });
   return {
     blob,
-    extension: "wav",
-    mimeType: "audio/wav",
+    extension: format,
+    mimeType: blob.type,
     clipping: clippingFromPeak(sourcePeak),
     route: plan.route,
     warnings,
@@ -621,12 +623,13 @@ function createExportPlan(
   target?: RoutingTarget,
   encodeToFile = false,
 ): ExportPlan {
-  const wav = format === "wav" ? options.wav : undefined;
+  const wav = format !== "mp3" ? options.wav : undefined;
   const sampleRate = wav?.sampleRate ?? DEFAULT_EXPORT_SAMPLE_RATE;
   const bitDepth = wav?.bitDepth ?? 16;
   if (!WAV_SAMPLE_RATES.includes(sampleRate) || !WAV_BIT_DEPTHS.includes(bitDepth)) {
-    throw new Error("Choose a supported WAV sample rate and bit depth.");
+    throw new Error(`Choose a supported ${format.toUpperCase()} sample rate and bit depth.`);
   }
+  if (format === "flac" && bitDepth === 32) throw new Error("Choose 16-bit or 24-bit PCM for FLAC.");
   if (wav?.dither && bitDepth === 32) throw new Error("Dither is available for 16-bit and 24-bit PCM only.");
   const outputRange = resolveExportRange(project, options);
   const source = target?.kind === "dry-source" ? target : undefined;
@@ -665,7 +668,7 @@ function createExportPlan(
   const outputFirstFrame = Math.round(outputRange.startBeat * 60 / project.bpm * sampleRate);
   // A long file only needs space for its first section and bus history.
   // Whole-buffer callers (analysis and MP3) still reserve the full render.
-  const firstSection = encodeToFile && format === "wav" && outputFrames > 2 * WAV_WINDOW_SECONDS * sampleRate
+  const firstSection = encodeToFile && format !== "mp3" && outputFrames > 2 * WAV_WINDOW_SECONDS * sampleRate
     ? WAV_WINDOW_SECONDS * sampleRate : outputFrames;
   const availablePreRollFrames = Math.max(0,
     Math.min(MAX_RENDER_SEC * sampleRate, MAX_RENDER_PCM_BYTES / (CHANNELS * 4)) - firstSection - delayFrames,
@@ -712,9 +715,13 @@ function createExportPlan(
     if (
       track.kind !== "drums" &&
       !track.sampleInstrument &&
-      !hasDecodedPresetPath &&
+      !hasDecodedPresetPath && !usesTuned808(track) &&
       track.noteClips.some((clip) => clip.notes.length > 0)
     ) {
+      trackNeedsApproximation = true;
+    }
+    if (!source && usesTuned808(track) && (track.sound?.drive || track.sound?.delaySend || track.sound?.chorusSend)) {
+      // The source matches. The existing channel distortion and send algorithms still differ.
       trackNeedsApproximation = true;
     }
     if (!source && track.fxRack && Object.values(track.fxRack).some((fx) => fx?.enabled)) {
@@ -723,7 +730,7 @@ function createExportPlan(
       trackNeedsApproximation = true;
     }
     if (
-      track.sound &&
+      track.sound && !usesTuned808(track) &&
       ["attack", "decay", "sustain", "release", "glide"].some(
         (param) => track.sound?.[param as keyof typeof track.sound] !== undefined,
       )
@@ -828,7 +835,7 @@ function createExportPlan(
     approximatedTracks,
     estimatedPcmBytes: (outputFrames + preRollFrames + delayFrames) * CHANNELS * 4,
     estimatedWavBytes: wavFileSize(outputFrames, CHANNELS, bitDepth, wav?.metadata),
-    route: format === "wav" ? "native-wav" : "native-offline",
+    route: format === "wav" ? "native-wav" : format === "flac" ? "native-flac" : "native-offline",
     warnings,
   };
 }
@@ -1266,6 +1273,7 @@ async function renderNativeMix(
   signal?.throwIfAborted();
   const untrackOfflineRender = trackAudioResource("native-offline-render");
   const cleanupNodes: AudioNode[] = [];
+  const bassVoices: Tuned808[] = [];
   let mixerBuses: NativeMixerBusGraph | undefined;
 
   try {
@@ -1275,6 +1283,16 @@ async function renderNativeMix(
     const windows = new Map<number, Array<() => void>>();
     const deferSynth = frames > SYNTH_WINDOW_SECONDS * 2 * plan.sampleRate &&
       typeof ctx.suspend === "function" && typeof ctx.resume === "function";
+    const startSynth = (time: number, start: () => void) => {
+      if (!deferSynth || time < SYNTH_WINDOW_SECONDS || time * plan.sampleRate >= frames) {
+        start();
+        return;
+      }
+      const at = Math.floor(time / SYNTH_WINDOW_SECONDS) * SYNTH_WINDOW_SECONDS - 1;
+      const queue = windows.get(at);
+      if (queue) queue.push(start);
+      else windows.set(at, [start]);
+    };
     const master = plan.drySource ? undefined : createNativeMasterGraph(ctx, project.masterVolume, project.masterBus);
     let sendBuses: NativeSendBusGraph | undefined;
     if (master) {
@@ -1329,7 +1347,19 @@ async function renderNativeMix(
       const chokeState: NativeDrumChokeState = new Map();
       const mappedBank = nativeSampleBanks.get(`custom:${track.id}`)?.mapped;
       const isMappedTrack = track.kind !== "drums" && track.sampleInstrument?.definition !== undefined;
-      if (isMappedTrack && mappedBank) {
+      const bassPreset = usesTuned808(track) ? findPreset(track.presetId) : null;
+      if (bassPreset) {
+        const voice = new Tuned808(ctx, graph.input, { ...bassPreset.synth, ...track.sound });
+        bassVoices.push(voice);
+        await scheduleMappedExportNotes((midi, velocity, time, duration) => {
+          // A roll may straddle the range end. Do not publish its inaudible
+          // future pitches before the deferred windows are scheduled.
+          if (time * plan.sampleRate >= frames) return;
+          startSynth(time, () => voice.play(440 * 2 ** ((midi - 69) / 12), time, velocity, duration));
+          scheduled++;
+        }, undefined, project, track, plan, groove, signal);
+        recordExportTrace("native-source", { kind: "ModeledVoice", trackKind: track.kind, presetId: bassPreset.id, engine: "808" });
+      } else if (isMappedTrack && mappedBank) {
         const mapped = openMappedInstrument(ctx, graph.input, mappedBank, "offline");
         applySampleControls(mapped, track.sound);
         await scheduleMappedExportNotes(mapped, mappedBank.definition, project, track, plan, groove, signal);
@@ -1338,7 +1368,7 @@ async function renderNativeMix(
       // Chokes and retriggers are time-order dependent. Projects imported from
       // older versions do not guarantee clip/note array ordering, so normalize
       // it here before scheduling the offline graph.
-      const noteEntries = isMappedTrack ? [] : track.noteClips
+      const noteEntries = isMappedTrack || bassPreset ? [] : track.noteClips
         .flatMap((clip) => clip.notes.map((ev) => ({ clip, ev, beat: clip.start + ev.time + (ev.microTiming ?? 0) })))
         .filter(({ clip, ev }) => shouldRenderNote(clip.start, clip.length, ev, plan))
         .sort((a, b) => a.beat - b.beat);
@@ -1402,15 +1432,8 @@ async function renderNativeMix(
                 eventVelocity,
                 bank,
               );
-              if (deferSynth && !bank && !track.sampleInstrument && eventTime >= SYNTH_WINDOW_SECONDS &&
-                  eventTime * plan.sampleRate < frames) {
-                const at = Math.floor(eventTime / SYNTH_WINDOW_SECONDS) * SYNTH_WINDOW_SECONDS - 1;
-                const queue = windows.get(at);
-                if (queue) queue.push(start);
-                else windows.set(at, [start]);
-              } else {
-                start();
-              }
+              if (bank || track.sampleInstrument) start();
+              else startSynth(eventTime, start);
             }
             scheduled += 1;
           };
@@ -1459,6 +1482,7 @@ async function renderNativeMix(
     signal?.throwIfAborted();
     return await renderWithSynthWindows(ctx, windows, signal, onProgress);
   } finally {
+    for (const bass of bassVoices) bass.dispose();
     mixerBuses?.dispose();
     for (const node of cleanupNodes) {
       try {
@@ -1472,6 +1496,10 @@ async function renderNativeMix(
 }
 
 type MappedNoteToken = MappedToken;
+// A duration-aware synth only needs the ordered attacks. Sample voices retain
+// the original attack, release, articulation and sequence history semantics.
+type OrderedInstrument = MappedInstrument |
+  ((midi: number, velocity: number, time: number, duration: number) => void);
 
 /** An attack stream and its parallel release stream share one cursor per parent. */
 class MappedExportNote implements MappedArrangementOrder {
@@ -1513,20 +1541,21 @@ class MappedExportNote implements MappedArrangementOrder {
     this.time = this.end ? release : attack;
   }
 
-  playNext(mapped: MappedInstrument): boolean {
+  playNext(mapped: OrderedInstrument): boolean {
     const { hitIndex } = this;
     const audibleAttack = this.audibleStart === null ? null : this.audibleStart + this.spacing * hitIndex;
     const time = audibleAttack === null ? this.time : this.end ? audibleAttack + this.duration : audibleAttack;
     if (this.end) {
       const note = this.notes?.[hitIndex];
-      if (note) {
+      if (note && typeof mapped !== "function") {
         mapped.noteOff(note, time);
         this.notes![hitIndex] = undefined;
       }
       this.nextRelease++;
     } else {
       const velocity = mappedArrangementHitVelocity(this.count, this.velocity, hitIndex);
-      const note = mapped.noteOn(this.midi, velocity, time, this.audibleStart === null);
+      if (typeof mapped === "function") mapped(this.midi, Math.max(0.05, velocity), time, this.duration);
+      const note = typeof mapped === "function" ? undefined : mapped.noteOn(this.midi, velocity, time, this.audibleStart === null);
       if (note && this.eventTime(hitIndex, true) !== Infinity) {
         (this.notes ??= [])[hitIndex] = note;
       }
@@ -1578,8 +1607,8 @@ const MAPPED_EXPORT_WORK_CHECK = 128;
 const MAPPED_EXPORT_SLICE_MS = 8;
 
 async function scheduleMappedExportNotes(
-  mapped: MappedInstrument,
-  definition: MultisampleDefinition,
+  mapped: OrderedInstrument,
+  definition: MultisampleDefinition | undefined,
   project: Project,
   track: Track,
   plan: ExportPlan,
@@ -1590,10 +1619,10 @@ async function scheduleMappedExportNotes(
   const startSec = plan.startBeat * beatSec;
   const horizon = startSec + plan.renderSec;
   const history = { startBeat: 0, endBeat: plan.startBeat };
-  const { keyswitch } = definition;
+  const keyswitch = definition?.keyswitch;
   const historyKeys = new Uint8Array(128);
   const releaseSequenceKeys = new Uint8Array(128);
-  if (plan.startBeat > 0) {
+  if (definition && plan.startBeat > 0) {
     if (keyswitch) historyKeys.fill(1, keyswitch.low, keyswitch.high + 1);
     for (const zone of definition.zones) {
       if (!zone.sequence) continue;
@@ -1653,7 +1682,7 @@ async function scheduleMappedExportNotes(
       if (Number.isFinite(authoredTime) && Number.isFinite(spacing) && (audible || authoredTime < horizon)) {
         batch.push(new MappedExportNote(
           clipIndex, noteIndex, midi, velocity, authoredTime, audibleStart, count, spacing, durationSec,
-          horizon, audible || Boolean(releaseSequenceKeys[midi]),
+          horizon, !!definition && (audible || Boolean(releaseSequenceKeys[midi])),
         ));
         if (batch.length === MAPPED_EXPORT_SORT_RUN) finishBatch();
       }

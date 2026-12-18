@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Separate oscillator implementations diverged on connected notes. Full-file PCM duplication would grow with FLAC duration. The mobile export dialog exceeded the viewport by 31 pixels.
+
 **[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — Browser encoding cannot guarantee an exact scheduled beat boundary. Tying the PCM gate to the same absolute transport edge bounds the selected interval.
 
 **[Recorded bass and guitar · rc.10](../../docs/FRETTED_INSTRUMENTS.md)** — Bass source mappings use a written octave above sounding pitch. Verify the measured pitch before treating a mapping as concert pitch. The four derived collections retain source hashes.

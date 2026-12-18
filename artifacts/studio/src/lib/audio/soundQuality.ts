@@ -1,3 +1,4 @@
+import { Tuned808 } from "./tuned808";
 import type { MelodicSynthRecipe } from "./sounds/types";
 
 const bounded = (value: number, low: number, high: number) =>
@@ -31,6 +32,10 @@ export function scheduleModeledNote(
   const v = bounded(velocity, 0, 1);
   if (v === 0) return;
   const r = recipe;
+  if (r.engine === "808") {
+    new Tuned808(ctx, destination, r).play(frequency, time, v, duration);
+    return;
+  }
   const attack = Math.max(0.001, bounded(r.attack, 0, 1) * 2);
   const decay = Math.max(0.001, bounded(r.decay, 0, 1) * 1.5);
   const release = Math.max(0.01, bounded(r.release, 0, 1) * 3);
@@ -66,14 +71,6 @@ export function scheduleModeledNote(
     case "bell": fm(3.01, 14); level = 0.18; break;
     case "softkeys": osc.type = "triangle"; level = 0.18; break;
     case "sub": level = 0.4; cutoff = 500; break;
-    case "808": {
-      level = 0.4;
-      const dive = bounded(r.pitchEnv ?? 0, 0, 24);
-      osc.frequency.setValueAtTime(frequency * 2 ** (dive / 12), time);
-      osc.frequency.exponentialRampToValueAtTime(frequency, time + 0.09);
-      cutoff = 1_000;
-      break;
-    }
     case "pluck": {
       const shape = pluckCharacter(800 + r.cutoff * 6_500, 0.7 + Math.min(1, r.decay) * 0.28, 0.2 + r.resonance * 0.8);
       const real = new Float32Array(shape.partials.length + 1);

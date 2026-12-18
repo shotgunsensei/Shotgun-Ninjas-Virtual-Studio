@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+**[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Check tuned-bass, rhythm-lane and flac alongside mapped retriggers, PCM and WAV. Decode the paired files independently. Keep real iOS touch and text inputs separate from simulated browser profiles.
+
 **[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — Run pcm-capture, pcm-production, freeze and revision-safety tests. Verify the real transport with generated input. Keep every displaced take and [the archived MIDI](docs/TRACK_FREEZE.md) through compact restore and rollback. Physical microphone qualification is independent.
 
 **[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Run python scripts/fret/verify.py, repeat with --pitch when local audio dependencies are available, and run fret.spec.ts. Preserve the CC0 source locks and the single-dynamic label on Cedar Nylon. In simulator tests require the independent trusted button click before testing Studio.

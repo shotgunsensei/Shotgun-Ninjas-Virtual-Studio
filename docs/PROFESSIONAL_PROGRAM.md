@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Dedicated 808 slides, Euclidean drum editing and stereo FLAC have browser coverage. Global tempo maps, more automated parameters, long FLAC qualification and native phone acceptance remain open.
+
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Optional PCM recording and reversible single-pass replacement have generated-input coverage. [Freeze](TRACK_FREEZE.md) parks pitched MIDI. Continue with tempo maps, loop stacks, swipe comping and physical input calibration.
 
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Hollow Five, Bolt Five, Cedar Nylon and Neon Bridge map 240 takes, including 34 present in Sound Vault and 206 additional source recordings. The two basses use separate performances. Continue with steel-string and muted electric guitar, slap and upright bass, orchestral and keyboard coverage.

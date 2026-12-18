@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Check the 19 generated hats, glide midpoint, full release and independent decode matrix. Test the actual FLAC download and worker cancellation. Verify a real trusted tap and typed title on each Safari target.
+
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Check free PCM, early stop, punch boundaries, blocked worklet, comp, frozen score restore and portable media. Before rollback to rc.10, thaw schema 14 scores in this release and verify a backup. See [the rollback procedure](TRACK_FREEZE.md).
 
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Verify all four banks, notices and eight previews, independent project copies, offline restore and WAV. Roll back to rc.9 without clearing site data. Separate driver readiness, independent tap delivery and application results on iOS.

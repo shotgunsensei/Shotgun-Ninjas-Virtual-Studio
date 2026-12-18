@@ -1,5 +1,7 @@
 # Changelog
 
+**[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Unified 808 pitch motion between transport and bounce. Added editable drum cycles and a lazy FLAC worker. Measured a 2.408 second simulator button hold and removed the artificial pause. Added independent text entry evidence.
+
 **[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — New optional 24-bit recording and single-pass punch modes use the existing clock. Keep displaced performances in muted lanes. Freeze pitched instruments before the mixer and recover their score with Thaw.
 
 **[Recorded bass and guitar · rc.10](docs/FRETTED_INSTRUMENTS.md)** — Added four on-demand recorded instruments with a lazy fretboard and four editable MIDI studies. The iOS simulator harness now releases gestures before inspecting events and records cold-driver failures.

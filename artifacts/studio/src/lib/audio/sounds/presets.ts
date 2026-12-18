@@ -987,28 +987,8 @@ export function buildPresetVoice(def: MelodicPresetDef): MelodicVoice {
         volume: -6,
       }));
     case "808":
-      // Real 808: single mono voice with portamento for legato slides,
-      // a per-note pitch-envelope dive, and a sidechain duck on the
-      // post-voice gain that emulates the kick-pump 808 basses usually
-      // sit under. All three behaviors come from the recipe's
-      // mono/pitchEnv/sidechain/glide fields.
       firstPlayMark("audio-node:create", { kind: "808", presetId: def.id });
-      return markPresetVoice(def.id, started, new Mono808Voice({
-        portamento: Math.max(r.glide, r.mono ? 0.04 : 0),
-        envelope: adsr(r, 0.005, 0.6, 0.7, 0.8),
-        filter: { Q: 1.5, frequency: 200, type: "lowpass", rolloff: -24 },
-        filterEnvelope: {
-          attack: 0.005,
-          decay: 0.3,
-          sustain: 0.5,
-          release: 0.6,
-          baseFrequency: 100,
-          octaves: 2.5,
-        },
-        pitchEnvSemis: r.pitchEnv ?? 0,
-        sidechain: r.sidechain ?? 0,
-        volume: -6,
-      }));
+      return markPresetVoice(def.id, started, new Mono808Voice(r));
     case "bell":
       firstPlayMark("audio-node:create", { kind: "bell", presetId: def.id });
       return markPresetVoice(def.id, started, new Tone.PolySynth(Tone.FMSynth, {

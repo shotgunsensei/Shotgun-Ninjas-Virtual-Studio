@@ -482,7 +482,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
         { ...audioExportOptions, signal: controller.signal },
       );
       controller.signal.throwIfAborted();
-      if (result.clipping?.clipped && (format !== "wav" || !normalizeWav)) {
+      if (result.clipping?.clipped && (format === "mp3" || !normalizeWav)) {
         getStore().setStatus(
           `Master clipped (${result.clipping.peakDb.toFixed(1)} dBFS) — consider lowering master.`,
           "warn",
@@ -1187,6 +1187,8 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
           onChange={(e) => getStore().patchProject({ name: e.target.value })}
           className="h-8 min-w-0 bg-background border-border px-2 font-mono text-sm"
           aria-label="Project name"
+          autoCorrect="off"
+          spellCheck={false}
           data-testid="project-name-input"
         />
       </div>
@@ -1580,22 +1582,23 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
 
               <details key={basicMode ? "basic-audio-export" : "studio-audio-export"} open={!basicMode} className="rounded-md border border-border">
                 <summary className="cursor-pointer px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Audio export settings</summary>
+                <p className="px-3 pb-2 text-xs text-muted-foreground">FLAC shares these WAV settings and tags at 16 or 24 bits.</p>
                 <div className="grid grid-cols-2 gap-3 px-3 pb-3">
                   <label className="grid gap-1 text-xs">
                     WAV bit depth
-                    <select value={wavBitDepth} onChange={(event) => setWavBitDepth(Number(event.target.value) as WavBitDepth)} className="h-8 rounded border border-border bg-background px-2 text-foreground">
+                    <select value={wavBitDepth} onChange={(event) => setWavBitDepth(Number(event.target.value) as WavBitDepth)} className="h-8 w-full min-w-0 rounded border border-border bg-background px-2 text-foreground">
                       {WAV_BIT_DEPTHS.map((depth) => <option key={depth} value={depth}>{depth}-bit {depth === 32 ? "float" : "PCM"}</option>)}
                     </select>
                   </label>
                   <label className="grid gap-1 text-xs">
                     WAV sample rate
-                    <select value={wavSampleRate} onChange={(event) => setWavSampleRate(Number(event.target.value) as WavSampleRate)} className="h-8 rounded border border-border bg-background px-2 text-foreground">
+                    <select value={wavSampleRate} onChange={(event) => setWavSampleRate(Number(event.target.value) as WavSampleRate)} className="h-8 w-full min-w-0 rounded border border-border bg-background px-2 text-foreground">
                       {WAV_SAMPLE_RATES.map((rate) => <option key={rate} value={rate}>{rate / 1000} kHz</option>)}
                     </select>
                   </label>
                   <label className="grid gap-1 text-xs">
                     Effect tail
-                    <select value={exportTail} onChange={(event) => setExportTail(Number(event.target.value))} className="h-8 rounded border border-border bg-background px-2 text-foreground">
+                    <select value={exportTail} onChange={(event) => setExportTail(Number(event.target.value))} className="h-8 w-full min-w-0 rounded border border-border bg-background px-2 text-foreground">
                       <option value={0}>None</option>
                       {[1, 3, 5, 10].map((seconds) => <option key={seconds} value={seconds}>{seconds} s</option>)}
                     </select>
@@ -1603,7 +1606,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                   <div className="space-y-2 text-xs" style={{ alignSelf: "flex-end" }}>
                     <label className="flex gap-2">
                       <input type="checkbox" checked={normalizeWav} onChange={(event) => setNormalizeWav(event.target.checked)} className="accent-primary" />
-                      Normalize WAV mix to −1 dBFS peak
+                      Normalize WAV and FLAC to −1 dBFS peak
                     </label>
                     <label className="flex gap-2">
                       <input type="checkbox" checked={wavBitDepth !== 32 && ditherWav} disabled={wavBitDepth === 32} onChange={(event) => setDitherWav(event.target.checked)} className="accent-primary" />
@@ -1618,17 +1621,17 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                     Include WAV mix title and creator
                   </label>
                   {includeWavMetadata && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className="grid gap-1">
+                    <div className="grid grid-cols-1 min-[374px]:grid-cols-2 gap-3">
+                      <label className="grid min-w-0 gap-1">
                         WAV title
                         <input value={wavTitle ?? ""} maxLength={WAV_METADATA_MAX_LENGTH}
-                          className="h-8 rounded border border-border bg-background px-2 text-foreground"
+                          className="h-8 w-full min-w-0 rounded border border-border bg-background px-2 text-foreground"
                           onChange={(event) => setWavMetadataDraft({ ...wavMetadataDraft, title: event.target.value })} />
                       </label>
-                      <label className="grid gap-1">
+                      <label className="grid min-w-0 gap-1">
                         WAV creator (optional)
                         <input value={wavCreator ?? ""} maxLength={WAV_METADATA_MAX_LENGTH}
-                          className="h-8 rounded border border-border bg-background px-2 text-foreground"
+                          className="h-8 w-full min-w-0 rounded border border-border bg-background px-2 text-foreground"
                           onChange={(event) => setWavMetadataDraft({ ...wavMetadataDraft, creator: event.target.value })} />
                       </label>
                     </div>
@@ -1636,7 +1639,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                 </div>
               </details>
 
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-1 gap-2 [&_button:focus-visible]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-ring">
                 <button
                   type="button"
                   data-testid="export-wav"
@@ -1647,6 +1650,20 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
                   <div className="text-xs text-muted-foreground">
                     {basicMode ? "An uncompressed audio file you can play and share." : `${wavSampleRate / 1000} kHz · ${wavBitDepth}-bit ${wavBitDepth === 32 ? "float" : "PCM"} · stereo`}
                     {fsSaveSupported && " Pick a save location."}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  data-testid="export-flac"
+                  disabled={wavBitDepth === 32 || typeof Worker === "undefined"}
+                  onClick={() => startExport("flac")}
+                  className="w-full text-left border border-border rounded-md p-3 bg-background enabled:hover:bg-accent/40 disabled:opacity-70 transition-colors"
+                >
+                  <div className="font-mono text-sm">{basicMode ? "Download lossless song (FLAC)" : "Export FLAC"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {typeof Worker === "undefined" ? "This browser lacks Web Worker support."
+                      : wavBitDepth === 32 ? "Choose 16-bit or 24-bit PCM in Audio export settings."
+                      : `${wavSampleRate / 1000} kHz · ${wavBitDepth}-bit stereo · lossless compression`}
                   </div>
                 </button>
                 <button

@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — The transport and offline renderer call the same native oscillator strip. The drum lane writer emits ordinary notes. WAV and FLAC accept the same integer frames. Only FLAC starts the new encoding worker.
+
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — The capture processor receives absolute frame bounds on Studio’s existing clock. Normal audio lanes retain takes. Only [frozen scores](TRACK_FREEZE.md) require the additive v14 project reader.
 
 **[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — The four banks use the existing cache, verified FLAC downloads, SFZ native region scheduler and project-owned media. The fretboard loads on demand.
