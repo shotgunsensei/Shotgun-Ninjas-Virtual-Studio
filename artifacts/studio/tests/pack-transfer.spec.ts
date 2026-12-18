@@ -215,3 +215,41 @@ for (const [width, limitKiB] of [[1480, 1024], [768, 512]] as const) {
     expect(result.error).toContain("encoded transfer budget");
   });
 }
+
+test("one failed GET can recover without retrying a bad response or an aborted request", async ({page}) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const { addRecordedBank, installed, removeShogun } = await import("/src/lib/creative/shogun.ts");
+    const fetch = window.fetch.bind(window);
+    let url = "", attempts = 0;
+    const outcomes = [];
+    for (const mode of ["transient", "http", "cancel", "persistent"]) {
+      url = "";
+      attempts = 0;
+      const controller = new AbortController();
+      await removeShogun("violin");
+      window.fetch = async (input, init) => {
+        if (!url && String(input).includes("/bow/")) url = String(input);
+        if (url === String(input)) {
+          attempts++;
+          if (mode === "http") return new Response("missing", { status: 404 });
+          if (mode === "cancel") controller.abort();
+          if (mode !== "transient" || attempts === 1) throw new TypeError("Failed to fetch");
+        }
+        return fetch(input, init);
+      };
+      try {
+        const ok = await addRecordedBank("violin", "install", controller.signal, () => {}).then(
+          () => true, () => false);
+        outcomes.push([mode, ok, attempts, await installed("violin")]);
+      } finally { window.fetch = fetch; }
+    }
+    return outcomes;
+  });
+  expect(result).toEqual([
+    ["transient", true, 2, 90],
+    ["http", false, 1, 0],
+    ["cancel", false, 1, 0],
+    ["persistent", false, 2, 0],
+  ]);
+});

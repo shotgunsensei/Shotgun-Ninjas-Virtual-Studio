@@ -120,17 +120,23 @@ async function read(
     }
   }
   signal.throwIfAborted();
-  const bytes = await checked(
-    await fetch(path, {
-      mode: "same-origin",
-      redirect: "error",
-      credentials: "omit",
-      signal,
-      cache: "no-store",
-    }),
-    row,
+  const request = () => fetch(path, {
+    mode: "same-origin",
+    redirect: "error",
+    credentials: "omit",
     signal,
-  );
+    cache: "no-store",
+  });
+  // Retry a transport failure before response headers once within this slot.
+  // Never retry an HTTP error or soften the content and hash checks.
+  const response = await request().catch(async (error: unknown) => {
+    signal.throwIfAborted();
+    if (!(error instanceof TypeError) || !navigator.onLine) throw error;
+    await new Promise<void>(resolve => setTimeout(resolve, 150));
+    signal.throwIfAborted();
+    return request();
+  });
+  const bytes = await checked(response, row, signal);
   signal.throwIfAborted();
   return { path, bytes, cached: false };
 }
