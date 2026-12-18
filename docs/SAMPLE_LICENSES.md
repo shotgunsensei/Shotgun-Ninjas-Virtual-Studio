@@ -1,6 +1,6 @@
 # Sample licenses and provenance
 
-**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — The [asset manifest](../artifacts/studio/public/fret/manifest.json) pins 240 CC0 recordings from Karoryfer Black And Blue Basses v1.002, FreePats Spanish classical guitar (2019-06-18) and FreePats FSBS clean bridge (2026-08-07). Counted once each. Rendered demos and profiles are excluded.
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — The [asset manifest](../artifacts/studio/public/fret/manifest.json) pins 240 CC0 recordings from Karoryfer Black And Blue Basses v1.002, FreePats Spanish classical guitar (2019-06-18) and FreePats FSBS clean bridge (2026-08-07). All 34 nylon takes also occur in Sound Vault. The collection adds 206 source recordings relative to that inventory. Rendered demos and profiles are excluded.
 
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — The generated SoundFont fixture is a sine. Neither FluidSynth nor the external js-synthesizer package is redistributed. No factory sample counts changed.
 

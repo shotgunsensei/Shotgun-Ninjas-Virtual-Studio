@@ -15,7 +15,7 @@ Hold a string to play. Move **First fret** to change the visible neck position. 
 | Cedar Nylon · Iberia | E2–G5, 34 roots, one velocity, gain follows performance velocity | 34 | 1,965,856 | 15,002,072 | 16 |
 | Neon Bridge · Side Street | E2–G5, 15 roots, two velocities through F4, one above, two takes per velocity | 50 | 4,606,380 | 40,320,000 | 16 |
 
-The collection adds four mapped instruments using 240 distinct recordings and 11,764,947 encoded bytes. The eight previews, MIDI studies and processing choices add no new samples. Figures exclude the browser's temporary decoding and storage overhead. Each pack fits the existing 48 MiB import and 96 MiB decoded budgets at rates up to 96 kHz. Peak device memory with all four active remains unqualified.
+The four banks deliver 240 different playable recordings in 11,764,947 encoded bytes. The [PCM comparison](evidence/fret/overlap.json) against all 498 Vault WAVs found the same 34 Spanish guitar performances already in Sound Vault. Cedar Nylon provides a playable mapping of those recordings. The two basses and clean electric guitar together represent 206 additional takes relative to that inventory. The eight previews, MIDI studies and processing choices add no new samples. Figures exclude the browser's temporary decoding and storage overhead. Each pack fits the existing 48 MiB import and 96 MiB decoded budgets at rates up to 96 kHz. Peak device memory with all four active remains unqualified.
 
 ### Listening examples
 
