@@ -44,17 +44,25 @@ test("Sound Vault supports search, preferences, MIDI downloads and arrangement i
   await expect(vault.getByRole("button", { name: "Remove favorite" })).toBeVisible();
 });
 
-test("Sound Vault drop uses the compatible track and the timeline drop position", async ({ page }) => {
-  await page.goto("/studio?disableAudio=1");
-  await page.getByRole("button", { name: "Sound Vault", exact: true }).click();
-  await page.getByText("Drag sounds to tracks", { exact: true }).click();
-  await page.getByText("Signal house", { exact: true }).dragTo(page.locator('[data-track-row][data-track-kind="drums"]').first(), { targetPosition: { x: 64, y: 15 } });
-  await expect.poll(() => page.evaluate(async () => {
-    const { getStore } = await import("/src/store.ts");
-    const clip = getStore().state.project.tracks.find(item => item.kind === "drums")?.noteClips.find(item => item.name === "Signal house");
-    return clip?.start;
-  })).toBe(2);
-});
+for (const zoom of ["fit", "reset"]) {
+  test(`Sound Vault drops on the compatible track at beat offset 2 with ${zoom} zoom`, async ({ page }) => {
+    await page.goto("/studio?disableAudio=1");
+    if (zoom === "reset") await page.getByRole("button", { name: "Reset timeline zoom" }).click();
+    await page.getByRole("button", { name: "Sound Vault", exact: true }).click();
+    await page.getByText("Drag sounds to tracks", { exact: true }).click();
+    const row = page.locator('[data-track-row][data-track-kind="drums"]').first();
+    // The fitted width depends on the open side panels. Aim from the visible score geometry.
+    const bars = await page.evaluate(async () => (await import("/src/store.ts")).getStore().state.project.bars);
+    const x = await row.evaluate((element, bars) => element.getBoundingClientRect().width / (bars * 2), bars);
+    if (zoom === "reset") expect(x).toBeCloseTo(64, 0);
+    await page.getByText("Signal house", { exact: true }).dragTo(row, { targetPosition: { x, y: 15 } });
+    await expect.poll(() => page.evaluate(async () => {
+      const { getStore } = await import("/src/store.ts");
+      const clip = getStore().state.project.tracks.find(item => item.kind === "drums")?.noteClips.find(item => item.name === "Signal house");
+      return clip?.start;
+    })).toBe(2);
+  });
+}
 
 test("Sound Vault catalog fits and works at a 320px phone viewport", async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
