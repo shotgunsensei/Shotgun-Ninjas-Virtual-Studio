@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Eleven native mixer insert types including cabinet. The [de-esser and noise tool](VOCAL_CLEANUP.md) are offline renderers. No live vocal filtering or trained noise model is implied. The catalog counts remain separate.
+
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — 307 new recordings from VSCO 2 CE. Solo violin and double bass, viola and cello sections. Three switchable articulations per instrument. Looped bow tails have an envelope release. No separate release recordings.
 
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Two revised synthesis voices, no new preset or processor entries. Drum cycles commit standard MIDI. 16/24-bit FLAC mixdowns use the shared native PCM path at four sample rates. No FLAC stems or float FLAC.

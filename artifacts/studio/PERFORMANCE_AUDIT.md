@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Cabinet responses and vocal cleanup · rc.14](../../docs/CABINET.md)** — A fractional tail could add one frame. A fixed default zoom left over 400 pixels unused on the 1480-wide demo. The meter and fader could wrap onto different transport rows.
+
 **[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — An overlapping source catalog could overcount performances. Source and delivery hashes were compared independently. The four browser cases check all three live attack choices against the restored maps.
 
 **[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Separate oscillator implementations diverged on connected notes. Full-file PCM duplication would grow with FLAC duration. The mobile export dialog exceeded the viewport by 31 pixels.

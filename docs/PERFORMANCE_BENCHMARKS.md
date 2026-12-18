@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — The 60 ms impulse landed at 2,646, 2,880, 5,292 and 5,760 frames across four rates. The 6.5 kHz burst fell 7.60 dB with a 0.002 dB change at 200 Hz. These are generated probes.
+
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — 10,617,467 bytes of compressed assets, 12,458,541 including previews. The largest single bank needs 14,742,080 bytes of mono PCM at 48 kHz. This excludes mixer memory, UI and file data.
 
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Chrome measured 155.71 Hz live and 156.58 Hz from WAV in the middle of the 110–220 Hz slide. The independent eight-pair decoder matched 663,120 signed samples. These checks exclude native I/O and sustained export load.

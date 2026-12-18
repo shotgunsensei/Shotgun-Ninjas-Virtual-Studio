@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Load a local impulse in Amp Arsenal or on a bus. [Vocal Lab](docs/VOCAL_CLEANUP.md) can render a de-essed or noise-reduced take while retaining the source. Short arrangements now fill the timeline.
+
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Sound Vault includes solo violin and double bass, plus viola and cello sections. Play the three articulations and edit original MIDI studies. Each bank downloads separately.
 
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Slide between connected notes on the two 808s, generate an accented rhythm in an existing drum lane and export stereo FLAC at 16 or 24 bits.

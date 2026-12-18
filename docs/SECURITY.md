@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Cabinet PCM travels in full and compact project backups. Project-only files omit the response audio. The optional cloud serializer separates audio by digest and hosted services remain disabled. Process vocals locally.
+
 **[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — The installer verifies content hashes before adding the instrument. Removing the offline pack leaves the project’s media and user files intact. No account or recording upload.
 
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — The title and creator travel in FLAC metadata. Review them before sharing. Encoding runs locally in a module worker. The Safari harness uses a fresh test origin with generated titles.

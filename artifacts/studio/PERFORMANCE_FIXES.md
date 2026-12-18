@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Cabinet responses and vocal cleanup · rc.14](../../docs/CABINET.md)** — Respect sample boundaries, disconnect convolution nodes, bound imported impulses and process vocal takes in the existing worker. Group output controls. Fit against the measured pane until the user selects a zoom.
+
 **[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — Load one selected bank at a time. The existing hash cache, owned project media and compact mapping path avoid preloading the orchestra or converting every note into a new file.
 
 **[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Share the pitch scheduler and queue a single PCM batch per worker acknowledgment. Preserve the compressed chunks only. Wrap the export controls and check focus at both narrow sizes.

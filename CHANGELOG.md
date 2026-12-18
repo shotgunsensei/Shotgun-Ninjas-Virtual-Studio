@@ -1,5 +1,7 @@
 # Changelog
 
+**[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Added a native cabinet insert and two offline take processors. Grouped the master output controls, expanded short arrangements to pane width and gave the default mixer more room on tall screens.
+
 **[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Added Solstice, Amber Row, Ember Row and Bedrock. Each has switchable bow, spiccato and pizzicato, original MIDI, an optional mixer group and a verified offline install.
 
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Unified 808 pitch motion between transport and bounce. Added editable drum cycles and a lazy FLAC worker. Measured a 2.408 second simulator button hold and removed the artificial pause. Added independent text entry evidence.
