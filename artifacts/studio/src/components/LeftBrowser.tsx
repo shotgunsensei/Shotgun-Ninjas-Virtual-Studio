@@ -279,6 +279,8 @@ function TracksTab() {
   const captureActive = useStore((s) => s.isRecording || s.countingIn);
   const undoLabel = useStore((s) => s.undoTrackLabel);
   const redoLabel = useStore((s) => s.redoTrackLabel);
+  const playing = useStore(s => s.isPlaying);
+  const [freezing, setFreezing] = useState<AbortController | null>(null);
   const [renameTrack, setRenameTrack] = useState<Track | null>(null);
   const [name, setName] = useState("");
   return (
@@ -310,6 +312,7 @@ function TracksTab() {
           <Redo2 className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
+      {freezing && <Button variant="outline" size="sm" onClick={() => freezing.abort()}>Cancel freeze</Button>}
       {tracks.map((t, i) => {
         const active = t.id === selectedTrackId;
         return (
@@ -363,6 +366,19 @@ function TracksTab() {
                 <DropdownMenuItem disabled={captureActive || i === tracks.length - 1} onSelect={() => getStore().moveArrangementTrack(t.id, 1)}>
                   Move track down
                 </DropdownMenuItem>
+                {t.frozenMidi ? (
+                  <DropdownMenuItem disabled={playing || captureActive || !!freezing} onSelect={() => getStore().thawInstrument(t.id)}>
+                    Thaw instrument · {t.frozenMidi.bpm} BPM
+                  </DropdownMenuItem>
+                ) : !t.reference && t.kind !== "drums" && t.kind !== "vocals" && !t.audioClips.length && t.noteClips.some(c => c.notes.length) && (
+                  <DropdownMenuItem disabled={playing || t.armed || captureActive || !!freezing} onSelect={() => {
+                    const controller = new AbortController();
+                    setFreezing(controller);
+                    void getStore().freezeInstrument(t.id, controller.signal).finally(() => setFreezing(null));
+                  }}>
+                    Freeze instrument · 24-bit
+                  </DropdownMenuItem>
+                )}
                 {!t.reference && (t.noteClips.length > 0 || t.audioClips.length > 0) && (
                   <DropdownMenuItem disabled={captureActive} onSelect={() => void exportTrackWav(t)}>
                     Export track WAV

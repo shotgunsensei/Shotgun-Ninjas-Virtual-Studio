@@ -1472,7 +1472,15 @@ class AudioEngine {
     // FX and sound parameters cannot remain stale behind a correct selector.
     for (const track of tracks) {
       const previous = previousSnapshots.get(track.id);
-      if (track.sampleInstrument || previous?.sampleInstrument) {
+      if (track.frozenMidi && !track.noteClips.length) {
+        if (track.frozenMidi !== previous?.frozenMidi || previous.noteClips.length) {
+          const voice = this.voices.get(track.id);
+          this.pendingSamplerPromotions.delete(track.id);
+          if (voice?.poly) this.commitInstrument(voice, {});
+        }
+      } else if (previous?.frozenMidi && this.voices.has(track.id) && !this.voices.get(track.id)?.poly) {
+        this.changePreset(track);
+      } else if (track.sampleInstrument || previous?.sampleInstrument) {
         this.reconcileExistingSoundSelector(track);
       }
       if (previous?.trimDb !== track.trimDb || previous?.polarityInverted !== track.polarityInverted) {
@@ -1571,6 +1579,7 @@ class AudioEngine {
    * audio graph while the browser is locked, but guarantees that a project
    * selector change cannot leave the previous kit or preset sounding. */
   private reconcileExistingSoundSelector(track: Track): void {
+    if (track.frozenMidi && !track.noteClips.length) return;
     const lean = this.leanDrumVoices.get(track.id);
     if (track.kind === "drums" && lean) {
       const selectedKit = track.kitId ?? (
@@ -1620,6 +1629,12 @@ class AudioEngine {
   private ensurePlayableTrack(trackId: string, reason: string): void {
     const track = this.projectTrackSnapshots.get(trackId);
     if (!track) return;
+    if (track.frozenMidi && !track.noteClips.length) {
+      // Only an explicit performance request needs the dormant instrument.
+      if (!this.voices.has(track.id)) this.ensureTrack(track,{mode:"tone",reason});
+      if (!this.voices.get(track.id)?.poly) this.changePreset(track);
+      return;
+    }
     const lean = this.leanDrumVoices.get(trackId);
     if (lean) {
       if (this.applyLeanTrackSettingsIfChanged(track, lean)) {
@@ -4023,7 +4038,7 @@ class AudioEngine {
     try {
       releaseOutput = this.liveMixer.attach(track, resolveToneContextOutput(channel), resolveToneContextOutput(preFader));
       this.prepareAutomatedPaths(voice, this.trackAutomationData.get(track.id) ?? track.automationLanes ?? []);
-      if (options.attachInstrument !== false) this.attachInstrument(voice, track);
+      if (options.attachInstrument !== false && !(track.frozenMidi && !track.noteClips.length)) this.attachInstrument(voice, track);
     } catch (error) {
       // Constructors and cross-context connections can fail independently.
       // A failed candidate must release its already-created channel, sends,

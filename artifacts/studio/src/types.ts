@@ -448,6 +448,8 @@ export interface Track {
   /** Monitoring-only audio track for auditioning a reference in the live mix. */
   reference?: boolean;
   noteClips: NoteClip[];
+  /** Source score for an optional dry render. All original instrument settings stay on the track. */
+  frozenMidi?: { notes: NoteClip[]; printId: string; bpm: number };
   audioClips: AudioClip[];
   fx: {
     reverb: number; // 0..1
