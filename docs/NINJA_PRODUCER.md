@@ -1,5 +1,7 @@
 # Ninja Producer
 
+**[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Choose Compose → Arrange a song. Change key, length, feel and instruments. Review, audition, grant permission and undo in the existing plan editor.
+
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Producer splits preserve the time offset within each original region envelope. The editor can modify these curves after the split.
 
 ## Local restoration

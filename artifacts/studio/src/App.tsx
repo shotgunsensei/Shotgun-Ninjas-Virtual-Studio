@@ -24,6 +24,7 @@ const MasteringWorkspace = lazy(() =>
 const StudioCommandPalette = lazy(() =>
   import("./components/workspace/StudioCommandPalette").then((m) => ({ default: m.StudioCommandPalette })),
 );
+const NinjaProducer = lazy(() => import("./components/NinjaProducer"));
 const DojoSessions = lazy(() =>
   import("./components/workspace/DojoSessions").then((m) => ({ default: m.DojoSessions })),
 );
@@ -476,6 +477,12 @@ function Studio() {
   const [browserSelection, setBrowserSelection] = useState<{ tab: "tracks" | "library" }>();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const paletteOpener = useRef<HTMLElement | null>(null);
+  const [producerOpen, setProducerOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setProducerOpen(true);
+    window.addEventListener("studio:producer", show);
+    return () => window.removeEventListener("studio:producer", show);
+  }, []);
   const [masterOpen, setMasterOpen] = useState(false);
   const masterOpener = useRef<HTMLElement | null>(null);
   const [sessionsOpen, setSessionsOpen] = useState(false);
@@ -1503,8 +1510,10 @@ function Studio() {
   };
   const changePane = (pane: WorkspacePane, pixels: number) => setLayout((current) => ({ ...current, [pane]: pixels }));
   const changeEditor = (editorView: "mixer" | "instrument") => setLayout((current) => ({ ...current, editorView }));
+  // This keyed child survives replacing the desktop header with the mobile shell.
   const dialogs = (
-    <Suspense fallback={null}>
+    <Suspense key="workspace-dialogs" fallback={null}>
+      {producerOpen && <NinjaProducer close={() => setProducerOpen(false)} />}
       {paletteOpen && <StudioCommandPalette
         open
         onOpenChange={setPaletteOpen}

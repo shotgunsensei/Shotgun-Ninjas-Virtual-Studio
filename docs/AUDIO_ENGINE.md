@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — WSOLA uses one linked alignment for both channels and preserves dry takes. A worker renders PCM once. Playback and export consume that same file. Real-time warping remains open.
+
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — The native sidechain uses post-fader track audio. Processed stems can render the detector without including it in the mix. Region gain and fades are applied before track processing.
 
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Genre previews render the actual two-bar chorus with the existing offline engine. Project BPM is applied to editable event times. Audio playback rate is unchanged. Vault cancellation, project replacement and Panic retain ownership.

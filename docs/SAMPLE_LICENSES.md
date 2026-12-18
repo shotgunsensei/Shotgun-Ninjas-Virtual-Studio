@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+**[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — The five tempo-fit loops are existing CC0 WAVs from Stargate. Crossed by Kevin B. / Fugue State Audio is also provided as a 96 BPM comparison output. Exclude it from the asset count.
+
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Two Blocks is original MIDI rendered with local instrument voices and two alternate processing states. No additional sample zones.
 
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Studio Originals genre scores are authored MIDI arrangements using existing instruments. They add zero recorded files and zero new instrument definitions.

@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Run the new grid verifier, worker and form tests and confirm active and retained public asset bytes. Preserve a sample-inclusive backup. Rollback requires no new storage migration.
+
 ## Clip envelope rollback
 
 Write schema 13 only for songs using clip envelopes or sidechain inserts. Keep a version in Load and a portable project with samples before changing builds. To open the arrangement in rc.3, restore a separate copy in rc.4, remove sidechain inserts and their lanes, use Reset this clip on every edited region, save a v2 portable backup, and verify it in a second browser profile. Retain the original processed project and a WAV mix. Older clients cannot reproduce these gain curves. Do not downgrade the active profile or clear IndexedDB.

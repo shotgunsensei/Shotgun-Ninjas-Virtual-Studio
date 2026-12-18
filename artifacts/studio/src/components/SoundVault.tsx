@@ -15,7 +15,7 @@ import { insertVaultAsset } from "../lib/creative/vaultArrangement";
 import { downloadBlob } from "../lib/export/download";
 import { getStore, useStore } from "../store";
 import { loadRecordingCatalog, searchRecordings, type VaultRecording } from "../lib/creative/recordingCatalog";
-import { fetchRecording, insertRecording } from "../lib/creative/recordings";
+import { fetchRecording, insertRecording, fitLoop, gridFor } from "../lib/creative/recordings";
 
 type Sound = VaultAsset | VaultRecording;
 const pageSize = 32;
@@ -72,6 +72,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   const [genre, setGenre] = useState("");
   const [view, setView] = useState("all");
   const [selectedId, setSelected] = useState<string>(VAULT_ASSETS[0]!.id);
+  const [fitId,setFitId]=useState("");
   const [tempoSync, setTempoSync] = useState(true);
   const [pitch, setPitch] = useState(0);
   const [collection, setCollection] = useState("");
@@ -114,7 +115,11 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   const selected = rows.find(asset => asset.id === selectedId) ?? rows[0];
   const recorded = selected && isRecording(selected);
   const sourceBpm = selected?.bpm ?? 120;
-  const previewBpm = !recorded && tempoSync && selected?.bpm ? bpm : sourceBpm;
+  const grid=recorded && selected.kind==="loop"?gridFor(selected):undefined;
+  const canFit=recorded && !!grid && !!selected.bpm && selected.bpm!==bpm && typeof Worker!=="undefined" && typeof OfflineAudioContext!=="undefined";
+  const inRange=sourceBpm/bpm>=.5 && sourceBpm/bpm<=2;
+  const fit=canFit && inRange && selected.id===fitId;
+  const previewBpm = fit || (!recorded && tempoSync && selected?.bpm) ? bpm : sourceBpm;
   const pitched = selected && !recorded && isPitchedVaultAsset(selected);
   const transpose = pitched ? pitch : 0;
   const previewable = selected && (recorded || selected.recipe.type !== "effect");
@@ -210,8 +215,10 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
       if (!current()) return;
       const wav = isRecording(asset) ? await fetchRecording(asset, signal) : undefined;
       if (!current()) return;
+      const fitted = action!=="download" && fit && isRecording(asset) ? await fitLoop(asset,wav!,bpm,signal) : undefined;
+      if (!current()) return;
       if (action === "add") {
-        if (isRecording(asset)) insertRecording(asset, wav!, { beat });
+        if (isRecording(asset)) insertRecording(asset, wav!, { beat, fitted });
         else insertVaultAsset(asset, undefined, transpose, loopMidi);
         remember(asset.id);
         onClose();
@@ -228,7 +235,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
         setStatus(`Downloaded ${asset.name}.`);
         return;
       }
-      const buffer = isRecording(asset) ? await decodeRecording(asset, wav!, current) :
+      const buffer = isRecording(asset) ? await decodeRecording(fitted ? {...asset,durationSec:fitted.durationSec}:asset, fitted?.blob??wav!, current) :
         await Tone.getContext().decodeAudioData(vaultWav(renderVaultAudio(asset, previewBpm, transpose)));
       if (!buffer || !current()) return;
       const loop = isRecording(asset) ? asset.kind === "loop" : asset.recipe.type === "audio-loop";
@@ -300,7 +307,9 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
           <legend className="px-1 text-sm font-medium">{selected.name}</legend>
           <p className="text-xs text-muted-foreground">{selected.instrument} · {recorded ? `${selected.durationSec.toFixed(2)} s · ${Math.ceil(selected.bytes / 1024).toLocaleString()} KiB WAV` : selected.mood}{selected.bpm ? ` · ${selected.bpm} BPM` : ""}{selected.key ? ` · ${selected.key}` : ""} · {selected.license}</p>
           <p className="text-xs text-muted-foreground">{selected.creator} · {recorded ? selected.collection : selected.pack}</p>
-          {recorded && <p className="text-xs">Original pitch and tempo · <a className="underline" href={`${import.meta.env.BASE_URL}vault/credits/index.txt`} target="_blank" rel="noopener noreferrer">Recording credits</a></p>}
+          {grid && <p className="text-xs font-mono">{grid.bars} bars · 4/4 · {grid.durationFrames.toLocaleString()} frames · {grid.sampleRate/1000} kHz PCM</p>}
+          {canFit && (inRange?<label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={fit} onChange={e=>setFitId(e.target.checked?selected.id:"")}/>Fit preview and insert to {bpm} BPM · Keep original muted. Downloads use source tempo.</label>:<p className="text-xs">Tempo fit needs 50–200% of the original duration.</p>)}
+          {recorded && <p className="text-xs">{fit?"Pitch-preserving stretch":"Original pitch and tempo"} · <a className="underline" href={`${import.meta.env.BASE_URL}vault/credits/index.txt`} target="_blank" rel="noopener noreferrer">Recording credits</a></p>}
           {waveform.length > 0 && <div role="img" aria-label={`${selected.name} preview waveform`} className="flex h-10 items-center gap-0.5 rounded bg-muted px-1">
             {waveform.map((peak, i) => <span key={i} className="min-w-0 flex-1 bg-primary/80" style={{ height: `${Math.max(4, peak * 100)}%` }} />)}
           </div>}

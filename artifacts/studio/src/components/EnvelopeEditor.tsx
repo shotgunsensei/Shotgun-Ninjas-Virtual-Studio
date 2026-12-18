@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { AudioClip } from "../types";
 import { getStore, useStore } from "../store";
 import { clipEnvelope, amplitude } from "../lib/audio/clipEnvelope";
@@ -10,7 +10,10 @@ import {
 } from "./ui/dialog";
 import { Button } from "./ui/button";
 
+const StretchEditor = lazy(() => import("./StretchEditor"));
+
 interface Target {
+  stretch?: boolean;
   trackId: string;
   clipId: string;
 }
@@ -25,6 +28,12 @@ export function EnvelopeEditor() {
     window.addEventListener("studio:clip-envelope", open);
     return () => window.removeEventListener("studio:clip-envelope", open);
   }, [revision]);
+  if (target?.stretch)
+    return (
+      <Suspense fallback={<p role="status">Opening stretch editor…</p>}>
+        <StretchEditor {...target} close={() => setTarget(undefined)} />
+      </Suspense>
+    );
   return target ? (
     <Editor {...target} close={() => setTarget(undefined)} />
   ) : null;

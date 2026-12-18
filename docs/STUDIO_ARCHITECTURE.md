@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — The clip menu loads a separate stretch editor. Sound Vault shares the render job. The local Producer adapts Studio Originals to the existing restricted command interpreter.
+
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Share the clip gain stage and bus detector between the live player and offline graph. Preserve media when splitting.
 
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Version checks, media, project saves and recovery drafts share IndexedDB transactions. Snapshots use independent keys. Creating a library project leaves the active project pointer alone.

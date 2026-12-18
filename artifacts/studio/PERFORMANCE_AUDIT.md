@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Time stretch and local song forms · rc.5](../../docs/STRETCH_AND_FORM.md)** — The decoded source can exceed the region size. Check input, copied region, float output and encoded take separately. Native browser decode cannot be interrupted once submitted.
+
 **[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — MIDI-triggered ducking could not follow recorded audio. A clip-level envelope must survive range playback and split edits without copying the original media.
 
 **[4.6 rc.3](../../docs/LOCAL_VERSIONS.md)** — The previous in-tab FIFO allowed independent tabs to commit stale projects. A shared draft slot could replace unrelated work. Silent autosave errors hid storage failures.
