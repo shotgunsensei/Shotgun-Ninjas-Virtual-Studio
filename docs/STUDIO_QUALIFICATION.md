@@ -15,7 +15,7 @@ These are release candidates. A successful desktop run does not qualify a phone,
 
 The rc.12 [sampled bass](evidence/rc12/Hollow-Five.png) was added with MIDI, [frozen](evidence/rc12/Frozen.png), restored and [exported](evidence/rc12/Export.png) on the production site. [Independent decoding](evidence/rc12/Jetty.json) confirmed a 13-second stereo 24-bit FLAC at 48 kHz. The Studio demo plays alongside the new study.
 
-After live verification, see the publication receipts on [rc.17 on PR 42](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/42), [rc.18 on PR 43](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/43). The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+After live verification, see the publication receipts on [rc.17 on PR 42](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/42) and [rc.18 on PR 43](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/43). The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
 
 See [release qualification](QUALIFICATION.md) for the full publication media scope, the Safari diagnostic and the [rc.19 release record](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/44).
 

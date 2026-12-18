@@ -90,7 +90,7 @@ A Tone clock callback owns its schedule ID. A cleared callback cannot trigger a 
 
 The first preview gesture unlocks the existing Tone context. Verified WAVs decode serially and one player feeds the shared master. Only recorded loops repeat. Network cancellation, a silence generation and a project load revision protect asynchronous work. Dispose the voice on selection change, preview stop, Panic, replacement, close or natural end. Preview checks a 96 MiB decoded PCM budget at the current context rate. At 192 kHz the two longest stereo recordings may exceed it. The original files remain downloadable.
 
-Add uses the WAV frame duration at source speed by default and rounds the playhead to a quarter beat. The five catalog loops support [Fit preview and insert](STRETCH_AND_FORM.md) within 50–200% duration. The worker renders an independent take with the source muted underneath. Preview matches tempo without synchronizing its start to transport phase. Downloads keep the original bytes.
+Add uses the WAV frame duration at source speed by default and rounds the playhead to a quarter beat. The five catalog loops support [Fit preview and insert](STRETCH_AND_FORM.md) within 50–200% duration. The worker renders an independent take with the source muted underneath. A matching whole-beat loop can join the running arrangement at its current position. Check for “Playing on the project grid.” Other previews start independently. See [loop sync](INSTRUMENT_MIXES.md#preview-against-a-running-arrangement). Downloads keep the original bytes.
 
 ## December 12, 2026 · Scoped teardown
 
