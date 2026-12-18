@@ -17,6 +17,7 @@ import { frets, isFret, type Fret } from "./fretNames";
 import { fretRegion, fretStudy, type FretSample } from "./fretStudy";
 import { forgeStudy, forgeName } from "./forgeStudy";
 import { readVaultBytes } from "./recordingAudio";
+import { exclusivePackOperation, orderedPackFiles } from "./packTransfer";
 import { encodeWav } from "../export/wav";
 import { importSfz } from "../audio/instrumentImport";
 import { MAX_INSTRUMENT_PCM_BYTES } from "../audio/multisampleDefinition";
@@ -87,9 +88,9 @@ export async function installed(profile: Profile) {
     keys.has(new URL(url(profile, r), location.href).href),
   ).length;
 }
-export async function removeShogun(profile: Profile = "Studio") {
+export const removeShogun = exclusivePackOperation(async (profile: Profile = "Studio") => {
   await caches.delete(cacheFor(profile));
-}
+});
 
 async function checked(response: Response, row: Row, signal: AbortSignal) {
   const bytes = await readVaultBytes(response, row.bytes, signal, true);
@@ -112,12 +113,13 @@ async function read(
   const hit = await cache?.match(path);
   if (hit) {
     try {
-      return await checked(hit, row, signal);
+      return { path, bytes: await checked(hit, row, signal), cached: true };
     } catch {
       signal.throwIfAborted();
       await cache?.delete(path);
     }
   }
+  signal.throwIfAborted();
   const bytes = await checked(
     await fetch(path, {
       mode: "same-origin",
@@ -130,13 +132,7 @@ async function read(
     signal,
   );
   signal.throwIfAborted();
-  // Persist only verified takes. Resume after interruption at a file boundary.
-  if (cache)
-    await cache.put(
-      path,
-      new Response(bytes, { headers: { "Content-Type": "audio/flac" } }),
-    );
-  return bytes;
+  return { path, bytes, cached: false };
 }
 
 // Original four-bar study. Preserve each event and its dynamics as ordinary MIDI.
@@ -165,11 +161,11 @@ export function glassSteps(): NoteClip {
   };
 }
 
-export async function addRecordedBank(
+export const addRecordedBank = exclusivePackOperation(async function (
   profile: Profile,
   action: "install" | "playable" | "study",
   signal: AbortSignal,
-  progress: (done: number) => void,
+  onProgress: (done: number) => void,
   withMix = false,
 ) {
   const cacheName = cacheFor(profile);
@@ -246,11 +242,17 @@ export async function addRecordedBank(
             : ""),
   ];
   let done = 0;
-  // One decode at a time. The normal instrument loader owns subsequent live PCM.
-  for (const row of list) {
+  const progress = (n: number) => { current(); onProgress(n); };
+  const transfers = orderedPackFiles(list, signal, current, (row, pending) =>
+    read(profile, row, cache, pending),
+  );
+  // A single consumer keeps cache commits, decoding and SFZ generation ordered.
+  for await (const { row, payload: { path, bytes, cached } } of transfers) {
     current();
-    const bytes = await read(profile, row, cache, signal);
-    current();
+    if (cache && !cached) {
+      await cache.put(path, new Response(bytes, { headers: { "Content-Type": "audio/flac" } }));
+      current();
+    }
     if (!install) {
       const context = Tone.getContext();
       const buffer = await context.decodeAudioData(bytes.buffer).catch(() => {
@@ -261,6 +263,7 @@ export async function addRecordedBank(
         Math.abs(buffer.duration - row.frames / 48000) > 0.001
       )
         throw Error("Unexpected decoded sample format.");
+      current();
       const { blob } = await encodeWav(
         buffer,
         0,
@@ -383,4 +386,4 @@ export async function addRecordedBank(
     )
   )
     throw Error("Could not add instrument.");
-}
+});

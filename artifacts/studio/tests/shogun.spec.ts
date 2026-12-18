@@ -33,29 +33,40 @@ test("Shogun Grand verifies, resumes, plays and exports after offline cache remo
   await page.locator("summary").filter({ hasText: "Shogun Grand" }).click();
   const region = page
     .locator("details")
-    .filter({ has: page.getByText("Add piano", { exact: true }) })
+    .filter({ has: page.getByLabel("Resource profile") })
     .last();
   expect(requests).toEqual([]);
-  await page.route("**/*.flac", async (route) => {
-    if (requests.length === 3) await route.fulfill({ body: "bad" });
-    else await route.continue();
+  // Corrupt exactly the third manifest entry. Network arrival order is
+  // deliberately independent of commit order during bounded read-ahead.
+  const third = await page.evaluate(async () => {
+    const { default: entries } = await import("/src/lib/creative/shogun.json");
+    return entries.filter(r => ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9)[2].sha256;
   });
+  await page.route("**/" + third + ".flac", async route => {
+    await expect(region.getByRole("progressbar")).toHaveAttribute("value", "2");
+    await route.fulfill({ body: "bad" });
+  }, { times: 1 });
   await btn("Keep offline").click();
   await expect(region).toContainText("2 / 27 files stored");
+  const interrupted = requests.length;
+  expect(interrupted).toBeGreaterThanOrEqual(3);
+  expect(interrupted).toBeLessThanOrEqual(6);
   await btn("Resume download").click();
   await expect(region).toContainText("Available offline", { timeout: 30000 });
-  expect(requests.length).toBe(28);
+  expect(requests.length).toBe(interrupted + 25);
+  expect(new Set(requests).size).toBe(27);
+  expect(requests.filter(url => url.endsWith(third + ".flac"))).toHaveLength(2);
   await page.getByLabel("Resource profile").selectOption("Studio");
   await expect(region).toContainText("27 / 64 files stored");
   const start = Date.now();
   await btn("Resume download").click();
   await expect(region).toContainText("Available offline", { timeout: 30000 });
-  expect(requests.length).toBe(65);
+  expect(requests.length).toBe(interrupted + 25 + 37);
   const coldMs = Date.now() - start;
   const begin = Date.now();
   await btn("Verify download").click();
   await expect(btn("Verify download")).toBeVisible({ timeout: 15000 });
-  expect(requests.length).toBe(65);
+  expect(requests.length).toBe(interrupted + 25 + 37);
   const warmMs = Date.now() - begin;
   const output = process.env.STUDIO_PIANO_EVIDENCE;
   if (output) {
@@ -138,7 +149,7 @@ test("Shogun Grand verifies, resumes, plays and exports after offline cache remo
   });
   expect(result.peak).toBeGreaterThan(-55);
   expect(result.max).toBeGreaterThan(300);
-  expect(requests.length).toBe(65);
+  expect(requests.length).toBe(interrupted + 25 + 37);
   if (output) {
     await context.setOffline(false);
     for (const name of ["shogun", "steinway"]) {

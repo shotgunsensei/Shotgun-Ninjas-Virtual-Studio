@@ -139,7 +139,7 @@ export function checkStudy(
       );
       if (id === "violin") {
         // A same-size corrupt first take must trigger a new verified request.
-        await page.evaluate(async () => {
+        const tampered = await page.evaluate(async () => {
           const cache = await caches.open("sn-instruments-bow-violin-v1");
           const [first] = await cache.keys();
           const data = new Uint8Array(
@@ -147,6 +147,7 @@ export function checkStudy(
           );
           data[24] ^= 1;
           await cache.put(first, new Response(data));
+          return new URL(first.url).pathname;
         });
         await button("Verify instrument").click();
         await expect(button("Verify instrument")).toBeVisible({
@@ -154,7 +155,7 @@ export function checkStudy(
         });
         const requests = paths.filter((p) => p.includes("/bow/"));
         expect(requests).toHaveLength(count + 1);
-        expect(requests.at(-1)).toBe(requests[0]);
+        expect(requests.at(-1)).toBe(tampered);
       }
       const warm = Date.now();
       await button("Verify instrument").click();
