@@ -1,5 +1,7 @@
 # Studio architecture
 
+[Instrument discovery](INSTRUMENT_DISCOVERY.md) indexes bank metadata once in the lazy Sound Vault. Results select the existing pack UI. An independent lazy module on the public page reuses the preview manifests, precomputed peaks and mix metadata. No additional editor, renderer or transport is created.
+
 [Palm Room](PALM_ROOM.md) uses the existing deferred instrument catalog, ordered transfer, SFZ mapping, mapped keyboard, one-shot voice and group bus paths. The editor selects the drum face from the bank name and verified key layout. Project audio remains independent of the offline pack cache.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The native mix renderer finishes first. The shared detector runs in a worker with linked gain and a second measurement. Final PCM uses the common quantizer. It requires no extra live audio context or project format.

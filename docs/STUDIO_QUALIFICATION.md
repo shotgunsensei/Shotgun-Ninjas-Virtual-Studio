@@ -9,10 +9,16 @@ These are release candidates. A successful desktop run does not qualify a phone,
 | rc.11 | [PR 36](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/36) | [Verified files](evidence/rc11/publication.json) | [Five profiles](evidence/rc11/public-browser.json) |
 | rc.12 | [PR 37](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/37) | [Verified files](evidence/rc12/publication.json) | [Five profiles](evidence/rc12/public-browser.json) |
 | rc.13 | [PR 38](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/38) | [Verified files](evidence/rc13/publication.json) | [Five profiles](evidence/rc13/public-browser.json) |
+| rc.14 | [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39) | [Verified files](evidence/rc14/publication.json) | [Five profiles](evidence/rc14/public-browser.json) |
+| rc.15 | [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40) | [Verified files](evidence/rc15/publication.json) | [Five profiles](evidence/rc15/public-browser.json) |
 
 The rc.12 [sampled bass](evidence/rc12/Hollow-Five.png) was added with MIDI, [frozen](evidence/rc12/Frozen.png), restored and [exported](evidence/rc12/Export.png) on the production site. [Independent decoding](evidence/rc12/Jetty.json) confirmed a 13-second stereo 24-bit FLAC at 48 kHz. The Studio demo plays alongside the new study.
 
-Publication receipts for the next candidates are appended to [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39), [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40), [PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41) and the Palm Room pull request after checking each live build. The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+After live verification, see the publication receipts on [rc.16 on PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41), [rc.17 on PR 42](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/42), [rc.18 on PR 43](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/43). The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+
+## Responsive follow-up
+
+[Touch layouts and multitrack export](evidence/discovery/CAPACITY.md) add the 390 × 844 and 1024 × 768 controls and measure 15 stereo WAVs on the same desktop host. [Instrument search](INSTRUMENT_DISCOVERY.md) uses the existing 16 banks. Listen from the public page or select the mapped instrument in Sound Vault.
 
 ## Short desktop playback runs
 
@@ -39,6 +45,12 @@ A separate local rc.16 exercise downloaded Hollow Five, reopened it offline, ins
 | Desktop Safari | Native GitHub runner builds, trusted startup, playback and consent-driven tab update | The deployed origin on physical Macs |
 | iOS Safari | Independent control failures on both simulator profiles. See findings below. | Physical iPhone, iPad and successful simulator end-to-end pass |
 | 320 × 568 and 390 × 844 | Chrome touch emulation. See [seven sizes and nine workspaces](evidence/layout14/README.md). | Native Android Chrome and iOS, Bluetooth routes, device microphones, background recovery and home-screen updates |
+
+### Simulator evidence after the independent control
+
+In [iOS 18](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50361984171/job/155366796495) the native blank start and playback passed on rc.17. Both the standalone HTML field and Studio title retained their original values with focus and no input events. Save and the two-tab update were blocked. The [second simulator](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50361984171/job/155366796241) sent trusted down and up events 8,464 ms apart with no click on the blank starter. The chooser remained open. This is a failed interaction with unresolved cause. No result here qualifies production on a physical iPhone.
+
+On [desktop Safari](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50359568798/job/155365634622) the isolated rerun of rc.16 passed the title, save and two-tab checks on the same revision. The subsequent [rc.17 run](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50361984171/job/155366796335) passed on the first attempt.
 
 ### Native harness changes in rc.17
 

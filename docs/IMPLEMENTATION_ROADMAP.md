@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+The [recorded bank index](INSTRUMENT_DISCOVERY.md) and [source comparison](evidence/hand/pcm-audit.md) cover existing deliveries. Qualify more distinct source performances before increasing inventory claims. Track remaining dependencies in [the program](PROFESSIONAL_PROGRAM.md).
+
 The [hand percussion bank](PALM_ROOM.md) covers bongos and congas. Next verify under real touch and hardware MIDI input, then qualify further recordings using the channel-level overlap audit.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Qualify long bounded limiting, dynamic master automation, multiband processing and device-specific latency independently. Keep the current ceiling off by default until a user enables it for a supported mix.

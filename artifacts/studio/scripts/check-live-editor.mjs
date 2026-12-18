@@ -269,14 +269,35 @@ for (const [name, engine, launch, w, h] of [
         .click();
     }
     if (candidate >= 17) {
+      if (candidate >= 18) {
+        const query = vault.getByLabel("Search catalog");
+        await query.fill("clarinet shade path");
+        await button("Open Blackwood").waitFor();
+        await button("Star Blackwood").click();
+        await query.fill("");
+        const selector = vault.getByLabel("View", { exact: true });
+        await selector.selectOption("favorites");
+        await button("Open Blackwood").waitFor();
+        assert.equal(
+          await button("Star Blackwood").getAttribute("aria-pressed"),
+          "true",
+        );
+        await selector.selectOption("all");
+        r.foundClarinet = true;
+      }
       const palm = vault.locator("summary").filter({ hasText: "Palm Room" });
       await palm.click();
       await vault.getByRole("button", { name: /Hear Harbor Steps / }).click();
       const stop = vault.getByRole("button", { name: /Stop Harbor Steps / });
       await stop.waitFor();
-      r.handOverflow = await vault.evaluate(el => el.scrollWidth - el.clientWidth);
+      r.handOverflow = await vault.evaluate(
+        (el) => el.scrollWidth - el.clientWidth,
+      );
       assert.equal(r.handOverflow, 0);
-      await page.screenshot({ path: join(dir, name + "-palm.png"), animations: "disabled" });
+      await page.screenshot({
+        path: join(dir, name + "-palm.png"),
+        animations: "disabled",
+      });
       await stop.click();
       assert.equal(r.files.at(-1), "/demos/hand-hand-dry.flac");
       await palm.click();
@@ -340,6 +361,45 @@ for (const [name, engine, launch, w, h] of [
         r.flac = data.length;
         await writeFile(join(dir, "Jetty.flac"), data);
       }
+    }
+    if (candidate >= 18) {
+      const gallery = await page.context().newPage();
+      gallery.on("pageerror", (e) => r.errors.push(e.message));
+      const requests = new Set();
+      gallery.on("request", (q) => {
+        const path = new URL(q.url()).pathname;
+        if (/\.(flac|wav|mp3|ogg)$/i.test(path)) requests.add(path);
+      });
+      await gallery.goto(origin + "/");
+      await gallery
+        .getByRole("link", { name: "Listen to the instruments" })
+        .click();
+      const panel = gallery.getByRole("region", {
+        name: "Hear the instruments",
+      });
+      const choose = (name) =>
+        panel.getByRole("button", { name, exact: true }).click();
+      await choose("Strings");
+      await choose("Solo double bass");
+      assert.equal(requests.size, 0);
+      await choose("Mixed");
+      await choose("Play Quarry Walk · mixed");
+      await gallery.waitForFunction(
+        () =>
+          document.querySelector("#instrument-gallery audio")?.currentTime >
+          0.1,
+      );
+      assert.deepEqual([...requests], ["/demos/bow-bass-mixed.flac"]);
+      assert.equal(
+        await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+        0,
+      );
+      await panel.evaluate((el) =>
+        el.scrollIntoView({ block: "start", behavior: "instant" }),
+      );
+      await gallery.screenshot({ path: join(dir, name + "-listen.png") });
+      r.galleryPlayed = [...requests][0];
+      await gallery.close();
     }
     assert(!r.errors.length);
     await identity();

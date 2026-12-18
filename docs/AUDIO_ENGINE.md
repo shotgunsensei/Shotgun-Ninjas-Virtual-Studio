@@ -1,5 +1,7 @@
 # Studio audio engine
 
+[Vault search](INSTRUMENT_DISCOVERY.md) uses the existing verified preview loader and live master path. The public gallery starts an HTML audio element on explicit Play. Its time display uses media events, with no Studio clock or extra rendering loop.
+
 The [Palm Room](PALM_ROOM.md) layer and choke tests use the existing live engine and offline player. The high and low bongos use separate choke groups. Triggering a mute on one leaves the other ringing. The bank uses 16 voices and the shared transport clock.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Measure reconstructed peaks at 8×, apply common gain and measure again. Leave 0.25 dB of reserve below the selected ceiling. Live playback, stems and float WAV use their previous paths.

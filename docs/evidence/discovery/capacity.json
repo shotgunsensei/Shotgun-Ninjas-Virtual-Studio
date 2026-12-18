@@ -1,0 +1,1499 @@
+{
+  "cpu": "Intel Core i9-10900X, 64 GiB installed RAM, Windows desktop",
+  "playing": "faf05b5d9ad193b7b78c7f9740825f7d7683d40a",
+  "exports": "rc.18 local release build identified by manifest",
+  "playback": [
+    {
+      "start": "2026-12-18T18:43:07.310Z",
+      "surface": "phone",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 1027974,
+        "sha256": "95febab55080d5ca6f4c452fc7242109fea0cb8859a750c3766b0a98bd38f9e6",
+        "tracks": 8,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 937,
+      "latencyMode": "dense",
+      "startupMs": 171.27539999999954,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 8,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4431,
+          "latencyMs": 426,
+          "paintMs": 387,
+          "event": "click",
+          "target": "Mixer drawer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 9350,
+          "latencyMs": 902,
+          "paintMs": 577,
+          "event": "pointerdown",
+          "target": "Mixer backdrop"
+        },
+        {
+          "open": true,
+          "elapsedMs": 13591,
+          "latencyMs": 227,
+          "paintMs": 198,
+          "event": "click",
+          "target": "Mixer drawer"
+        }
+      ],
+      "playedMs": 16008.1576,
+      "clockRatio": 1.0044878618636288,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 214,
+        "worstLongTaskMs": 53,
+        "longTasks": 1,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 45206338
+      },
+      "rendererCpuSeconds": 2.850285
+    },
+    {
+      "start": "2026-12-18T18:47:03.818Z",
+      "surface": "phone",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 2055692,
+        "sha256": "2f280e26b50b3057d5eaf31555505657ce33c7196e6541badc25371629e641ce",
+        "tracks": 16,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 1211,
+      "latencyMode": "dense",
+      "startupMs": 254.22659999999996,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 16,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4493,
+          "latencyMs": 478,
+          "paintMs": 424,
+          "event": "click",
+          "target": "Mixer drawer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 9405,
+          "latencyMs": 907,
+          "paintMs": 568,
+          "event": "pointerdown",
+          "target": "Mixer backdrop"
+        },
+        {
+          "open": true,
+          "elapsedMs": 13711,
+          "latencyMs": 289,
+          "paintMs": 251,
+          "event": "click",
+          "target": "Mixer drawer"
+        }
+      ],
+      "playedMs": 16015.0016,
+      "clockRatio": 1.0010614048268345,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 259,
+        "worstLongTaskMs": 95,
+        "longTasks": 2,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 67562144
+      },
+      "rendererCpuSeconds": 4.052625
+    },
+    {
+      "start": "2026-12-18T18:47:26.999Z",
+      "surface": "phone",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 4111148,
+        "sha256": "69bc49aaf4aa4aeed6f590bd8bd69be3cd9ed3d69df158a3888b1b1576273420",
+        "tracks": 32,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 1304,
+      "latencyMode": "dense",
+      "startupMs": 334.66789999999946,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 32,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4407,
+          "latencyMs": 401,
+          "paintMs": 363,
+          "event": "click",
+          "target": "Mixer drawer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 9307,
+          "latencyMs": 895,
+          "paintMs": 580,
+          "event": "pointerdown",
+          "target": "Mixer backdrop"
+        },
+        {
+          "open": true,
+          "elapsedMs": 13521,
+          "latencyMs": 204,
+          "paintMs": 176,
+          "event": "click",
+          "target": "Mixer drawer"
+        }
+      ],
+      "playedMs": 16016.403799999998,
+      "clockRatio": 1.0009737641604664,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 213.39999999850988,
+        "worstLongTaskMs": 0,
+        "longTasks": 0,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 79778242
+      },
+      "rendererCpuSeconds": 2.828521
+    },
+    {
+      "start": "2026-12-18T18:49:56.933Z",
+      "surface": "phone",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 8222060,
+        "sha256": "8ca7307e7833ac400d8a518fef152e86af9525cc2193509cea48b34e8f01e3cb",
+        "tracks": 64,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 2061,
+      "latencyMode": "dense",
+      "startupMs": 523.3072000000002,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 64,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4417,
+          "latencyMs": 413,
+          "paintMs": 377,
+          "event": "click",
+          "target": "Mixer drawer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 9336,
+          "latencyMs": 901,
+          "paintMs": 576,
+          "event": "pointerdown",
+          "target": "Mixer backdrop"
+        },
+        {
+          "open": true,
+          "elapsedMs": 13576,
+          "latencyMs": 221,
+          "paintMs": 193,
+          "event": "click",
+          "target": "Mixer drawer"
+        }
+      ],
+      "playedMs": 16015.434299999999,
+      "clockRatio": 1.0040314673202462,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 238.30000000447035,
+        "worstLongTaskMs": 0,
+        "longTasks": 0,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 142243924
+      },
+      "rendererCpuSeconds": 3.639612
+    },
+    {
+      "start": "2026-12-18T18:44:06.995Z",
+      "surface": "phone",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 16444024,
+        "sha256": "afeba464a95283aae86fc541a089020e363fea367389b8fe37794775f6d2684e",
+        "tracks": 128,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 3202,
+      "latencyMode": "dense",
+      "startupMs": 805.9973,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 128,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4426,
+          "latencyMs": 422,
+          "paintMs": 379,
+          "event": "click",
+          "target": "Mixer drawer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 9338,
+          "latencyMs": 903,
+          "paintMs": 581,
+          "event": "pointerdown",
+          "target": "Mixer backdrop"
+        },
+        {
+          "open": true,
+          "elapsedMs": 13570,
+          "latencyMs": 220,
+          "paintMs": 192,
+          "event": "click",
+          "target": "Mixer drawer"
+        }
+      ],
+      "playedMs": 16006.215,
+      "clockRatio": 0.9996117133251052,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 246,
+        "worstLongTaskMs": 53,
+        "longTasks": 1,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 352561537
+      },
+      "rendererCpuSeconds": 5.067995
+    },
+    {
+      "start": "2026-12-18T18:50:21.296Z",
+      "surface": "tablet",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 1027974,
+        "sha256": "95febab55080d5ca6f4c452fc7242109fea0cb8859a750c3766b0a98bd38f9e6",
+        "tracks": 8,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 918,
+      "latencyMode": "dense",
+      "startupMs": 256.57760000000053,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 8,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4142,
+          "latencyMs": 140,
+          "paintMs": 82,
+          "event": "click",
+          "target": "Show mixer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 8265,
+          "latencyMs": 114,
+          "paintMs": 61,
+          "event": "click",
+          "target": "Hide mixer"
+        },
+        {
+          "open": true,
+          "elapsedMs": 12427,
+          "latencyMs": 148,
+          "paintMs": 94,
+          "event": "click",
+          "target": "Show mixer"
+        }
+      ],
+      "playedMs": 16006.4538,
+      "clockRatio": 0.9995968001357053,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 213,
+        "worstLongTaskMs": 53,
+        "longTasks": 1,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 67998986
+      },
+      "rendererCpuSeconds": 5.609589
+    },
+    {
+      "start": "2026-12-18T18:50:43.068Z",
+      "surface": "tablet",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 2055692,
+        "sha256": "2f280e26b50b3057d5eaf31555505657ce33c7196e6541badc25371629e641ce",
+        "tracks": 16,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 1100,
+      "latencyMode": "dense",
+      "startupMs": 317.0581999999995,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 16,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4241,
+          "latencyMs": 240,
+          "paintMs": 140,
+          "event": "click",
+          "target": "Show mixer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 8419,
+          "latencyMs": 170,
+          "paintMs": 59,
+          "event": "click",
+          "target": "Hide mixer"
+        },
+        {
+          "open": true,
+          "elapsedMs": 12651,
+          "latencyMs": 223,
+          "paintMs": 148,
+          "event": "click",
+          "target": "Show mixer"
+        }
+      ],
+      "playedMs": 16005.0536,
+      "clockRatio": 0.9996842497297229,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 220,
+        "worstLongTaskMs": 93,
+        "longTasks": 2,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 93460368
+      },
+      "rendererCpuSeconds": 8.006783
+    },
+    {
+      "start": "2026-12-18T18:51:05.298Z",
+      "surface": "tablet",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 4111148,
+        "sha256": "69bc49aaf4aa4aeed6f590bd8bd69be3cd9ed3d69df158a3888b1b1576273420",
+        "tracks": 32,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 1309,
+      "latencyMode": "dense",
+      "startupMs": 327.9891000000007,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 32,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4141,
+          "latencyMs": 132,
+          "paintMs": 68,
+          "event": "click",
+          "target": "Show mixer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 8288,
+          "latencyMs": 132,
+          "paintMs": 61,
+          "event": "click",
+          "target": "Hide mixer"
+        },
+        {
+          "open": true,
+          "elapsedMs": 12431,
+          "latencyMs": 136,
+          "paintMs": 78,
+          "event": "click",
+          "target": "Show mixer"
+        }
+      ],
+      "playedMs": 16015.810800000003,
+      "clockRatio": 0.9990128005258402,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 219.70000000298023,
+        "worstLongTaskMs": 0,
+        "longTasks": 0,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 116245151
+      },
+      "rendererCpuSeconds": 7.130896
+    },
+    {
+      "start": "2026-12-18T18:51:27.635Z",
+      "surface": "tablet",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 8222060,
+        "sha256": "8ca7307e7833ac400d8a518fef152e86af9525cc2193509cea48b34e8f01e3cb",
+        "tracks": 64,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 2050,
+      "latencyMode": "dense",
+      "startupMs": 634.9116000000004,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 64,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4192,
+          "latencyMs": 184,
+          "paintMs": 98,
+          "event": "click",
+          "target": "Show mixer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 8371,
+          "latencyMs": 166,
+          "paintMs": 75,
+          "event": "click",
+          "target": "Hide mixer"
+        },
+        {
+          "open": true,
+          "elapsedMs": 12539,
+          "latencyMs": 159,
+          "paintMs": 87,
+          "event": "click",
+          "target": "Show mixer"
+        }
+      ],
+      "playedMs": 16017.1535,
+      "clockRatio": 1.0039236996761003,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 216.39999999850988,
+        "worstLongTaskMs": 0,
+        "longTasks": 0,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 218639190
+      },
+      "rendererCpuSeconds": 10.036612
+    },
+    {
+      "start": "2026-12-18T18:43:41.429Z",
+      "surface": "tablet",
+      "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+      "input": {
+        "bytes": 16444024,
+        "sha256": "afeba464a95283aae86fc541a089020e363fea367389b8fe37794775f6d2684e",
+        "tracks": 128,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 3201,
+      "latencyMode": "dense",
+      "startupMs": 1054.2511999999997,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 128,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4304,
+          "latencyMs": 293,
+          "paintMs": 112,
+          "event": "click",
+          "target": "Show mixer"
+        },
+        {
+          "open": false,
+          "elapsedMs": 8556,
+          "latencyMs": 238,
+          "paintMs": 70,
+          "event": "click",
+          "target": "Hide mixer"
+        },
+        {
+          "open": true,
+          "elapsedMs": 12757,
+          "latencyMs": 197,
+          "paintMs": 111,
+          "event": "click",
+          "target": "Show mixer"
+        }
+      ],
+      "playedMs": 16024.3217,
+      "clockRatio": 0.9984822009657981,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 216.10000000149012,
+        "worstLongTaskMs": 63,
+        "longTasks": 2,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 467550758
+      },
+      "rendererCpuSeconds": 13.38935
+    }
+  ],
+  "exportsBySurface": [
+    {
+      "start": "2026-12-18T18:51:53.496Z",
+      "surface": "desktop",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 1027974,
+        "sha256": "b6b589c28b37d4cc6b9dbe0e2c133c3cdb5f327a83e7f1b1486f8f6862e28c54",
+        "tracks": 8,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1440,
+        "height": 980,
+        "maxTouchPoints": 0,
+        "devicePixelRatio": 1,
+        "coarsePointer": false,
+        "shell": "inline"
+      },
+      "importMs": 906,
+      "renderStats": {
+        "maxJsHeapBytes": 77127398,
+        "maxTaskMs": 71,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 462,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "a0946122e286049256fe2831f6ba0c787060b227aaf6bbbfc4139bc4f6d01c7d",
+        "frames": 176400,
+        "peak": 0.0667724609375,
+        "clipped": 0,
+        "minRms": 0.015963140183606176
+      },
+      "exportMs": 882,
+      "spectrum": {
+        "tonesPerChannel": 8,
+        "lowestDb": -41.51296239571504,
+        "highestDb": -41.481401833111384
+      }
+    },
+    {
+      "start": "2026-12-18T18:53:24.250Z",
+      "surface": "tablet",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 1027974,
+        "sha256": "b6b589c28b37d4cc6b9dbe0e2c133c3cdb5f327a83e7f1b1486f8f6862e28c54",
+        "tracks": 8,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 906,
+      "renderStats": {
+        "maxJsHeapBytes": 76180375,
+        "maxTaskMs": 73,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 462,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "3d2c3a726f80677a7c5e441315c87d7d7d520519c9f07d75f4342cd18036ac1d",
+        "frames": 176400,
+        "peak": 0.0667724609375,
+        "clipped": 0,
+        "minRms": 0.01596314020411189
+      },
+      "exportMs": 900,
+      "spectrum": {
+        "tonesPerChannel": 8,
+        "lowestDb": -41.51296108041056,
+        "highestDb": -41.481401217576604
+      }
+    },
+    {
+      "start": "2026-12-18T18:52:42.179Z",
+      "surface": "phone",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 1027974,
+        "sha256": "b6b589c28b37d4cc6b9dbe0e2c133c3cdb5f327a83e7f1b1486f8f6862e28c54",
+        "tracks": 8,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 922,
+      "renderStats": {
+        "maxJsHeapBytes": 41683279,
+        "maxTaskMs": 71,
+        "longTasks": 1,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 461,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "a62f5a28d2ce33d0899dc3d036f589df77d7a07ac861fc5a6309fca9755f3c88",
+        "frames": 176400,
+        "peak": 0.0667724609375,
+        "clipped": 0,
+        "minRms": 0.015963142350597044
+      },
+      "exportMs": 989,
+      "spectrum": {
+        "tonesPerChannel": 8,
+        "lowestDb": -41.51296374969131,
+        "highestDb": -41.481401946200776
+      }
+    },
+    {
+      "start": "2026-12-18T18:51:59.057Z",
+      "surface": "desktop",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 2055692,
+        "sha256": "1d2da4cb4a5c1ec70a9d61db103d3dfcb487f354f570ec90846c2c4dae51245d",
+        "tracks": 16,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1440,
+        "height": 980,
+        "maxTouchPoints": 0,
+        "devicePixelRatio": 1,
+        "coarsePointer": false,
+        "shell": "inline"
+      },
+      "importMs": 1050,
+      "renderStats": {
+        "maxJsHeapBytes": 98955670,
+        "maxTaskMs": 97,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 787,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "98be24f0fbb84814d3e402779e4166b7c494b97531c7d54e34599c1166484e22",
+        "frames": 176400,
+        "peak": 0.111541748046875,
+        "clipped": 0,
+        "minRms": 0.022548285805159916
+      },
+      "exportMs": 1260,
+      "spectrum": {
+        "tonesPerChannel": 16,
+        "lowestDb": -41.51655647280045,
+        "highestDb": -41.48012054761462
+      }
+    },
+    {
+      "start": "2026-12-18T18:53:29.023Z",
+      "surface": "tablet",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 2055692,
+        "sha256": "1d2da4cb4a5c1ec70a9d61db103d3dfcb487f354f570ec90846c2c4dae51245d",
+        "tracks": 16,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 1071,
+      "renderStats": {
+        "maxJsHeapBytes": 91513403,
+        "maxTaskMs": 73,
+        "longTasks": 1,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 784,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "f98f0f28a43a81b5bb306d486cf5c3b2dc60bd91834e3618c10f0995a7ad0296",
+        "frames": 176400,
+        "peak": 0.111541748046875,
+        "clipped": 0,
+        "minRms": 0.022548289360442942
+      },
+      "exportMs": 1139,
+      "spectrum": {
+        "tonesPerChannel": 16,
+        "lowestDb": -41.51655705625775,
+        "highestDb": -41.48012057462844
+      }
+    },
+    {
+      "start": "2026-12-18T18:52:47.474Z",
+      "surface": "phone",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 2055692,
+        "sha256": "1d2da4cb4a5c1ec70a9d61db103d3dfcb487f354f570ec90846c2c4dae51245d",
+        "tracks": 16,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 1089,
+      "renderStats": {
+        "maxJsHeapBytes": 51841221,
+        "maxTaskMs": 73,
+        "longTasks": 1,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 782,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "efec0f8cd39def0f7a6e507ac6155a88d3e94dc24c3633c94c8919413735cb81",
+        "frames": 176400,
+        "peak": 0.111541748046875,
+        "clipped": 0,
+        "minRms": 0.02254828898908635
+      },
+      "exportMs": 1337,
+      "spectrum": {
+        "tonesPerChannel": 16,
+        "lowestDb": -41.51655724790121,
+        "highestDb": -41.480122407651415
+      }
+    },
+    {
+      "start": "2026-12-18T18:52:05.424Z",
+      "surface": "desktop",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 4111148,
+        "sha256": "55d8418fd1aadf40ca97f943223fab5308c1f3d12f7ebfecf5dc50b02278a819",
+        "tracks": 32,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1440,
+        "height": 980,
+        "maxTouchPoints": 0,
+        "devicePixelRatio": 1,
+        "coarsePointer": false,
+        "shell": "inline"
+      },
+      "importMs": 1302,
+      "renderStats": {
+        "maxJsHeapBytes": 124927035,
+        "maxTaskMs": 78,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 1428,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "bd85ab1f76644e6a82e0f367105f431aa8efa7719f701db1b5b86a204dd9a288",
+        "frames": 176400,
+        "peak": 0.112274169921875,
+        "clipped": 0,
+        "minRms": 0.03183894267140037
+      },
+      "exportMs": 2015,
+      "spectrum": {
+        "tonesPerChannel": 32,
+        "lowestDb": -41.51740819947682,
+        "highestDb": -41.4795452074473
+      }
+    },
+    {
+      "start": "2026-12-18T18:53:34.540Z",
+      "surface": "tablet",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 4111148,
+        "sha256": "55d8418fd1aadf40ca97f943223fab5308c1f3d12f7ebfecf5dc50b02278a819",
+        "tracks": 32,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 1290,
+      "renderStats": {
+        "maxJsHeapBytes": 108179016,
+        "maxTaskMs": 78,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 1423,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "6c601707cd6b694e37f3105c21b60c4aa6a850f9a8e54d4dc1761828b7c771ed",
+        "frames": 176400,
+        "peak": 0.112274169921875,
+        "clipped": 0,
+        "minRms": 0.031838941404186395
+      },
+      "exportMs": 1972,
+      "spectrum": {
+        "tonesPerChannel": 32,
+        "lowestDb": -41.51740889494086,
+        "highestDb": -41.47954323785776
+      }
+    },
+    {
+      "start": "2026-12-18T18:52:54.152Z",
+      "surface": "phone",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 4111148,
+        "sha256": "55d8418fd1aadf40ca97f943223fab5308c1f3d12f7ebfecf5dc50b02278a819",
+        "tracks": 32,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 1456,
+      "renderStats": {
+        "maxJsHeapBytes": 83272896,
+        "maxTaskMs": 80,
+        "longTasks": 1,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 1439,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "1f29c1721d184fcc5a143bf516015b1ede3334e030c094927e8d824b0ca0e2e2",
+        "frames": 176400,
+        "peak": 0.112274169921875,
+        "clipped": 0,
+        "minRms": 0.03183894370745803
+      },
+      "exportMs": 2051,
+      "spectrum": {
+        "tonesPerChannel": 32,
+        "lowestDb": -41.517410073219956,
+        "highestDb": -41.479540186889395
+      }
+    },
+    {
+      "start": "2026-12-18T18:52:12.729Z",
+      "surface": "desktop",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 8222060,
+        "sha256": "ce2bddecc560dc52afc572c78b6c57e94ed71685b01c13ea39307851537fe0eb",
+        "tracks": 64,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1440,
+        "height": 980,
+        "maxTouchPoints": 0,
+        "devicePixelRatio": 1,
+        "coarsePointer": false,
+        "shell": "inline"
+      },
+      "importMs": 2073,
+      "renderStats": {
+        "maxJsHeapBytes": 206770212,
+        "maxTaskMs": 89,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 2678,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "09c1b96315333473ce472747aad3dc362650cd173179774daf0bd2045b4203ea",
+        "frames": 176400,
+        "peak": 0.11517333984375,
+        "clipped": 0,
+        "minRms": 0.044930042620688164
+      },
+      "exportMs": 3371,
+      "spectrum": {
+        "tonesPerChannel": 64,
+        "lowestDb": -41.51241292974855,
+        "highestDb": -41.47733198901071
+      }
+    },
+    {
+      "start": "2026-12-18T18:53:41.870Z",
+      "surface": "tablet",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 8222060,
+        "sha256": "ce2bddecc560dc52afc572c78b6c57e94ed71685b01c13ea39307851537fe0eb",
+        "tracks": 64,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 2065,
+      "renderStats": {
+        "maxJsHeapBytes": 169277680,
+        "maxTaskMs": 89,
+        "longTasks": 1,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 2621,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "65e6504afbbb117fb62424aeecef7039fa401cd262c9e028d28aea19f874a7ce",
+        "frames": 176400,
+        "peak": 0.11517333984375,
+        "clipped": 0,
+        "minRms": 0.044930042730204935
+      },
+      "exportMs": 3245,
+      "spectrum": {
+        "tonesPerChannel": 64,
+        "lowestDb": -41.512415669690924,
+        "highestDb": -41.477332778451135
+      }
+    },
+    {
+      "start": "2026-12-18T18:53:01.099Z",
+      "surface": "phone",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 8222060,
+        "sha256": "ce2bddecc560dc52afc572c78b6c57e94ed71685b01c13ea39307851537fe0eb",
+        "tracks": 64,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 2033,
+      "renderStats": {
+        "maxJsHeapBytes": 130525435,
+        "maxTaskMs": 89,
+        "longTasks": 1,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 2595,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "59756419bcc12a4a9375dd103fa199405c77061e9303ac0d3ccefed0b20c88ad",
+        "frames": 176400,
+        "peak": 0.11517333984375,
+        "clipped": 0,
+        "minRms": 0.04493004282797098
+      },
+      "exportMs": 3286,
+      "spectrum": {
+        "tonesPerChannel": 64,
+        "lowestDb": -41.512415017177354,
+        "highestDb": -41.47733223114673
+      }
+    },
+    {
+      "start": "2026-12-18T18:52:22.297Z",
+      "surface": "desktop",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 16444024,
+        "sha256": "e2ea2181cbdfcf045eb5b6d5a2581115fbb8504f9673803b24b1546f78a684a8",
+        "tracks": 128,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1440,
+        "height": 980,
+        "maxTouchPoints": 0,
+        "devicePixelRatio": 1,
+        "coarsePointer": false,
+        "shell": "inline"
+      },
+      "importMs": 3197,
+      "renderStats": {
+        "maxJsHeapBytes": 365978833,
+        "maxTaskMs": 117,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 5468,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "78a8b1bab175194f0ab5a0947cde041aeb16bb2a644e39d4670602aa04c0da32",
+        "frames": 176400,
+        "peak": 0.1285400390625,
+        "clipped": 0,
+        "minRms": 0.06378819091096774
+      },
+      "exportMs": 6643,
+      "spectrum": {
+        "tonesPerChannel": 128,
+        "lowestDb": -41.51245332627225,
+        "highestDb": -41.47410255997778
+      }
+    },
+    {
+      "start": "2026-12-18T18:53:51.495Z",
+      "surface": "tablet",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 16444024,
+        "sha256": "e2ea2181cbdfcf045eb5b6d5a2581115fbb8504f9673803b24b1546f78a684a8",
+        "tracks": 128,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 1024,
+        "height": 768,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "inline"
+      },
+      "importMs": 3155,
+      "renderStats": {
+        "maxJsHeapBytes": 469402210,
+        "maxTaskMs": 117,
+        "longTasks": 2,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 5444,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "ef9390fc7f8716e1712f5dc9548da5f09d00d2a35be7efe6290c28943699e804",
+        "frames": 176400,
+        "peak": 0.1285400390625,
+        "clipped": 0,
+        "minRms": 0.0637881874979558
+      },
+      "exportMs": 6470,
+      "spectrum": {
+        "tonesPerChannel": 128,
+        "lowestDb": -41.51245436772915,
+        "highestDb": -41.47409474597371
+      }
+    },
+    {
+      "start": "2026-12-18T18:53:10.642Z",
+      "surface": "phone",
+      "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+      "input": {
+        "bytes": 16444024,
+        "sha256": "e2ea2181cbdfcf045eb5b6d5a2581115fbb8504f9673803b24b1546f78a684a8",
+        "tracks": 128,
+        "bars": 2
+      },
+      "browser": "159.0.8154.112",
+      "mode": "mix-wav",
+      "seconds": 4,
+      "layout": {
+        "width": 390,
+        "height": 844,
+        "maxTouchPoints": 1,
+        "devicePixelRatio": 1,
+        "coarsePointer": true,
+        "shell": "phone"
+      },
+      "importMs": 3187,
+      "renderStats": {
+        "maxJsHeapBytes": 312309295,
+        "maxTaskMs": 114,
+        "longTasks": 1,
+        "offline": [
+          {
+            "frames": 176400,
+            "rate": 44100,
+            "elapsedMs": 5124,
+            "pcmBytes": 1411200
+          }
+        ]
+      },
+      "wave": {
+        "bytes": 705644,
+        "sha256": "86cae60c689e46284dedfd35745db83a736b9ac1ad1a1c777052e3a9db6dd807",
+        "frames": 176400,
+        "peak": 0.1285400390625,
+        "clipped": 0,
+        "minRms": 0.06378818938158483
+      },
+      "exportMs": 5979,
+      "spectrum": {
+        "tonesPerChannel": 128,
+        "lowestDb": -41.512455291880244,
+        "highestDb": -41.474097751037775
+      }
+    }
+  ]
+}

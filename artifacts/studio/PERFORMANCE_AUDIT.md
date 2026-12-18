@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The gallery and bank-index checks observe media requests during ordinary browsing, playback and switching. A 320-pixel screen uses compact controls. See [responsive evidence](../../docs/INSTRUMENT_DISCOVERY.md).
+
 The [Palm Room browser check](tests/hand.spec.ts) observes no hand-bank media while browsing. It checks 48 downloads, a warm verification, offline insertion and WAV after pack removal. Native device memory remains open.
 
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — Sample values alone can miss a larger reconstructed peak. Gain changes can create new peaks. Mixing two independent level targets would let normalization undo the limiter.
