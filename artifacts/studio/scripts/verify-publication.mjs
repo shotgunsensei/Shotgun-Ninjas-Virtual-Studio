@@ -64,9 +64,10 @@ for (const session of sessions) {
   assert.equal(digest(bytes), session.sha256);
 }
 const instruments = new Map();
-for (const [pack, expected, notice] of [
-  ["fret", 240, /^[a-z0-9-]+\.txt$/],
-  ["bow", 307, /^(?:LICENSE|Readme\.txt|README\.md)$/],
+for (const [pack, expected, banks, notice] of [
+  ["fret", 240, 4, /^[a-z0-9-]+\.txt$/],
+  ["wind", 282, 5, /^(?:LICENSE|Readme\.txt|README\.md)$/],
+  ["bow", 307, 4, /^(?:LICENSE|Readme\.txt|README\.md)$/],
 ]) {
   const manifest = JSON.parse(await publicFile(pack + "/manifest.json"));
   assert.equal(manifest.assets.length, expected);
@@ -81,7 +82,7 @@ for (const [pack, expected, notice] of [
     assert.match(name, notice);
     add(pack + "/" + name, hash);
   }
-  assert.equal(Object.keys(manifest.previews).length, 4);
+  assert.equal(Object.keys(manifest.previews).length, banks);
   for (const pair of Object.values(manifest.previews)) {
     for (const preview of [pair.dry, pair.mixed]) {
       assert.match(preview.file, /^[a-z-]+\.flac$/);
@@ -93,6 +94,7 @@ for (const [pack, expected, notice] of [
 const media = [
   "fret/manifest.json",
   "bow/manifest.json",
+  "wind/manifest.json",
   ...instruments.keys(),
   ...sessions.map((item) => "sessions/" + item.file),
   "forge/manifest.json",

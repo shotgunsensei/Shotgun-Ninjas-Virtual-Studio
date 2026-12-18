@@ -17,6 +17,7 @@ sources = [
     ("forge", "manifest.json", "assets", "flac"),
     ("fret", "manifest.json", "assets", "flac"),
     ("bow", "manifest.json", "assets", "flac"),
+    ("wind", "manifest.json", "assets", "flac"),
 ]
 counts = {}
 deliveries = {}
