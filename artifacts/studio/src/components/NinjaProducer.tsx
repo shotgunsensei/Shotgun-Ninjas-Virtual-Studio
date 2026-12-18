@@ -14,6 +14,9 @@ import { compare, measure, measureSong, type Measurement } from "../lib/producer
 import type { Passage, SongReport } from "../lib/producer/song";
 import { recipes, saveRecipe } from "../lib/producer/suggestions";
 import { providerStatus, requestPlan, type Provider, type ProviderStatus } from "../lib/producer/provider";
+import { ProducerArrangement } from "./ProducerArrangement";
+import { arrangement } from "../lib/producer/arrangement";
+import { scores,keyName } from "../lib/creative/genreScores";
 import { ProducerModels } from "./ProducerModels";
 import { ProducerAnalysis } from "./ProducerAnalysis";
 import { ProducerSongOverview } from "./ProducerSongOverview";
@@ -412,6 +415,14 @@ export default function NinjaProducer({ close }: { close: () => void }) {
             )}
             {page === "Compose" && (
               <>
+                <ProducerArrangement bpm={project.bpm} clear={resetInput} review={settings=>{
+                  try {
+                    const {commands,retained}=arrangement(settings,project,currentBar());
+                    setConsent(false);
+                    review(scores[settings.genre][0]+" · "+keyName(settings.key),
+                      settings.bars+" bars · "+settings.bpm+" BPM · "+settings.mood+" · "+settings.complexity+". "+retained+" existing section names retained.",commands);
+                  }catch(error){setError(errorText(error))}
+                }}/>
                 <div className="np-row">
                   <h3>Describe the part</h3>
                   <small>

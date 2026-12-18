@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**[Time stretch and local song forms · rc.5](docs/STRETCH_AND_FORM.md)** — Press Shift+F10 on an audio region and choose Time stretch for a separate dry take. In Ninja Producer open Arrange a song to plan an editable song from one of 25 genre scores.
+
 [Adjust gain and fades, crossfade overlapping takes and key a compressor from another track](docs/CLIP_AND_SIDECHAIN.md). Read the downgrade instructions before using older builds.
 
 ## Save a version or try a genre project

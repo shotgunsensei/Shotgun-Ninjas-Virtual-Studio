@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T03:56:35.546Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "8d709a5764aaeb738c05d7bddd6bb6da583c01e3",
+  "githubTree": "df625be408bbaaeb673a415900600ec16cf0bf93",
+  "build": {
+    "version": "4.6.0-rc.3",
+    "revision": "ab976666ca43313784f186ad12421e1a7a4c60df",
+    "builtAt": "2026-12-18T03:53:26.287Z"
+  },
+  "entry": "/assets/index-BFafIjpz.js",
+  "active": 113,
+  "activeSha256": "806233880984c1b80fd9f6569a702edb4524ac2e5c4a28f7fa597299a8796893",
+  "retained": 113,
+  "retainedSha256": "e98b496a8938ad7c97c07f40a299b26a8e4c36978e667e6fa82be4e7ac8e1399",
+  "uniqueBundles": 207,
+  "mediaAndMetadata": 70
+}

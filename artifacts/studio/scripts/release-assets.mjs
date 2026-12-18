@@ -18,6 +18,8 @@ const maxAssetBytes = 8 * 1024 * 1024;
 const maxReleaseBytes = 16 * 1024 * 1024;
 const maxMetadataBytes = 128 * 1024;
 
+export { digest, readEntry, validateManifest, fetchBytes, matchAsset, productionOrigin };
+
 function digest(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }

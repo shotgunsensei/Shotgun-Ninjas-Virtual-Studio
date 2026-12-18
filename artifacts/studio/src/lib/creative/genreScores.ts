@@ -4,7 +4,7 @@ import { makeId, makeTrack } from "../../store";
 // Studio Originals v1. The five rhythm columns use hexadecimal sixteenth
 // positions. The tune spells scale degrees on that same grid with . for space.
 // Scores use local voices, never external sample lookups.
-type Score = [
+export type Score = [
   genre: string,
   title: string,
   bpm: number,
@@ -52,8 +52,8 @@ export const scores: Score[] = [
   ["Industrial","Cold Mill",126,"C#-","cyberpunk","reese","shape.arc","lead.gritty","1217","01368bd","4ac","12569ade","01368bd","0368bd","1.1.2..81.5..21.","power"],
 ];
 
-const names = "C C# D D# E F F# G G# A A# B".split(" ");
-const sections = [
+export const names = "C C# D D# E F F# G G# A A# B".split(" ");
+export const sections = [
   "Intro",
   "Verse",
   "Pre-chorus",
@@ -64,7 +64,7 @@ const sections = [
   "Outro",
 ];
 export const roles = ["Drums", "Bass", "Harmony", "Melody"];
-const parts = [12, 7, 15, 15, 14, 3, 15, 12];
+export const parts = [12, 7, 15, 15, 14, 3, 15, 12];
 const grid = (str: string) => Array.from(str, (v) => parseInt(v, 16));
 const pitch = (midi: number) => names[midi % 12] + (Math.floor(midi / 12) - 1);
 export const keyName = (value: string) =>

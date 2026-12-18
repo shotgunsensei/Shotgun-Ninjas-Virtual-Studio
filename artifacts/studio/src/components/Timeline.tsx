@@ -1182,6 +1182,11 @@ function ClipActionItems({
       )}
       {isAudio && (
         <Item onSelect={() => {
+          window.dispatchEvent(new CustomEvent("studio:clip-envelope",{detail:{trackId,clipId,stretch:true}}));
+        }}>Time stretch…</Item>
+      )}
+      {isAudio && (
+        <Item onSelect={() => {
           const store = getStore();
           if (store.state.isPlaying || store.state.isRecording || store.state.countingIn) {
             store.setStatus("Pause or stop before splitting an audio clip.", "info");

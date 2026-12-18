@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Next measure varied polyphonic and drum material with listeners. Implement tempo maps and qualify write automation separately. Continue real device work.
+
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Next qualify general pitch-preserving stretch, time maps and larger automation matrices. Run hardware listening and mobile export checks before promoting the candidate.
 
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Verify recovery across real device interruption and low storage. Continue catalog work with asset-level deduplication, pitches and audition tests. The 1,000-item target remains open.

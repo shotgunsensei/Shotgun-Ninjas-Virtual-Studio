@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Time stretch and local song forms · rc.5](../../docs/STRETCH_AND_FORM.md)** — Offset and reverse are applied before worker dispatch. Worker termination, abort checks and preview URL revocation bound ownership. Reopening requires only the ordinary WAV path.
+
 **[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — Use native detector and region gain graphs. Retire the key analyser after idle and preserve the existing unedited loop optimization.
 
 **[4.6 rc.3](../../docs/LOCAL_VERSIONS.md)** — Compare revisions before writing blobs, keep fingerprints outside IDB, cache only committed writes. Render two chorus bars for genre previews. The full collection is opt-in for QA.

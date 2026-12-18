@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Stretch and arrangement checks
+
+Verify file hashes and loop metadata with python scripts/check-vault-loops.py. Test the worker, local Producer and tempo-aware Vault insertion using time-stretch.spec.ts, producer-form.spec.ts and vault-fit.spec.ts. Verify the complete public release including retained resources with [these instructions](docs/STRETCH_AND_FORM.md). Keep source assets and generated takes separate.
+
 ## Audio region and key checks
 
 Keep clip-envelope.spec.ts and sidechain-control.spec.ts independent of any real microphone or loopback. Check sidechain-only stem feeds for leakage. Preserve shared source offsets in Producer splits. Use [listening and rollback notes](docs/CLIP_AND_SIDECHAIN.md).

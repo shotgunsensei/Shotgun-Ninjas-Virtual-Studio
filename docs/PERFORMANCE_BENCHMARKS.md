@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Time stretch and local song forms · rc.5](STRETCH_AND_FORM.md)** — Test 44.1 and 48 kHz mono and opposed stereo pairs and isolated attacks across 0.5, 0.8, 1.25 and 2 times duration. These worker fixtures measure output. Device deadlines need separate measurements.
+
 **[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — The key consumes a native detector path only while enabled. The audio clip gain node is optional. Check exact loop seams and repeated wet/dry changes independently.
 
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Run full score renders separately from continuity measurements. Version reads now include project metadata and media in one transaction. Fingerprints are still prepared outside it.

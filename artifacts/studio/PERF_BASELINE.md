@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[Time stretch and local song forms · rc.5](../../docs/STRETCH_AND_FORM.md)** — A 48 kHz mono region of one second rendered to 1.5 seconds contains 72,000 PCM16 samples. The stereo five-second loop output contains 480,000 channel samples.
+
 **[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — The direct key detector test passes its first program sample at frame zero. Full data includes active, bypass and release amplitudes.
 
 **[4.6 rc.3](../../docs/LOCAL_VERSIONS.md)** — Independent browser storage tests cover quota abort, stale writes, draft recovery and reowned media. Use STUDIO_SCORE_EVIDENCE to capture full-song render costs.

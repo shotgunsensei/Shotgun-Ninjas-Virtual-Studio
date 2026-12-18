@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Time stretch and local song forms · rc.5](docs/STRETCH_AND_FORM.md)** — Try an adjustable eight-section form in Ninja Producer or fit a WAV to target beats. Both keep the existing project editable.
+
 [Clip editing and audio-driven sidechain compression](docs/CLIP_AND_SIDECHAIN.md) includes two comparison WAVs and an editable house project.
 
 [Local versions and genre projects](docs/LOCAL_VERSIONS.md) covers snapshot recovery, two-tab edit conflicts and the 25 editable Sound Vault scores.
