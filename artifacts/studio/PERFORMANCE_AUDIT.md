@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — Sample values alone can miss a larger reconstructed peak. Gain changes can create new peaks. Mixing two independent level targets would let normalization undo the limiter.
+
 **[Winds, installation and pitch editing · rc.15](../../docs/WIND_INSTRUMENTS.md)** — Serial requests multiplied network delay across samples. A pre-response failure interrupted an initial violin install. A partial master object could leave the mixer reading missing numerical values. Recovered settings preserve valid fields.
 
 **[Cabinet responses and vocal cleanup · rc.14](../../docs/CABINET.md)** — A fractional tail could add one frame. A fixed default zoom left over 400 pixels unused on the 1480-wide demo. The meter and fader could wrap onto different transport rows.

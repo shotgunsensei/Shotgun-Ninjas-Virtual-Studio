@@ -1,0 +1,324 @@
+{
+  "source": "a89a9dcf0dcb16185a632dddf0f472e7551fee6d",
+  "viewport": [
+    1440,
+    980
+  ],
+  "sessions": [
+    {
+      "start": "2026-12-18T18:14:28.664Z",
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "os": "win32",
+      "latencyMode": "dense",
+      "manifest": "5687b119064956c96ae7117160869e131712297c863c34f4175155a52c836cac",
+      "input": {
+        "bytes": 1027974,
+        "sha256": "95febab55080d5ca6f4c452fc7242109fea0cb8859a750c3766b0a98bd38f9e6",
+        "tracks": 8,
+        "bars": 2
+      },
+      "compressorTracks": 0,
+      "synthTracks": 0,
+      "importMs": 917,
+      "startupMs": 323.0248000000006,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 8,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4146,
+          "latencyMs": 131,
+          "paintMs": 68
+        },
+        {
+          "open": false,
+          "elapsedMs": 8242,
+          "latencyMs": 89,
+          "paintMs": 28
+        },
+        {
+          "open": true,
+          "elapsedMs": 12489,
+          "latencyMs": 229,
+          "paintMs": 82
+        }
+      ],
+      "playedMs": 16007.690999999999,
+      "clockRatio": 0.9995195434494583,
+      "passed": true,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 256.19999999552965,
+        "worstLongTaskMs": 66,
+        "longTasks": 2,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 67271719
+      },
+      "allRendererCpuSeconds": 6.5527999999999995
+    },
+    {
+      "start": "2026-12-18T18:16:41.635Z",
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "os": "win32",
+      "latencyMode": "dense",
+      "manifest": "5687b119064956c96ae7117160869e131712297c863c34f4175155a52c836cac",
+      "input": {
+        "bytes": 2055692,
+        "sha256": "2f280e26b50b3057d5eaf31555505657ce33c7196e6541badc25371629e641ce",
+        "tracks": 16,
+        "bars": 2
+      },
+      "compressorTracks": 0,
+      "synthTracks": 0,
+      "importMs": 1096,
+      "startupMs": 287.3747000000003,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 16,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4238,
+          "latencyMs": 231,
+          "paintMs": 122
+        },
+        {
+          "open": false,
+          "elapsedMs": 8427,
+          "latencyMs": 163,
+          "paintMs": 28
+        },
+        {
+          "open": true,
+          "elapsedMs": 12672,
+          "latencyMs": 229,
+          "paintMs": 107
+        }
+      ],
+      "playedMs": 16011.212300000001,
+      "clockRatio": 1.0042962205928654,
+      "passed": true,
+      "signal": {
+        "ticks": 79,
+        "allPresent": 79,
+        "worstGapMs": 219.10000000149012,
+        "worstLongTaskMs": 95,
+        "longTasks": 2,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 80229703
+      },
+      "allRendererCpuSeconds": 9.021073
+    },
+    {
+      "start": "2026-12-18T18:19:02.023Z",
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "os": "win32",
+      "latencyMode": "dense",
+      "manifest": "5687b119064956c96ae7117160869e131712297c863c34f4175155a52c836cac",
+      "input": {
+        "bytes": 4111148,
+        "sha256": "69bc49aaf4aa4aeed6f590bd8bd69be3cd9ed3d69df158a3888b1b1576273420",
+        "tracks": 32,
+        "bars": 2
+      },
+      "compressorTracks": 0,
+      "synthTracks": 0,
+      "importMs": 1366,
+      "startupMs": 388.3783999999996,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 32,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4162,
+          "latencyMs": 141,
+          "paintMs": 58
+        },
+        {
+          "open": false,
+          "elapsedMs": 8328,
+          "latencyMs": 151,
+          "paintMs": 31
+        },
+        {
+          "open": true,
+          "elapsedMs": 12509,
+          "latencyMs": 167,
+          "paintMs": 54
+        }
+      ],
+      "playedMs": 16011.589,
+      "clockRatio": 0.9992762117488776,
+      "passed": true,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 255.10000000149012,
+        "worstLongTaskMs": 0,
+        "longTasks": 0,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 115846938
+      },
+      "allRendererCpuSeconds": 9.765891000000002
+    },
+    {
+      "start": "2026-12-18T18:19:24.520Z",
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "os": "win32",
+      "latencyMode": "dense",
+      "manifest": "5687b119064956c96ae7117160869e131712297c863c34f4175155a52c836cac",
+      "input": {
+        "bytes": 8222060,
+        "sha256": "8ca7307e7833ac400d8a518fef152e86af9525cc2193509cea48b34e8f01e3cb",
+        "tracks": 64,
+        "bars": 2
+      },
+      "compressorTracks": 0,
+      "synthTracks": 0,
+      "importMs": 2079,
+      "startupMs": 692.7055,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 64,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4225,
+          "latencyMs": 218,
+          "paintMs": 70
+        },
+        {
+          "open": false,
+          "elapsedMs": 8429,
+          "latencyMs": 178,
+          "paintMs": 33
+        },
+        {
+          "open": true,
+          "elapsedMs": 12618,
+          "latencyMs": 186,
+          "paintMs": 63
+        }
+      ],
+      "playedMs": 16014.5465,
+      "clockRatio": 0.9990916695642925,
+      "passed": true,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 226.89999999850988,
+        "worstLongTaskMs": 0,
+        "longTasks": 0,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 213222700
+      },
+      "allRendererCpuSeconds": 12.537654999999999
+    },
+    {
+      "start": "2026-12-18T18:13:50.697Z",
+      "browser": "159.0.8154.112",
+      "mode": "playback",
+      "seconds": 16,
+      "os": "win32",
+      "latencyMode": "dense",
+      "manifest": "5687b119064956c96ae7117160869e131712297c863c34f4175155a52c836cac",
+      "input": {
+        "bytes": 16444024,
+        "sha256": "afeba464a95283aae86fc541a089020e363fea367389b8fe37794775f6d2684e",
+        "tracks": 128,
+        "bars": 2
+      },
+      "compressorTracks": 0,
+      "synthTracks": 0,
+      "importMs": 3256,
+      "startupMs": 1191.7874999999995,
+      "voices": {
+        "shell": 0,
+        "lean": 0,
+        "tone": 128,
+        "disposed": 0
+      },
+      "mixer": [
+        {
+          "open": true,
+          "elapsedMs": 4261,
+          "latencyMs": 249,
+          "paintMs": 80
+        },
+        {
+          "open": false,
+          "elapsedMs": 8515,
+          "latencyMs": 247,
+          "paintMs": 38
+        },
+        {
+          "open": true,
+          "elapsedMs": 12756,
+          "latencyMs": 236,
+          "paintMs": 76
+        }
+      ],
+      "playedMs": 16018.264200000001,
+      "clockRatio": 1.00385408801036,
+      "passed": true,
+      "signal": {
+        "ticks": 80,
+        "allPresent": 80,
+        "worstGapMs": 275.5,
+        "worstLongTaskMs": 63,
+        "longTasks": 2,
+        "transportErrors": 0,
+        "underruns": 0,
+        "underrunSeconds": 0,
+        "rate": 48000,
+        "quantumFrames": 768,
+        "baseLatency": 0.08,
+        "maxJsHeapBytes": 166576452
+      },
+      "allRendererCpuSeconds": 15.153966999999998
+    }
+  ]
+}

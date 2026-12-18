@@ -1,5 +1,7 @@
 # Changelog
 
+**[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — Added an optional linked, two-pass intersample limiter for short integer PCM mixdowns. Preserved existing live master behavior, recording, float output and stem rendering. Added a production browser check for the full freeze, restore and download sequence.
+
 **[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Added flute, clarinet, French horn, trumpet and tenor trombone. Bounded transfer slots preserve ordering. Vocal Lab edits measured notes on an independent take. Partial master settings receive defaults for missing values during restore.
 
 **[Cabinet responses and vocal cleanup · rc.14](docs/CABINET.md)** — Added a native cabinet insert and two offline take processors. Grouped the master output controls, expanded short arrangements to pane width and gave the default mixer more room on tall screens.

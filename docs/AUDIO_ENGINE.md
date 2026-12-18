@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Measure reconstructed peaks at 8×, apply common gain and measure again. Leave 0.25 dB of reserve below the selected ceiling. Live playback, stems and float WAV use their previous paths.
+
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — 134 looped tones and 148 short attacks across five banks. C0 and C♯0 select sustained and short. D0 selects recorded vibrato or mute where available. [Pitch editing](MANUAL_PITCH.md) targets monophonic recordings offline.
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Load short mono or stereo impulses. The automated wet mix uses the existing insert parameter. De-essing attenuates a selected band dynamically. Noise reduction estimates steady room tone. Both render in [Vocal Lab](VOCAL_CLEANUP.md), outside the live mixer.

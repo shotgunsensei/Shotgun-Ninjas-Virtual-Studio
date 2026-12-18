@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The optional final export ceiling has independent waveform checks for short stereo integer mixes. Live control, longer limited renders, multiband mastering, hardware measurements and subjective acceptance remain open.
+
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Nine inventories contain 1,589 individual audio files and 1,555 pre-edit PCM fingerprints. The independent catalog target remains open. See [performance and source coverage](evidence/wind/PCM_FINGERPRINTS.md).
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Local short cabinet responses and two reversible offline vocal tools have signal fixtures. Full pedalboard, live correction, graphical pitch editing, natural vocal evaluation and long audio qualification remain open.

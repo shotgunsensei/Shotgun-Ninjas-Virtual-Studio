@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Qualify long bounded limiting, dynamic master automation, multiband processing and device-specific latency independently. Keep the current ceiling off by default until a user enables it for a supported mix.
+
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Prioritize recorded electric piano, steel-string guitar, muted electric guitar, slap bass and independent drum kits. Verify acoustic source lineage before counting each instrument. Continue mobile qualification and listening.
 
 **[Cabinet responses and vocal cleanup · rc.14](CABINET.md)** — Test cabinets on actual interfaces and review processed vocal material with permission. Keep multi-band processing, true peak limiting, broader automation and tempo maps as separate acceptance targets.
