@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NOTE_NAMES, SCALE_LABELS, type ScaleId } from "../../lib/performance/scaleUtils";
-import { processVocalPitch, type VocalPitchSummary } from "../../lib/audio/vocalPitchJob";
+import { processVocalTake, type VocalPitchSummary, type VocalJobRecipe } from "../../lib/audio/vocalPitchJob";
 import type { VocalPitchSettings } from "../../lib/audio/vocalPitch";
-import type { VocalTakeRecipe } from "../../lib/audio/vocalTakeRender";
+import type { CleanupReport } from "../../lib/audio/vocalCleanupSettings";
 import { getStore, makeId, useStore } from "../../store";
 import type { AudioClip, Track } from "../../types";
 
 const initialSettings: VocalPitchSettings = {
   mode: "natural", root: 0, scale: "chromatic", amount: 0.75, speedMs: 95, transpose: 0,
 };
-const fieldStyle = "mt-1 block w-full rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground";
+const fieldStyle = "mt-1 block w-full max-sm:min-h-11 rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground";
 const intervals = Array.from({ length: 25 }, (_, index) => index - 12);
 const intervalLabel = (interval: number) => `${interval > 0 ? "+" : ""}${interval} semitones`;
 
@@ -37,15 +37,18 @@ function detectedNote(midi: number): string {
 export function VocalPitchPanel({ track }: { track: Track }) {
   const selectedClipId = useStore((state) => state.selectedClipId);
   const loadRevision = useStore((state) => state.projectLoadRevision);
+  const [open, setOpen] = useState(false);
   const [pitchClipId, setPitchClipId] = useState<string>();
   const current = track.audioClips.find(({ id }) => id === pitchClipId)
     ?? track.audioClips.find(({ id }) => id === selectedClipId)
     ?? track.audioClips.at(-1);
 
   return (
-    <details className="mt-3 border-t border-border pt-3">
-      <summary className="cursor-pointer font-mono text-xs uppercase tracking-widest">Vocal pitch</summary>
-      <div className="mt-2 space-y-2 overflow-y-auto pr-1" style={{ maxHeight: "min(50dvh, 26rem)" }}>
+    <details data-testid="vocal-take-tools" className="mt-3 border-t border-border pt-3" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary role="button" className="cursor-pointer font-mono text-xs uppercase tracking-widest max-sm:py-3">
+        <span>Vocal pitch</span> · Cleanup
+      </summary>
+      {open && <div className="mt-2 space-y-2 pr-1 sm:overflow-y-auto sm:max-h-[min(50dvh,26rem)] max-sm:[&_button]:min-h-11">
         {current ? (
           <>
             <label className="block text-xs">
@@ -58,19 +61,25 @@ export function VocalPitchPanel({ track }: { track: Track }) {
             </label>
             <VocalPitchTake key={`${loadRevision}:${track.id}:${current.id}`} trackId={track.id} clip={current} />
           </>
-        ) : <p className="text-xs text-muted-foreground">Record a vocal take or import audio into this track to analyze its pitch.</p>}
-      </div>
+        ) : <p className="text-xs text-muted-foreground">Record a vocal take or import audio into this track to process it.</p>}
+      </div>}
     </details>
   );
 }
 
 function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip }) {
-  const [mode, setMode] = useState<VocalTakeRecipe["kind"]>("correction");
+  const [mode, setMode] = useState<VocalJobRecipe["kind"]>("correction");
   const [settings, setPitchSettings] = useState(initialSettings);
   const [harmony, setHarmony] = useState(3);
   const [double, setDouble] = useState({ delayMs: 24, detuneCents: 8, level: 0.45 });
   const [analysis, setAnalysis] = useState<{ source: Blob; summary: VocalPitchSummary }>();
-  const [processed, setProcessed] = useState<{ source: Blob; blob: Blob; recipe: VocalTakeRecipe }>();
+  const [processed, setProcessed] = useState<{ source: Blob; blob: Blob; recipe: VocalJobRecipe; cleanup?: CleanupReport }>();
+  const [added, setAdded] = useState<{ tracks: Track[]; label: string }>();
+  const canUndo = useStore(s => !!added && s.undoTrackLabel === added.label && added.tracks === s.project.tracks);
+  const [cleanup, setCleanup] = useState({
+    mix: 1, depthDb: 9, centerHz: 6500, thresholdDb: -10, startSec: 0, durationSec: .4,
+  });
+  const dynamics = mode === "deess" || mode === "denoise";
   const [audition, setAudition] = useState<"original" | "corrected">("original");
   const [phase, setPhase] = useState<string>();
   const [notice, setNotice] = useState<string>();
@@ -82,15 +91,28 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
   const wet = processed?.source === clip.blob && (processed?.recipe.kind !== "double" || processed.recipe.reversed === Boolean(clip.reversed))
     ? processed?.blob : undefined;
   const correctedUrl = usePreviewUrl(wet);
-  const supported = typeof Worker !== "undefined" && (typeof AudioContext !== "undefined" || "webkitAudioContext" in window);
+  const supported = typeof Worker !== "undefined" && typeof OfflineAudioContext !== "undefined";
   const blocked = !supported || !clip.blob || recording;
-  const previewLabel = mode === "double" ? "Double" : mode === "harmony" ? "Harmony" : "Corrected";
+  const previewLabel = mode === "deess" ? "De-essed" : mode === "denoise" ? "Denoised"
+    : mode === "double" ? "Double" : mode === "harmony" ? "Harmony" : "Corrected";
+  const validProfile = mode !== "denoise" || (
+    Number.isFinite(cleanup.startSec) && cleanup.startSec >= 0 &&
+    (!clip.sourceDurationSec || cleanup.startSec + cleanup.durationSec <= clip.sourceDurationSec + 1e-6)
+  );
+  const bypass = dynamics && cleanup.mix === 0;
   const validRegion = mode !== "correction" || !settings.region || (
     Number.isFinite(settings.region.startSec) && Number.isFinite(settings.region.endSec) &&
     settings.region.startSec >= 0 && settings.region.endSec - settings.region.startSec >= 0.05
   );
 
   useEffect(() => () => pending.current?.abort(), [clip.blob]);
+  // Do not retain an old project snapshot after another edit or undo.
+  useEffect(() => {
+    if (added && !canUndo) setAdded(undefined);
+  }, [added, canUndo]);
+  useEffect(() => {
+    if (recording) pending.current?.abort();
+  }, [recording]);
 
   function invalidatePreview() {
     setProcessed(undefined);
@@ -104,29 +126,48 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
     invalidatePreview();
   }
 
+  function changeCleanup(patch: Partial<typeof cleanup>) {
+    setCleanup(previous => ({ ...previous, ...patch }));
+    invalidatePreview();
+  }
+
+  function slider(name: string, field: "mix" | "depthDb" | "thresholdDb" | "centerHz" | "durationSec",
+    min: number, max: number, step: number, unit: string, scale = 1) {
+    const value = Math.round(cleanup[field] * scale);
+    return <label className="text-xs flex flex-col justify-end min-w-0">{name} · {value}{unit}
+      <input type="range" aria-label={name} className="mt-1 block w-full accent-primary max-sm:min-h-8"
+        min={min} max={max} step={step} value={value}
+        onChange={e => changeCleanup({ [field]: Number(e.target.value) / scale })}/>
+    </label>;
+  }
+
   async function run(render: boolean) {
     const source = clip.blob;
-    if (!source || pending.current || blocked || (render && !validRegion)) return;
+    if (!source || pending.current || blocked || (render && (!validRegion || !validProfile || bypass))) return;
     const operation = new AbortController();
     pending.current = operation;
     setPhase("Decoding take");
     setError(undefined);
     setNotice(undefined);
-    let recipe: VocalTakeRecipe | undefined;
+    let recipe: VocalJobRecipe | undefined;
     if (render) {
       if (mode === "correction") recipe = { kind: "correction", pitch: settings };
       else if (mode === "harmony") recipe = { kind: "harmony", semitones: harmony };
-      else recipe = { kind: "double", ...double, reversed: Boolean(clip.reversed) };
+      else if (mode === "double") recipe = { kind: "double", ...double, reversed: Boolean(clip.reversed) };
+      else recipe = { kind: mode, ...cleanup };
     }
     try {
-      const result = await processVocalPitch(source, operation.signal, setPhase, recipe);
+      const result = await processVocalTake(source, operation.signal, setPhase, recipe,
+        clip.sourceDurationSec ?? (clip.offsetSec ?? 0) + clip.durationSec);
       if (operation.signal.aborted) return;
-      setAnalysis({ source, summary: result.summary });
+      if (result.summary) setAnalysis({ source, summary: result.summary });
       if (recipe && result.blob) {
-        setProcessed({ source, blob: result.blob, recipe });
+        setProcessed({ source, blob: result.blob, recipe, cleanup: result.cleanup });
         setAudition("corrected");
         setNotice(`${previewLabel} preview is ready.`);
-      } else if (result.summary.medianMidi === null) {
+      } else if (result.cleanup) {
+        setNotice("No reduction was triggered. The original recording is unchanged.");
+      } else if (result.summary?.medianMidi === null) {
         setNotice("No stable singing pitch detected. Try a dry recording of one voice.");
       } else if (render) {
         setNotice("The chosen settings made no audible pitch change.");
@@ -157,6 +198,7 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
     const clipKey = makeId();
     const { recipe } = processed;
     const label = recipe.kind === "harmony" ? `Harmony ${recipe.semitones > 0 ? "+" : ""}${recipe.semitones}`
+      : recipe.kind === "deess" ? "De-essed" : recipe.kind === "denoise" ? "Denoised"
       : recipe.kind === "double" ? "Double" : recipe.pitch.transpose !== 0 ? "Pitch-shifted" : "Tuned";
     const rendered: Track = {
       ...sourceTrack,
@@ -178,7 +220,9 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
     };
     const tracks = project.tracks.slice();
     tracks.splice(trackIndex + 1, 0, rendered);
-    if (store.commitTrackEdit(tracks, `Add ${label.toLowerCase()} vocal take`, trackId)) {
+    const undoLabel = `Add ${label.toLowerCase()} vocal take`;
+    if (store.commitTrackEdit(tracks, undoLabel, trackId)) {
+      setAdded({ tracks, label: undoLabel });
       setNotice("Take added on a muted track at the original position. Unmute it in the mixer to use it.");
     }
   }
@@ -188,18 +232,40 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">Offline processing for a single sung voice. The original recording stays in the project.</p>
+      <p className="text-xs text-muted-foreground">{dynamics
+        ? "Preview the full source offline. The muted copy keeps trims, fades and reverse."
+        : "Offline processing for a single sung voice. The original recording stays in the project."}</p>
       <fieldset disabled={Boolean(phase) || recording} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label className="text-xs" style={{ gridColumn: "1 / -1" }}>Vocal take mode
           <select aria-label="Vocal take mode" className={fieldStyle} value={mode} onChange={(event) => {
-            setMode(event.target.value as VocalTakeRecipe["kind"]);
+            setMode(event.target.value as VocalJobRecipe["kind"]);
             invalidatePreview();
           }}>
             <option value="correction">Pitch correction</option>
             <option value="harmony">Harmony</option>
             <option value="double">Double</option>
+            <option value="deess">Dynamic de-esser</option>
+            <option value="denoise">Steady noise reduction</option>
           </select>
         </label>
+        {mode === "deess" && <>
+          <p className="text-xs text-muted-foreground col-span-full">Lower the threshold to soften more S sounds relative to the voice body.</p>
+          {slider("Focus", "centerHz", 4500, 9000, 250, " Hz")}
+          {slider("Relative threshold", "thresholdDb", -24, 6, 1, " dB")}
+        </>}
+        {mode === "denoise" && <>
+          <p className="text-xs text-muted-foreground col-span-full">Choose steady room tone without speech or music. Measure from the start of the file. Voices in the noise profile may be suppressed.</p>
+          <label className="text-xs flex flex-col justify-end min-w-0">Noise start, seconds
+            <input aria-label="Noise start, seconds" type="number" min="0" step=".01" className={fieldStyle}
+              value={Number.isFinite(cleanup.startSec) ? cleanup.startSec : ""}
+              onChange={e => changeCleanup({ startSec: e.target.valueAsNumber })}/>
+          </label>
+          {slider("Noise duration", "durationSec", 200, 2000, 50, " ms", 1000)}
+        </>}
+        {dynamics && <>
+          {slider("Maximum cut", "depthDb", 1, 18, 1, " dB")}
+          {slider("Wet mix", "mix", 0, 100, 1, "%", 100)}
+        </>}
         {mode === "correction" && <>
         <label className="text-xs">Correction mode
           <select aria-label="Correction mode" className={fieldStyle} value={settings.mode} onChange={(event) => {
@@ -275,18 +341,31 @@ function VocalPitchTake({ trackId, clip }: { trackId: string; clip: AudioClip })
           })}
         </>}
       </fieldset>
+      {!validProfile && <p className="text-xs text-destructive">Choose a noise interval inside the source recording.</p>}
+      {bypass && <p className="text-xs text-muted-foreground">Bypassed. Increase Wet mix to render a processed preview.</p>}
       {!validRegion && <p className="text-xs text-destructive">Select a source range of at least 0.05 seconds.</p>}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => void run(false)} disabled={blocked || Boolean(phase)}>Analyze pitch</Button>
-        <Button size="sm" onClick={() => void run(true)} disabled={blocked || Boolean(phase) || !validRegion}>Render preview</Button>
+        {!dynamics && <Button size="sm" variant="outline" onClick={() => void run(false)} disabled={blocked || Boolean(phase)}>Analyze pitch</Button>}
+        <Button size="sm" onClick={() => void run(true)} disabled={blocked || Boolean(phase) || !validRegion || !validProfile || bypass}>Render preview</Button>
         {phase && <Button size="sm" variant="outline" onClick={() => pending.current?.abort()}>Cancel</Button>}
       </div>
-      {summary && <p className="text-xs text-muted-foreground" data-testid="vocal-pitch-analysis">
+      {wet && processed?.cleanup && <p data-testid="vocal-cleanup-report" className="text-xs font-mono text-muted-foreground">
+        Peak band cut {processed.cleanup.maxCutDb.toFixed(1)} dB · {processed.cleanup.activeSec.toFixed(2)} s over 0.5 dB
+        {processed.cleanup.profileDbfs !== undefined && ` · Room tone ${processed.cleanup.profileDbfs.toFixed(1)} dBFS`}
+        {processed.cleanup.peakTrimDb > 0 && ` · Peak trim ${processed.cleanup.peakTrimDb.toFixed(2)} dB`}
+      </p>}
+      {!dynamics && summary && <p className="text-xs text-muted-foreground" data-testid="vocal-pitch-analysis">
         {summary.medianMidi === null ? "No pitch detected" : `Median pitch ${detectedNote(summary.medianMidi)} · ${Math.round(summary.voicedFraction * 100)}% voiced`}
         {` · ${summary.sampleRate.toLocaleString()} Hz · ${summary.channels} ch`}
       </p>}
       {(phase || notice) && <p role="status" className="text-xs text-muted-foreground">{phase || notice}</p>}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      {canUndo && <Button size="sm" variant="outline" disabled={recording || Boolean(phase)} onClick={() => {
+        const store = getStore();
+        if (store.state.project.tracks === added?.tracks && store.replayTrackHistory("undo")) {
+          setNotice("Added take removed. The source is unchanged.");
+        }
+      }}>Undo added take</Button>}
       {originalUrl && <div className="space-y-2">
         {correctedUrl && <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={audition === "original" ? "secondary" : "outline"} aria-pressed={audition === "original"} onClick={() => setAudition("original")}>Original</Button>

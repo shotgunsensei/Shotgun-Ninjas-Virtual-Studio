@@ -1,4 +1,5 @@
-import { decodeBlob } from "./sampleEdits";
+import { assertSampleImportAllowed } from "../storage/performanceGuards";
+import { CLEANUP_SAMPLE_BUDGET, type CleanupReport, type VocalCleanupRecipe } from "./vocalCleanupSettings";
 import type { VocalTakeRecipe } from "./vocalTakeRender";
 
 export interface VocalPitchSummary {
@@ -8,27 +9,43 @@ export interface VocalPitchSummary {
   channels: number;
 }
 
+export type VocalJobRecipe = VocalTakeRecipe | VocalCleanupRecipe;
 export interface VocalPitchResult {
-  summary: VocalPitchSummary;
+  summary?: VocalPitchSummary;
+  cleanup?: CleanupReport;
   blob?: Blob;
 }
 
 type WorkerMessage = VocalPitchResult | { phase: string } | { error: string };
 
-export async function processVocalPitch(
+export async function processVocalTake(
   source: Blob,
   signal: AbortSignal,
   onPhase: (phase: string) => void,
-  recipe?: VocalTakeRecipe,
+  recipe?: VocalJobRecipe,
+  sourceDurationSec?: number,
 ): Promise<VocalPitchResult> {
-  onPhase("Decoding take");
-  const decoded = await decodeBlob(source);
   signal.throwIfAborted();
+  const dynamics = recipe?.kind === "deess" || recipe?.kind === "denoise";
+  const rate = 48000;
+  assertSampleImportAllowed(source);
+  const tooLong = "Choose a shorter source take. Cleanup can process up to 125 seconds mono or 62.5 seconds stereo.";
+  if (dynamics && (sourceDurationSec ?? 0) * rate > CLEANUP_SAMPLE_BUDGET + 1) throw new Error(tooLong);
+  onPhase("Decoding take");
+  const encoded = await source.arrayBuffer();
+  signal.throwIfAborted();
+  // The editor must never open a second live device clock to decode a take.
+  const decoded = await new OfflineAudioContext(2, 1, rate).decodeAudioData(encoded);
+  signal.throwIfAborted();
+  if (dynamics && (decoded.numberOfChannels > 2 || decoded.length * decoded.numberOfChannels > CLEANUP_SAMPLE_BUDGET)) {
+    throw new Error(tooLong);
+  }
   // Copy once so the worker owns its input buffers. Never detach the decoded
   // buffer's backing memory or transfer PCM into the live audio graph.
   const channels = Array.from({ length: decoded.numberOfChannels }, (_, index) => decoded.getChannelData(index).slice());
+  onPhase(recipe?.kind === "deess" ? "Detecting sibilance" : recipe?.kind === "denoise" ? "Learning room tone" : "Analyzing pitch");
+  signal.throwIfAborted();
   const worker = new Worker(new URL("../../workers/vocalPitchWorker.ts", import.meta.url), { type: "module" });
-  onPhase("Analyzing pitch");
   return new Promise<VocalPitchResult>((resolve, reject) => {
     function cleanup() {
       worker.terminate();
@@ -51,7 +68,7 @@ export async function processVocalPitch(
     };
     function workerFailed() {
       cleanup();
-      reject(new Error("Pitch processing stopped. Try rendering this take again."));
+      reject(new Error("Vocal processing stopped. Try rendering this take again."));
     }
     worker.onerror = workerFailed;
     worker.onmessageerror = workerFailed;

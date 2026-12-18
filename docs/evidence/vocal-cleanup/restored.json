@@ -1,0 +1,22 @@
+{
+  "writerVersions": [
+    13,
+    13
+  ],
+  "original": true,
+  "uniqueKeys": 3,
+  "aligned": true,
+  "muted": true,
+  "lengths": [
+    72000,
+    72000,
+    72000
+  ],
+  "bandDb": -7.5977832032597545,
+  "bodyDb": -0.0016189440507857016,
+  "noiseDb": -7.65979840745228,
+  "stemPeaks": [
+    8968,
+    6143
+  ]
+}
