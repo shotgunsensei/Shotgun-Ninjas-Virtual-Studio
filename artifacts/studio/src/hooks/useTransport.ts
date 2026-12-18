@@ -423,11 +423,6 @@ function useTransportController(): TransportActions {
     prepareProjectSchedules,
   ]);
 
-  const pause = useCallback(() => {
-    audio.pause();
-    getStore().set({ isPlaying: false });
-  }, []);
-
   const stop = useCallback(async () => {
     // Revoke pending async Play/Record work before Stop itself awaits recorder
     // finalization. Also detach any in-flight preparation generation so a new
@@ -444,7 +439,7 @@ function useTransportController(): TransportActions {
       const { countingIn, countInTimers: timers, projectLoadRevision } = store.state;
       clearCountInTimers(timers);
 
-      // One Stop owns the take commit. MediaRecorder can finish after the
+      // One Stop owns the take commit. Either encoder can finish after the
       // user starts playback again, changes projects or uses Panic.
       const vocalOwner = vocalRecorder.getTrackId();
       if (vocalOwner && !vocalFinalizationRef.current) {
@@ -458,17 +453,23 @@ function useTransportController(): TransportActions {
           const ownerTrack = store.state.project.tracks.find((track) => track.id === vocalOwner);
           if (!ownerTrack) return;
           const recordedClipId = makeId();
-          store.addAudioClip(ownerTrack.id, {
+          const take = {
             id: recordedClipId,
             start: result.startBeat,
             durationSec: result.durationSec,
             blob: result.blob,
             recording: result.recording,
-          }, "Record audio take");
+          };
+          if (!result.punched || !store.punchAudioTake(ownerTrack.id, take)) {
+            // The user may have restarted playback before the flush. Preserve
+            // the take without replacing any of the current track's regions.
+            store.addAudioClip(ownerTrack.id, take, "Record audio take");
+            if (result.punched) store.setStatus("Playback changed. Kept the punch as a separate overlapping clip.", "warn");
+          }
           store.set({
             pendingSample: {
               blob: result.blob,
-              defaultName: `${ownerTrack.name} take ${new Date().toLocaleTimeString()}`,
+              defaultName: `${ownerTrack.name} ${result.recording.pcmWarning ? "partial take" : "take"} ${new Date().toLocaleTimeString()}`,
               recordedTrackId: ownerTrack.id,
               recordedClipId,
             },
@@ -503,6 +504,15 @@ function useTransportController(): TransportActions {
       endTiming();
     }
   }, []);
+
+  const pause = useCallback(() => {
+    if (vocalRecorder.isPcm()) {
+      void stop();
+      return;
+    }
+    audio.pause();
+    getStore().set({ isPlaying: false });
+  }, [stop]);
 
   const record = useCallback(async () => {
     const state = getStore().state;
@@ -612,6 +622,95 @@ function useTransportController(): TransportActions {
       getStore().set({ isRecording: true });
     };
 
+    if (state.pcmPlan && state.pcmPlan.trackId !== armed.id &&
+      proj.tracks.some(t => t.armed && t.id === state.pcmPlan?.trackId)) {
+      getStore().setStatus("Disarm the earlier track before recording the PCM input.", "warn");
+      return;
+    }
+    const plan = state.pcmPlan?.trackId === armed.id && armed.kind === "vocals" ? state.pcmPlan : null;
+    let pcmReady = false;
+    if (plan) {
+      const { punch } = plan;
+      if (state.isPlaying || audio.state === "started") {
+        getStore().setStatus("Stop playback before starting PCM capture.", "warn");
+        return;
+      }
+      const cursor = proj.countIn ? 0 : audio.positionBeats();
+      if (punch && (!Number.isFinite(punch.startBeat) || !Number.isFinite(punch.endBeat)
+        || punch.startBeat < cursor || punch.endBeat - punch.startBeat < 0.25
+        || punch.endBeat > (proj.loopEnabled ? proj.loopEndBeat : proj.bars * 4))) {
+        getStore().setStatus("Put the playhead before punch in. Allow at least ¼ beat and end within the loop or song.", "warn");
+        return;
+      }
+      try {
+        const { recordingInputChannels } = getSettings();
+        pcmReady = await vocalRecorder.preparePcm(
+          armed.id, state.vocalDeviceId ?? undefined, recordingInputChannels,
+          (warning) => {
+            if (warning) getStore().setStatus(warning, "warn");
+            if (vocalRecorder.isPcm() && !vocalFinalizationRef.current) void stop();
+          },
+        );
+        if (audio.getSilenceGeneration() !== silenceGeneration || !intentIsCurrent()) {
+          if (pcmReady) vocalRecorder.cancel();
+          return;
+        }
+        const current = getStore().state;
+        if (current.transportScheduleRevision !== state.transportScheduleRevision || current.pcmPlan !== plan ||
+          current.project.tracks.find(t => t.armed && !t.reference)?.id !== armed.id) {
+          vocalRecorder.cancel();
+          getStore().setStatus("Recording setup changed. Press Record again.", "warn");
+          return;
+        }
+        if (!pcmReady) {
+          if (punch) {
+            getStore().setStatus("Punch needs AudioWorklet. Switch to browser recording for a free take.", "warn");
+            return;
+          }
+          if (typeof MediaRecorder === "undefined") {
+            getStore().setStatus("PCM and browser recording are unavailable on this device.", "warn");
+            return;
+          }
+          getStore().setStatus("PCM is unavailable. Recording with the browser encoder.", "warn");
+        }
+      } catch (error) {
+        if (intentIsCurrent() && audio.getSilenceGeneration() === silenceGeneration) {
+          getStore().setStatus("Could not prepare recording. " + (error as Error).message, "error");
+        }
+        return;
+      }
+    }
+
+    const rollAndRecord = async () => {
+      const store = getStore();
+      try {
+        let scheduled = false;
+        const started = audio.play(pcmReady ? (time) => {
+          const current = store.state;
+          if (current.project.bpm !== proj.bpm || current.pcmPlan !== plan ||
+            current.project.tracks.find(t => t.armed && !t.reference)?.id !== armed.id) {
+            throw new Error("Recording setup changed. Press Record again.");
+          }
+          const beat = audio.positionBeats();
+          if (plan?.punch && beat > plan.punch.startBeat) throw new Error("Move the playhead before punch in.");
+          vocalRecorder.armPcm(time, beat, proj.bpm, getSettings().inputLatencyCompensationMs, plan?.punch);
+          scheduled = true;
+        } : undefined);
+        if (!started || (pcmReady && !scheduled)) throw new Error("Stop playback and try Record again.");
+        if (pcmReady) {
+          store.set({ isPlaying: true, isRecording: true });
+        } else {
+          store.set({ isPlaying: true });
+          await startRecording();
+        }
+      } catch (error) {
+        if (pcmReady) vocalRecorder.cancel();
+        audio.stop();
+        store.set({ isPlaying: false, isRecording: false });
+        store.setStatus((error as Error).message, "error");
+      }
+    };
+
     if (proj.countIn) {
       // 1 or 2 bars of metronome accent at current bpm, then start
       audio.setMetronome(true);
@@ -619,8 +718,15 @@ function useTransportController(): TransportActions {
       const bpm = proj.bpm;
       const beatMs = (60 / bpm) * 1000;
       const countInBeats = (proj.countInBars ?? 1) * 4;
-      const started = audio.play();
+      let started = false;
+      try {
+        started = audio.play();
+      } catch {
+        // The failure path below releases the granted input.
+      }
       if (!started) {
+        if (pcmReady) vocalRecorder.cancel();
+        audio.setMetronome(wasMet);
         getStore().setStatus(
           "Audio is still starting. Try Record again in a moment.",
           "warn",
@@ -645,6 +751,7 @@ function useTransportController(): TransportActions {
           audio.getSilenceGeneration() !== silenceGeneration
         ) {
           window.clearInterval(intervalId);
+          if (pcmReady) vocalRecorder.cancel();
           getStore().set({
             countingIn: false,
             countInBeat: 0,
@@ -662,8 +769,7 @@ function useTransportController(): TransportActions {
         if (!wasMet) audio.setMetronome(false);
         // re-zero transport position before recording
         audio.stop();
-        audio.play();
-        await startRecording();
+        await rollAndRecord();
       }, (beatMs * countInBeats) / 1_000);
       getStore().set({
         isPlaying: true,
@@ -672,18 +778,9 @@ function useTransportController(): TransportActions {
         countInTimers: { interval: intervalId, timeout: timeoutId },
       });
     } else {
-      const started = audio.play();
-      if (started) {
-        getStore().set({ isPlaying: true });
-        await startRecording();
-      } else {
-        getStore().setStatus(
-          "Audio is still starting. Try Record again in a moment.",
-          "warn",
-        );
-      }
+      await rollAndRecord();
     }
-  }, [clearProjectSchedules, ensureUnlocked, prepareProjectSchedules]);
+  }, [clearProjectSchedules, ensureUnlocked, prepareProjectSchedules, stop]);
 
   useEffect(() => {
     if (panicRevision !== handledPanicRevisionRef.current) {

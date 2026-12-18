@@ -356,7 +356,11 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
       }
       if (clip.recording !== undefined) {
         const recording = object(clip.recording, `${clipPath}.recording`);
-        optionalFields(recording, `${clipPath}.recording`, ["mimeType"], []);
+        optionalFields(recording, `${clipPath}.recording`, ["mimeType", "pcmWarning"], []);
+        if (recording.pcmRate !== undefined) number(recording.pcmRate, clipPath + ".recording.pcmRate", 0, true);
+        if (recording.pcmChannels !== undefined && recording.pcmChannels !== 1 && recording.pcmChannels !== 2) {
+          invalid(clipPath + ".recording.pcmChannels", "must be one or two");
+        }
         if (recording.inputSampleRate !== undefined) number(recording.inputSampleRate, `${clipPath}.recording.inputSampleRate`, 0, true);
         if (recording.inputChannels !== undefined &&
             !Number.isInteger(number(recording.inputChannels, `${clipPath}.recording.inputChannels`, 1))) {

@@ -990,7 +990,7 @@ class AudioEngine {
     };
   }
 
-  play(): boolean {
+  play(beforeStart?: (audioTime: number) => void): boolean {
     const flags = getFirstPlayFlags();
     const traceFirstPlay = isFirstPlayTraceEnabled() && !this.firstPlayAttempted;
     markStartupSound("transport:play-request", {
@@ -1071,7 +1071,15 @@ class AudioEngine {
       });
       const transportStart = performance.now();
       if (transport.state !== "started") {
-        transport.start("+0.05");
+        // A prepared PCM input uses the exact same scheduled edge, even
+        // when the main thread wakes late on the next transport callback.
+        if (beforeStart) {
+          const at = transport.now() + 0.05;
+          beforeStart(at);
+          transport.start(at);
+        } else {
+          transport.start("+0.05");
+        }
       }
       markStartupSound("transport:start-after", {
         contextState: this.getAudioContextState(),

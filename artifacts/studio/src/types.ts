@@ -377,6 +377,10 @@ export interface AudioClip {
   color?: string;
   /** Hardware input settings reported at capture. The encoder can use a different rate. */
   recording?: {
+    /** PCM worklet output can differ from the hardware input settings. */
+    pcmWarning?: string;
+    pcmRate?: number;
+    pcmChannels?: number;
     inputSampleRate?: number;
     inputChannels?: number;
     mimeType?: string;
