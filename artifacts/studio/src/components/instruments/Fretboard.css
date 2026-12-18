@@ -1,0 +1,124 @@
+.fretboard {
+  --wood: #402825;
+  --rim: #e3ac75;
+  border-radius: 8px;
+  padding: 10px;
+  background: linear-gradient(155deg, #23272a 0%, #121619 50%, #22272a);
+  color: #cbdce6;
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  min-width: 0;
+  user-select: none;
+}
+.fretboard[data-bank="pick"] {
+  --wood: #162732;
+  --rim: #82dbfa;
+}
+.fretboard[data-bank="nylon"] {
+  --wood: #64422b;
+  --rim: #ffd493;
+}
+.fretboard[data-bank="clean"] {
+  --wood: #4a2129;
+  --rim: #ffa3a3;
+}
+.fretboard header,
+.fretboard label,
+.fretboard-switches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fretboard header {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--rim);
+}
+.fretboard header span,
+.fretboard small {
+  font-size: 10px;
+  color: #9db3bd;
+}
+.fretboard-ruler,
+.fretboard-neck > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.fretboard-ruler {
+  text-align: center;
+  margin: 6px 0;
+  font-size: 10px;
+}
+.fretboard-ruler [data-dot="true"] {
+  color: var(--rim);
+  font-weight: bold;
+  text-decoration: underline;
+}
+.fretboard-neck {
+  padding: 3px 0;
+  border-block: 2px solid var(--rim);
+  background:
+    repeating-linear-gradient(1deg, #14000022 0 1px, transparent 2px 4px),
+    var(--wood);
+}
+.fretboard-neck > div {
+  background: linear-gradient(#82736b, #e8ddc9 42%, #706e6e) center no-repeat;
+}
+.fretboard-neck button {
+  height: 29px;
+  border-right: 2px solid #b4a997;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.fretboard-neck [data-open="true"] {
+  border-right: 4px solid #f5e3c6;
+  background: #0004;
+}
+.fretboard-neck span {
+  font-size: 11px;
+  background: #131418e6;
+  border-radius: 6px;
+  padding: 2px 4px;
+  color: #fff;
+}
+.fretboard-neck button:is(:active, :hover, [data-held="true"]) span {
+  background: #70d9ee;
+  color: #000;
+}
+.fretboard button:focus-visible {
+  outline: 2px solid #70d9ee;
+  outline-offset: -2px;
+}
+.fretboard label {
+  margin: 5px 0;
+}
+.fretboard input {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--rim);
+}
+.fretboard output {
+  width: 3ch;
+  text-align: right;
+}
+.fretboard-switches button {
+  flex: 1;
+  border-radius: 4px;
+  background: #363f44;
+  color: white;
+  padding: 6px 1px;
+  margin-bottom: 6px;
+}
+.fretboard-switches button:active {
+  background: #226572;
+}
+@media (pointer: coarse) {
+  .fretboard-neck button {
+    height: 40px;
+  }
+  .fretboard input {
+    height: 32px;
+  }
+}

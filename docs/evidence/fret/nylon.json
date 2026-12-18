@@ -1,0 +1,23 @@
+{
+  "name": "Cedar Nylon",
+  "zones": 34,
+  "count": 34,
+  "cache": 0,
+  "pan": 0.04,
+  "study": "Iberia",
+  "notes": 32,
+  "group": "Atrium v1",
+  "meter": -28.542067961127895,
+  "decoded": 15002072,
+  "exportMs": 2024,
+  "mixed": 5730,
+  "dry": 5607,
+  "delta": 394.57361181217175,
+  "bypass": 0.18347455163942156,
+  "quiet": 0.00410068578573813,
+  "hard": 0.027819904993806446,
+  "variation": 0,
+  "cycle": 0,
+  "coldMs": 460,
+  "warmMs": 343
+}

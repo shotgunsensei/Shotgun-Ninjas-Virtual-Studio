@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**[Recorded bass and guitar · rc.10](../../docs/FRETTED_INSTRUMENTS.md)** — Small, hashed recording subsets use the existing decoder and instrument caps. The browser can release the fretboard when no fretted track is selected.
+
 **[Ninja Audio Engine 2.0 · rc.9](../../docs/ENGINE_2.md)** — Bounded frame dispatch replaces block-start dispatch. Reuse decoded project samples with reference counts, separate encoded and decoded idle limits and least-recently-used eviction.
 
 **[Reference sessions · rc.8](../../docs/REFERENCE_SESSIONS.md)** — Load individual project files only on request. Stop playback of a reference on collapse and abort in-flight transfers on close.

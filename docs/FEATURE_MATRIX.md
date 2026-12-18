@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — Four playable CC0 banks with editable performances, a fretboard and optional mixer groups. The four scores and eight rendered comparisons are excluded from the 240 source recordings.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Live CC11 and bounded decoded sample reuse are available. Controller recording and production WASM remain open. The optional legacy drum processor has a 128-hit queue.
 
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — Seven production arrangements adapt existing MIDI. No new effect, factory recording or independent original score count is claimed. Speaker and singer tracks start empty.

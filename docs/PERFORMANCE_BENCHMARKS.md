@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — 240 encoded FLACs total 11,764,947 bytes. The largest single bank by file count contains 104 recordings and decodes to 31,200,000 bytes at 48 kHz. Browser heap alone excludes native buffers.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — The generated three-file bank reused all 207,360 bytes across a second voice. Two offline contexts measuring the native voice and the planner agreed sample for sample in the fixture.
 
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — See the three independent rc.7 stress reports, clock and oscillator counts alongside the seven measured reference renders.

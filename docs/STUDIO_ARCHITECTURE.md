@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Recorded bass and guitar · rc.10](FRETTED_INSTRUMENTS.md)** — The four banks use the existing cache, verified FLAC downloads, SFZ native region scheduler and project-owned media. The fretboard loads on demand.
+
 **[Ninja Audio Engine 2.0 · rc.9](ENGINE_2.md)** — Native mapped instruments retain the project definition and use isolated note state. Only immutable Blob identity in the owning context shares decoded audio. Export owns its buffers at the chosen render rate.
 
 **[Reference sessions · rc.8](REFERENCE_SESSIONS.md)** — The existing catalog uses one checked compact import per explicit preview, save or download. The active song stays open.
