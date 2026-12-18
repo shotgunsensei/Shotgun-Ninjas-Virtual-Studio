@@ -14,8 +14,11 @@
  */
 
 import { recordAudioWorkletViolation } from "../performance/audioNodeTrace";
+import { SAMPLE_PROCESSOR_CODE } from "./worklet-sample-processor";
 
-const PROCESSOR_CODE = /* js */ `
+// Keep the profiling payload out of the default Studio startup bundle.
+const AUDIO_WORKLETS_ENABLED = typeof import.meta.env !== "undefined" && import.meta.env.VITE_STUDIO_ENABLE_AUDIO_WORKLETS === "1";
+const PROCESSOR_CODE = AUDIO_WORKLETS_ENABLED ? /* js */ `
 // ─────────────────────────────────────────────────────── MetronomeProcessor ──
 class MetronomeProcessor extends AudioWorkletProcessor {
   constructor() {
@@ -75,61 +78,7 @@ class MetronomeProcessor extends AudioWorkletProcessor {
 registerProcessor('sn-metronome', MetronomeProcessor);
 
 // ──────────────────────────────────────────────── SamplePlayerProcessor ──
-class SamplePlayerProcessor extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this._channels = null;
-    this._pending = [];
-    this._active  = [];
-    this.port.onmessage = (e) => {
-      const d = e.data;
-      if (d.type === 'load') {
-        this._channels = d.channels;
-      } else if (d.type === 'play') {
-        if (this._channels) {
-          this._pending.push({ time: d.audioTime, rate: d.playbackRate || 1, amp: d.amplitude || 1, pos: 0 });
-        }
-      } else if (d.type === 'stop') {
-        this._active = [];
-        this._pending = [];
-      }
-    };
-  }
-
-  process(_inputs, outputs) {
-    const out = outputs[0];
-    if (!out || !out[0]) return true;
-    const blockEnd = currentTime + out[0].length / sampleRate;
-
-    for (let i = this._pending.length - 1; i >= 0; i--) {
-      if (this._pending[i].time <= blockEnd) {
-        this._active.push(this._pending[i]);
-        this._pending.splice(i, 1);
-      }
-    }
-
-    for (const ch of out) ch.fill(0);
-    if (!this._channels) return true;
-
-    const srcLen = this._channels[0].length;
-    for (let pi = this._active.length - 1; pi >= 0; pi--) {
-      const play = this._active[pi];
-      let done = false;
-      for (let i = 0; i < out[0].length; i++) {
-        const pos = Math.floor(play.pos);
-        if (pos >= srcLen) { done = true; break; }
-        for (let c = 0; c < out.length; c++) {
-          const srcC = Math.min(c, this._channels.length - 1);
-          out[c][i] += (this._channels[srcC][pos] || 0) * play.amp;
-        }
-        play.pos += play.rate;
-      }
-      if (done) this._active.splice(pi, 1);
-    }
-    return true;
-  }
-}
-registerProcessor('sn-sample-player', SamplePlayerProcessor);
+${SAMPLE_PROCESSOR_CODE}
 
 // ─────────────────────────────────────────────────── SoftClipperProcessor ──
 class SoftClipperProcessor extends AudioWorkletProcessor {
@@ -267,10 +216,9 @@ class SaturationProcessor extends AudioWorkletProcessor {
   }
 }
 registerProcessor('sn-saturation', SaturationProcessor);
-`;
+` : "";
 
 type WorkletNodeKind = 'metronome' | 'sample-player' | 'soft-clipper' | 'limiter' | 'saturation';
-const AUDIO_WORKLETS_ENABLED = import.meta.env?.VITE_STUDIO_ENABLE_AUDIO_WORKLETS === "1";
 
 const PROCESSOR_NAMES: Record<WorkletNodeKind, string> = {
   'metronome':     'sn-metronome',
