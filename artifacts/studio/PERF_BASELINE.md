@@ -1,5 +1,7 @@
 # Performance Baseline
 
+The [seven-size gallery](../../docs/evidence/identity) records independent live and local navigation, viewport overflow and JS heap snapshots in Chrome. These are cold disposable profiles on a shared test host.
+
 ## December 17 · OperatorOS long mix pass
 
 Compared with 45916c1, a two-minute 128 compressor plus eight synth test changed from 63 browser underruns and 738 oscillator starts to zero underruns and 960 starts. All 600 observations carried 128 tones. The browser honored 768 frames and an 80 ms base latency in Dense Mix. Mixer opens painted in 114–167 ms. A quiet 10-second stereo endpoint pilot passed separately on Realtek and AudioBox. Physical round trip is unmeasured.

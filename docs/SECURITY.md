@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+The release identifier contains only application version, full Git revision and UTC build time. Verify the served assets independently. This metadata is diagnostic, not a signature.
+
 ## Local audio and optional media
 
 Afterglow requests only individually selected same-origin files, refuses redirects and checks each declared length and SHA-256 before committing the track. The recipe is a bounded numeric preset and parameter list. External patch code is never evaluated. The optional Python repair action runs on a local file and writes a separate result. No API keys, private recordings or model weights are in the build.

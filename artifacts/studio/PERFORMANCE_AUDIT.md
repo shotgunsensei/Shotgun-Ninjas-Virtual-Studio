@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+At 10feaf7 the four-bar demo underfills wide timelines. A small phone exposes only part of the keys above the dock. MOD was visible at 1480 × 940. The tablet drawer lacks the desktop modulation switch.
+
 ## Long mixes on OperatorOS
 
 A master FFT can keep showing all 128 tones while the audio clock falls behind. With 128 compressors plus eight synth layers on 45916c1, all 599 observations passed the spectral check, yet only 738 of about 960 synth attacks occurred in two minutes. Chrome reported 63 underruns totaling 5.04 seconds and 0.7682 clock advance per wall second. A 384-frame experiment still missed the clock tolerance. The callback budget needs independent timing and retrigger probes. A bypassed ratio-one compressor still stayed in the graph. Each mounted channel also allocated an observer.

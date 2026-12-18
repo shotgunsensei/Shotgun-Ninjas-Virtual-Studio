@@ -130,13 +130,12 @@ async function nativeClick(element) {
       await send([
         { type: "pointerMove", origin: "viewport", duration: 0, ...point },
         { type: "pointerDown", button: 0 },
+        // Keep a complete gesture in one actions command. A second HTTP
+        // request can arrive long after the long-press threshold on CI.
+        { type: "pause", duration: 100 },
+        { type: "pointerUp", button: 0 },
+        { type: "pause", duration: 100 },
       ]);
-      // Separate WebDriver ticks across requests. Some simulator builds only
-      // forwarded the press from a combined sequence. Preserve the finger ID
-      // and never retry a completed press as another click.
-      await delay(100);
-      await send([{ type: "pointerUp", button: 0 }, { type: "pause", duration: 100 }])
-        .catch(error => { throw new Error("Simulator release failed: " + error.message); });
       return;
     } catch (error) {
       if (!["unsupported operation", "unknown command"].includes(error.driverCode)) throw error;
@@ -268,6 +267,8 @@ async function measureSimulatorTouch() {
       control.resetError = String(error.message).slice(0, 300);
     });
     control.elapsedMs = Math.round(performance.now() - start);
+    control.status = control.trusted ? "trusted-click" : control.events?.some(([name]) => name === "touchstart")
+      ? "incomplete-simulator-gesture" : "control-unverified";
     console.log("Simulator plain button", JSON.stringify(control));
   }
 }

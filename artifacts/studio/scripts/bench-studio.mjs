@@ -31,7 +31,9 @@ const result = {
   consoleErrors: [],
 };
 const save = () => writeFileSync(output, JSON.stringify(result, null, 2) + "\n");
-const frequencies = Array.from({ length: 128 }, (_, i) => 224 + 32 * i);
+const tracks = Number(process.env.STUDIO_BENCH_TRACKS ?? 128);
+assert.ok([8,16,32,64,128].includes(tracks), "Choose 8, 16, 32, 64 or 128 playback tracks");
+const frequencies = Array.from({ length: tracks }, (_, i) => 224 + 32 * i);
 const inserts = mode === "playback" && process.env.STUDIO_BENCH_INSERTS === "1";
 result.compressorTracks = inserts ? frequencies.length : 0;
 const synths = mode === "playback" && process.env.STUDIO_BENCH_SYNTHS === "1";
@@ -66,7 +68,7 @@ function tone(frequency, index) {
 function projectFixture() {
   const playback = mode === "playback";
   const bars = playback ? 2 : seconds / 2;
-  const tracks = Array.from({ length: playback ? 128 : 4 }, (_, i) => {
+  const tracks = Array.from({ length: playback ? frequencies.length : 4 }, (_, i) => {
     const id = "channel-" + i;
     const layer = i < result.synthTracks;
     return {
@@ -319,7 +321,7 @@ async function playback(page) {
       await show.click();
       const strips = page.locator("[data-console-strips] [data-testid^='channel-strip-']");
       await strips.first().waitFor();
-      assert.equal(await strips.count(), 128);
+      assert.equal(await strips.count(), frequencies.length);
     } else {
       await hide.click();
       await show.waitFor();

@@ -1,0 +1,93 @@
+{
+  "browser": "159.0.8154.112",
+  "results": [
+    {
+      "file": "1920x1080.png",
+      "readyMs": 496,
+      "overflow": 0,
+      "heap": 17421913,
+      "entry": "/assets/index-BHI9QqZZ.js",
+      "mod": {
+        "x": 1760,
+        "y": 736.59375,
+        "width": 160,
+        "height": 28
+      },
+      "errors": []
+    },
+    {
+      "file": "2560x1440.png",
+      "readyMs": 1201,
+      "overflow": 0,
+      "heap": 17477701,
+      "entry": "/assets/index-BHI9QqZZ.js",
+      "mod": {
+        "x": 2400,
+        "y": 952.59375,
+        "width": 160,
+        "height": 28
+      },
+      "errors": []
+    },
+    {
+      "file": "1366x768.png",
+      "readyMs": 1410,
+      "overflow": 0,
+      "heap": 17422709,
+      "entry": "/assets/index-BHI9QqZZ.js",
+      "mod": {
+        "x": 1206,
+        "y": 563.796875,
+        "width": 160,
+        "height": 28
+      },
+      "errors": []
+    },
+    {
+      "file": "1480x940.png",
+      "readyMs": 464,
+      "overflow": 0,
+      "heap": 17421322,
+      "entry": "/assets/index-BHI9QqZZ.js",
+      "mod": {
+        "x": 1320,
+        "y": 667,
+        "width": 160,
+        "height": 28
+      },
+      "errors": []
+    },
+    {
+      "file": "1024x768.png",
+      "readyMs": 475,
+      "overflow": 0,
+      "heap": 17492478,
+      "entry": "/assets/index-BHI9QqZZ.js",
+      "mod": {
+        "x": 870.40625,
+        "y": 571.796875,
+        "width": 153.59375,
+        "height": 28
+      },
+      "errors": []
+    },
+    {
+      "file": "390x844.png",
+      "readyMs": 1042,
+      "overflow": 0,
+      "heap": 10501014,
+      "entry": "/assets/index-BHI9QqZZ.js",
+      "mod": null,
+      "errors": []
+    },
+    {
+      "file": "320x568.png",
+      "readyMs": 1021,
+      "overflow": 0,
+      "heap": 10511037,
+      "entry": "/assets/index-BHI9QqZZ.js",
+      "mod": null,
+      "errors": []
+    }
+  ]
+}
