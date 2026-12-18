@@ -45,6 +45,7 @@ import {
 import { lookaheadScheduler } from "./lookahead-scheduler";
 import {
   announceSamplerLoadIfNeeded,
+  Mono808Voice,
   buildDrumKit,
   buildMelodicVoice,
   releaseAllNotes,
@@ -56,6 +57,7 @@ import {
   cutoffNormToHz,
   type KitVoice,
 } from "./sounds/kits";
+import { usesTuned808 } from "./tuned808";
 import { buildPresetVoice, findPreset } from "./sounds/presets";
 import { getSampleCacheStats, tryLoadMelodicSampler } from "./sounds/samples";
 import { applyGroove, getGroove, shouldFlam, shouldGhost } from "./sounds/groove";
@@ -223,7 +225,7 @@ interface ScheduledTransportResource {
 interface PendingMappedArrangementEvent extends MappedArrangementOrder {
   eventId: number;
   trackId: string;
-  voice: SampleInstrumentVoice;
+  voice: SampleInstrumentVoice | Mono808Voice;
   attackTime: number;
   fire: () => void;
   cancel?: () => void;
@@ -1180,7 +1182,7 @@ class AudioEngine {
     }
     if (this.playbackState === "playing" || this.playbackState === "paused") {
       for (const { poly } of this.voices.values()) {
-        if (poly instanceof SampleInstrumentVoice && poly.isMappedInstrument) poly.releaseAll();
+        if (poly instanceof Mono808Voice || (poly instanceof SampleInstrumentVoice && poly.isMappedInstrument)) poly.releaseAll();
       }
     }
     this.stopScheduledAudioPlayers(false);
@@ -1469,7 +1471,7 @@ class AudioEngine {
       this.masterChain.setFixedReturnsMuted(buses.some((bus) => bus.solo));
       if (this.liveMixer.configure(buses, tracks)) this.syncBusAutomation();
     }
-    this.setMappedArrangementCadence(tracks.some((track) => Boolean(track.sampleInstrument?.definition)));
+    this.setMappedArrangementCadence(tracks.some((track) => usesTuned808(track) || Boolean(track.sampleInstrument?.definition)));
     this.soloSet = new Set(
       tracks.filter((track) => track.solo).map((track) => track.id),
     );
@@ -1919,11 +1921,12 @@ class AudioEngine {
 
   removeTrack(trackId: string) {
     this.pendingSamplerPromotions.delete(trackId);
-    const removedMapping = this.projectTrackSnapshots.get(trackId)?.sampleInstrument?.definition;
+    const removed = this.projectTrackSnapshots.get(trackId);
+    const removedMapping = usesTuned808(removed) || removed?.sampleInstrument?.definition;
     this.projectTrackSnapshots.delete(trackId);
     if (removedMapping) {
       this.setMappedArrangementCadence(Array.from(this.projectTrackSnapshots.values())
-        .some((track) => Boolean(track.sampleInstrument?.definition)));
+        .some((track) => usesTuned808(track) || Boolean(track.sampleInstrument?.definition)));
     }
     this.drumPadSampleManager.removeTrack(trackId);
     this.vocalMonitorGeneration.delete(trackId);
@@ -2116,7 +2119,7 @@ class AudioEngine {
 
   private disposeInstrumentState(state: InstrumentState): void {
     if (state.poly) {
-      if (state.poly instanceof SampleInstrumentVoice) {
+      if (state.poly instanceof Mono808Voice || state.poly instanceof SampleInstrumentVoice) {
         for (const eventId of this.mappedArrangementEvents.keys()) {
           this.cancelMappedArrangementEvents(eventId, { voice: state.poly });
         }
@@ -2616,6 +2619,10 @@ class AudioEngine {
     if (!v.poly) return;
     if (v.poly instanceof Tone.Sampler || v.poly instanceof SampleInstrumentVoice) {
       applySampleControls(v.poly, partial);
+      return;
+    }
+    if (v.poly instanceof Mono808Voice) {
+      v.poly.source.setSound(partial);
       return;
     }
     // Tone.PolySynth supports `.set()` to live-update voice options.
@@ -3461,7 +3468,7 @@ class AudioEngine {
           // disposed voice for the remainder of the arrangement.
           const voice = this.voices.get(track.id)?.poly;
           if (!voice) return;
-          if (voice instanceof SampleInstrumentVoice && voice.isMappedInstrument) {
+          if (voice instanceof Mono808Voice || (voice instanceof SampleInstrumentVoice && voice.isMappedInstrument)) {
             if (time < this.mappedArrangementInvalidBefore) return;
             // An anchor from the old playing interval can arrive after the
             // Pause action, including when Play has already requested resume.
@@ -3512,7 +3519,7 @@ class AudioEngine {
   private queueMappedArrangementHit(
     eventId: number,
     trackId: string,
-    voice: SampleInstrumentVoice,
+    voice: SampleInstrumentVoice | Mono808Voice,
     note: string,
     velocity: number,
     duration: number,
@@ -3523,6 +3530,16 @@ class AudioEngine {
     const occurrence = { ...order, eventId, trackId, voice, attackTime };
     let token: MappedArrangementNote | undefined;
     const pending = this.mappedArrangementEvents.get(eventId) ?? new Set<PendingMappedArrangementEvent>();
+    // The monophonic pitch state depends on actual hit order, including
+    // microtiming and rolls across clips. Reuse the existing transport drain.
+    if (voice instanceof Mono808Voice) {
+      pending.add({
+        ...occurrence,
+        fire: () => { voice.triggerAttackRelease(note, duration, attackTime, velocity); },
+      });
+      this.mappedArrangementEvents.set(eventId, pending);
+      return;
+    }
     const release: PendingMappedArrangementEvent = {
       ...occurrence,
       time: releaseAt,
@@ -3573,7 +3590,7 @@ class AudioEngine {
 
   private cancelMappedArrangementEvents(
     eventId: number,
-    { voice, attacksAtOrAfter }: { voice?: SampleInstrumentVoice; attacksAtOrAfter?: number } = {},
+    { voice, attacksAtOrAfter }: { voice?: SampleInstrumentVoice | Mono808Voice; attacksAtOrAfter?: number } = {},
   ): void {
     const pending = this.mappedArrangementEvents.get(eventId);
     if (!pending) return;

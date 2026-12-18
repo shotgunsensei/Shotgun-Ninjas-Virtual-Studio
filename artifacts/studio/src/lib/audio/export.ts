@@ -20,6 +20,7 @@ import { planMixerDelayCompensation } from "./mixerDelayCompensation";
 import { findKit } from "./sounds/kits";
 import { getGroove, GROOVE_TEMPLATES } from "./sounds/groove";
 import { findPreset } from "./sounds/presets";
+import { Tuned808, usesTuned808 } from "./tuned808";
 import { scheduleModeledNote } from "./soundQuality";
 import { createSendEffect } from "./spatialEffects";
 import { scheduleSampleEnvelope, releaseSampleEnvelope } from "./sampleEnvelope";
@@ -712,9 +713,13 @@ function createExportPlan(
     if (
       track.kind !== "drums" &&
       !track.sampleInstrument &&
-      !hasDecodedPresetPath &&
+      !hasDecodedPresetPath && !usesTuned808(track) &&
       track.noteClips.some((clip) => clip.notes.length > 0)
     ) {
+      trackNeedsApproximation = true;
+    }
+    if (!source && usesTuned808(track) && (track.sound?.drive || track.sound?.delaySend || track.sound?.chorusSend)) {
+      // The source matches. The existing channel distortion and send algorithms still differ.
       trackNeedsApproximation = true;
     }
     if (!source && track.fxRack && Object.values(track.fxRack).some((fx) => fx?.enabled)) {
@@ -723,7 +728,7 @@ function createExportPlan(
       trackNeedsApproximation = true;
     }
     if (
-      track.sound &&
+      track.sound && !usesTuned808(track) &&
       ["attack", "decay", "sustain", "release", "glide"].some(
         (param) => track.sound?.[param as keyof typeof track.sound] !== undefined,
       )
@@ -1266,6 +1271,7 @@ async function renderNativeMix(
   signal?.throwIfAborted();
   const untrackOfflineRender = trackAudioResource("native-offline-render");
   const cleanupNodes: AudioNode[] = [];
+  const bassVoices: Tuned808[] = [];
   let mixerBuses: NativeMixerBusGraph | undefined;
 
   try {
@@ -1275,6 +1281,16 @@ async function renderNativeMix(
     const windows = new Map<number, Array<() => void>>();
     const deferSynth = frames > SYNTH_WINDOW_SECONDS * 2 * plan.sampleRate &&
       typeof ctx.suspend === "function" && typeof ctx.resume === "function";
+    const startSynth = (time: number, start: () => void) => {
+      if (!deferSynth || time < SYNTH_WINDOW_SECONDS || time * plan.sampleRate >= frames) {
+        start();
+        return;
+      }
+      const at = Math.floor(time / SYNTH_WINDOW_SECONDS) * SYNTH_WINDOW_SECONDS - 1;
+      const queue = windows.get(at);
+      if (queue) queue.push(start);
+      else windows.set(at, [start]);
+    };
     const master = plan.drySource ? undefined : createNativeMasterGraph(ctx, project.masterVolume, project.masterBus);
     let sendBuses: NativeSendBusGraph | undefined;
     if (master) {
@@ -1329,7 +1345,19 @@ async function renderNativeMix(
       const chokeState: NativeDrumChokeState = new Map();
       const mappedBank = nativeSampleBanks.get(`custom:${track.id}`)?.mapped;
       const isMappedTrack = track.kind !== "drums" && track.sampleInstrument?.definition !== undefined;
-      if (isMappedTrack && mappedBank) {
+      const bassPreset = usesTuned808(track) ? findPreset(track.presetId) : null;
+      if (bassPreset) {
+        const voice = new Tuned808(ctx, graph.input, { ...bassPreset.synth, ...track.sound });
+        bassVoices.push(voice);
+        await scheduleMappedExportNotes((midi, velocity, time, duration) => {
+          // A roll may straddle the range end. Do not publish its inaudible
+          // future pitches before the deferred windows are scheduled.
+          if (time * plan.sampleRate >= frames) return;
+          startSynth(time, () => voice.play(440 * 2 ** ((midi - 69) / 12), time, velocity, duration));
+          scheduled++;
+        }, undefined, project, track, plan, groove, signal);
+        recordExportTrace("native-source", { kind: "ModeledVoice", trackKind: track.kind, presetId: bassPreset.id, engine: "808" });
+      } else if (isMappedTrack && mappedBank) {
         const mapped = openMappedInstrument(ctx, graph.input, mappedBank, "offline");
         applySampleControls(mapped, track.sound);
         await scheduleMappedExportNotes(mapped, mappedBank.definition, project, track, plan, groove, signal);
@@ -1338,7 +1366,7 @@ async function renderNativeMix(
       // Chokes and retriggers are time-order dependent. Projects imported from
       // older versions do not guarantee clip/note array ordering, so normalize
       // it here before scheduling the offline graph.
-      const noteEntries = isMappedTrack ? [] : track.noteClips
+      const noteEntries = isMappedTrack || bassPreset ? [] : track.noteClips
         .flatMap((clip) => clip.notes.map((ev) => ({ clip, ev, beat: clip.start + ev.time + (ev.microTiming ?? 0) })))
         .filter(({ clip, ev }) => shouldRenderNote(clip.start, clip.length, ev, plan))
         .sort((a, b) => a.beat - b.beat);
@@ -1402,15 +1430,8 @@ async function renderNativeMix(
                 eventVelocity,
                 bank,
               );
-              if (deferSynth && !bank && !track.sampleInstrument && eventTime >= SYNTH_WINDOW_SECONDS &&
-                  eventTime * plan.sampleRate < frames) {
-                const at = Math.floor(eventTime / SYNTH_WINDOW_SECONDS) * SYNTH_WINDOW_SECONDS - 1;
-                const queue = windows.get(at);
-                if (queue) queue.push(start);
-                else windows.set(at, [start]);
-              } else {
-                start();
-              }
+              if (bank || track.sampleInstrument) start();
+              else startSynth(eventTime, start);
             }
             scheduled += 1;
           };
@@ -1459,6 +1480,7 @@ async function renderNativeMix(
     signal?.throwIfAborted();
     return await renderWithSynthWindows(ctx, windows, signal, onProgress);
   } finally {
+    for (const bass of bassVoices) bass.dispose();
     mixerBuses?.dispose();
     for (const node of cleanupNodes) {
       try {
@@ -1472,6 +1494,10 @@ async function renderNativeMix(
 }
 
 type MappedNoteToken = MappedToken;
+// A duration-aware synth only needs the ordered attacks. Sample voices retain
+// the original attack, release, articulation and sequence history semantics.
+type OrderedInstrument = MappedInstrument |
+  ((midi: number, velocity: number, time: number, duration: number) => void);
 
 /** An attack stream and its parallel release stream share one cursor per parent. */
 class MappedExportNote implements MappedArrangementOrder {
@@ -1513,20 +1539,21 @@ class MappedExportNote implements MappedArrangementOrder {
     this.time = this.end ? release : attack;
   }
 
-  playNext(mapped: MappedInstrument): boolean {
+  playNext(mapped: OrderedInstrument): boolean {
     const { hitIndex } = this;
     const audibleAttack = this.audibleStart === null ? null : this.audibleStart + this.spacing * hitIndex;
     const time = audibleAttack === null ? this.time : this.end ? audibleAttack + this.duration : audibleAttack;
     if (this.end) {
       const note = this.notes?.[hitIndex];
-      if (note) {
+      if (note && typeof mapped !== "function") {
         mapped.noteOff(note, time);
         this.notes![hitIndex] = undefined;
       }
       this.nextRelease++;
     } else {
       const velocity = mappedArrangementHitVelocity(this.count, this.velocity, hitIndex);
-      const note = mapped.noteOn(this.midi, velocity, time, this.audibleStart === null);
+      if (typeof mapped === "function") mapped(this.midi, Math.max(0.05, velocity), time, this.duration);
+      const note = typeof mapped === "function" ? undefined : mapped.noteOn(this.midi, velocity, time, this.audibleStart === null);
       if (note && this.eventTime(hitIndex, true) !== Infinity) {
         (this.notes ??= [])[hitIndex] = note;
       }
@@ -1578,8 +1605,8 @@ const MAPPED_EXPORT_WORK_CHECK = 128;
 const MAPPED_EXPORT_SLICE_MS = 8;
 
 async function scheduleMappedExportNotes(
-  mapped: MappedInstrument,
-  definition: MultisampleDefinition,
+  mapped: OrderedInstrument,
+  definition: MultisampleDefinition | undefined,
   project: Project,
   track: Track,
   plan: ExportPlan,
@@ -1590,10 +1617,10 @@ async function scheduleMappedExportNotes(
   const startSec = plan.startBeat * beatSec;
   const horizon = startSec + plan.renderSec;
   const history = { startBeat: 0, endBeat: plan.startBeat };
-  const { keyswitch } = definition;
+  const keyswitch = definition?.keyswitch;
   const historyKeys = new Uint8Array(128);
   const releaseSequenceKeys = new Uint8Array(128);
-  if (plan.startBeat > 0) {
+  if (definition && plan.startBeat > 0) {
     if (keyswitch) historyKeys.fill(1, keyswitch.low, keyswitch.high + 1);
     for (const zone of definition.zones) {
       if (!zone.sequence) continue;
@@ -1653,7 +1680,7 @@ async function scheduleMappedExportNotes(
       if (Number.isFinite(authoredTime) && Number.isFinite(spacing) && (audible || authoredTime < horizon)) {
         batch.push(new MappedExportNote(
           clipIndex, noteIndex, midi, velocity, authoredTime, audibleStart, count, spacing, durationSec,
-          horizon, audible || Boolean(releaseSequenceKeys[midi]),
+          horizon, !!definition && (audible || Boolean(releaseSequenceKeys[midi])),
         ));
         if (batch.length === MAPPED_EXPORT_SORT_RUN) finishBatch();
       }
