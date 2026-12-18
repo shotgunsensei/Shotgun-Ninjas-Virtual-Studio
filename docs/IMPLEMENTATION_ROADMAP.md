@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Verify device budgets and decay before expanding the piano. Next prioritize independent recovery, editable genre projects and shared processor evidence.
+
 Follow the [professional queue](PROFESSIONAL_PROGRAM.md) in dependency order. Existing milestone sections below retain their historical scope.
 
 ## After the long mix pass

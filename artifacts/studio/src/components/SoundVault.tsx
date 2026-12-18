@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Tone from "tone";
+import { ShogunGrand } from "./ShogunGrand";
 import { VaultPacks } from "./VaultPacks";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -210,6 +211,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto p-4" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
       onCloseAutoFocus={event => { if (returnFocus?.isConnected) { event.preventDefault(); returnFocus.focus({ preventScroll: true }); } }}>
       <DialogHeader><DialogTitle>Sound Vault catalog</DialogTitle><DialogDescription>{VAULT_ASSETS.length} Studio Originals{recordings.length > 0 && ` · ${recordings.length} recordings`}. Audio loads only for preview, download or use in a project.</DialogDescription></DialogHeader>
+      <ShogunGrand close={onClose} />
       <VaultPacks close={onClose} />
       {!recordings.length && (catalogError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">{catalogError}
         <Button size="sm" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry recordings</Button>

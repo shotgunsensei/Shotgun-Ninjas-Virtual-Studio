@@ -86,14 +86,22 @@ export function MasterScope({
     };
 
     let unsubscribe: (() => void) | null = null;
+    let visibility: IntersectionObserver | undefined;
     if (prefersReduced) {
       draw();
-    } else {
-      unsubscribe = visualTicker.subscribe(draw);
-    }
+    } else if (typeof IntersectionObserver !== "undefined") {
+      visibility = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) {
+          unsubscribe?.();
+          unsubscribe = null;
+        } else if (!unsubscribe) unsubscribe = visualTicker.subscribe(draw);
+      });
+      visibility.observe(c);
+    } else unsubscribe = visualTicker.subscribe(draw);
     endMountTiming();
     return () => {
       const endUnmountTiming = startPerfTimer("visualizer-unmount", { component: "MasterScope" });
+      visibility?.disconnect();
       unsubscribe?.();
       endUnmountTiming();
     };

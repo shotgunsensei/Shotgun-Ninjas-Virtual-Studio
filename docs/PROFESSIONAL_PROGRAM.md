@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — The baseline counts below predate the new optional piano. See the separate asset, browser and signal evidence.
+
 ## Inventory
 
 The pre-change release uses version 4.5.0-instruments. On 18 December the live entry was index-BHI9QqZZ.js. SHA-256 of studio-release-assets.json was a214c8d28371fc9307a468cca0e2e4dd9a2973ccd844787f68877dce47700835. All 111 listed assets matched live bytes and a clean production rebuild of 10feaf70f044fcd1d20bc55440b2690aecb8068f. PR #25 head eca36dab31b3094faca68721f1446944e9e9e595 has the identical tree 6aa1f12c23103a9e6e944f0077beb556d855eb36. The old site cannot distinguish commits with identical source. This comparison covers the manifest, not all public media.

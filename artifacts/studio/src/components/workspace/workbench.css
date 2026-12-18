@@ -125,3 +125,44 @@
 .workbench-transport > * { flex-shrink: 0; }
 .workbench-transport .workbench-spacer { flex: 1 0 0; }
 .studio-workbench[data-controls="comfortable"] .workbench-playback > button { min-width: 44px; min-height: 44px; }
+
+/* Keep the switch and a useful slice of its panel in normal flow, even when
+   the instrument contains an entire piano roll and expanded effect editors. */
+.inspector-instrument { max-height: min(61%, max(0px, 100% - 174px)); scrollbar-gutter: stable; }
+.inspector-tabs { isolation: isolate; background: hsl(var(--graphite)); }
+.inspector-tabs > div:first-child button { height: 34px; font-size: 11px; font-weight: 650; }
+.inspector-tabs button:focus-visible, .studio-workbench [data-selected]:focus-visible {
+  outline: 2px solid hsl(var(--neon)); outline-offset: -3px;
+}
+@media (pointer: coarse) {
+  .inspector-tabs > div:first-child button { height: 44px; }
+}
+.studio-workbench { font-variant-numeric: tabular-nums; }
+.workbench-bar, .workbench-transport {
+  background: linear-gradient(hsl(var(--foreground)/.035), transparent), hsl(var(--graphite));
+}
+.workbench-playback button { box-shadow: inset 0 1px hsl(var(--foreground)/.06), 0 1px 2px #0003; }
+.workbench-playback button[aria-label=Play] { color: hsl(var(--neon)); border-color:hsl(var(--neon)/.42); }
+.workbench-playback button[aria-label=Pause] { background:hsl(var(--neon)); color:#10171e; }
+.workbench-playback button[aria-label=Record] { color:#ff525c; }
+.workbench-nav button { font-weight: 600; letter-spacing:.01em; }
+.workbench-nav button[aria-pressed=true] { background: linear-gradient(transparent, hsl(var(--neon)/.13)); }
+.workbench-pane { box-shadow: inset 0 1px hsl(var(--foreground)/.04); }
+.studio-workbench [data-testid^=channel-strip-] {
+  background-image: linear-gradient(hsl(var(--foreground)/.04),transparent 80px);
+  font-variant-numeric: tabular-nums;
+}
+.studio-workbench [data-testid^=channel-strip-] input[type=range] { accent-color: hsl(var(--neon)); }
+.studio-workbench [data-selected=true] { outline: 2px solid hsl(var(--foreground)/.9); outline-offset:-2px; }
+.studio-workbench [data-testid=note-clip], .studio-workbench [data-testid=audio-clip] {
+  border-radius: 5px; border-left-width: 3px;
+}
+.studio-workbench [data-selected] > div:first-child { font-weight:600; letter-spacing:.025em; }
+.studio-workbench [data-testid=audio-clip] > div:first-child::before { content:"∿  "; }
+.studio-workbench [data-track-kind=drums] [data-testid=note-clip] > div:first-child::before { content:"⋮  "; }
+.studio-workbench [data-testid=timeline-ruler-labels] > div { font-size:11px; font-weight:600; }
+.studio-workbench[data-controls=comfortable] .workbench-nav button { padding-inline:14px; font-size:13px; }
+@media (min-width:1200px) and (pointer:fine) {
+  .studio-workbench:not([data-controls=comfortable]) .workbench-transport { gap:6px; padding:5px 8px; }
+  .studio-workbench:not([data-controls=comfortable]) .workbench-nav button { padding-inline:13px; min-height:35px; }
+}

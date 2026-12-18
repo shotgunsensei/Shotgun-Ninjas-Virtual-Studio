@@ -1,3 +1,4 @@
+import "./Keyboard.css";
 import { useEffect, useRef, useState } from "react";
 import { audio } from "../../lib/audio/engine";
 import { noteRecorder } from "../../lib/audio/recorder";
@@ -188,10 +189,10 @@ export function Keyboard({ track }: { track: Track }) {
   };
 
   return (
-    <div className="p-3 panel panel-glow">
+    <div className="instrument-keys p-3 panel panel-glow" data-voice={track.sampleInstrument ? "sample" : track.preset}>
       <div className="flex items-center justify-between mb-2">
-        <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          {track.name} · Keyboard
+        <span className="min-w-0 truncate mr-2 font-mono text-xs uppercase tracking-wide text-muted-foreground" title={track.name}>
+          {track.name}<span className="keyboard-suffix"> · Keyboard</span>
         </span>
         <div className="flex items-center gap-2 text-xs font-mono">
           <span className="text-muted-foreground">Octave</span>
@@ -212,7 +213,7 @@ export function Keyboard({ track }: { track: Track }) {
           </button>
         </div>
       </div>
-      <div className="relative h-32 select-none flex">
+      <div className="keybed relative h-32 select-none flex">
         {whites.map((midi) => {
           const isHeld = held.has(midi);
           const offset = midi - startNote;
@@ -221,6 +222,8 @@ export function Keyboard({ track }: { track: Track }) {
           return (
             <button
               key={midi}
+              data-held={isHeld}
+              onClick={e=>{ if(e.detail===0)trigger(midi); }}
               onMouseDown={(e) => {
                 e.preventDefault();
                 trigger(midi);
@@ -256,6 +259,8 @@ export function Keyboard({ track }: { track: Track }) {
           return (
             <button
               key={midi}
+              data-held={isHeld}
+              onClick={e=>{ if(e.detail===0)trigger(midi); }}
               onMouseDown={(e) => {
                 e.preventDefault();
                 trigger(midi);

@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[4.6 rc.2](../../docs/SHOGUN_GRAND.md)** — See isolated 8–128 track JSON, seven viewport captures and on-demand pack timings. Measurements exclude physical devices.
+
 The [seven-size gallery](../../docs/evidence/identity) records independent live and local navigation, viewport overflow and JS heap snapshots in Chrome. These are cold disposable profiles on a shared test host.
 
 ## December 17 · OperatorOS long mix pass

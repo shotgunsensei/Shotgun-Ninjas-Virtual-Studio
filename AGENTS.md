@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Layered piano and Studio gallery
+
+Run scripts/shogun/verify.py with both demo WAVs, the Shogun offline test and studio-visual.spec.ts. Keep the optional WASM trial external. Check all seven gallery sizes and the tablet MOD drawer. See [piano evidence](docs/SHOGUN_GRAND.md).
+
 ## Long mix release checks
 
 Keep the 128 compressor plus eight synth stress case separate from the clean, compressor-only, synth-only and WAV runs. Record the actual audio quantum where available. Keep the native Safari input control independent of Studio. Check stereo continuity across long WAV joins and test the archived Afterglow patches against their in-app render and compact restore. Never include loopback captures in evidence.

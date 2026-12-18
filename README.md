@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+[Shogun Grand](docs/SHOGUN_GRAND.md) adds an optional recorded piano, an editable listening study and downloadable comparison exports. See [release scope](docs/PROFESSIONAL_PROGRAM.md).
+
 A free browser recording studio for composing, recording, arranging, mixing and exporting music locally. See the [verified scope and next milestones](docs/PROFESSIONAL_PROGRAM.md).
 
 > **Free forever.** No accounts, no paywalls, no locked features, no

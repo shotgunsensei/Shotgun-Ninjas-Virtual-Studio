@@ -1558,7 +1558,7 @@ function Studio() {
         onCollapse={() => setRightCollapsed(true)}
         collapseIcon={layout.inspectorSide}
       />
-      {!movedEditor && <div className="min-h-0 p-3 border-b border-border overflow-y-auto" style={{ maxHeight: "60%" }}>
+      {!movedEditor && <div className="inspector-instrument min-h-0 p-3 border-b border-border overflow-y-auto">
         {selectedTrack && <SelectedInstrument trackId={selectedTrack.id} />}
       </div>}
       <RightInspectorTabs />
@@ -1748,20 +1748,12 @@ function Studio() {
                 </DrawerTitle>
                 <DrawerClose className="workbench-icon" aria-label="Close inspector">×</DrawerClose>
               </DrawerHeader>
-              <div className="flex-1 overflow-y-auto touch-scroll p-3 space-y-3">
+              <div className="inspector-instrument min-h-0 overflow-y-auto touch-scroll p-3">
                 {selectedTrack && (
                   <SelectedInstrument trackId={selectedTrack.id} />
                 )}
-                <Suspense
-                  fallback={
-                    <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                      Loading MIDI…
-                    </div>
-                  }
-                >
-                  <MidiPanel />
-                </Suspense>
               </div>
+              <RightInspectorTabs />
             </DrawerContent>
           </Drawer>
           <Drawer
@@ -1872,7 +1864,7 @@ type RightTab = "midi" | "mod";
 function RightInspectorTabs() {
   const [tab, setTab] = useState<RightTab>("midi");
   return (
-    <div className="flex min-h-0 flex-col flex-1 overflow-hidden">
+    <div className="inspector-tabs flex min-h-0 flex-col flex-1 overflow-hidden">
       {/* Tab bar */}
       <div className="flex border-b border-border/60 shrink-0">
         {(["midi", "mod"] as RightTab[]).map((t) => (

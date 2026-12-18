@@ -50,7 +50,7 @@ test("public entry fits desktop and mobile while the font remains local", async 
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Make Beats in Your Browser",
+      "Your free recording studio",
     );
     expect(
       await page.evaluate(
@@ -90,4 +90,27 @@ test("feedback points to the existing contact page with isolated external naviga
     "https://shotgunninjas.com/contact",
   );
   await expect(feedback).toHaveAttribute("rel", "noopener noreferrer");
+});
+test("studio tour and comparison players work without preloading audio", async ({ page }) => {
+  const downloads: string[] = [];
+  page.on("request", r => { if (r.url().includes("/demos/")) downloads.push(r.url()); });
+  await page.goto("/");
+  const tour = page.getByRole("group", {name: "Studio tour"});
+  for (const [i,label] of ["Studio","Mixer","Vocals","Instruments","Mobile"].entries()) {
+    if (i===4) await page.setViewportSize({width:320,height:568});
+    const choice = tour.getByRole("button", {name:label, exact:true});
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed","true");
+    const img = page.getByRole("button", {name:"Open the studio from the workspace preview"}).locator("img");
+    await expect(img).toHaveAttribute("src", "/images/"+["studio-workspace","console","vocals","piano","phone"][i]+".png");
+    await img.evaluate(im => (im as HTMLImageElement).decode());
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  }
+  expect(downloads).toEqual([]);
+  const players = page.locator("audio");
+  for(let i=0; i<2; i++) {
+    await players.nth(i).evaluate(el=>(el as HTMLAudioElement).play());
+    await expect.poll(()=>players.nth(i).evaluate(el=>(el as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
+  }
+  await expect.poll(()=>players.first().evaluate(el=>(el as HTMLAudioElement).paused)).toBe(true);
 });

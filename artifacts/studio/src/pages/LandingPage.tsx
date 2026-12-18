@@ -13,11 +13,19 @@ import {
 import { Logo } from "../components/Logo";
 import { APP_VERSION } from "../lib/version";
 
+const views = [
+  ["Studio", "studio-workspace", "Arrange notes, shape automation and balance the mix in Advanced."],
+  ["Mixer", "console", "Set track levels, pan and sends in Mix Chamber."],
+  ["Vocals", "vocals", "Record a take and adjust its processing in Vocal Lab."],
+  ["Instruments", "piano", "Explore recorded piano layers and hammer releases in Sound Vault."],
+  ["Mobile", "phone", "Play keys and edit notes from a phone."],
+];
+
 const FEATURES = [
   {
     icon: Music,
-    title: "Beat-making in the browser",
-    desc: "Start in Basic with an editable beat, add bass and a tune, then save your song. Switch to Advanced for the full studio.",
+    title: "Recording and arrangement",
+    desc: "Record a vocal, layer guitars and keys, then arrange clips in Advanced. Split or reverse a take while keeping the original.",
   },
   {
     icon: SlidersHorizontal,
@@ -73,7 +81,7 @@ const TUTORIALS = [
   },
   {
     step: "05",
-    title: "Export your beat",
+    title: "Export your song",
     desc: "Press B or click Export in the header to bounce a WAV or MP3 — your file, client-side only.",
     param: "?focus=export",
   },
@@ -86,6 +94,7 @@ const TUTORIALS = [
 ];
 
 export default function LandingPage() {
+  const [view,setView]=useState(0);
   const [, setLocation] = useLocation();
   const [pwaPrompt, setPwaPrompt] = useState<{ prompt: () => void } | null>(
     null,
@@ -140,21 +149,19 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero */}
-      <section className="relative overflow-hidden flex flex-col items-center justify-center px-6 py-16 sm:py-20 text-center">
+      <section className="relative overflow-hidden flex flex-col items-center justify-center px-5 py-9 sm:py-12 text-center">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(var(--primary)/0.12)_0%,_transparent_70%)] pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_hsl(var(--neon)/0.06)_0%,_transparent_60%)] pointer-events-none" />
         <div className="relative max-w-3xl space-y-6">
           <div className="inline-flex items-center gap-2 border border-primary/30 bg-primary/10 rounded-full px-4 py-1.5 font-mono text-[11px] uppercase tracking-widest text-primary mb-2">
             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            Free music studio · No account required
+            Free forever · No account required
           </div>
           <h1 className="font-display text-5xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.06]">
-            Make Beats <span className="text-primary">in Your Browser</span>
+            Your free <span className="text-primary">recording studio</span>
           </h1>
           <p className="text-lg sm:text-xl text-foreground/70 max-w-xl mx-auto leading-relaxed">
-            Make your first song in Basic, or explore every control in Advanced.
-            An optional learning tutor guides you as you create. Both versions
-            are free, with no sign-up. Your music stays in your browser.
+            Record vocals, play instruments and mix a full arrangement. Start with a guided song in Basic or open Advanced for track editing, routing and high-resolution WAV export. Your projects stay in your browser.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
@@ -183,9 +190,13 @@ export default function LandingPage() {
 
       {/* Actual local application interface, not a simulated workstation. */}
       <section
-        className="px-6 py-8 max-w-5xl mx-auto w-full"
+        className="px-4 pb-8 max-w-6xl mx-auto w-full"
         aria-label="Studio workspace preview"
       >
+        <div className="flex flex-wrap justify-center gap-1 mb-3" role="group" aria-label="Studio tour">
+          {views.map(([label],i)=><button key={label} onClick={()=>setView(i)} aria-pressed={i===view}
+            className="rounded px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-neon/10 aria-pressed:text-neon">{label}</button>)}
+        </div>
         <button
           type="button"
           onClick={() => goToStudio()}
@@ -193,16 +204,16 @@ export default function LandingPage() {
           className="group w-full overflow-hidden rounded-2xl border border-border bg-graphite text-left shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           <img
-            src={`${import.meta.env.BASE_URL}images/studio-workspace.png`}
+            src={`${import.meta.env.BASE_URL}images/${views[view][1]}.png`}
             width="1440"
             height="1000"
             loading="lazy"
             decoding="async"
-            alt="The Basic studio workspace, with the drum sequencer and music tracks"
-            className="h-auto w-full"
+            alt={views[view][2]}
+            className="w-full aspect-[1.44] object-contain max-sm:min-h-72"
           />
           <span className="flex min-h-14 items-center justify-between gap-3 border-t border-border px-5 py-3 text-sm text-foreground/80">
-            <span>Explore the Basic workspace</span>
+            <span>{views[view][2]}</span>
             <ArrowRight
               className="h-4 w-4 shrink-0 text-primary"
               aria-hidden="true"
@@ -211,6 +222,20 @@ export default function LandingPage() {
         </button>
       </section>
 
+      <section className="px-5 pb-6 max-w-5xl mx-auto w-full">
+        <h2 className="font-display text-2xl mb-2">Glass Steps</h2>
+        <p className="text-sm text-muted-foreground mb-4">One original performance, two Studio renders. Open the Sound Vault catalog in Advanced and choose Shogun Grand to edit the notes.</p>
+        <div className="grid sm:grid-cols-2 gap-5">
+          {["Steinway B · VCSL","Shogun Grand · Salamander v3"].map((label,i)=>
+            <div key={label} className="min-w-0">
+              <p className="text-sm mb-2">{label}</p>
+              <audio controls preload="none" aria-label={label}
+                onPlay={e=>{document.querySelectorAll("audio").forEach(item=>{if(item!==e.currentTarget)item.pause();});}}
+                className="w-full" src={import.meta.env.BASE_URL+"demos/"+(i?"shogun":"steinway")+".wav"}/>
+            </div>)}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Salamander Grand Piano v3 by Alexander Holm · CC BY 3.0 · <a href="/credits" className="underline">Recording credits and edits</a></p>
+      </section>
       {/* What is this? */}
       <section className="px-6 py-16 max-w-3xl mx-auto w-full">
         <div className="border border-border rounded-xl bg-graphite/40 p-8">
@@ -264,7 +289,7 @@ export default function LandingPage() {
             Quick start
           </div>
           <h2 className="font-display text-2xl tracking-wide mb-4">
-            Export Your First Beat
+            Export Your First Song
           </h2>
           <p className="text-foreground/65 mb-6 leading-relaxed">
             Open the studio, load the Lo-Fi Smoke demo, then hit{" "}

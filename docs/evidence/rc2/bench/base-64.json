@@ -1,0 +1,215 @@
+{
+  "mode": "playback",
+  "seconds": 14,
+  "manifest": "a214c8d28371fc9307a468cca0e2e4dd9a2973ccd844787f68877dce47700835",
+  "start": "2026-12-18T03:00:17.386Z",
+  "os": "win32",
+  "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+  "logicalProcessors": 20,
+  "installedRamGiB": 64,
+  "errors": [],
+  "consoleErrors": [],
+  "compressorTracks": 0,
+  "synthTracks": 0,
+  "input": {
+    "bytes": 8222060,
+    "sha256": "8ca7307e7833ac400d8a518fef152e86af9525cc2193509cea48b34e8f01e3cb",
+    "tracks": 64,
+    "bars": 2
+  },
+  "browser": "159.0.8154.112",
+  "renderSamples": [
+    {
+      "contextId": "115149a0-49a0-479f-bdd0-92b6953342d6",
+      "currentTime": 6.32,
+      "renderCapacity": 0.0946709325867973,
+      "callbackIntervalMean": 0.0799940287105122,
+      "callbackIntervalVariance": 4.2715241506739025e-8
+    },
+    {
+      "contextId": "115149a0-49a0-479f-bdd0-92b6953342d6",
+      "currentTime": 10.24,
+      "renderCapacity": 0.11296314765870442,
+      "callbackIntervalMean": 0.08001662232413591,
+      "callbackIntervalVariance": 9.196265428990605e-9
+    },
+    {
+      "contextId": "115149a0-49a0-479f-bdd0-92b6953342d6",
+      "currentTime": 14.08,
+      "renderCapacity": 0.10191648527608897,
+      "callbackIntervalMean": 0.07999124244360906,
+      "callbackIntervalVariance": 1.0017240142674878e-8
+    }
+  ],
+  "latencyMode": "dense",
+  "importMs": 2292,
+  "rendererStart": [
+    {
+      "type": "renderer",
+      "id": 27732,
+      "cpuTime": 0.043621
+    },
+    {
+      "type": "renderer",
+      "id": 18788,
+      "cpuTime": 3.571664
+    },
+    {
+      "type": "renderer",
+      "id": 10068,
+      "cpuTime": 0.166355
+    }
+  ],
+  "startupMs": 1009.0240000000003,
+  "voices": {
+    "shell": 0,
+    "lean": 0,
+    "tone": 64,
+    "disposed": 0
+  },
+  "mixer": [
+    {
+      "open": true,
+      "elapsedMs": 3917,
+      "latencyMs": 410,
+      "paintMs": 85
+    },
+    {
+      "open": false,
+      "elapsedMs": 7697,
+      "latencyMs": 262,
+      "paintMs": 44
+    },
+    {
+      "open": true,
+      "elapsedMs": 11521,
+      "latencyMs": 308,
+      "paintMs": 87
+    }
+  ],
+  "signal": {
+    "ticks": 70,
+    "transportErrors": 0,
+    "allPresent": 70,
+    "histogram": {
+      "64": 70
+    },
+    "worstGapMs": 297,
+    "maxLevelDb": -27.848916291900956,
+    "missedByTrack": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "worstLongTaskMs": 63,
+    "longTasks": 2,
+    "maxJsHeapBytes": 207225397,
+    "positions": [
+      2.14,
+      4.22,
+      6.14,
+      0.22,
+      2.14,
+      4.22,
+      6.14,
+      0.22,
+      2.14,
+      4.22,
+      6.14,
+      0.22,
+      2.14,
+      4.22
+    ],
+    "tapCount": 1,
+    "glitches": [],
+    "baseLatency": 0.08,
+    "outputLatency": 0.112,
+    "quantumFrames": 768,
+    "rate": 48000,
+    "clockSeconds": 14.047999999999998,
+    "underruns": 0,
+    "underrunSeconds": 0
+  },
+  "playedMs": 14015.3258,
+  "clockRatio": 1.002331319333297,
+  "passed": true,
+  "rendererEnd": [
+    {
+      "type": "renderer",
+      "id": 27732,
+      "cpuTime": 0.043761
+    },
+    {
+      "type": "renderer",
+      "id": 18788,
+      "cpuTime": 18.156676
+    },
+    {
+      "type": "renderer",
+      "id": 10068,
+      "cpuTime": 0.167378
+    }
+  ],
+  "finish": "2026-12-18T03:00:38.185Z"
+}

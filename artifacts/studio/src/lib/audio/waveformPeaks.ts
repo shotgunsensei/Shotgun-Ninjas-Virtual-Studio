@@ -115,13 +115,8 @@ export async function calculateWaveformPeaks(data: Float32Array, durationSec: nu
 
 async function buildPeaks(blob: Blob): Promise<WaveformPeaks> {
   assertSampleImportAllowed(blob);
-  const ac = new (window.AudioContext ||
-    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-  try {
-    const arr = await blob.arrayBuffer();
-    const buf = await ac.decodeAudioData(arr);
-    return await calculateWaveformPeaks(buf.getChannelData(0), buf.duration);
-  } finally {
-    await ac.close();
-  }
+  // Decode without starting another hardware output.
+  const { resolveNativeAudioContext } = await import("./toneConnection");
+  const buf = await resolveNativeAudioContext().decodeAudioData(await blob.arrayBuffer());
+  return calculateWaveformPeaks(buf.getChannelData(0), buf.duration);
 }

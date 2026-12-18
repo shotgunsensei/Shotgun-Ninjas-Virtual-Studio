@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Verified, same-origin hashed piano files use an isolated removable cache. The downloader omits credentials, rejects redirects and validates size and digest before decoding. No additional server, identity, cloud access or storage migration.
+
 The release identifier contains only application version, full Git revision and UTC build time. Verify the served assets independently. This metadata is diagnostic, not a signature.
 
 ## Local audio and optional media

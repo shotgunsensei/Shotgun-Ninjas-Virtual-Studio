@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Available as an optional recorded instrument with two resource profiles. Reference, extended resonance and production WASM remain open.
+
 See [current scope](PROFESSIONAL_PROGRAM.md) for the release baseline. Dated sections record historical coverage. Workspace availability describes navigation and integrated tools. It does not imply every planned processor has shipped.
 
 ## Long mix qualification

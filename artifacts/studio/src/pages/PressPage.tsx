@@ -52,7 +52,7 @@ export default function PressPage() {
           <div className="border border-border rounded-xl bg-graphite/40 p-6 space-y-3">
             <div className="font-display text-lg tracking-wide">Shotgun Ninjas Virtual Studio</div>
             <div className="font-mono text-xs uppercase tracking-widest text-primary">
-              "Make Beats in Your Browser"
+              "Your free recording studio"
             </div>
             <p className="text-sm text-foreground/75 leading-relaxed">
               Shotgun Ninjas Virtual Studio is a free, browser-native digital audio workstation by Shotgun Ninjas Productions. Built entirely on modern web standards — Web Audio API, Web MIDI, IndexedDB, and the File System Access API — it delivers a professional-grade music production environment without any downloads, plugins, or accounts required.

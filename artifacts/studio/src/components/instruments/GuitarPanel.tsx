@@ -25,6 +25,24 @@ const CHORDS: ChordDef[] = [
   { name: "Dm", key: "8", notes: ["D3", "A3", "D4", "F4"] },
 ];
 
+// The displayed frets follow the actual open-position voicings in CHORDS.
+const tuning = [40,45,50,55,59,64];
+function Fingering({chord}: {chord:ChordDef}) {
+  return <svg aria-hidden="true" viewBox="0 0 66 46" width="60" height="42" className="max-w-full">
+    <path d="M8 9h50m-50 11h50m-50 11h50m-50 11h50" fill="none" stroke="#958477" strokeWidth="1.3"/>
+    {tuning.map((open,string)=>{
+      const name=chord.notes[string-6+chord.notes.length];
+      const note=name ? 12*(1+Number(name.at(-1)))+"C D EF G A B".indexOf(name[0])+Number(name.includes("#")):0;
+      const fret=note-open;
+      return <g key={string} transform={"translate("+(8+string*10)+" 0)"}>
+        <path d="M0 9v33" stroke="#dac8b8" strokeWidth={1.45-string*.17}/>
+        {!name?<path d="M-2 2l4 4m0-4l-4 4" stroke="#ddd"/>:
+          <circle cy={fret?3.5+11*fret:4} r={fret?3.5:2.2} stroke="#71e2ff" fill={fret?"#71e2ff":"none"}/>}
+      </g>;
+    })}
+  </svg>;
+}
+
 type Direction = "down" | "up";
 
 export function GuitarPanel({ track }: { track: Track }) {
@@ -131,13 +149,15 @@ export function GuitarPanel({ track }: { track: Track }) {
         {CHORDS.map((c) => (
           <button
             key={c.name}
-            onMouseDown={() => strum(c)}
-            className={`aspect-square panel-inset rounded-md border-2 flex flex-col items-center justify-center transition-colors ${
+            onPointerDown={e=>{ if(e.button===0)strum(c); }}
+            onClick={e=>{ if(e.detail===0)strum(c); }}
+            className={`min-h-24 bg-gradient-to-b from-[#372a24] to-[#171515] rounded-md border-2 flex flex-col items-center justify-center transition-colors ${
               active === c.name
                 ? "border-primary bg-primary/30 glow-red"
                 : "border-border hover:border-primary/60"
             }`}
           >
+            <Fingering chord={c} />
             <span className="font-mono text-base font-semibold">{c.name}</span>
             <span className="font-mono text-[9px] text-muted-foreground mt-0.5">
               {c.key}

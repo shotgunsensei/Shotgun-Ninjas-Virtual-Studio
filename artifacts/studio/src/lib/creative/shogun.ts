@@ -1,0 +1,261 @@
+import * as Tone from "tone";
+import rows from "./shogun.json";
+import { readVaultBytes } from "./recordingAudio";
+import { encodeWav } from "../export/wav";
+import { importSfz } from "../audio/instrumentImport";
+import { MAX_INSTRUMENT_PCM_BYTES } from "../audio/multisampleDefinition";
+import { getStore, makeId, makeTrack } from "../../store";
+import type { NoteClip } from "../../types";
+
+const cacheName = "sn-instruments-shogun-v1";
+const credit =
+  "Salamander Grand Piano v3 · Alexander Holm · CC BY 3.0 · trimmed and remapped";
+export type Profile = "Lite" | "Studio";
+type Row = (typeof rows)[number];
+const url = (r: Row) =>
+  import.meta.env.BASE_URL + "shogun/" + r.sha256 + ".flac";
+const data = (profile: Profile) =>
+  profile === "Studio"
+    ? rows
+    : rows.filter(
+        (r) => ((r.key - 21) % 12 === 0 || r.key === 108) && r.layer !== 9,
+      );
+
+export function profileInfo(profile: Profile) {
+  const list = data(profile);
+  return {
+    bytes: list.reduce((s, r) => s + r.bytes, 0),
+    count: list.length,
+    pcm: list.reduce(
+      (s, r) =>
+        s + Math.ceil((r.frames * Tone.getContext().sampleRate) / 48000) * 8,
+      0,
+    ),
+  };
+}
+export async function installed(profile: Profile) {
+  if (!globalThis.caches || !(await caches.has(cacheName))) return 0;
+  const keys = new Set(
+    (await (await caches.open(cacheName)).keys()).map((k) => k.url),
+  );
+  return data(profile).filter((r) =>
+    keys.has(new URL(url(r), location.href).href),
+  ).length;
+}
+export async function removeShogun() {
+  await caches.delete(cacheName);
+}
+
+async function checked(response: Response, row: Row, signal: AbortSignal) {
+  const bytes = await readVaultBytes(response, row.bytes, signal, true);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  if (
+    Array.from(hash, (x) => x.toString(16).padStart(2, "0")).join("") !==
+    row.sha256
+  )
+    throw Error("Piano checksum mismatch. Retry the download.");
+  return bytes;
+}
+
+async function read(row: Row, cache: Cache | undefined, signal: AbortSignal) {
+  const path = url(row);
+  const hit = await cache?.match(path);
+  if (hit) {
+    try {
+      return await checked(hit, row, signal);
+    } catch {
+      signal.throwIfAborted();
+      await cache?.delete(path);
+    }
+  }
+  const bytes = await checked(
+    await fetch(path, {
+      mode: "same-origin",
+      redirect: "error",
+      credentials: "omit",
+      signal,
+      cache: "no-store",
+    }),
+    row,
+    signal,
+  );
+  signal.throwIfAborted();
+  // Persist only verified takes. Resume after interruption at a file boundary.
+  if (cache)
+    await cache.put(
+      path,
+      new Response(bytes, { headers: { "Content-Type": "audio/flac" } }),
+    );
+  return bytes;
+}
+
+// Original four-bar study. Preserve each event and its dynamics as ordinary MIDI.
+export function glassSteps(): NoteClip {
+  const cells = [
+    "D3 A3 E4 F4 A4 E4 F4 C5",
+    "Bb2 F3 D4 A4 G4 F4 D4 A3",
+    "G2 D3 Bb3 D4 A4 Bb4 D5 E5",
+    "A2 E3 C#4 E4 G4 D5 A4 D4",
+  ];
+  return {
+    id: makeId(),
+    start: 0,
+    length: 16,
+    name: "Glass Steps",
+    notes: cells.flatMap((bar, b) =>
+      bar
+        .split(" ")
+        .map((note, i) => ({
+          note,
+          time: b * 4 + i / 2,
+          duration: i === 0 ? 3.65 : i === 1 ? 2.45 : 0.45,
+          velocity:
+            [0.38, 0.56, 0.76, 0.91][b] +
+            [0.04, -0.06, 0.02, -0.03, 0.07, 0, -0.02, 0.03][i],
+        })),
+    ),
+  };
+}
+
+export async function shogun(
+  profile: Profile,
+  action: "install" | "playable" | "study",
+  signal: AbortSignal,
+  progress: (done: number) => void,
+) {
+  const store = getStore();
+  const { projectLoadRevision, project } = store.state;
+  const install = action === "install";
+  function current() {
+    signal.throwIfAborted();
+    if (
+      !install &&
+      (store.state.projectLoadRevision !== projectLoadRevision ||
+        store.state.project.id !== project.id ||
+        store.state.isPlaying ||
+        store.state.isRecording ||
+        store.state.countingIn)
+    )
+      throw Error(
+        "Stop playback and choose the intended project before adding a piano.",
+      );
+  }
+  current();
+  const { pcm, bytes } = profileInfo(profile);
+  if (
+    !install &&
+    (pcm > MAX_INSTRUMENT_PCM_BYTES || Tone.getContext().sampleRate > 96000)
+  )
+    throw Error(
+      "This audio rate exceeds the piano memory budget. Use a device rate up to 96 kHz.",
+    );
+  if (install) {
+    const estimate = await navigator.storage?.estimate?.();
+    if (
+      estimate?.quota &&
+      estimate.usage !== undefined &&
+      estimate.quota - estimate.usage < bytes &&
+      !(await installed(profile))
+    )
+      throw Error(
+        "Insufficient browser space. Remove an offline pack or free storage first.",
+      );
+  }
+  const cache = install
+    ? await caches.open(cacheName)
+    : globalThis.caches && (await caches.has(cacheName))
+      ? await caches.open(cacheName)
+      : undefined;
+  const list = data(profile);
+  const roots = [...new Set(list.map((r) => r.key))];
+  const files: File[] = [];
+  const lines = ["<global> loop_mode=no_loop"];
+  let done = 0;
+  // One decode at a time. The normal instrument loader owns subsequent live PCM.
+  for (const row of list) {
+    current();
+    const bytes = await read(row, cache, signal);
+    current();
+    if (!install) {
+      const context = Tone.getContext();
+      const buffer = await context.decodeAudioData(bytes.buffer).catch(() => {
+        throw Error("This browser could not decode the FLAC recording.");
+      });
+      if (
+        buffer.numberOfChannels !== 2 ||
+        Math.abs(buffer.duration - row.frames / 48000) > 0.001
+      )
+        throw Error("Unexpected decoded piano format.");
+      const { blob } = await encodeWav(
+        buffer,
+        0,
+        {
+          metadata: {
+            title: credit,
+            creator:
+              "Alexander Holm · https://creativecommons.org/licenses/by/3.0/",
+          },
+        },
+        undefined,
+        signal,
+      );
+      const name = row.sha256 + ".wav";
+      files.push(new File([blob], name, { type: "audio/wav" }));
+      const i = roots.indexOf(row.key);
+      const lo = i === 0 ? 21 : Math.floor((roots[i - 1] + row.key) / 2) + 1;
+      const hi =
+        i === roots.length - 1 ? 108 : Math.floor((roots[i + 1] + row.key) / 2);
+      const region =
+        row.layer === 0
+          ? "trigger=release volume=-37"
+          : row.layer === 4
+            ? "lovel=1 hivel=" + (profile === "Lite" ? 79 : 55) + " volume=7"
+            : row.layer === 9
+              ? "lovel=56 hivel=96 volume=3"
+              : "lovel=" +
+                (profile === "Lite" ? 80 : 97) +
+                " hivel=127 volume=-2";
+      lines.push(
+        `<region> sample=${name} lokey=${lo} hikey=${hi} pitch_keycenter=${row.key} ${region} ampeg_release=0.35`,
+      );
+    }
+    progress(++done);
+  }
+  if (install) return;
+  const name = "Shogun Grand · " + profile;
+  const { instrument, samples } = await importSfz(
+    new File([lines.join("\n")], name + ".sfz"),
+    files,
+    signal,
+  );
+  current();
+  const track = makeTrack("piano", name, "grand");
+  const bank = samples.map((s, i) => ({
+    ...s,
+    name: credit + " · " + list[i].key + " v" + list[i].layer,
+    blobKey: project.id + ":sample:" + s.id,
+  }));
+  const def = instrument.definition!;
+  const assets = def.assets.map((a, i) => ({ ...a, blobKey: bank[i].blobKey }));
+  track.sampleInstrument = {
+    ...instrument,
+    blobKey: assets[0].blobKey,
+    definition: { ...def, assets, polyphony: profile === "Lite" ? 16 : 32 },
+  };
+  track.fx.reverb = 0;
+  if (action === "study") track.noteClips = [glassSteps()];
+  const p = store.state.project;
+  if (
+    !store.commitTrackEdit(
+      [...p.tracks, track],
+      "Add " + name,
+      track.id,
+      undefined,
+      {
+        samples: [...(p.samples ?? []), ...bank],
+        bars: Math.max(p.bars, action === "study" ? 4 : 1),
+      },
+    )
+  )
+    throw Error("Could not add piano.");
+}
