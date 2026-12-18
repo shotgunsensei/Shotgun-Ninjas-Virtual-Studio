@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — The direct key detector test passes its first program sample at frame zero. Full data includes active, bypass and release amplitudes.
+
 **[4.6 rc.3](../../docs/LOCAL_VERSIONS.md)** — Independent browser storage tests cover quota abort, stale writes, draft recovery and reowned media. Use STUDIO_SCORE_EVIDENCE to capture full-song render costs.
 
 **[4.6 rc.2](../../docs/SHOGUN_GRAND.md)** — See isolated 8–128 track JSON, seven viewport captures and on-demand pack timings. Measurements exclude physical devices.

@@ -27,6 +27,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
+import { EnvelopeEditor } from "./EnvelopeEditor";
+import { clipEnvelope, amplitude } from "../lib/audio/clipEnvelope";
 import { VAULT_DRAG_TYPE } from "../lib/creative/vaultDrag";
 
 const TIMELINE_ZOOM = [16, 24, 32, 48, 64, 96, 128];
@@ -320,6 +322,7 @@ export function Timeline() {
           <option value="time">Time</option>
         </select>
       </div>
+      <EnvelopeEditor />
       <TimelineScale.Provider value={pixelsPerBeat}>{arrangement}</TimelineScale.Provider>
     </div>
   );
@@ -1174,6 +1177,11 @@ function ClipActionItems({
     <>
       {isAudio && (
         <Item onSelect={() => {
+          window.dispatchEvent(new CustomEvent("studio:clip-envelope",{detail:{trackId,clipId}}));
+        }}>Gain and fades…</Item>
+      )}
+      {isAudio && (
+        <Item onSelect={() => {
           const store = getStore();
           if (store.state.isPlaying || store.state.isRecording || store.state.countingIn) {
             store.setStatus("Pause or stop before splitting an audio clip.", "info");
@@ -1424,6 +1432,14 @@ function NoteClipView({
   );
 }
 
+function envelopeLine(clip: AudioClip) {
+  const e=clipEnvelope(clip);
+  const scale=Math.max(1,10**(e.gainDb/20));
+  return [0,e.inSec-e.skipSec,e.spanSec-e.outSec-e.skipSec,clip.durationSec]
+    .filter(t=>t>=0 && t<=clip.durationSec)
+    .map(t=>100*t/clip.durationSec+","+(38-36*amplitude(e,t)/scale)).join(" ");
+}
+
 function AudioClipView({
   track,
   clip,
@@ -1567,6 +1583,11 @@ function AudioClipView({
           </button>
           <ClipResizeHandle edge="left" onMouseDown={leftResize.onMouseDown} />
           <ClipResizeHandle edge="right" onMouseDown={rightResize.onMouseDown} />
+          {clip.envelope && <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-5 h-9 w-full text-amber-300"
+            viewBox="0 0 100 40" preserveAspectRatio="none">
+            <polyline vectorEffect="non-scaling-stroke" fill="none" stroke="currentColor" strokeWidth="1.5"
+              points={envelopeLine(clip)} />
+          </svg>}
           <canvas
             ref={canvasRef}
             width={canvasWidth}

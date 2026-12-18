@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Ten bus insert types. Audio-driven sidechain compression with fixed ratio and detector, gain and linear fades on audio clips and overlapping crossfade pairs. General time stretching, equal-power curves and broader automation parity remain open.
+
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Two-tab stale write detection, per-project recovery, independent local versions and 25 editable genre projects. Remote edit reconciliation and hosted collaboration are unavailable.
 
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Available as an optional recorded instrument with two resource profiles. Reference, extended resonance and production WASM remain open.

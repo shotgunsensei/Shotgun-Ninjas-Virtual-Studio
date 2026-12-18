@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Share the clip gain stage and bus detector between the live player and offline graph. Preserve media when splitting.
+
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Version checks, media, project saves and recovery drafts share IndexedDB transactions. Snapshots use independent keys. Creating a library project leaves the active project pointer alone.
 
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — The lazy Sound Vault panel shares the existing importer, undo, project storage and export. The waveform reader now uses the Studio audio context.

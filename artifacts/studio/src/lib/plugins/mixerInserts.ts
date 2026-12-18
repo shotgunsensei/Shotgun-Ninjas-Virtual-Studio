@@ -38,6 +38,9 @@ export const MIXER_INSERTS: Readonly<Record<MixerInsertKind, Definition>> = {
   compressor: definition("compressor", "Compressor", [
     parameter("threshold", "Threshold", -100, 0, -24, "dB"), parameter("ratio", "Ratio", 1, 20, 4, ":1"),
   ], { "Parallel compression": { threshold: -30, ratio: 6, mix: 0.4 } }),
+  sidechain: definition("sidechain", "Sidechain compressor", [
+    parameter("threshold", "Threshold", -48, 0, -24, "dB"),
+  ], { "Gentle pocket": { threshold: -22, mix: 0.5 }, "Deep pulse": { threshold: -36, mix: 1 } }),
   amp: definition("amp", "Amplifier", [
     parameter("drive", "Drive", 0, 36, AMP_PRESETS.Clean.drive, "dB"),
     parameter("bass", "Bass", -12, 12, AMP_PRESETS.Clean.bass, "dB"),
@@ -63,7 +66,9 @@ export function normalizeMixerInsert(insert: MixerBusInsert): MixerBusInsert | u
     const optional = param.id === "mix" || param.id === "q" || param.id === "gain";
     return optional && !Object.hasOwn(insert, param.id) ? [] : [[param.id, getMixerInsertValue(insert, param)]];
   }));
-  return { id, kind, enabled: insert.enabled === true, ...(parameterVersion ? { parameterVersion } : {}), ...values } as MixerBusInsert;
+  const key = insert.kind === "sidechain" && typeof insert.keyTrackId === "string" && insert.keyTrackId.trim()
+    ? {keyTrackId:insert.keyTrackId} : {};
+  return { id, kind, ...key, enabled: insert.enabled === true, ...(parameterVersion ? { parameterVersion } : {}), ...values } as MixerBusInsert;
 }
 
 export function createMixerInsert(kind: MixerInsertKind, id: string, preset?: string): MixerBusInsert {

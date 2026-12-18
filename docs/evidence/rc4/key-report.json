@@ -1,0 +1,86 @@
+[
+  {
+    "key": 0.5,
+    "enabled": true,
+    "mix": 1,
+    "threshold": -24,
+    "auto": false,
+    "first": 0,
+    "before": 1.0000000461060015,
+    "active": 0.21172511496296123,
+    "later": 0.21172511496296123,
+    "released": 1.0000000461060015
+  },
+  {
+    "key": 0.5,
+    "enabled": false,
+    "mix": 1,
+    "threshold": -24,
+    "auto": false,
+    "first": 0,
+    "before": 1.0000000461060015,
+    "active": 1.0000000461060015,
+    "later": 1.0000000461060015,
+    "released": 1.0000000461060015
+  },
+  {
+    "key": 0.5,
+    "enabled": true,
+    "mix": 0,
+    "threshold": -24,
+    "auto": false,
+    "first": 0,
+    "before": 1.0000000461060015,
+    "active": 1.0000000461060015,
+    "later": 1.0000000461060015,
+    "released": 1.0000000461060015
+  },
+  {
+    "key": 0.5,
+    "enabled": true,
+    "mix": 0.5,
+    "threshold": -24,
+    "auto": false,
+    "first": 0,
+    "before": 1.0000000461060015,
+    "active": 0.6058625805344814,
+    "later": 0.6058625805344814,
+    "released": 1.0000000461060015
+  },
+  {
+    "key": 0.5,
+    "enabled": true,
+    "mix": 1,
+    "threshold": -12,
+    "auto": false,
+    "first": 0,
+    "before": 1.0000000461060015,
+    "active": 0.5967227730170909,
+    "later": 0.5967227730170909,
+    "released": 1.0000000461060015
+  },
+  {
+    "key": 0,
+    "enabled": true,
+    "mix": 1,
+    "threshold": -24,
+    "auto": false,
+    "first": 0,
+    "before": 1.0000000461060015,
+    "active": 1.0000000461060015,
+    "later": 1.0000000461060015,
+    "released": 1.0000000461060015
+  },
+  {
+    "key": 0.5,
+    "enabled": true,
+    "mix": 1,
+    "threshold": -24,
+    "auto": true,
+    "first": 0,
+    "before": 1.0000000461060015,
+    "active": 0.21172511496296123,
+    "later": 0.5967227730170909,
+    "released": 1.0000000461060015
+  }
+]

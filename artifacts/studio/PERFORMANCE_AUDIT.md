@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[4.6 rc.4](../../docs/CLIP_AND_SIDECHAIN.md)** — MIDI-triggered ducking could not follow recorded audio. A clip-level envelope must survive range playback and split edits without copying the original media.
+
 **[4.6 rc.3](../../docs/LOCAL_VERSIONS.md)** — The previous in-tab FIFO allowed independent tabs to commit stale projects. A shared draft slot could replace unrelated work. Silent autosave errors hid storage failures.
 
 **[4.6 rc.2](../../docs/SHOGUN_GRAND.md)** — Waveform decoding could open a separate context. The inspector could crowd the MOD tab. Check browser audio context count before imports and at startup, then verify the drawer on touch.

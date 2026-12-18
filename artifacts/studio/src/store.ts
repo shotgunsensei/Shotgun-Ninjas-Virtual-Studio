@@ -1132,7 +1132,7 @@ class Store {
             minLenSec,
             Math.min(maxLenSec, c.durationSec + deltaSec),
           );
-          return { ...c, durationSec: newDuration };
+          return { ...c, durationSec: newDuration, envelope: resizedEnvelope(c, newDuration) };
         }
         // left edge: shrinking moves start right and reduces durationSec by
         // the same musical amount; offsetSec advances so playback skips the
@@ -1152,6 +1152,7 @@ class Store {
           ...c,
           start: c.start + shift,
           durationSec: c.durationSec - shiftSec,
+          envelope: resizedEnvelope(c, c.durationSec - shiftSec),
           offsetSec: offset + shiftSec,
         };
       });
@@ -1299,6 +1300,7 @@ class Store {
       sourceDurationSec,
       start: atBeat,
       offsetSec: offset + leftDuration,
+      envelope: clip.envelope && { ...clip.envelope, skipSec: clip.envelope.skipSec + leftDuration },
       durationSec: clip.durationSec - leftDuration,
     };
     const audioClips = [
@@ -1413,13 +1415,9 @@ class Store {
       const beatsPerSecond = this.state.project.bpm / 60;
       const lengthBeats = audioSrc.durationSec * beatsPerSecond;
       const dup = {
+        ...audioSrc,
         id: newId(),
         start: audioSrc.start + lengthBeats,
-        durationSec: audioSrc.durationSec,
-        offsetSec: audioSrc.offsetSec,
-        sourceDurationSec: audioSrc.sourceDurationSec,
-        blob: audioSrc.blob,
-        blobKey: audioSrc.blobKey,
       };
       this.patchTrack(trackId, { audioClips: [...t.audioClips, dup] });
     }
@@ -2054,6 +2052,13 @@ export function makeTrack(
     // v4 Phase 11 defaults
     automationLanes: [],
   };
+}
+
+function resizedEnvelope(c: import("./types").AudioClip, seconds: number) {
+  if (!c.envelope) return undefined;
+  const {inSec, outSec, gainDb}=c.envelope;
+  const scale=Math.min(1,seconds/(inSec+outSec||seconds));
+  return {gainDb,inSec:inSec*scale,outSec:outSec*scale,spanSec:seconds,skipSec:0};
 }
 
 export function defaultProject(): Project {

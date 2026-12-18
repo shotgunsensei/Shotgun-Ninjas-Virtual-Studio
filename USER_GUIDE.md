@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+[Adjust gain and fades, crossfade overlapping takes and key a compressor from another track](docs/CLIP_AND_SIDECHAIN.md). Read the downgrade instructions before using older builds.
+
 ## Save a version or try a genre project
 
 Use Load → Save snapshot before a major edit. Restore copy puts a separate song in Your projects. If another tab saved first, use Project → Save as to keep this tab’s version. Keep a backup with samples outside the browser.

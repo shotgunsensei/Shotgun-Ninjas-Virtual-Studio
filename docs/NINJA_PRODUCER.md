@@ -1,5 +1,7 @@
 # Ninja Producer
 
+**[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Producer splits preserve the time offset within each original region envelope. The editor can modify these curves after the split.
+
 ## Local restoration
 
 Open the local audio tools instructions and download the Python helper if desired. For isolated digital spikes use `python producer-audio.py declick mix.wav`. Listen to the separate declicked.wav and import it manually if useful. The helper never replaces a project clip. Check percussion closely. Adjacent faults, clipping and scratches require other repair techniques. See the [audio review](NINJA_PRODUCER_AUDIO_REVIEW.md) for the measured scope.

@@ -1,3 +1,4 @@
+import { createKeyCompressor } from "./keyCompressor";
 import type { MixerBus, MixerBusInsert } from "../../types";
 import { createAmpProcessing, type AmpProcessing } from "./ampProcessing";
 import { busCompressorLatencySamples, nativeCompressorLatencySamples } from "./mixerDelayCompensation";
@@ -8,6 +9,7 @@ export type MixerInsertSlot = {
   settings: MixerBusInsert;
   node?: MixerInsertNode;
   amp?: AmpProcessing;
+  key?: ReturnType<typeof createKeyCompressor>;
   entry: GainNode;
   output: GainNode;
   dry: GainNode;
@@ -38,6 +40,7 @@ export function createMixerBusInsertChain(
     for (const slot of branch.inserts.values()) {
       for (const node of [slot.entry, slot.node, slot.dry, slot.wet, slot.output, slot.dryDelay]) node?.disconnect();
       slot.amp?.dispose();
+      slot.key?.dispose();
     }
     branch.gate?.disconnect();
     branches.delete(branch);
@@ -52,6 +55,7 @@ export function createMixerBusInsertChain(
     let previous: AudioNode = input;
     for (const insert of enabled) {
       let node: MixerInsertNode | undefined;
+      const key = insert.kind === "sidechain" ? createKeyCompressor(context) : undefined;
       const amp = insert.kind === "amp" ? createAmpProcessing(context) : undefined;
       if (insert.kind === "compressor") {
         const compressor = context.createDynamicsCompressor();
@@ -59,7 +63,7 @@ export function createMixerBusInsertChain(
         compressor.release.value = 0.15;
         compressor.knee.value = 10;
         node = compressor;
-      } else if (insert.kind !== "amp") {
+      } else if (insert.kind !== "amp" && insert.kind !== "sidechain") {
         const filter = context.createBiquadFilter();
         filter.type = insert.kind;
         node = filter;
@@ -76,11 +80,11 @@ export function createMixerBusInsertChain(
         dryDelay.connect(dry);
       }
       entry.connect(dryDelay ?? dry);
-      entry.connect(amp?.input ?? node!);
-      (amp?.output ?? node!).connect(wet);
+      entry.connect(amp?.input ?? key?.signal ?? node!);
+      (amp?.output ?? key?.signal ?? node!).connect(wet);
       wet.connect(exit);
       dry.connect(exit);
-      const slot = { settings: insert, node, amp, entry, output: exit, dry, wet, dryDelay };
+      const slot = { settings: insert, node, amp, key, entry, output: exit, dry, wet, dryDelay };
       apply(slot, insert);
       previous.connect(entry);
       previous = exit;
@@ -102,7 +106,8 @@ export function createMixerBusInsertChain(
       const enabled = bus.inserts?.filter((insert) => insert.enabled) ?? [];
       const currentIds = current && [...current.inserts.keys()];
       if (current && currentIds!.length === enabled.length && enabled.every((insert, index) =>
-        insert.id === currentIds![index] && insert.kind === current!.inserts.get(insert.id)?.settings.kind,
+        insert.id === currentIds![index] && insert.kind === current!.inserts.get(insert.id)?.settings.kind &&
+        (insert.kind !== "sidechain" || insert.keyTrackId === (current!.inserts.get(insert.id)?.settings as typeof insert).keyTrackId),
       )) {
         for (const insert of enabled) {
           const slot = current.inserts.get(insert.id)!;

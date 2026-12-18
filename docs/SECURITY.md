@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+**[Shared dynamics · rc.4](CLIP_AND_SIDECHAIN.md)** — Validate bounded clip gains and envelope times before compact restore. Key IDs remain local track references. No new network paths.
+
 **[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — Per-tab revision counters protect against stale cooperative local writers. They are neither access controls nor a substitute for backup. The existing same-origin and account-free model is unchanged.
 
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Verified, same-origin hashed piano files use an isolated removable cache. The downloader omits credentials, rejects redirects and validates size and digest before decoding. No additional server, identity, cloud access or storage migration.

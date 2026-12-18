@@ -198,6 +198,7 @@ function validateMixerBuses(value: unknown): Map<string, MixerBus> {
       if (insert.parameterVersion !== undefined && insert.parameterVersion !== MIXER_INSERTS[insert.kind].version) {
         invalid(`${insertPath}.parameterVersion`, "is unsupported");
       }
+      if (insert.kind === "sidechain") optionalFields(insert, insertPath, ["keyTrackId"], []);
       const values = Object.fromEntries(MIXER_INSERTS[insert.kind].parameters.flatMap(({ id: param, min, max }) => {
         const optional = param === "q" || param === "gain" || param === "mix";
         return optional && insert[param] === undefined ? [] : [[param, boundedNumber(insert[param], `${insertPath}.${param}`, min, max)]];
@@ -332,6 +333,16 @@ export function validateProjectImport(raw: unknown, brand?: unknown): void {
       number(clip.start, `${clipPath}.start`, 0);
       number(clip.durationSec, `${clipPath}.durationSec`, 0);
       optionalFields(clip, clipPath, ["name", "color"], ["offsetSec", "sourceDurationSec"], ["reversed"]);
+      if (clip.envelope !== undefined) {
+        const e = object(clip.envelope, clipPath + ".envelope");
+        boundedNumber(e.gainDb, clipPath + ".gainDb", -60, 18);
+        const span = number(e.spanSec, clipPath + ".spanSec", 0, true);
+        const skip = number(e.skipSec, clipPath + ".skipSec", 0);
+        const a = number(e.inSec, clipPath + ".inSec", 0);
+        const b = number(e.outSec, clipPath + ".outSec", 0);
+        if (a+b > span+1e-6 || skip+Number(clip.durationSec)>span+1e-6)
+          invalid(clipPath + ".envelope", "must cover the clip with non-overlapping fades");
+      }
       if (clip.recording !== undefined) {
         const recording = object(clip.recording, `${clipPath}.recording`);
         optionalFields(recording, `${clipPath}.recording`, ["mimeType"], []);

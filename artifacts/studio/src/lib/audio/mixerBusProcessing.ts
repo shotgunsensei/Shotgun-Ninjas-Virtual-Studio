@@ -1,3 +1,4 @@
+import { keySensitivity } from "./keyCompressor";
 import type { MixerBus, MixerBusAutomationLane, MixerBusInsert } from "../../types";
 import { MIXER_INSERTS, getMixerInsertValue, type MixerInsertParameter } from "../plugins/mixerInserts";
 import { ampParameterToNative, type AmpParameter } from "./ampProcessing";
@@ -49,6 +50,8 @@ function insertParams(slot: MixerInsertSlot, insert: MixerBusInsert, nyquist: nu
     const value = getMixerInsertValue(insert, descriptor);
     if (name === "mix") {
       params.push({ name, param: slot.wet.gain, value }, { name, param: slot.dry.gain, value, convert: (value) => 1 - value });
+    } else if (slot.key) {
+      params.push({ name, param: slot.key.threshold, value, convert: keySensitivity });
     } else {
       const param = slot.amp ? slot.amp.params[name as AmpParameter]
         : name === "q" ? (slot.node as BiquadFilterNode).Q
@@ -249,7 +252,19 @@ export function createMixerBusProcessing(context: BaseAudioContext, initial: Mix
     input,
     output,
     setSettings,
+    bindKey(id: string, source: AudioNode, active: boolean) {
+      for (const slot of insertChain.activeInserts.values()) {
+        if (slot.settings.kind === "sidechain" && slot.settings.keyTrackId === id)
+          slot.key?.bind(source,active);
+      }
+    },
+    keyReduction(id:string) { return insertChain.activeInserts.get(id)?.key?.read(); },
     setTiming(input: number, output: number): boolean {
+      let offset = input;
+      for (const slot of insertChain.activeInserts.values()) {
+        slot.key?.align(offset);
+        if (slot.settings.kind === "compressor") offset += nativeCompressorLatencySamples(context.sampleRate)/context.sampleRate;
+      }
       const changed = input !== inputLatency || output !== outputLatency;
       inputLatency = input;
       outputLatency = output;
