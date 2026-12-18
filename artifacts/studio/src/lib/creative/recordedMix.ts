@@ -10,7 +10,7 @@ import {
 import mixes from "./recordedMixes.json";
 import type { Fret } from "./fretNames";
 
-export type MixSource = boolean | Wind | Bow | Fret;
+export type MixSource = boolean | Wind | Bow | Fret | "hand";
 export function recordedMix(source: MixSource) {
   return typeof source === "string"
     ? mixes[source]

@@ -182,6 +182,13 @@ export default function CreditsPage() {
           </p>
         </section>
         <section className="text-sm leading-relaxed">
+          <SectionHeader>Palm Room</SectionHeader>
+          Hand percussion by Versilian Studios from the Versilian Community Sample Library
+          {" · "}<a className="underline" href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>.
+          Studio selected, edited and mapped eight sounds with three recorded velocities and alternating takes.
+          {" "}<a className="underline" href="/hand/manifest.json">Recording inventory</a>
+        </section>
+        <section className="text-sm leading-relaxed">
           <SectionHeader>Forge Room</SectionHeader>
           <a className="underline" href="https://github.com/freepats/muldjordkit/releases/tag/2020-10-18">MuldjordKit by Lars Muldjord, FreePats edition of 18 October 2020</a>
           {" · "}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.

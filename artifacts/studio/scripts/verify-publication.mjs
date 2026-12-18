@@ -65,6 +65,7 @@ for (const session of sessions) {
 }
 const instruments = new Map();
 for (const [pack, expected, banks, notice] of [
+  ["hand", 48, 1, /^(?:LICENSE|README)\.txt$/],
   ["fret", 240, 4, /^[a-z0-9-]+\.txt$/],
   ["wind", 282, 5, /^(?:LICENSE|Readme\.txt|README\.md)$/],
   ["bow", 307, 4, /^(?:LICENSE|Readme\.txt|README\.md)$/],
@@ -95,6 +96,7 @@ const media = [
   "fret/manifest.json",
   "bow/manifest.json",
   "wind/manifest.json",
+  "hand/manifest.json",
   ...instruments.keys(),
   ...sessions.map((item) => "sessions/" + item.file),
   "forge/manifest.json",

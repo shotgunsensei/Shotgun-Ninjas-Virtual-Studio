@@ -1,4 +1,13 @@
 {
+  "hand": {
+    "version": 1,
+    "name": "High Tide",
+    "summary": "Roll off stage rumble below 72 Hz and lift the hand strikes around 3.2 kHz.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 72, "q": -3 },
+      { "kind": "peaking", "frequency": 3200, "q": 1.25, "gain": 2.25 }
+    ]
+  },
   "flute": {
     "version": 1,
     "name": "Gossamer",

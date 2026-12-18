@@ -12,7 +12,7 @@ These are release candidates. A successful desktop run does not qualify a phone,
 
 The rc.12 [sampled bass](evidence/rc12/Hollow-Five.png) was added with MIDI, [frozen](evidence/rc12/Frozen.png), restored and [exported](evidence/rc12/Export.png) on the production site. [Independent decoding](evidence/rc12/Jetty.json) confirmed a 13-second stereo 24-bit FLAC at 48 kHz. The Studio demo plays alongside the new study.
 
-Publication receipts for the next candidates are appended to [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39), [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40) and the true-peak pull request after checking each live build. The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+Publication receipts for the next candidates are appended to [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39), [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40), [PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41) and the Palm Room pull request after checking each live build. The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
 
 ## Short desktop playback runs
 
@@ -40,11 +40,19 @@ A separate local rc.16 exercise downloaded Hollow Five, reopened it offline, ins
 | iOS Safari | Independent control failures on both simulator profiles. See findings below. | Physical iPhone, iPad and successful simulator end-to-end pass |
 | 320 × 568 and 390 × 844 | Chrome touch emulation. See [seven sizes and nine workspaces](evidence/layout14/README.md). | Native Android Chrome and iOS, Bluetooth routes, device microphones, background recovery and home-screen updates |
 
+### Native harness changes in rc.17
+
+A simulator that accepts the typing command but keeps the independent field focused, unchanged and without a single event now records a separate failed control and continues the Studio checks for diagnosis. A failed trusted click still halts the run. A deferred failure always returns a failing job. No JavaScript text substitution or synthetic input is used. The [desktop rc.16 job](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50359568798/job/155358447639) timed out comparing the new title before requesting Save. This does not establish a failed write. The desktop driver now records length and focus after clear and on failed entry.
+
 ### iPhone simulator investigation
 
 The [rc.10 iOS 18 log](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50349596798/job/155324141308) passed a trusted button, started Studio and detected output. The title assertion failed before Save. After explicit gesture release and removal of an artificial hold, the harness tested only a plain input before loading the application. In [rc.13 iOS](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50353358814/job/155336865853) and [iOS 18](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50353358814/job/155336865840) the field received focus but retained its initial text with zero input events after SafariDriver reported the key command. This isolates an input infrastructure blocker. Do not mark the application as passed or infer lost project data. Keep the trusted click, trusted input, actual audio and both update consents as separate requirements.
 
-## Release inventory through rc.15
+## Release inventory through rc.17
+
+The [hand percussion bank](PALM_ROOM.md) adds 48 mappings. The [ten-inventory audit](evidence/hand/pcm-audit.md) covers 1,637 delivered audio files with 1,603 distinct source PCM fingerprints and 401,732,391 delivered bytes. A separate comparison matched 15 conga takes to 30 edited mono files. These totals describe audited deliveries and exclude preview files. Use the [export ceiling](TRUE_PEAK.md) on short final stereo integer renders. The effects inventory below covers native bus inserts only.
+
+### Baseline before the hand percussion bank
 
 The preset registry has 45 melodic entries and 19 sound packs. The authored Vault list has 49 recipes, including 27 audio loops, 10 one-shots, four drum patterns, six melodies or progressions, one instrument setting and one effect setting. There are 498 on-demand Vault audio files, 25 editable genre scores and seven reference sessions. These categories overlap. Scores, multiple versions and components of a sample map must stay out of any distinct-asset total.
 

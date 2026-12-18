@@ -27,6 +27,7 @@ export function ShogunGrand(props: PackProps) {
     <>
       <RecordedPack {...props} />
       <RecordedPack {...props} family="kit" />
+      <RecordedPack {...props} family="hand" />
       <RecordedPack {...props} family="fret" />
       <RecordedPack {...props} family="bow" />
       <RecordedPack {...props} family="wind" />
@@ -46,6 +47,13 @@ const sections = {
   kit: {
     initial: "Forge",
     title: "Forge Room",
+    label: "",
+    instruments: [],
+    Icon: Drum,
+  },
+  hand: {
+    initial: "hand",
+    title: "Palm Room",
     label: "",
     instruments: [],
     Icon: Drum,
@@ -86,8 +94,20 @@ function RecordedPack({
   const selectable = instruments.length > 0;
   const [profile, setProfile] = useState<Profile>(initial);
   const source =
-    isWind(profile) || isBow(profile) || isFret(profile) ? profile : drums;
-  const instrument = typeof source === "string" ? names[source] : undefined;
+    profile === "hand" || isWind(profile) || isBow(profile) || isFret(profile)
+      ? profile
+      : drums;
+  const instrument =
+    source === "hand"
+      ? {
+          name: "Palm Room",
+          title: "Harbor Steps",
+          credit: "Versilian Studios · VCSL",
+          info: "Conga and bongo · 8 pads · 3 velocity layers · 2 alternating hits. Muted bongo strikes close the open sound on the same drum.",
+        }
+      : typeof source === "string"
+        ? names[source]
+        : undefined;
   const name = instrument?.name ?? title;
   const mix = recordedMix(source);
   const [withMix, setWithMix] = useState(false);
@@ -128,7 +148,7 @@ function RecordedPack({
       if (action === "remove") {
         await removeShogun(profile);
         setMessage(
-          selectable
+          instrument
             ? "Offline instrument removed. Saved projects keep their own audio."
             : drums
               ? "Offline kit removed. Saved projects keep their own audio."
@@ -167,38 +187,42 @@ function RecordedPack({
       <summary className="cursor-pointer text-sm font-semibold text-amber-100">
         <Icon className="inline mx-2 size-4" /> {title}{" "}
         <span className="ml-2 inline-block text-xs font-normal text-muted-foreground">
-          {selectable
-            ? instruments.length + " recorded instruments"
-            : drums
-              ? "Recorded acoustic kit"
-              : "Recorded concert piano"}
+          {profile === "hand"
+            ? "Recorded hand percussion"
+            : selectable
+              ? instruments.length + " recorded instruments"
+              : drums
+                ? "Recorded acoustic kit"
+                : "Recorded concert piano"}
         </span>
       </summary>
       <div className="grid gap-2 py-2 text-xs">
         {instrument ? (
           <>
-            <label className="grid gap-1">
-              {label}
-              <select
-                aria-label={label}
-                className="min-w-0 w-full rounded border bg-background p-2"
-                value={profile}
-                disabled={busy}
-                onChange={(e) => {
-                  if (ownsPreview) audition(source, withMix);
-                  setCached(undefined);
-                  setMessage("");
-                  setWithMix(false);
-                  setProfile(e.target.value as Profile);
-                }}
-              >
-                {instruments.map((id) => (
-                  <option key={id} value={id}>
-                    {names[id].name} · {names[id].family}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {selectable && (
+              <label className="grid gap-1">
+                {label}
+                <select
+                  aria-label={label}
+                  className="min-w-0 w-full rounded border bg-background p-2"
+                  value={profile}
+                  disabled={busy}
+                  onChange={(e) => {
+                    if (ownsPreview) audition(source, withMix);
+                    setCached(undefined);
+                    setMessage("");
+                    setWithMix(false);
+                    setProfile(e.target.value as Profile);
+                  }}
+                >
+                  {instruments.map((id) => (
+                    <option key={id} value={id}>
+                      {names[id].name} · {names[id].family}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <p>{instrument.info}</p>
             {isWind(profile) && (
               <p>

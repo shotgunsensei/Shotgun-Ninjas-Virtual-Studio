@@ -1,0 +1,281 @@
+{
+  "schema": "studio-pcm-fingerprints/extension-1",
+  "scope": "Ten primary audio inventories. Totals and pairs cover the full set. Append these Palm Room rows to the base rows. Excludes archive mirrors, previews, MIDI, kit aliases and mix variants.",
+  "limit": "Fingerprints identify matching decoded samples. They do not count distinct performances or prove independence after edits, resampling or transposition. Includes loops and sampled synthesizers.",
+  "method": {
+    "Pcm32": "SHA-256 of float64 decoded samples scaled by 2^31 and truncated to interleaved little-endian signed PCM32, without rate or channel headers.",
+    "Mono16": "SHA-256 of channel mean, exact zero edges removed, peak normalized to 32760, truncated to little-endian signed PCM16.",
+    "id": "Catalog, bank and zero-based manifest row. Source columns describe the original before editing. The source root for factory, vault and acoustic is the shipped file."
+  },
+  "files": 1637,
+  "deliveredBytes": 401732391,
+  "catalogs": {
+    "factory": {
+      "manifest": "samples/factory/vcsl/SOURCES.json",
+      "files": 62,
+      "bytes": 106304651
+    },
+    "vault": {
+      "manifest": "vault/credits/provenance.json",
+      "files": 498,
+      "bytes": 218016153
+    },
+    "acoustic": {
+      "manifest": "acoustic/MANIFEST.json",
+      "files": 36,
+      "bytes": 8418808
+    },
+    "afterglow": {
+      "manifest": "afterglow/Processed.json",
+      "files": 40,
+      "bytes": 23333948
+    },
+    "shogun": {
+      "manifest": "shogun/manifest.json",
+      "files": 64,
+      "bytes": 4514624
+    },
+    "forge": {
+      "manifest": "forge/manifest.json",
+      "files": 60,
+      "bytes": 5096480
+    },
+    "fret": {
+      "manifest": "fret/manifest.json",
+      "files": 240,
+      "bytes": 11764947
+    },
+    "bow": {
+      "manifest": "bow/manifest.json",
+      "files": 307,
+      "bytes": 10617467
+    },
+    "wind": {
+      "manifest": "wind/manifest.json",
+      "files": 282,
+      "bytes": 12374140
+    },
+    "hand": {
+      "manifest": "hand/manifest.json",
+      "files": 48,
+      "bytes": 1291173
+    }
+  },
+  "distinct": {
+    "deliveredSha256": 1637,
+    "sourceSha256": 1637,
+    "sourcePcm32": 1603,
+    "sourceMono16": 1603,
+    "deliveredPcm32": 1637,
+    "deliveredMono16": 1637
+  },
+  "matchingSourcePairs": [
+    [
+      "fret/nylon/156",
+      "vault/Spanish Classical/000"
+    ],
+    [
+      "fret/nylon/157",
+      "vault/Spanish Classical/001"
+    ],
+    [
+      "fret/nylon/158",
+      "vault/Spanish Classical/002"
+    ],
+    [
+      "fret/nylon/159",
+      "vault/Spanish Classical/003"
+    ],
+    [
+      "fret/nylon/160",
+      "vault/Spanish Classical/004"
+    ],
+    [
+      "fret/nylon/161",
+      "vault/Spanish Classical/005"
+    ],
+    [
+      "fret/nylon/162",
+      "vault/Spanish Classical/006"
+    ],
+    [
+      "fret/nylon/163",
+      "vault/Spanish Classical/007"
+    ],
+    [
+      "fret/nylon/164",
+      "vault/Spanish Classical/008"
+    ],
+    [
+      "fret/nylon/165",
+      "vault/Spanish Classical/009"
+    ],
+    [
+      "fret/nylon/166",
+      "vault/Spanish Classical/010"
+    ],
+    [
+      "fret/nylon/167",
+      "vault/Spanish Classical/011"
+    ],
+    [
+      "fret/nylon/168",
+      "vault/Spanish Classical/012"
+    ],
+    [
+      "fret/nylon/169",
+      "vault/Spanish Classical/013"
+    ],
+    [
+      "fret/nylon/170",
+      "vault/Spanish Classical/014"
+    ],
+    [
+      "fret/nylon/171",
+      "vault/Spanish Classical/015"
+    ],
+    [
+      "fret/nylon/172",
+      "vault/Spanish Classical/016"
+    ],
+    [
+      "fret/nylon/173",
+      "vault/Spanish Classical/017"
+    ],
+    [
+      "fret/nylon/174",
+      "vault/Spanish Classical/018"
+    ],
+    [
+      "fret/nylon/175",
+      "vault/Spanish Classical/019"
+    ],
+    [
+      "fret/nylon/176",
+      "vault/Spanish Classical/020"
+    ],
+    [
+      "fret/nylon/177",
+      "vault/Spanish Classical/021"
+    ],
+    [
+      "fret/nylon/178",
+      "vault/Spanish Classical/022"
+    ],
+    [
+      "fret/nylon/179",
+      "vault/Spanish Classical/023"
+    ],
+    [
+      "fret/nylon/180",
+      "vault/Spanish Classical/024"
+    ],
+    [
+      "fret/nylon/181",
+      "vault/Spanish Classical/025"
+    ],
+    [
+      "fret/nylon/182",
+      "vault/Spanish Classical/026"
+    ],
+    [
+      "fret/nylon/183",
+      "vault/Spanish Classical/027"
+    ],
+    [
+      "fret/nylon/184",
+      "vault/Spanish Classical/028"
+    ],
+    [
+      "fret/nylon/185",
+      "vault/Spanish Classical/029"
+    ],
+    [
+      "fret/nylon/186",
+      "vault/Spanish Classical/030"
+    ],
+    [
+      "fret/nylon/187",
+      "vault/Spanish Classical/031"
+    ],
+    [
+      "fret/nylon/188",
+      "vault/Spanish Classical/032"
+    ],
+    [
+      "fret/nylon/189",
+      "vault/Spanish Classical/033"
+    ]
+  ],
+  "columns": [
+    "id",
+    "sourceRoot",
+    "sourcePath",
+    "license",
+    "deliveredBytes",
+    "deliveredSha256",
+    "sourceSha256",
+    "sourceRate",
+    "sourceChannels",
+    "sourceFrames",
+    "sourcePcm32",
+    "sourceMono16",
+    "deliveredPcm32",
+    "deliveredMono16"
+  ],
+  "base": {
+    "audit": "docs/evidence/wind/pcm-fingerprints.json",
+    "canonicalSha256": "32ad54f292b4b868473d2b034c6a89a3b1c03fbb6a3e0ef4b4b0630d3aefc30a",
+    "files": 1589
+  },
+  "rows": [
+    ["hand/High bongo/000","hand","Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v1_rr1_Mid.wav","CC0-1.0",19563,"0181a3588fc554c4b435016560fd496d5bc2f5a538d65fa88cd95359cf4ed7d8","7ebcd2149e8a75189446afba67c96b58f42757bf7aa355364f2e11cee705f33f",44100,2,36648,"9000fff151e7f5fc1b95dd3b7a37ff7306b293cc96a32fa1edf77202b895fc6b","842148b05c2315146cbcd9356cb7fd08b7680a8ec30d2353f8c745c7b566f144","f3a0451ea3ca1f8576bd78314b9a1f01b62c97f1aee59117b56cc34db67af2f2","501fde1ae6991cb5811fff8d435e13fc0835652e22353bcc4d047588036a6d7e"],
+    ["hand/High bongo/001","hand","Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v1_rr2_Mid.wav","CC0-1.0",21531,"14f57585cea814092ab0dd6596dc1fb7aa0cc65f1df119507c7f48a1c7d3032b","4905c0cee5db34c8edfc49aa51d93f4a7d2a823190eaa12d2500515639a42cf3",44100,2,49845,"2ed1e33d52d3517709041a0245c9024afcf4022bc4617c17e2f2192656647f0d","5537c6f2c7c1e083eeb7f15facb814317f7f440029a9787f5db118ecae06eb4c","22ecbcc7446b89da73771a9aeff90fa480aeb82a97a009e82008789d34255d47","efc19fc0d07bcfcf3c190503804f39e742dd52b3d9530a35c38d285b2f6c1702"],
+    ["hand/High bongo/002","hand","Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v2_rr1_Mid.wav","CC0-1.0",25661,"d7b85098507e77828a5aa56d91115c4ae6118c2c733d627ad494ee7f466bba34","dd9b6239a151702966a995937f74ac022c9bb950c967277fbd16beaced0c9e1a",44100,2,52313,"38412f3240ab1d4e41c50ef0f20d40dccfc7817bb2a87aac978e906c92b7ffc5","c6eae13e495ccb72e317d040640ac57f46ffe25d1d5c42a11a762613248914c1","c61c1f4b6e945dbbeffcc5a3475ede4da79cf7d0a6cef5d58869f44e85f68fd9","3d172b335879ad3b38e26dbd42a5770f6e944439453d564e357e9abf0d343476"],
+    ["hand/High bongo/003","hand","Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v2_rr2_Mid.wav","CC0-1.0",23404,"7783c9a32d57e4c1c9ea6d125a61ae01db25ee0d8378065ab7eb0c737ebea4ed","03d4653d70e2180643872da4ebb94845f4da81b8d8f9ba2c7df3a611bd9d65ac",44100,2,44403,"dccd18f8ed55f6355b4f7a981556246b0e346e3fa0cf70e557b54a6846352c2f","0ac146d9d639aa959d04fa323bc9249ed29b80487af6ec110b68f1d667a01f2d","3ac694e2f7848acdcaa1f821d27effeccf5e7c1eb93e4bec5eb2c4abc64bf992","d214002591619436229dbc5bee35a62a1b65ce75cd0eb93bd3151f2c8e738860"],
+    ["hand/High bongo/004","hand","Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v3_rr1_Mid.wav","CC0-1.0",33965,"e95afc2c0952e9bd58f8384feb67da36bae044ec1b1e358f19ba2613b58b296c","e93ed5c0fbafc3f122ced7c56c3f08021d8616e96c81c42aa62c5f368111d001",44100,2,51276,"2b2e92e843254a48f36d8b4ceb8b9c140596509b455ba05347f9a971e28aafc8","aca8c2a8b9443ebb6b70ad0317d10651e185cfd1e4b797bcad2a56bad4935ad6","2a6b1b76e6fbdd199ddc5d5b26145b71dea383c6a2acbee2a79b04b9c80f9907","c3a2d17c6108f06b596203d437d4d13267f7cca30a3017dfd83b99baeb6a99bf"],
+    ["hand/High bongo/005","hand","Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v3_rr2_Mid.wav","CC0-1.0",31004,"42deeca212382860d89795fd47cc870bf9f234947727553685569e3c36fbbb1a","e0c143a2d32aca5430ffe2254c699b772ecfeaf6eef9d4c414365b538f693916",44100,2,46660,"d422ec29dddc57b1d54280f15c4fee9098a3f81d413f45758540e83a85067d29","c182996be24aa436e3f7edf82157c5bd2a5d1b38b334a1b6908a61d2c7efe356","e64b927cbe7a8ba8826ff881ab70cb345fd212ba01d8a20f7f0835e0985a9b7c","a3517cf9d85852f8c8e4040197bf42111a5d9f0b4a4ba192f65d3333529547bf"],
+    ["hand/Low bongo/006","hand","Membranophones/Struck Membranophones/Bongos/BongoL_Hit1_v1_rr1_Mid.wav","CC0-1.0",22020,"1eb79f776dc167f97d5b48690d663bba043e4ee8b00f36a9d0639e008b78c5b3","746f5c4d37cf956c083f0c98b74dd7b6f7daeda6405d7b1534bbc56f1b741e4a",44100,2,46583,"6182ee1288f67317907c61cb8d96f247dda5297f84ac8f245a211bda93f98797","866a66b0f652019b59b706dfa800cae57be583164d29c9d35eda15bce1c02869","794106f0a537575e476371d74bd82d55185671a736fef626c9c7b27a4344c2c7","5eb956652f249e9fe077baff4ce9e6a44c44fc167f438984235d61ba103aed9a"],
+    ["hand/Low bongo/007","hand","Membranophones/Struck Membranophones/Bongos/BongoL_Hit1_v1_rr2_Mid.wav","CC0-1.0",20025,"b707e01636247272fc3acb1ccfb5a25d15fc294f03d6b1c6e9034c6393f78ef7","30c83a15eb158a8114ada571c196027691cf205d9fd55423d4405a65b94dc231",44100,2,43220,"06decc6282ee05aa26c83c88d65a2723976786489766ba9b5f6cec316597bedc","6bb530898795ba1083743467c1ad87701e7bb06c6f7b3ac5da9c701933cbdd60","a47603a8fe84efe9c39beef9af2d5eef1993511900e37ed95b340e7ff08683da","2228f4f85a5349d92cf2c22807eded33abdebd142e067d17e971f56a8b799ae9"],
+    ["hand/Low bongo/008","hand","Membranophones/Struck Membranophones/Bongos/BongoL_Hit1_v2_rr1_Mid.wav","CC0-1.0",23089,"38a86b56ed1730468a22ecbc1ab8f4b3815605bca4eecfaa1e500acbc3184759","0ee22ac30a27a1e91fbba58e0c4b36b28ea6c508dad5f11b10bdb9db07f2b443",44100,2,42154,"582cd789949d605fe3bd49b0eeb886526df7ab1de82f42e250359e395c03d533","2d5f73a23903ec496b1550834ef5cf8abcd67e64cefc76397e8d0d89eeebc022","15e9d3faa6b4ffec44af5afb211691cb854467a9ab71d426e7c5c09c603b090b","0a179027772952c21e0916fbd7332314c6607c562bf1632517a2ba470ea51e91"],
+    ["hand/Low bongo/009","hand","Membranophones/Struck Membranophones/Bongos/BongoL_Hit1_v2_rr2_Mid.wav","CC0-1.0",28988,"956cd64fb790d831128babd6627f2f5b6d097b5705eb051d4081a98ca7181324","0933627d939145e57ff95e93ce3618b0c35f8de6ed6f0f4bfad42f8dd66f8fa5",44100,2,52298,"702ad88f778ec4825dc608c86dd5452a8541c83d5f6f7c687f1b98f45f48fdf5","9559f134a034f56080e56beb4ec82a4d2cc8819df601c7906da967b16bbe0c40","51455e7a46b968cda09650ada7df14495a6baef84431bdc71a81543c16d48d6d","8a5028f3d6d85872a034749f3e6a04a832f1e3fe3531ebc8b88b4dabf5b5f22c"],
+    ["hand/Low bongo/010","hand","Membranophones/Struck Membranophones/Bongos/BongoL_Hit1_v3_rr1_Mid.wav","CC0-1.0",34421,"19a98a1ac488ccd3bc4bba86b4caabd8bd64b5b7b72e7883b5367d8aa6b62f9e","07986a1bc54b31dafd9c7dc250e42a613977b320b33b2e4652d21332064de4eb",44100,2,52280,"1367f4fdc188bbdfc2104e117f79d4bf47233fbcdb8fedbed6c51c30e8f29894","5f333aac065fedd4eb8e5521fd15df3629d33ed3dd664ef7ef22b2027eefa4c1","5229329cb16585fd706d90c0420db0495a6b023f2c00706f3d28f02c68f4ae09","9841a7a3d779ca3bbee8331224fc377e23dc2fe67ea4713c664ef55c212439ff"],
+    ["hand/Low bongo/011","hand","Membranophones/Struck Membranophones/Bongos/BongoL_Hit1_v3_rr2_Mid.wav","CC0-1.0",35219,"fc035002524470c7aa0ae670dcff2250da841237f58e34902fa30383928ae825","da93f8eba020d57ec57c27505f4132c346900aee6a5f76e9754d01c93658a226",44100,2,51458,"e8290e48d305074f6b6753f482ee2b8c161ab61a52c8911255731c79509c96df","d211416ce92e1900079a97811ee64260a6a2fbd1475b842a09a6480cc8ddff72","90aaf97994fc8e2754cdeb50ca7aa6cab2b1733aaad9386d6f88ab2e9d389317","eab531f0212619cec970d783a4bad2ceab5f82df711f37f07c4a018af1445e21"],
+    ["hand/Tumba FM/012","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitFM_v2_rr1_Sum.wav","CC0-1.0",14515,"5b36df79043f18165f1289bfba7c42e6a032b6e157829d376a69c40a8a932492","4922a55ed8fe85b274d186bd3a3b946743c099b045f129f9031c9ab3f04a6a2b",44100,2,23363,"6020cc6a02672177b6a483d5f04862b07fb6b11cd2c73c76cfbc1afd46938555","80f5386e4180a9505a6033544c8e2b86405b7d7d49b9002aa8fc8b045672c9b5","7b68532afd89f5da78f08cbb636c6f700cde2247c2c53b8bc93b55d832f43957","762042f4c8a88a9e78af4f0574515f397ca94134a0bcc7defedea8df64a8dd82"],
+    ["hand/Tumba FM/013","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitFM_v2_rr2_Sum.wav","CC0-1.0",15325,"6f78b8b0fcd66813e23d142df630fa75005a0171d316c62dc42f27c19e31894f","4036f87cf824ebb85246eb30c0f10b11e191bf0ffdf806701ee686125ca1e581",44100,2,22746,"c6b8633df3af916c58829bc1d6b18f2aff490d0c1183624de77f2608e9017552","ef691013bbe7f3587acea9293a8ebf2d5b47a84fea3ebd0d3c8103fec9b030d1","65b4137094e390f02e1b024d35bd80617fd609696cb8972aaab90f6118a7d2d5","d4cf94c7d9f4302224a8580e9d212fc4c390818da92e9e4763aefe51d14bb9b6"],
+    ["hand/Tumba FM/014","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitFM_v3_rr1_Sum.wav","CC0-1.0",21711,"37867e84391cf37e188c837c912984b6439c826f3488c7cb4a61aed4533bae5e","5573840d97955f2efb0115f48f57b2a12f5ac04e03aea8a69f27c3f9fd64a017",44100,2,23009,"6460e9519c863065a41153b649447f54c0c6164e5dac2af288c01a029b158d86","a9f5aa40efe10f947eeeba1086f2fd5904bb1c5b808c828bfb34ce70563a0224","f3a465e981800c2a8bf174cbea1da46d1bfa5a0a7d16ff191836a570ba1529d5","f327e8f6e738ba71063b4c632d96dca8a89d4040d91884428dff2a9329c630e9"],
+    ["hand/Tumba FM/015","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitFM_v3_rr2_Sum.wav","CC0-1.0",21246,"f233ad59c0c18cbf6859313f69a4c9337efa0df96efea2bfa27be012387d1907","ff8bd303ab93f22603c4069411bbf1e86ea1f255644130f9d002d71121d90e72",44100,2,24541,"a6fcce184321d3e82477f01dd9b2d29d413ca94bd63864e6006701eeb55f540f","b3e76404978c1b873dfaa85a351f0faa22becd6d8890c8bcda77b406cd566209","42327c1e8743794f6e0cfe09257445940c9427b9495d0a57733a3014a2837d84","32cb46d85b9dbce1cf2a67c926022339207f4a65cb9d31a8bc85977fd9e98e7b"],
+    ["hand/Tumba FM/016","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitFM_v4_rr1_Sum.wav","CC0-1.0",32307,"f86e9e39ad2cb3150e8774080f70f19448ab1091c162739dbbda431dc2133ff5","42b97753c25cbd8f46a1785610162f03a22e4cd4b6ac8b7cb2c0f5c8c0e882a5",44100,2,38652,"5bee59777ad78cfd1a0ccc1cd47f5fc6da14ca10f5db06250e29b175d6234f56","cdb66429ef8a414576dd52471463a2e9219c0674c94b74805b7b49e2b7e4ff19","803c9c8a3d84e50b1c84efb8338b5571f9d375ee9afdc6d28417d1bd45e6101b","4a118833911f10dd74a54079e6bc157fd054f961213fe09c01485fe32a69214c"],
+    ["hand/Tumba FM/017","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitFM_v4_rr2_Sum.wav","CC0-1.0",34587,"ea37752a89438f02aae8bbd52444a11282cadeed73078cfa98182074c9431e57","bdb4dec16fa317f76ad2cfdc805d35c39119d2e4fc09192502f000f0f84664fd",44100,2,40094,"a9b29fa671be48af4d4650e17b874cf010a60faffa3f07f9d64eadf797ad7cb0","ae705d528bb3374acfcc6b5fc38eeb996c8e6baa419551f52ddb34a0bcaf0f03","911be94b96cfc8f167d7b320ed8a66177b2b1b0e29f3f122b402735253500ad6","d48ef11acd82cce36bd16efd4bfc026814e14ac0b3efe45b2c2135d13d3a10a5"],
+    ["hand/Quinto/018","hand","Membranophones/Struck Membranophones/Conga/Quinto_HitN_v1_rr1_Sum.wav","CC0-1.0",20101,"b98823082450a30c52175c092e08e970ad5dc2cb8d5bceea6280761c564941db","7ee442ad7d604433afebbb648e6dde63b7ca969973b2a215cfa26f104d597ed8",44100,2,29272,"f281a4ca073f8ae9bc008600fdeda1bb909407ec81d5c5cc0b782f2d5a3da43c","265ec2f6181a815de523584b4ca946c9d472c7b2bb326cc101294cbb628dcd3f","89cbd3a4ef6e224bb6d7b634e02964c5597acd2a46910d9d7463427f5b235c16","33c8df236555f4a7f1cbeb8145b64ec5d5c60419146672d06f600437593524e1"],
+    ["hand/Quinto/019","hand","Membranophones/Struck Membranophones/Conga/Quinto_HitN_v1_rr2_Sum.wav","CC0-1.0",24061,"c47f88bf2c2e6d575ec81ba1da15e4dd75bc54cac63953bb0271d28c6342fb06","e2db1d64cef5f96d5fc484e926273c90aeef4dc39836dc80570f1932bd613fcd",44100,2,40973,"796cf3ea614575c77fda0b4bd11770be74eac3e3bcec737567aa80d5aae264f5","071bc38801c70c56d5fcf69f54ac4f0ed50c2c78fbb6fbfe30c5c3b9c88de8b0","6031cf6ff9eb12e65f1d93957474c1f5c14abb93e24b2da302446f3d65453fac","351a103f23fb8bdd724a5def0ed18f487e2d39824493299d4ecd0da8241b6105"],
+    ["hand/Quinto/020","hand","Membranophones/Struck Membranophones/Conga/Quinto_HitN_v2_rr1_Sum.wav","CC0-1.0",25445,"aad2a3374c5c05d7959cc7fd968adc44ce3c4fd60f3c3b13beb536e3fa483f82","ccbc9514d58b0a18af1aff2cabd29be7516ecb5790c9bcb707be67a374829e4b",44100,2,35281,"d0e4ae471fe304812a6e43a79207b711826650e568f18f6375db68f6d301967b","2e519c1e4eee7b13b139519f0c76d94130824c2f7b4aa42d7b7404daba63747f","ea73bd5fc61a9365015f84d42773b9012d225c885f21a1da6dc38de95a536443","f453761ed591a0dde9a78d45665c295d560860facd94e7a5987a43527246abbd"],
+    ["hand/Quinto/021","hand","Membranophones/Struck Membranophones/Conga/Quinto_HitN_v2_rr2_Sum.wav","CC0-1.0",26540,"0740218b54bf6cc2ea7f66963e7ce8dda750872efc1b4228635f61aedd9fd360","24130dab5ff65095dcd6ac41c8c2e7d3b5abb675067cb08e973bbc72302a50dc",44100,2,38966,"577d9c332888d54d65e4627b979a4c72ca60bc8e2b53e8c5891fcd4c63e96abe","05dee6e3fb3ddfa96c26902590370a255835a8767e318612f83c73be1c8a5213","7e0304a3197ced16778d97a0a41d65fc9839cb5ec46a3caddd55cf89d45b85ee","226256ccb4a0befbb7ee02301e0105e975b2799735afa52ee3c8efa5470f19ac"],
+    ["hand/Quinto/022","hand","Membranophones/Struck Membranophones/Conga/Quinto_HitN_v3_rr1_Sum.wav","CC0-1.0",40648,"7d80befb8dc776dd0ba2e23dd81a54d711d41d562d6c3c865a0441d57d471652","07fe0922f97a57969a3cbb706126de2d09d23f42f6390a9a9adac027d7741c7e",44100,2,51827,"3ae67dee1415e286962a58c17ab154eb647310705f9557e6ca9befe12bbef10f","b4c71883782dbfa10e61b036d52d5443c1ca56e077ffb069c911dec9de6ee74b","f14b1bd3eab6e51404d612263fba13dd60d1dade6afe18df67456909035be4c2","aae40bb3dd838e2ebefe54dbf6025a6d57dec53451740d1522c64a14a37a3f03"],
+    ["hand/Quinto/023","hand","Membranophones/Struck Membranophones/Conga/Quinto_HitN_v3_rr2_Sum.wav","CC0-1.0",33719,"64dd406a950907adcaf35be8df05e076c616d3a703b7dcd742cc2d6fe306d305","84b8d93a05c13ad7c04e6bd28f467ae3667e15ccaaf8aacd93928ec66504fb4d",44100,2,39274,"5174309373f8bc82859cb3efbadf90d22c41a5aa74865da6d72d64436ff24cc6","e4f6bb72d6cf2c78b6687a7d257c19b17446b41e3d33f5f15bd7b731bbeec3e9","d5b1df63c62d94f46f73e6f4400e68ea12cd30c991adf47bb65300a73f0fea5e","d69eb7c5178469a686accded0128473e57e9277e1d5c69dd910a24ce308df604"],
+    ["hand/Tumba/024","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitN_v2_rr1_Sum.wav","CC0-1.0",23068,"8bb99f57d991e1b4ba864824917497c8863b692375f137ac34ebc0eb440d510d","c61f662c8af0dc95fcfca81d8a319b71bafd6e4c59a168dceec799fbb7963a47",44100,2,37296,"53b2c27252df9928229d83a9958afd06f6da9bca207d238025cb4ad5a4243b00","700203045227c4c6425ebed3ec3df732e74303627aa88a1107e301971e1e3f41","f7ae4595a71045dc2d3831ac70b82d907f28f232b40b047a69f7cca9c8be767c","f555c7ef7f62d9a4778ee3630d73ebe560d7c2b3f5740a4f38c1906f90fa9e3d"],
+    ["hand/Tumba/025","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitN_v2_rr2_Sum.wav","CC0-1.0",20502,"eefc2c9062024b673c26d6f10003f4c5bf604e9f224a845a3c2b1afb1c78b77c","9092f501109e11c07a62503d1e69c53efb6fb9060376d491c57cf3c037199519",44100,2,31628,"abfabecdfd41b88faef62441809951f2e559a5f21ec8060273525c0ce70b8b85","867f832795caed571ff484ed2bcd596c63760355707eff5fda68673fee4b27ac","fecf73ab08dcca1131a45cad761f7a4a379a4c89492645a65a406f1b4adcaf94","864c8649bc9f7cf634554bcdd34bf7d112c54e56e0b8c563a7d5cad9abefdfe6"],
+    ["hand/Tumba/026","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitN_v3_rr1_Sum.wav","CC0-1.0",24689,"ab895c35206cb471ba623003fad57e808c4483cf23e6be0cc68d07e3160046c2","ac94b311b5e0f5cfbb27bda691cde3ef5bb8afb1b7c7bf5b7c736e6a1714f411",44100,2,32264,"49b0e7c1ffcbf26aa3ee37e1755c9a14036b300550049f419819b8a8fad6d15a","f1fca0584722f01d4fe1847a956a847d422854d16e25aaf64ffaf145d11ef4d1","52251befcb0e55ccffedff9a7e007cecd4384744afd6085d91da6f01a59b9498","724318c60949652fc2d29fd31255d61438a53c5bfcbfd02379b228fd0afaefc9"],
+    ["hand/Tumba/027","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitN_v3_rr2_Sum.wav","CC0-1.0",23234,"76bebc4d065e198f62fef16434e337bdeeb99dea4757c77872f5424986384d14","30d5a78e91a6b18eb4ebd317db3006673abc82e6f9f86d813dee0f7d48a61af2",44100,2,30141,"8a0160dbf7cd594707f27542354fb92e69af4d013919a89134ca6f970b6781cd","cce4f6c1cbd6f7da57e48bb3983622cd0536d5067cec00b44a64069da08d0410","4121c4f0f58aec65db7feb6f4a7fcd69132dcf01c28ecdc39f26dc5c6c8a7c1e","0f32bcaddb493ca8b8a2bf58ee6b33dcb76dbe6917ee24f3f8e74725a8ada9b1"],
+    ["hand/Tumba/028","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitN_v4_rr1_Sum.wav","CC0-1.0",30512,"5db32e159cf30a11760906b0d80ef0944041797c4da5094fe7f166aad1551720","5504101dba1a22e133efb77147084e96565a7ff64535f94f2f3d8934f2b2895b",44100,2,40274,"fb7cb6d40af5e8b567b99c252da78685542a7a753e82c34b838dc9bcc1cb6f72","737e2ef36fc56f5a6bf88a7d379a614756fb9ab5c3203d7c9b0ca0ff9e6d43f2","69abb8d31cc5bc854ea037c16cc3618fdddcc2f98c06bca8f0074d2f9394be86","66c95c167bd07ecfde92294e311092d15bc2274918ec995dad91fb0069ce8792"],
+    ["hand/Tumba/029","hand","Membranophones/Struck Membranophones/Conga/Tumba_HitN_v4_rr2_Sum.wav","CC0-1.0",37972,"26cac0054bc4c67fd354c322a2681c4abdd5155214e503fe319f83e53f7b4429","0f47c8791caf3a056c046ea58fee8c6845dbb0e5a7af26a466f1558072325b55",44100,2,50011,"4cbb6f0b1da5e447ad62eb4603aa380919240f4817eaddb4c8fa34b1a637dabc","1a64ad3c6a48a2236986c60070162ef201a31093f3d4dfbe06a4640004ede6d2","0fa51665766f009d6746c2f40d9dd7a3f3c90768ef5132da72cc3791ebd03ba6","fe9807a186b3ac08121be4d7a90294b14e5741ad10c16e55e5ad7eedb83a2dd3"],
+    ["hand/Conga/030","hand","Membranophones/Struck Membranophones/Conga/Conga_HitN_v1_rr1_Sum.wav","CC0-1.0",22714,"771adc0258381d0a3a39a7b506ce893e9660680416e7ee1c3f3fd97e691644e8","74bb1f4feb3ae739e229f47f54b66def0cd12adc0033e998091e6456a15eadd0",44100,2,46230,"e8b8a419d82c75962faa88c66771806bbb6a831c50d63c7077377129412397cb","604972b1d07a8b57861365f92bd9add2045448963e8fb164d4dc735c62148909","e568b8ab4229374053aa87d581675955cc5a8bd45392e693a3979896b59f73fc","209604ea82f154ff5a770b23e5c9c165e322436045f8611375e10e211aff034c"],
+    ["hand/Conga/031","hand","Membranophones/Struck Membranophones/Conga/Conga_HitN_v1_rr2_Sum.wav","CC0-1.0",18563,"c32fd9b8e433fc1a6feac8c8f1923473f267a4cb9355b7e5c43cb5ca89100635","08c13ec3aecfeca05762d696e67ec592f018898ed3969270c31fda6d249391f6",44100,2,29206,"5c0928d1c275a492df963cab6a2b942066c5c4ea72b2f43801bf616821065c2a","57388c10233404e66f967c8e05f6e38258fc3416a5a2f70502767626c0961637","bd7ec0c39e68e4c161db1c5870d2592c902aebf972af27c7b72cfbd841a6857e","401c9b26a607e80d9521440ba36de14b2d2575a8d8205e9bf21475673050186c"],
+    ["hand/Conga/032","hand","Membranophones/Struck Membranophones/Conga/Conga_HitN_v2_rr1_Sum.wav","CC0-1.0",26140,"c561522ada3844ed4e8a9208b7644250769d2116c9909cfd09df1f43fa9bbc0f","13d322c0e7a830cdbcbdc5a6e05566dfe3f5a073b7b82a3262d3f6fc10f96764",44100,2,34977,"07ae1a1dd1573686313fadae1461eb3a4b15cefbdf442a61092f248751249737","585ee98a0b09ebd45d0b6ef1cb03a4430708d7cbbc50dab51c593955db96ac70","42867e80e7578b82a3726803646b8adf724369e120ff05d44d2ad08e2950b0c6","d15b502501ce226e09c1b9f26569ecf6c0a923fa00280a452290f30e601fd9e7"],
+    ["hand/Conga/033","hand","Membranophones/Struck Membranophones/Conga/Conga_HitN_v2_rr2_Sum.wav","CC0-1.0",25785,"fc910651a5b9d31a94672be8acb78d5963a5f42f6d3fb79c35bc1f2b3c34c9a7","4f52f6619fd12d1d0e1e942e67cdf77fcad06fef6de44eba8bab6df99ade4acd",44100,2,32962,"4c698879ce1f2e2142b186d633351d4b2da1c6072f7482deb3408525fc176871","91a9cb06adc4f21c636e045f438c0857111dc336f676b0b1f7c095b3b5866a8f","a1a26855105ba8e24fc9be0bfc838a71bce07bb4aa937a30164246d28509ed76","836585958aee60e81b399043971de84e7ff5d30b7218802ec8965a5d0fe68809"],
+    ["hand/Conga/034","hand","Membranophones/Struck Membranophones/Conga/Conga_HitN_v3_rr1_Sum.wav","CC0-1.0",37054,"f7387744f0eff02330241c8d97c091bf8e655facc774e2d48ccd13565e8e15e3","664365ac735d819c69cabbbae8a78d225fa73059e698ad8ca292c46cc03c6961",44100,2,57755,"e14c49929a41eb169c09761ec0b57d07f29de0ce247e1e405bef7db8b77791c2","cd0a97e5249246664c3da98c37bf4ccc1c5bd4b65237fedbbd6562d80e953eb1","ff1cda52a51edc6ab6052eefa832e3433a4ca3b7911267aabcb383a30f196e52","b10adf10045c44f6b710ce99feccf77062b8592a0e4937541f50c1d6f527f3a4"],
+    ["hand/Conga/035","hand","Membranophones/Struck Membranophones/Conga/Conga_HitN_v3_rr2_Sum.wav","CC0-1.0",33510,"a42de1106ca47146db5ce72e5fd636812ae22c009f8f035593582bcc3469b0fc","d968cd98a8cf8238f244515a302b77adec88dae365bc9de9146ae8938225d142",44100,2,44636,"ce36699ce54abada0bc762cea5eb1e8c7761c1ae6061fda742bbc8251fbd1693","a2edfcc696aba7d66d25223c5a264f8153df01e2b96de8bc55e635de82295a08","1d779456e57869582b5245185b3c595adb4a4136bd297c961235adde076951c0","23de3a59c882ffee32b03775a7ab7b2ea85b2e6a8784d9b21bc8d2cfa8e83b7e"],
+    ["hand/High bongo mute/036","hand","Membranophones/Struck Membranophones/Bongos/BongoH_HitMuted1_v1_rr1_Mid.wav","CC0-1.0",25053,"6c7c5427f4a7fe442cf69e2d07077328e2953da7b102c8d1def050223ffba85d","64d46278b649476cbefcdf4ceec2618fcc500723348bfecb3620c8950e5d3753",44100,2,43836,"fd2f813c7916a3dde03a51190f07541beb298bf7738e894fddfba1098e7bd92a","4bbe6401a9b953c93853719f5ef6b27b4611c41f0a163c6a18c028296aef5fc3","a26bd63beef7c6c631642e8d83fff8ba33ea94a9433ff0b1a8d8bad03b696203","421a4bf01a2f28744957de4055e303f78fabf2231b06262285a5677cf0cb1f74"],
+    ["hand/High bongo mute/037","hand","Membranophones/Struck Membranophones/Bongos/BongoH_HitMuted1_v1_rr2_Mid.wav","CC0-1.0",25690,"7543c0949ff54f576c95642208edaf175cd6f99e67fc60e0531d9ee684450822","fab8be03ed74577aafc7273641d215e0006862be20b3693d9247e6c2e677c06b",44100,2,43305,"36cf79d2c2f01c9bdaceb00c8daf730c44a47ea6e2f0f8e2229a1aa693239a18","9556944d39e00590618d615dd80f1cb7ea1aaf5ef4bb8c3dc20a4e475d965c9f","60bce5c3ab9eddd130d193d881eadfbd33efbb9bd216570b9a525c72cc1e478f","60a9e137df97978861c2cad42b0a2690e9c6930fc0a20daffaa886d82b1180c7"],
+    ["hand/High bongo mute/038","hand","Membranophones/Struck Membranophones/Bongos/BongoH_HitMuted1_v2_rr1_Mid.wav","CC0-1.0",29338,"918e5fdd5853e2a62b536e0d5de22530f1d2ffda29d53bdef1e0fff22bb56b04","a247267b703a17d7f70190178b3b15ba030a9097b4b6a05a8e476e5733673b6b",44100,2,46990,"ea79089916d9e8c27d87063d3e0ba33d13c802e86d7d9bd6e53fcfd86eea651d","243d4e682deacd7b3b0c09485f3cb4402f5b4d33df270dac3ddd42ac9ae52742","b705e831904ac4469be50a42eccb08361d7b0b038403d8ac859b2f068bbb8b79","54e98c4d64cd2ab825692122b61cc298ea5126a2d85d36df9711135e0bc27ded"],
+    ["hand/High bongo mute/039","hand","Membranophones/Struck Membranophones/Bongos/BongoH_HitMuted1_v2_rr2_Mid.wav","CC0-1.0",29577,"92204a4bc29f7eea4bb446157521652f93e1452ae16c171ae5e3edb23fac5cfe","c593cd3c010bdecb6c3b346d3335b9653d6aba04724e8427e9b6e328d2ba0b34",44100,2,45591,"0b25081fee042add35e0a1a4d01d2cfddb01fa4aa50a505e93d5e5bcb435957f","e18e1ec5d3c072defd5e214b37f4b1d3d5f2a46a877aaa82c63f0a037ca150ea","539478616eae25267039242babcc2025cd378e9d38f7f78d5b98d316a5b05b40","c8fc8256091d49230e519c226faac03da3516e9e38a59875a38fe2649393f6a7"],
+    ["hand/High bongo mute/040","hand","Membranophones/Struck Membranophones/Bongos/BongoH_HitMuted1_v3_rr1_Mid.wav","CC0-1.0",33337,"827e06a404d28c384a350e862087c9cae65056f528311f9a0cd72f3799a5ee42","8ec81b9724006b8181f7ef8d604a2e0fecd507c1baa22953f9ee25025662532b",44100,2,53702,"9df15ac211c510c52b637fb4a5063646be800977d96deee06f5efee923ef19c7","dba061dacaf2aab9bd6dc0ea7bfb5e6eff449ba261969fc5b9f73d0214042b62","58eabe2435d6b8ba8a8ba3f0842075e299a85ef20659ad2148f37aab55c453aa","22d28c2d9ccabfdf722f155f28f4ba2828147ad351bc276f899618c18dde49f4"],
+    ["hand/High bongo mute/041","hand","Membranophones/Struck Membranophones/Bongos/BongoH_HitMuted1_v3_rr2_Mid.wav","CC0-1.0",32429,"f54db6fca18df48e4990852bee04def05037f04b69212b63c7b26ecfacbd70ab","2303c63b20c201fc080c65ad5183eed4f47f06b4664d28e3f968cdd7ca49dca1",44100,2,44591,"3a06408082e4b4b08de7fd173c7735fb40056a14bc96d257b773d71516636232","5a16cf7facdf291d61aee77a1a10f8010750a779bf0cf6c6c27538ee9a09bacc","63ff973c0e39a8eb8692e0360e7b47761b827226e760d59cf04e494543363b85","656e4957617825fcd1bd6af75bc02e1f09d8c714cd5bf2649babcb144de83a80"],
+    ["hand/Low bongo mute/042","hand","Membranophones/Struck Membranophones/Bongos/BongoL_HitMuted2_v1_rr1_Mid.wav","CC0-1.0",16359,"f3041e3418d4b4a01c7739a3f78e61ee804652a206e6afa0b16f7cac0da84a9c","b3abfaa60f07e8321b41aa8dcc2ef98f8d5355b7a04dd60a95d991150a58f00b",44100,2,34031,"f1f78dfa0ceb6e52378fedc6c71668cfdde24eed8afe2bd13f27fe7cfaeb94ff","3b36e3451b51f8a6d87cefd81223640b6e657169d88d9c51178498f7680a26bb","bee78ca5488b31020e186da47ee9608d64be05d85a0d45fbbd73b409d9d3886f","ad9865534538362d1ec78a0c5913116c2b26625fc6651a7dfc9b19fa73fb06a0"],
+    ["hand/Low bongo mute/043","hand","Membranophones/Struck Membranophones/Bongos/BongoL_HitMuted2_v1_rr2_Mid.wav","CC0-1.0",15601,"138947790eee6ebcd2671e02825152f855fbd8651d8baacf1d973976a236af8c","4803a5c4dffed1f93d03c5aabb4e353d058e16e0b7b5e73d5b205d9da4886947",44100,2,36271,"bd09d19243dd5823231a255313607710dadeeb84edb2c800f11f432506a370ae","4145c4c3da3244290e030696f5895e729d71215d869dfd0813aa30f7f4cca1ef","645d18702e8a9cdf4eefe1f8ebeac7f496f2a1bc8f3bce24e84c50e20488479e","2e7b8718f9442d2b830af3bdf2102f8a1f02a88cf203c41c60082ab0db3731ef"],
+    ["hand/Low bongo mute/044","hand","Membranophones/Struck Membranophones/Bongos/BongoL_HitMuted2_v2_rr1_Mid.wav","CC0-1.0",29239,"1a551c5172aa1602f164d9072be8a5a66925d9d9ad26106a3bedbc1af2dffc85","fad3522ab6ecf20c458469ad76cce43876be4b90f82fdc6944458b7ab91919f1",44100,2,49366,"d8db6c10e0d29aeb32b0ab9f00e7f0ce86320b6f9e0dfe8712dd7d697622262a","bb58302c7f264a3139ca2935d43a0a8dce20a0d1125e69cae08476fbdec5dd7b","ab4eff9aac520158609a2b83d819b0c8ad48e01aa74482d28a36b00023a77b8e","e6a6130433a2ce95ba0034e440ac1e3e00d36f420aaf99e533bea6df2b50b650"],
+    ["hand/Low bongo mute/045","hand","Membranophones/Struck Membranophones/Bongos/BongoL_HitMuted2_v2_rr2_Mid.wav","CC0-1.0",29130,"fe3af5d66d9cab855564c695e604d430862ab05b187fdc24dbe4854850be576e","46178c9f093afff957c62bbbf665aeaa2ecba5dc0f4d9118523446881aff0f1d",44100,2,50709,"572640d9133415c267468dc07d43fd9104bdd8a5cfb19e35be5f473384b3a395","8d0891032d577c1736b13f83c14e384d38293052bbacfcda376a92b466f56a41","48800d8c58c813815afdafd8186071b59bb523dfb2f23781803058e925abec3e","10e18627ba8c0ff59c6671cc3ffb48ad5f92e2f0bfbc26417b1d2d2c7fa6912d"],
+    ["hand/Low bongo mute/046","hand","Membranophones/Struck Membranophones/Bongos/BongoL_HitMuted2_v3_rr1_Mid.wav","CC0-1.0",35725,"2729005409c088c228d3bf382f5cdd377b097cb7bad62db7acf6afbfd0a7c123","7f4237b693ff76ed43c1ba88e8a15bc9785f2e6d9420f7f57096bebf1526d31b",44100,2,49859,"ac92a34194391832cb6bc9065abbd71496fc759e69c07b02450f797fd194050f","57d2d699aa7a48b184be9a0ece4f3a8f5c326c60e063f8d4b752b3ea5ce8ff68","afae50021403f575bbb8065434adf0c73b4558dc8a4fbab1729852e59706355c","bcdd50b480a09e84f802721b54ec1cf65ec03f5648c30e141a39c767865e834a"],
+    ["hand/Low bongo mute/047","hand","Membranophones/Struck Membranophones/Bongos/BongoL_HitMuted2_v3_rr2_Mid.wav","CC0-1.0",36857,"d4bcbc75564a6bf5b04d967114ef5674ee0d6bf686918acdf67c69e4de8424b7","111c1cfc68fb407bf5235cc5fc31655d139da5bd12f26fb8840619a41405c527",44100,2,49633,"0a8e1c0bdaf87cc402485ba4612fa01255ea96b253f6c55f73980b810725afd1","6888df599285faa8649ff058b8e58ffa72b78703c130596eaf48f3d90b3967e2","7e8a13e0791393ea0a1def11709f8ae056e67c24697243786c50cbbace1f3957","ebb69d651f3e9337bd725eb99f1ef73404176da0c93aa678c30063885a61e87c"]
+  ]
+}

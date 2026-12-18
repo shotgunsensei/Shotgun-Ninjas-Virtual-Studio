@@ -1,5 +1,7 @@
 # Studio architecture
 
+[Palm Room](PALM_ROOM.md) uses the existing deferred instrument catalog, ordered transfer, SFZ mapping, mapped keyboard, one-shot voice and group bus paths. The editor selects the drum face from the bank name and verified key layout. Project audio remains independent of the offline pack cache.
+
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The native mix renderer finishes first. The shared detector runs in a worker with linked gain and a second measurement. Final PCM uses the common quantizer. It requires no extra live audio context or project format.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — The selected instrument uses [bounded concurrent reads](PACK_TRANSFER.md) with one ordered consumer. The existing pitch worker renders per-note targets to an independent float WAV. No new project fields are required.

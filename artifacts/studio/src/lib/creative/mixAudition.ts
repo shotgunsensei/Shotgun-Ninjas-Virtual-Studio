@@ -1,4 +1,5 @@
 import type { MixSource } from "./recordedMix";
+import handPreviews from "./handPreviews.json";
 import windPreviews from "./windPreviews.json";
 import bowPreviews from "./bowPreviews.json";
 import fretPreviews from "./fretPreviews.json";
@@ -21,6 +22,7 @@ type Pair = {
   mixed: Preview;
 };
 const excerpts: Partial<Record<Exclude<MixSource, boolean>, Pair>> = {
+  ...handPreviews,
   ...bowPreviews,
   ...windPreviews,
   ...fretPreviews,

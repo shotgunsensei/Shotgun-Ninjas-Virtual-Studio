@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+The [hand percussion bank](PALM_ROOM.md) covers bongos and congas. Next verify under real touch and hardware MIDI input, then qualify further recordings using the channel-level overlap audit.
+
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Qualify long bounded limiting, dynamic master automation, multiband processing and device-specific latency independently. Keep the current ceiling off by default until a user enables it for a supported mix.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Prioritize recorded electric piano, steel-string guitar, muted electric guitar, slap bass and independent drum kits. Verify acoustic source lineage before counting each instrument. Continue mobile qualification and listening.

@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Palm Room · rc.17](PALM_ROOM.md)** extends the recorded collection with one hand percussion bank. Keep stereo and edited mono variants together when counting. The [current qualification ledger](STUDIO_QUALIFICATION.md) supersedes earlier open items for shipped winds and manual pitch editing.
+
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The optional final export ceiling has independent waveform checks for short stereo integer mixes. Live control, longer limited renders, multiband mastering, hardware measurements and subjective acceptance remain open.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Nine inventories contain 1,589 individual audio files and 1,555 pre-edit PCM fingerprints. The independent catalog target remains open. See [performance and source coverage](evidence/wind/PCM_FINGERPRINTS.md).

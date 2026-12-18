@@ -75,7 +75,7 @@ for (const [name, engine, launch, w, h] of [
     page.on("pageerror", (e) => r.errors.push(e.message));
     page.on("request", (q) => {
       const path = new URL(q.url()).pathname;
-      if (/^\/(sessions|forge|shogun|fret|bow|wind|demos)\//.test(path))
+      if (/^\/(sessions|forge|hand|shogun|fret|bow|wind|demos)\//.test(path))
         r.files.push(path);
     });
     await page.addInitScript(() => {
@@ -267,6 +267,19 @@ for (const [name, engine, launch, w, h] of [
         .locator("summary")
         .filter({ hasText: "Bass & guitar" })
         .click();
+    }
+    if (candidate >= 17) {
+      const palm = vault.locator("summary").filter({ hasText: "Palm Room" });
+      await palm.click();
+      await vault.getByRole("button", { name: /Hear Harbor Steps / }).click();
+      const stop = vault.getByRole("button", { name: /Stop Harbor Steps / });
+      await stop.waitFor();
+      r.handOverflow = await vault.evaluate(el => el.scrollWidth - el.clientWidth);
+      assert.equal(r.handOverflow, 0);
+      await page.screenshot({ path: join(dir, name + "-palm.png"), animations: "disabled" });
+      await stop.click();
+      assert.equal(r.files.at(-1), "/demos/hand-hand-dry.flac");
+      await palm.click();
     }
     if (name === "Chrome") {
       await button("Add with Jetty MIDI").click();

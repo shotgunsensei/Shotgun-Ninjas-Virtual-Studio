@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio
 
+**[Palm Room · rc.17](docs/PALM_ROOM.md)** adds an eight-pad conga and bongo bank to Sound Vault. Play Harbor Steps dry or through the editable High Tide group. [Release evidence](docs/STUDIO_QUALIFICATION.md) separates browser results from device testing.
+
 **[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — For 16- or 24-bit WAV and FLAC mixes up to three minutes with the tail, Export song offers an optional intersample ceiling with a post-processing check. Compare the original Night Signal files in the guide.
 
 [Release evidence and remaining device checks](docs/STUDIO_QUALIFICATION.md) · [Manual vocal pitch editing](docs/MANUAL_PITCH.md) · [Playback and layout gallery](docs/evidence/layout14/README.md)

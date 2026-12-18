@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Palm Room and Safari diagnostics
+
+Run python scripts/hand/verify.py --signal, python scripts/check-studio-pcm.py --hand --decode, the hand and hand-touch specs and the existing Forge and Shogun checks. Preserve the [stereo overlap report](docs/evidence/hand/pcm-audit.md). Keep the independent iOS field and trusted-click checks mandatory. Run the safari-session unit suite. A deferred independent failure must keep a failing job even if the app smoke passes.
+
 **[Stereo export ceiling · rc.16](docs/TRUE_PEAK.md)** — Test the shared 8× detector, worker cancellation, independent decode and oversampling matrix, locked stereo gain and all excluded modes. Run the post-publication editor check in a new directory with the verified production receipt.
 
 **[Winds, installation and pitch editing · rc.15](docs/WIND_INSTRUMENTS.md)** — Run the wind verifier, instrument-inventory.py and check-studio-pcm.py. Test all five banks and the interrupted install path. Compare the unedited parts of the vocal pitch render, including silent frames.

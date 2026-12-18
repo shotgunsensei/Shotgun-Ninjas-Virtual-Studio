@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+The Palm Room face shares the lazy pad component. Hits reuse the existing mapped voices with a 16-voice cap. The compact layout exposes eight 44-pixel pads on short phones and transient notices avoid the bottom actions.
+
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — Use an isolated, cancellable worker, preserve the original rendered buffer and remeasure both channels after linked gain. Avoid simultaneous peak normalization and limiting. Release the worker on failure or cancellation.
 
 **[Winds, installation and pitch editing · rc.15](../../docs/WIND_INSTRUMENTS.md)** — Use two constrained or four desktop slots with a separate encoded budget. Preserve a verified prefix on cancellation. Retry a failed fetch once before headers and validate every delivered byte. Normalize master values during migration.

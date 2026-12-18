@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[Palm Room measurements](evidence/hand/hand.json) include local installation, warm verification and WAV timing. [Five desktop sessions](evidence/rc15/capacity.json) separately cover 8–128 generated tracks. Neither exercise establishes physical phone capacity.
+
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Independent reconstruction differed by at most 0.0374 dB across twenty phase cases. A 45° 12 kHz burst changed from +1.215 to −1.2496 dBTP at a −1 dBTP ceiling. Ten FLAC and WAV pairs matched over 1,032,600 signed channel values.
 
 **[Winds, installation and pitch editing · rc.15](WIND_INSTRUMENTS.md)** — Controlled 60 ms latency tests for Hollow Five reduced cold install from 7,193 to 1,866 ms on desktop and 6,879 to 3,471 ms on emulated touch. [Protocol and limits](PACK_TRANSFER.md).
