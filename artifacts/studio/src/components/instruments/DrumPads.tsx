@@ -19,6 +19,8 @@ import type {
 import { DRUM_KIT_LIST, findKit } from "../../lib/audio/sounds/kits";
 import {
   addGhostNotes,
+  euclideanCycle,
+  replaceRhythmLane,
   generateBoomBap,
   generateCinematic,
   generateTrapHats,
@@ -246,6 +248,7 @@ export function DrumPads({ track }: { track: Track }) {
     const onDown = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement ||
         e.target instanceof HTMLTextAreaElement
       )
         return;
@@ -536,6 +539,18 @@ export function DrumPads({ track }: { track: Track }) {
           </ActionBtn>
         </div>
 
+        <RhythmLane
+          key={clip?.id ?? track.id}
+          firstStep={firstStep} endStep={endStep} totalSteps={totalSteps}
+          disabled={isRecording || !!track.reference}
+          onApply={(piece, cycle, start, end) => {
+            const c = ensureClip();
+            const notes = replaceRhythmLane(c.notes, piece, cycle, start, end, div.stepBeats, c.length);
+            setEditor(null);
+            writeClip({ ...c, notes }, `Euclidean ${LABELS[piece]}`);
+          }}
+        />
+
         {bankCount > 1 && (
           <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
             <button
@@ -639,6 +654,78 @@ export function DrumPads({ track }: { track: Track }) {
       )}
     </div>
   );
+}
+
+function RhythmLane({ firstStep, endStep, totalSteps, disabled, onApply }: {
+  firstStep: number;
+  endStep: number;
+  totalSteps: number;
+  disabled: boolean;
+  onApply: (piece: DrumPiece, cycle: Uint8Array, start: number, end: number) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [piece, setPiece] = useState<DrumPiece>("hat");
+  const [all, setAll] = useState(false);
+  const [steps, setSteps] = useState(8);
+  const [hits, setHits] = useState(3);
+  const [rotate, setRotate] = useState(0);
+  const [accents, setAccents] = useState(1);
+  const countingIn = useStore(s => s.countingIn);
+  const cycle = euclideanCycle({ steps, hits, rotate, accents });
+  // Keep a one-click edit bounded on very long imported timelines. The bank
+  // editor can continue the same phase through any number of banks.
+  const canFill = totalSteps <= 4096;
+  const whole = all && canFill;
+  const start = whole ? 0 : firstStep;
+  const end = whole ? totalSteps : endStep;
+  const preview = Array.from({ length: endStep - firstStep }, (_, i) => cycle[(firstStep + i) % steps]);
+  const control = (name: string, value: number, min: number, max: number, set: (v: number) => void) =>
+    <label className="flex items-center justify-between gap-1">
+      {name}
+      <select className="bg-background rounded p-1" value={value} onChange={e => set(Number(e.target.value))}>
+        {Array.from({ length: max - min + 1 }, (_, i) => <option key={i} value={min + i}>{min + i}</option>)}
+      </select>
+    </label>;
+  return <div data-rhythm-lane className="font-mono text-[10px]">
+    <button type="button" className="cursor-pointer py-1 text-sky-400"
+      aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+      <span aria-hidden="true">{expanded ? "▾" : "▸"} </span>Euclidean rhythms
+    </button>
+    {expanded && <fieldset disabled={disabled || countingIn} className="min-w-0 space-y-2 py-1">
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr))" }}>
+        <label className="flex items-center justify-between gap-1">
+          Lane
+          <select className="bg-background rounded p-1" value={piece} onChange={e => setPiece(e.target.value as DrumPiece)}>
+            {DRUM_PIECES.map(p => <option key={p} value={p}>{LABELS[p]}</option>)}
+          </select>
+        </label>
+        {control("Cycle", steps, 1, 32, n => {
+          setSteps(n);
+          setHits(Math.min(hits, n));
+          setAccents(Math.min(accents, n));
+          setRotate(rotate % n);
+        })}
+        {control("Hits", hits, 1, steps, n => { setHits(n); setAccents(Math.min(accents, n)); })}
+        {control("Rotate", rotate, 0, steps - 1, setRotate)}
+        {control("Accents", accents, 0, hits, setAccents)}
+      </div>
+      <div className="flex gap-0.5 h-4 items-end" role="img"
+        aria-label={`${LABELS[piece]} preview, steps ${firstStep + 1} to ${endStep}. ` +
+          preview.map(n => ["rest", "hit", "accent"][n]).join(", ")}>
+        {preview.map((n, index) => <span key={index} className={`flex-1 rounded-sm ${n === 2
+          ? "h-full bg-primary" : n ? "h-2.5 bg-sky-400" : "h-1 bg-muted-foreground/40"}`}/>)}
+      </div>
+      <p className="text-muted-foreground">The cycle repeats from step 1. Tall bars mark accents.</p>
+      {totalSteps > endStep - firstStep && canFill &&
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)}/>All banks in this pattern
+        </label>}
+      <button className="rounded bg-secondary px-2 py-1 hover:text-primary" type="button"
+        onClick={() => onApply(piece, cycle, start, end)}>
+        Replace {LABELS[piece]} · steps {start + 1}–{end}
+      </button>
+    </fieldset>}
+  </div>;
 }
 
 /**

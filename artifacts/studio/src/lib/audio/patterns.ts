@@ -245,3 +245,53 @@ export function addGhostNotes(
   });
   return out;
 }
+
+export interface EuclideanRhythm {
+  steps: number;
+  hits: number;
+  rotate: number;
+  accents: number;
+}
+
+/** Evenly space hits around a cycle, then accents around the occupied slots.
+ * A positive rotation delays the complete rhythm, including its accents. */
+export function euclideanCycle({ steps, hits, rotate, accents }: EuclideanRhythm) {
+  if (![steps, hits, rotate, accents].every(Number.isSafeInteger) ||
+      steps < 1 || steps > 32 || hits < 1 || hits > steps || accents < 0 || accents > hits) {
+    throw new RangeError("Invalid Euclidean cycle");
+  }
+  const cycle = new Uint8Array(steps);
+  let ordinal = 0;
+  for (let index = 0; index < steps; index++) {
+    if ((index * hits) % steps >= hits) continue;
+    const accented = (ordinal * accents) % hits < accents;
+    const slot = (index + (rotate % steps) + steps) % steps;
+    cycle[slot] = accented ? 2 : 1;
+    ordinal++;
+  }
+  return cycle;
+}
+
+/** Keep phase relative to clip start across step banks, including triplet grids.
+ * Only replace the chosen lane inside the explicitly selected interval. */
+export function replaceRhythmLane(
+  notes: NoteEvent[], piece: DrumPiece, cycle: Uint8Array,
+  firstStep: number, endStep: number, stepBeats: number, clipLength: number,
+) {
+  if (!cycle.length || !Number.isSafeInteger(firstStep) || !Number.isSafeInteger(endStep) ||
+      firstStep < 0 || endStep <= firstStep || !Number.isFinite(stepBeats) || stepBeats <= 0 ||
+      !Number.isFinite(clipLength) || clipLength <= 0) throw new RangeError("Invalid drum grid");
+  const start = firstStep * stepBeats;
+  const end = Math.min(endStep * stepBeats, clipLength);
+  const result = notes.filter(note => note.note !== piece || note.time < start || note.time >= end);
+  for (let index = firstStep; index < endStep; index++) {
+    const level = cycle[index % cycle.length];
+    const time = index * stepBeats;
+    if (!level || time >= end) continue;
+    result.push({
+      note: piece, time, duration: Math.min(stepBeats, end - time),
+      velocity: level === 2 ? .84 : .65, accent: level === 2,
+    });
+  }
+  return result;
+}
