@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Verify brass and woodwinds against all existing banks and Vault sources. Keep solo and section labels distinct and the loop adaptation explicit.
+
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Characterize long FLAC peak memory, key slides through loop wrap and physical touch input. Continue with orchestral recordings and measured vocal and cabinet processing.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Verify physical input and background recovery. Extend single-pass comping to loop stacks and expand freeze beyond pitched sources when mixer parity allows.

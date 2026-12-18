@@ -1,5 +1,7 @@
 # Changelog
 
+**[Bowed strings · rc.13](docs/BOWED_INSTRUMENTS.md)** — Added Solstice, Amber Row, Ember Row and Bedrock. Each has switchable bow, spiccato and pizzicato, original MIDI, an optional mixer group and a verified offline install.
+
 **[Glide, rhythm and lossless mixdown · rc.12](docs/BASS_AND_EXPORT.md)** — Unified 808 pitch motion between transport and bounce. Added editable drum cycles and a lazy FLAC worker. Measured a 2.408 second simulator button hold and removed the artificial pause. Added independent text entry evidence.
 
 **[Recording and reversible editing · rc.11](docs/PCM_RECORDING.md)** — New optional 24-bit recording and single-pass punch modes use the existing clock. Keep displaced performances in muted lanes. Freeze pitched instruments before the mixer and recover their score with Thaw.

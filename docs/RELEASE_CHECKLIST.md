@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+**[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — Run the Bow verifier and all instrument browser cases. Verify 307 deliveries, three notices and eight studio previews against the active deployment. Compare the SHA-256 digest of the retained release index with the previous publication.
+
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Check the 19 generated hats, glide midpoint, full release and independent decode matrix. Test the actual FLAC download and worker cancellation. Verify a real trusted tap and typed title on each Safari target.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Check free PCM, early stop, punch boundaries, blocked worklet, comp, frozen score restore and portable media. Before rollback to rc.10, thaw schema 14 scores in this release and verify a backup. See [the rollback procedure](TRACK_FREEZE.md).

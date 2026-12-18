@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**[Bowed strings · rc.13](../../docs/BOWED_INSTRUMENTS.md)** — An overlapping source catalog could overcount performances. Source and delivery hashes were compared independently. The four browser cases check all three live attack choices against the restored maps.
+
 **[Glide, rhythm and lossless mixdown · rc.12](../../docs/BASS_AND_EXPORT.md)** — Separate oscillator implementations diverged on connected notes. Full-file PCM duplication would grow with FLAC duration. The mobile export dialog exceeded the viewport by 31 pixels.
 
 **[Recording and reversible editing · rc.11](../../docs/PCM_RECORDING.md)** — Browser encoding cannot guarantee an exact scheduled beat boundary. Tying the PCM gate to the same absolute transport edge bounds the selected interval.

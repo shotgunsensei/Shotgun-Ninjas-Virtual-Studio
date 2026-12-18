@@ -1,5 +1,9 @@
 # Sample licenses and provenance
 
+The [rc.13 file inventory](evidence/bow/inventory.json) covers 1,307 indexed WAV and FLAC deliveries across eight inventories. The 34 confirmed guitar overlaps reduce the upper bound to 1,273 performances. Further source edits can share performances. Many files are components of a single bank, so this cannot establish 1,000 independent catalog items. Run `python scripts/instrument-inventory.py` for delivery hashes and byte counts. Only index digests normalize CRLF to LF.
+
+**[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — VSCO 2 Community Edition, CC0. The bank manifest pins source paths, original and delivery hashes, loop adaptations, notices, four studies and eight auditions. The [source comparison](evidence/bow/overlap.json) found no reused source paths or hashes across the six comparison inventories.
+
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — The paired WAV and FLAC renders and the glide comparison are original synthesis fixtures. They add no recordings or factory instruments. The encoder uses original TypeScript.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — Generated sine fixtures verify stereo and punch boundaries. No user recording or new licensed recording ships with this milestone.

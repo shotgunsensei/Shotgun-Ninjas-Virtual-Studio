@@ -1,0 +1,51 @@
+{
+  "scope": "Indexed WAV and FLAC deliveries only. Excludes demos, patches, MIDI and arrangements.",
+  "limits": "Source hashes when known, delivery hashes otherwise. Other edits may share a performance. This is not a count of unique sounds or catalog items.",
+  "inventories": {
+    "samples/factory/vcsl": {
+      "deliveries": 62,
+      "bytes": 106304651,
+      "indexLfSha256": "fae5cd42883eae90a3d9cd70d1f44cae1bfbedccc7607d00e97ffb7e827a7d5b"
+    },
+    "vault": {
+      "deliveries": 498,
+      "bytes": 218016153,
+      "indexLfSha256": "1e4b99c8febc3163df5ad32e0d7516bcad62a158872231600d877a0cd8bb54dc"
+    },
+    "acoustic": {
+      "deliveries": 36,
+      "bytes": 8418808,
+      "indexLfSha256": "e982b95597757bea30e081df39f8331a83d3085c4171d55f5cbdad5c9fbf8319"
+    },
+    "afterglow": {
+      "deliveries": 40,
+      "bytes": 23333948,
+      "indexLfSha256": "6c35acd15072660e0031d8ef38907516255d5b1a869903ee993d5c3b98215e0c"
+    },
+    "shogun": {
+      "deliveries": 64,
+      "bytes": 4514624,
+      "indexLfSha256": "0d16c00a4fca3ae73c00b985df1edd22c881035f048bf8df695e5de210abf5e7"
+    },
+    "forge": {
+      "deliveries": 60,
+      "bytes": 5096480,
+      "indexLfSha256": "74695e658130294bea3a39cdd67232235434d9405f5dd8e5c4eeed748dec0eb3"
+    },
+    "fret": {
+      "deliveries": 240,
+      "bytes": 11764947,
+      "indexLfSha256": "5d1b605e384346e811a81829d21a2cc475c92b387cad18449fccca18120d5814"
+    },
+    "bow": {
+      "deliveries": 307,
+      "bytes": 10617467,
+      "indexLfSha256": "8b80c96e96f12928d2effe4ba0612d4cc2d3673d8e9a16600809896dca9fbea8"
+    }
+  },
+  "deliveredFiles": 1307,
+  "deliveredBytes": 388067078,
+  "exactSourceReferences": 1307,
+  "documentedReusedPerformances": 34,
+  "upperBoundAfterKnownOverlap": 1273
+}

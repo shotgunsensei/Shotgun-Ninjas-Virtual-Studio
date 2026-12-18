@@ -1,5 +1,7 @@
 # Studio audio engine
 
+**[Bowed strings · rc.13](BOWED_INSTRUMENTS.md)** — MIDI 12–14 switch bow, spiccato and pizzicato. The 68 sustained zones have crossfaded loop boundaries, two recorded layers and 8 or 12 voices per track. The remaining 239 are short strokes or plucks.
+
 **[Glide, rhythm and lossless mixdown · rc.12](BASS_AND_EXPORT.md)** — Oscillator pitch slides linearly in semitones. New attacks release the previous oscillator over four milliseconds. The shared integer quantizer feeds stereo FLAC in bounded batches. Compare decoded samples before assessing compression size.
 
 **[Recording and reversible editing · rc.11](PCM_RECORDING.md)** — The optional worklet passes reusable PCM blocks to a 24-bit encoder. Punch is gated by the scheduled transport edge. The [freeze command](TRACK_FREEZE.md) reuses the dry stem renderer and retains live routing.
