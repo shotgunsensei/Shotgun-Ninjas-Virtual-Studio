@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+The [public listening gallery](INSTRUMENT_DISCOVERY.md) reuses existing dry and mixed preview files and their source manifests. No separate recordings were added by indexing, creating peaks, or linking these files. Preserve the CC BY attribution for the Forge and Shogun material.
+
 [Palm Room · VCSL](../artifacts/studio/public/hand/manifest.json) uses 48 CC0 stereo recordings from the pinned factory edition with [edits and notices](../scripts/hand/README.md). The [ten-inventory comparison](evidence/hand/pcm-audit.md) flags 15 likely shared takes across edited variants. Count mapped files separately from performances.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — Night Signal is an original synthesized musical fixture. WAV and FLAC encode the same limited take. Neither version adds a factory recording, preset or audio catalog entry.

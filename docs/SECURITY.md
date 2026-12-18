@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+[Playable instrument favorites](INSTRUMENT_DISCOVERY.md) use prefixed bank IDs in the existing local preference object. Collection names remain local text. Search uses catalog data without sending a query. The public page fetches same-origin listening files on explicit playback. No project or user recording is involved.
+
 [Palm Room](PALM_ROOM.md) reuses bounded, same-origin, SHA-256 checked transfers. The hand pack cache is independent of project media. Native Safari checks use fresh synthetic names and an isolated server. No personal project or recording is needed.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — The limiter uses a local worker. Export readings stay out of shared artwork. Post-publication checks use public factory studies and fresh browser contexts with local saving only.

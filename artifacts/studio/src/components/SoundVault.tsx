@@ -1,3 +1,4 @@
+import { Play, Square, Star } from "lucide-react";
 import type { MixSource } from "../lib/creative/recordedMix";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Tone from "tone";
@@ -6,6 +7,7 @@ import type { Project } from "../types";
 import { ReferenceSessions } from "./ReferenceSessions";
 import { fetchSession, sessions } from "../lib/creative/referenceSessions";
 import { describeSaveError, saveLibraryProject } from "../lib/storage/db";
+import { searchBanks, bankForPreview, bankId, type Bank } from "../lib/creative/bankIndex";
 import { ShogunGrand } from "./ShogunGrand";
 import { VaultPacks } from "./VaultPacks";
 import { Button } from "./ui/button";
@@ -108,7 +110,10 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
   }, [retry]);
 
   const sources = useMemo(() => [...new Set(recordings.map(item => item.collection))], [recordings]);
+  const [reveal,setReveal] = useState<{key:Bank}>();
+  const banks = useMemo(()=>searchBanks(query,kind,source,genre,view,prefs),[query,kind,source,genre,view,prefs]);
   const visible = useMemo(() => {
+    if(kind==="bank") return [];
     const rows: Sound[] = !source || source === "originals" ? searchVault(query, kind, genre, prefs.tags) : [];
     if (!genre && source !== "originals") rows.push(...searchRecordings(recordings, query, kind, source, prefs.tags));
     if (view === "favorites") return rows.filter(asset => prefs.favorites.includes(asset.id));
@@ -155,6 +160,22 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     catch { setError("Vault preferences could only be saved for this tab."); }
   }
 
+  function toggleFavorite(id:string) {
+    const latest=latestPrefs.current;
+    persist({...latest,favorites:latest.favorites.includes(id)?latest.favorites.filter(item=>item!==id):[...latest.favorites,id]});
+  }
+  function saveToCollection(id:string,name:string){
+    const latest=latestPrefs.current;
+    const prior=latest.collections.find(item=>item.name===name);
+    const items=[...new Set([...(prior?.items??[]),id])];
+    if(!prior && latest.collections.length>=32){
+      setError("This browser already has 32 Vault collections.");
+      return false;
+    }
+    persist({...latest,collections:prior?latest.collections.map(item=>item===prior?{name,items}:item):[...latest.collections,{name,items}]});
+    setError("");
+    return true;
+  }
   function remember(id: string) {
     const latest = latestPrefs.current;
     persist({ ...latest, recent: [id, ...latest.recent.filter(item => item !== id)].slice(0, 50) });
@@ -193,6 +214,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
         if (!signal.aborted && player.current === voice) stop();
       };
       voice.start(Tone.now()+.02);
+      remember(bankId(bankForPreview(source)));
     } catch (cause) {
       if (signal.aborted) return;
       stop();
@@ -359,19 +381,11 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto p-4" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
       onCloseAutoFocus={event => { if (returnFocus?.isConnected) { event.preventDefault(); returnFocus.focus({ preventScroll: true }); } }}>
       <DialogHeader><DialogTitle>Sound Vault catalog</DialogTitle><DialogDescription>{VAULT_ASSETS.length} Studio Originals{recordings.length > 0 && ` · ${recordings.length} recordings`}. Audio loads only for preview, download or use in a project.</DialogDescription></DialogHeader>
-      <ShogunGrand close={onClose} playing={listening} audition={auditionPack} blocked={!!operation} />
-      <VaultPacks close={onClose} />
-      <ReferenceSessions run={runSession} stop={stopSession} busy={operation !== null}
-        active={operation === "session"} status={sessionStatus} />
-      <GenreScores close={onClose} audition={previewScore} stop={stopScore} previewing={operation === "score"} busy={operation !== null} />
-      {!recordings.length && (catalogError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">{catalogError}
-        <Button size="sm" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry recordings</Button>
-      </div> : <p role="status" className="text-xs">Loading recording index…</p>)}
       <div className="grid gap-2" onChange={() => { setPage(0); setSelected(""); }}>
-        <label className="grid gap-1 text-sm">Search catalog<Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, instrument, key, BPM, license or tag" /></label>
+        <label className="grid gap-1 text-sm">Search catalog<Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, key, BPM or tag" /></label>
         <div className="grid grid-cols-2 gap-2">
         <label className="grid gap-1 text-sm">Content type<select className="min-h-9 min-w-0 rounded border bg-background px-2" value={kind} onChange={event => setKind(event.target.value)}>
-          <option value="">All content</option>{categories.map(type => <option key={type} value={type}>{categoryNames[type]}</option>)}</select></label>
+          <option value="">All content</option><option value="bank">Playable instruments</option>{categories.map(type => <option key={type} value={type}>{categoryNames[type]}</option>)}</select></label>
         <label className="grid gap-1 text-sm">Genre<select className="min-h-9 min-w-0 rounded border bg-background px-2" disabled={!!source && source !== "originals"} value={genre} onChange={event => setGenre(event.target.value)}>
           <option value="">All genres</option>{genres.map(group => <option key={group}>{group}</option>)}</select></label>
         <label className="grid gap-1 text-sm">Sound source<select className="min-h-9 min-w-0 rounded border bg-background px-2" value={source}
@@ -384,7 +398,46 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
           {prefs.collections.map(item => <option key={item.name} value={`collection:${item.name}`}>{item.name}</option>)}</select></label>
         </div>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      {banks.length>0 && <section aria-label="Matching playable instruments" className="min-w-0 space-y-2">
+        <h3 className="text-sm font-medium text-sky-300">Playable instruments · {banks.length}</h3>
+        <ul className="grid max-h-56 gap-1 overflow-y-auto p-1 sm:grid-cols-2">
+          {banks.map(bank=>{
+            const snippet=mixPreview(bank.source,false);
+            const playing=!!snippet&&listening===snippet.file;
+            const height=Math.max(1,...(snippet?.peaks??[]));
+            return <li key={bank.id} className="flex min-w-0 items-center rounded-md bg-foreground/5 only:col-span-full">
+            {snippet&&<button type="button" className="grid size-10 shrink-0 place-items-center rounded text-sky-300 hover:bg-sky-400/10"
+               aria-label={(playing?"Stop sample ":"Preview sample ")+bank.name} disabled={!!operation} onClick={()=>void auditionPack(bank.source,false)}>
+               {playing?<Square className="size-4" fill="currentColor"/>:<Play className="size-4" fill="currentColor"/>}
+            </button>}
+            <button type="button" aria-label={"Open "+bank.name} className="grid min-w-0 flex-1 gap-1 rounded px-2 py-2 text-left hover:bg-sky-400/10"
+              onClick={()=>setReveal({key:bank.key})}>
+              <strong className="text-sm">{bank.name}</strong>
+              <span className="text-xs text-muted-foreground">{bank.family} · {bank.title}</span>
+            </button>
+            {snippet&&<svg aria-hidden="true" viewBox="0 0 240 60" className={"hidden h-8 w-16 shrink-0 sm:block "+(playing?"text-amber-300":"text-sky-300/75")}>
+              {snippet.peaks.map((v,i)=> <rect key={i} x={i*3} width="2" y={30-v*30/height} height={Math.max(1,v*60/height)} fill="currentColor"/>)}
+            </svg>}
+            <button type="button" aria-label={"Star "+bank.name} aria-pressed={prefs.favorites.includes(bank.id)}
+              onClick={()=>toggleFavorite(bank.id)} className="grid min-h-10 min-w-10 place-items-center rounded text-amber-200"><Star className="size-4" fill={prefs.favorites.includes(bank.id)?"currentColor":"none"}/></button>
+            {view.startsWith("collection:")&&<Button type="button" size="sm" variant="ghost" aria-label={"Remove "+bank.name+" from collection"}
+              onClick={()=>persist({...prefs,collections:prefs.collections.map(c=>c.name===view.slice(11)?{...c,items:c.items.filter(i=>i!==bank.id)}:c)})}>×</Button>}
+          </li>})}
+        </ul>
+      </section>}
+      {error && <p role="alert" className="sticky top-0 z-10 rounded border border-destructive bg-background p-2 text-sm text-destructive">{error}</p>}
+      <div className={(query.trim()||kind||genre||source||view!=="all")?"order-last grid min-w-0 gap-2":"grid min-w-0 gap-2"}>
+      <ShogunGrand reveal={reveal} favorites={prefs.favorites} toggleFavorite={toggleFavorite}
+        collections={prefs.collections} saveToCollection={saveToCollection} remember={remember} close={onClose} playing={listening} audition={auditionPack} blocked={!!operation} />
+      <VaultPacks close={onClose} />
+      <ReferenceSessions run={runSession} stop={stopSession} busy={operation !== null}
+        active={operation === "session"} status={sessionStatus} />
+      <GenreScores close={onClose} audition={previewScore} stop={stopScore} previewing={operation === "score"} busy={operation !== null} />
+      </div>
+      {!recordings.length && (catalogError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">{catalogError}
+        <Button size="sm" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry recordings</Button>
+      </div> : <p role="status" className="text-xs">Loading recording index…</p>)}
+      {(!!rows.length || !banks.length) && <div className="grid gap-2 sm:grid-cols-2">
         <div className="min-w-0 space-y-1">
         {visible.length > pageSize && <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
           <Button type="button" size="sm" variant="outline" disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>Previous</Button>
@@ -427,7 +480,6 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
           {transferring && operation !== "session" && operation !== "copy" && <div role="status" className="flex items-center gap-2 text-xs">Loading WAV…
             {!preview && <Button size="sm" variant="outline" onClick={() => { stop(); setOperation(null); }}>Cancel</Button>}
           </div>}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); const tag = customTag.trim(); if (!tag) return;
             persist({ ...prefs, tags: { ...prefs.tags, [selected.id]: [...new Set([...(prefs.tags[selected.id] ?? []), tag])].slice(-20) } }); setCustomTag(""); }}>
             <label className="grid min-w-24 flex-1 gap-1 text-xs">Custom tag<Input value={customTag} maxLength={32} onChange={event => setCustomTag(event.target.value)} /></label>
@@ -435,11 +487,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
           </form>
           {prefs.tags[selected.id]?.length ? <div className="flex flex-wrap gap-1">{prefs.tags[selected.id]!.map(tag => <button key={tag} type="button" className="rounded border px-2 text-xs" aria-label={`Remove tag ${tag}`} onClick={() => persist({ ...prefs, tags: { ...prefs.tags, [selected.id]: prefs.tags[selected.id]!.filter(item => item !== tag) } })}>{tag} ×</button>)}</div> : null}
           <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); const name = collection.trim(); if (!name) return;
-            const prior = prefs.collections.find(item => item.name === name);
-            const items = [...new Set([...(prior?.items ?? []), selected.id])];
-            if (prior) persist({ ...prefs, collections: prefs.collections.map(item => item === prior ? { name, items } : item) });
-            else if (prefs.collections.length < 32) persist({ ...prefs, collections: [...prefs.collections, { name, items }] });
-            else { setError("This browser already has 32 Vault collections."); return; }
+            if(!saveToCollection(selected.id,name)) return;
             setCollection(""); setStatus(`Saved ${selected.name} to ${name}.`); }}>
             <label className="grid min-w-24 flex-1 gap-1 text-xs">Collection name<Input value={collection} maxLength={48} onChange={event => setCollection(event.target.value)} /></label>
             <Button size="sm" variant="outline" disabled={!collection.trim()}>Add to collection</Button>
@@ -448,7 +496,7 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
             collections: prefs.collections.map(item => item.name === view.slice(11) ? { ...item, items: item.items.filter(id => id !== selected.id) } : item),
           })}>Remove from collection</Button>}
         </fieldset> : <p className="rounded border p-3 text-sm text-muted-foreground">No sounds match these filters.</p>}
-      </div>
+      </div>}
       {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
     </DialogContent>
   </Dialog>;

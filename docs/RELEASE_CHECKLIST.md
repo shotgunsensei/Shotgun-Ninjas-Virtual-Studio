@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For [instrument discovery](INSTRUMENT_DISCOVERY.md) verify first browsing without audio transfers, sample requests after activation, an independent star after reopening, and the smallest phone width. Run the production browser probe with a fresh output folder. rc.18 also checks a gallery performance at the official origin, zero early media requests and search in the live catalog.
+
 For [Palm Room](PALM_ROOM.md), check the manifest, source license, original fingerprints, cross-channel matches, both excerpts, 48 FLACs and independent cache deletion. Verify live dry preview on all five profiles. Confirm simulator failures keep a nonzero exit and distinguish the independent control from Studio interaction.
 
 After verifying the manifest on rc.15 or newer, run `node artifacts/studio/scripts/check-live-editor.mjs <publication.json> <empty-folder>` in a checkout with the same catalog. Use installed Chrome, Edge and Playwright Firefox. It checks the build identity before and after, creates fresh browser profiles, opens the three new audition groups, verifies a downloaded bank while offline, freezes and thaws Jetty, and saves an actual 24-bit FLAC to the evidence folder. rc.16 also selects a −6 dBTP ceiling and records the post-export meter. Never use a personal profile for this check.

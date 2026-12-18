@@ -8,10 +8,25 @@ import { cpus, totalmem } from "node:os";
 import { chromium } from "@playwright/test";
 import { createStaticReleaseServer, readDeployment } from "./static-release-server.mjs";
 
+// Touch trials import via the desktop fixture loader before resizing.
+// Report the observed layout separately from physical device acceptance.
+const surface = process.env.STUDIO_BENCH_SURFACE ?? "desktop";
+assert.ok(["phone", "tablet", "desktop"].includes(surface), "Choose desktop, phone or tablet");
+const phone = surface === "phone";
+const touch = surface !== "desktop";
+const importViewport = { width: 1440, height: 980 };
+const viewport = phone ? { width: 390, height: 844 }
+  : touch ? { width: 1024, height: 768 } : importViewport;
+const action = (locator) => touch ? locator.tap() : locator.click();
+const projectAction = (page, name) => page.getByRole("navigation", { name: "Project actions", exact: true })
+  .getByRole("button", { name, exact: true });
+
 const mode = process.argv[2];
-assert.ok(["playback", "wav"].includes(mode), "Specify playback or wav");
-const seconds = Number(process.argv[3] || 600);
-assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= (mode === "wav" ? 3600 : 1200) && seconds % 2 === 0);
+const stemMix = mode === "mix-wav";
+assert.ok(["playback", "wav", "mix-wav"].includes(mode), "Specify playback, wav or mix-wav");
+const seconds = Number(process.argv[3] || (stemMix ? 4 : 600));
+if (stemMix) assert.equal(seconds, 4, "The multitrack fixture has four seconds of source audio");
+else assert.ok(Number.isInteger(seconds) && seconds >= 10 && seconds <= (mode === "wav" ? 3600 : 1200) && seconds % 2 === 0);
 const output = resolve(process.argv[4] || `studio-${mode}-${Date.now()}.json`);
 const root = resolve(import.meta.dirname, "../../..");
 const deployment = readDeployment(readFileSync(join(root, ".replit"), "utf8"), root);
@@ -21,6 +36,12 @@ const manifest = () => hash(readFileSync(join(deployment.publicDir, "studio-rele
 const result = {
   mode,
   seconds,
+  surface,
+  importViewport,
+  viewport,
+  hasTouch: touch,
+  qualification: touch ? "Desktop Chromium responsive viewport with emulated touch. No physical device."
+    : "Desktop Chromium control.",
   manifest: manifest(),
   start: new Date(),
   os: process.platform,
@@ -66,7 +87,7 @@ function tone(frequency, index) {
 }
 
 function projectFixture() {
-  const playback = mode === "playback";
+  const playback = mode === "playback" || stemMix;
   const bars = playback ? 2 : seconds / 2;
   const tracks = Array.from({ length: playback ? frequencies.length : 4 }, (_, i) => {
     const id = "channel-" + i;
@@ -124,7 +145,7 @@ function projectFixture() {
       name,
       bpm: 120,
       bars,
-      loopEnabled: playback,
+      loopEnabled: playback && !stemMix,
       loopStartBeat: 0,
       loopEndBeat: bars * 4,
       countIn: false,
@@ -177,28 +198,47 @@ function setup({ latencyMode, inserts, synths }) {
 }
 
 // Measure the post-master frequencies in real Web Audio, independent of the track count UI.
-function startMonitoring(targets) {
-  document.addEventListener(
-    "click",
-    (e) => {
-      const label = e.target.closest("button")?.getAttribute("aria-label");
-      if (label !== "Show mixer" && label !== "Hide mixer") return;
-      const open = label === "Show mixer";
-      window.mixerDelay = null;
-      const painted = () => {
-        const ready = open
-          ? document.querySelector("[data-console-strips] [aria-label='Mute Test 0']")
-          : document.querySelector("button[aria-label='Show mixer']");
-        if (ready)
-          requestAnimationFrame(() => {
-            window.mixerDelay = performance.now() - e.timeStamp;
-          });
-        else requestAnimationFrame(painted);
-      };
-      requestAnimationFrame(painted);
-    },
-    true,
-  );
+function startMonitoring({ targets, phone }) {
+  const drawer = '[role="dialog"][data-vaul-drawer]';
+  const firstMute = "[data-console-strips] [aria-label='Mute Test 0']";
+  const mixerVisible = () => !!document.querySelector(phone
+    ? drawer + " [data-console-strips]" : "button[aria-label='Hide mixer']");
+  // Desktop retains click-to-paint. A touch dismissal can remove the overlay
+  // before a click is dispatched. Measure it from the real pointerdown.
+  const markPaint = (open, e) => {
+    window.mixerDelay = null;
+    window.mixerOpen = open;
+    window.mixerEvent = e.type;
+    const painted = () => {
+      let ready;
+      if (phone) {
+        const mute = document.querySelector(drawer + '[data-state="open"] ' + firstMute);
+        ready = open ? mute && mute.getBoundingClientRect().top < window.innerHeight
+          : !document.querySelector("[data-vaul-drawer], [data-vaul-overlay]") &&
+            document.querySelector('nav[aria-label="Project actions"]');
+      } else {
+        ready = open ? document.querySelector(firstMute) : document.querySelector("button[aria-label='Show mixer']");
+      }
+      if (ready) requestAnimationFrame(() => { window.mixerDelay = performance.now() - e.timeStamp; });
+      else requestAnimationFrame(painted);
+    };
+    requestAnimationFrame(painted);
+  };
+  function click(e) {
+    const button = e.target.closest("button");
+    if (phone) {
+      if (button?.closest('nav[aria-label="Project actions"]') && button.textContent.trim() === "Mixer")
+        markPaint(true, e);
+      return;
+    }
+    const label = button?.getAttribute("aria-label");
+    if (label === "Show mixer" || label === "Hide mixer") markPaint(label === "Show mixer", e);
+  }
+  function backdrop(e) {
+    if (e.target.closest("[data-vaul-overlay]") && mixerVisible()) markPaint(false, e);
+  }
+  document.addEventListener("click", click, true);
+  if (phone) window.addEventListener("pointerdown", backdrop, true);
   const state = (window.measurement = {
     ticks: 0,
     transportErrors: 0,
@@ -246,7 +286,7 @@ function startMonitoring(targets) {
         if (tap.glitches.length < 200) tap.glitches.push({
           seconds: +(probe.context.currentTime - tap.initial).toFixed(2),
           beat: +status.positionBeats.toFixed(2), total: tap.missed,
-          mixer: !!document.querySelector("button[aria-label='Hide mixer']"),
+          mixer: mixerVisible(),
         });
       }
       probe.getFloatFrequencyData(data);
@@ -269,6 +309,8 @@ function startMonitoring(targets) {
   }, 200);
   window.finishMonitoring = () => {
     clearInterval(timer);
+    document.removeEventListener("click", click, true);
+    if (phone) window.removeEventListener("pointerdown", backdrop, true);
     observed.disconnect();
     const tap = buffers.sort((a, b) => b.totalTones - a.totalTones)[0];
     if (!tap) return state;
@@ -287,14 +329,59 @@ function startMonitoring(targets) {
   };
 }
 
+async function selectSurface(page, name) {
+  const began = performance.now();
+  if (touch) await page.setViewportSize(viewport);
+  // 1024 is the first full shell width in use-mobile.tsx. A 1024x768
+  // touch trial uses the inline mixer, not the 600..1023 tablet drawer.
+  await page.getByRole("group", { name: phone ? "Phone transport" : "Playback controls", exact: true }).waitFor();
+  if (phone) {
+    await projectAction(page, "Mixer").waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Project name", exact: true }).inputValue(), name);
+  } else {
+    await page.locator("#studio-main-content").waitFor();
+    assert.equal(await page.getByTestId("project-name-input").inputValue(), name);
+  }
+  result.layout = await page.evaluate(async () => {
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return {
+      width: innerWidth, height: innerHeight, maxTouchPoints: navigator.maxTouchPoints,
+      devicePixelRatio, coarsePointer: matchMedia("(pointer: coarse)").matches,
+      shell: document.querySelector('[aria-label="Phone transport"]') ? "phone" :
+        document.querySelector("#workspace-editor, #workspace-browser, #workspace-inspector") ? "inline" : "drawer",
+    };
+  });
+  result.layoutMs = Math.round(performance.now() - began);
+  assert.equal(result.layout.width, viewport.width);
+  assert.equal(result.layout.height, viewport.height);
+  assert.equal(result.layout.shell, phone ? "phone" : "inline", "Unexpected responsive shell");
+  if (touch) assert.ok(result.layout.maxTouchPoints > 0, "Touch emulation missing");
+  console.log("surface", surface, result.layout);
+}
+
 async function playback(page) {
   const btn = (name) => page.getByRole("button", { name, exact: true });
-  const show = btn("Show mixer"),
-    hide = btn("Hide mixer");
-  if (await hide.isVisible()) await hide.click();
+  const transport = page.getByRole("group", { name: phone ? "Phone transport" : "Playback controls", exact: true });
+  const play = transport.getByRole("button", { name: "Play", exact: true });
+  const stop = transport.getByRole("button", { name: "Stop", exact: true });
+  const show = phone ? projectAction(page, "Mixer") : btn("Show mixer");
+  const hide = btn("Hide mixer");
+  const dialog = page.getByRole("dialog", { name: "Mixer", exact: true });
+  async function closeMixer() {
+    if (phone) {
+      // MobileStudio has no close button. Vaul leaves the top 15% clear.
+      const overlay = page.locator("[data-vaul-overlay]");
+      await overlay.tap({ position: { x: Math.floor(viewport.width / 2), y: 12 } });
+      await page.locator("[data-vaul-drawer]").waitFor({ state: "detached" });
+      await overlay.waitFor({ state: "detached" });
+    } else await action(hide);
+    await show.waitFor();
+  }
+  if (!phone && await hide.isVisible()) await closeMixer();
+  await show.waitFor();
   const enabledAt = performance.now();
-  await btn("Tap to Enable Audio").click();
-  await btn("Play").click();
+  await action(btn("Tap to Enable Audio"));
+  await action(play);
   await page.waitForFunction(
     () => window.__SN_AUDIO_ENGINE_STATUS__?.playback().transportState === "started",
   );
@@ -306,7 +393,7 @@ async function playback(page) {
     assert.ok(result.compressorNodesCreated >= frequencies.length, "Missing compressor inserts");
   }
   const initialStarts = synths ? await page.evaluate(() => window.oscillatorStarts) : 0;
-  await page.evaluate(startMonitoring, frequencies);
+  await page.evaluate(startMonitoring, { targets: frequencies, phone });
   const began = performance.now();
   const toggles = (result.mixer = []);
   console.log("playing", result.voices);
@@ -318,22 +405,26 @@ async function playback(page) {
     const tick = performance.now();
     const open = toggles.length % 2 === 0;
     if (open) {
-      await show.click();
-      const strips = page.locator("[data-console-strips] [data-testid^='channel-strip-']");
+      await action(show);
+      if (phone) await dialog.waitFor();
+      const strips = (phone ? dialog : page).locator("[data-console-strips] [data-testid^='channel-strip-']");
       await strips.first().waitFor();
       assert.equal(await strips.count(), frequencies.length);
     } else {
-      await hide.click();
-      await show.waitFor();
+      await closeMixer();
     }
-    await page.waitForFunction(() => window.mixerDelay != null);
-    const paintMs = await page.evaluate(() => Math.round(window.mixerDelay));
+    await page.waitForFunction(expected => window.mixerOpen === expected && Number.isFinite(window.mixerDelay), open);
+    const { paintMs, event } = await page.evaluate(() => ({
+      paintMs: Math.round(window.mixerDelay), event: window.mixerEvent,
+    }));
     if (readRender) await readRender();
     const toggle = {
       open,
       elapsedMs: Math.round(performance.now() - began),
       latencyMs: Math.round(performance.now() - tick),
       paintMs,
+      event,
+      target: phone ? (open ? "Mixer drawer" : "Mixer backdrop") : (open ? "Show mixer" : "Hide mixer"),
     };
     toggles.push(toggle);
     result.signal = await page.evaluate(() => window.measurement);
@@ -347,8 +438,10 @@ async function playback(page) {
     result.oscillatorStarts = (await page.evaluate(() => window.oscillatorStarts)) - initialStarts;
     assert.ok(result.oscillatorStarts >= (seconds - 1) * result.synthTracks, "Missing synth retriggers");
   }
-  await btn("Stop").click();
-  await btn("Play").waitFor();
+  // A final open phone drawer occludes the transport. Close outside timing.
+  if (phone && toggles.at(-1)?.open) await closeMixer();
+  await action(stop);
+  await play.waitFor();
   const { ticks, allPresent, transportErrors, positions } = result.signal;
   assert.ok(toggles.length >= 2);
   assert.equal(transportErrors, 0);
@@ -367,7 +460,8 @@ async function playback(page) {
 }
 
 async function wav(page) {
-  await page.getByTestId("open-export").click();
+  await action(phone ? projectAction(page, "Export") : page.getByTestId("open-export"));
+  await page.getByRole("dialog", { name: "Export song", exact: true }).waitFor();
   await page.getByLabel("Effect tail").selectOption("0");
   await page.getByLabel("WAV sample rate").selectOption("44100");
   await page.getByLabel("WAV bit depth").selectOption("16");
@@ -401,7 +495,7 @@ async function wav(page) {
   const began = performance.now();
   const [download] = await Promise.all([
     page.waitForEvent("download", { timeout: Math.max(180000, seconds * 2000) }),
-    page.getByTestId("export-wav").click(),
+    action(page.getByTestId("export-wav")),
   ]);
   const path = await download.path();
   result.exportMs = Math.round(performance.now() - began);
@@ -424,6 +518,9 @@ async function inspect(path) {
     bytes = 0,
     peak = 0,
     clipped = 0;
+  // Inspect a central one-second window in each channel. The reference
+  // frequencies are integer Hz, so each occupies a different Fourier bin.
+  const probe = stemMix ? [new Float32Array(44100),new Float32Array(44100)] : null;
   const power = Array.from({ length: seconds }, () => [0, 0]);
   for await (const chunk of stream) {
     digest.update(chunk);
@@ -454,6 +551,7 @@ async function inspect(path) {
     ) {
       const sample = chunk.readInt16LE(i);
       const idx = (bytes + i - headerSize) / 2;
+      if(probe && idx >= 88200 && idx < 176400) probe[idx % 2][(idx >> 1) - 44100] = sample / 32768;
       peak = Math.max(peak, Math.abs(sample));
       if (sample === 32767 || sample === -32768) clipped++;
       power[Math.floor(idx / 88200)][idx % 2] += sample * sample;
@@ -465,6 +563,21 @@ async function inspect(path) {
   assert.equal(clipped, 0);
   const minRms = Math.min(...power.flat().map((n) => Math.sqrt(n / 44100) / 32768));
   assert.ok(minRms > 0.0001, "Silent one-second output window");
+  if (probe) {
+    const channels = probe.map(samples => frequencies.map(f => {
+      const coefficient = 2 * Math.cos(2 * Math.PI * f / samples.length);
+      let a = 0, b = 0;
+      for(const v of samples) {
+        const c = v + coefficient * a - b;
+        b = a;
+        a = c;
+      }
+      return 20 * Math.log10(2 * Math.sqrt(a*a + b*b - coefficient*a*b) / samples.length);
+    }));
+    const lowestDb = Math.min(...channels.flat());
+    assert.ok(lowestDb > -72, "A reference tone is missing from the stereo export");
+    result.spectrum = { tonesPerChannel: frequencies.length, lowestDb, highestDb: Math.max(...channels.flat()) };
+  }
   return { bytes, sha256: digest.digest("hex"), frames: dataSize / 4, peak: peak / 32768, clipped, minRms };
 }
 
@@ -490,7 +603,8 @@ try {
   cpu = async () =>
     (await cdp.send("SystemInfo.getProcessInfo")).processInfo.filter((p) => p.type === "renderer");
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 980 },
+    viewport: importViewport,
+    hasTouch: touch,
     serviceWorkers: "block",
     acceptDownloads: true,
   });
@@ -544,6 +658,7 @@ try {
     fixture.project.name,
   );
   result.importMs = Math.round(performance.now() - began);
+  await selectSurface(page, fixture.project.name);
   result.rendererStart = await cpu();
   console.log("imported", result.input, result.importMs);
   save();

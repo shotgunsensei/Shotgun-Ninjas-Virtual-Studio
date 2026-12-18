@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+[Instrument discovery · rc.18](INSTRUMENT_DISCOVERY.md) — 16 bank entries search alongside the Vault sounds. The public listening gallery compares 15 recorded studies across six families. Glass Steps has a separate piano comparison. Fixed key, tempo and genre filters remain scoped to content that has that metadata.
+
 **Palm Room · rc.17** — [Eight mapped hand percussion pads](PALM_ROOM.md), two takes per layer, three velocities, matched mutes and editable mix. Windows Chrome desktop and touch profiles exercised. Hardware MIDI and physical phones remain open.
 
 **[Stereo export ceiling · rc.16](TRUE_PEAK.md)** — 8× reconstructed, stereo-linked export limiting is opt-in. It supports 16/24-bit stereo WAV and FLAC, up to 180 seconds including tail. This offline stage does not add to the eleven native mixer insert types.

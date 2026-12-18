@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+The phone mixer keeps the background stationary and shortens the drawer and overlay transitions together. [Touch emulation at 8 and 128 tracks](../../docs/evidence/discovery/CAPACITY.md#phone-mixer-after-the-motion-change) measured 230 ms to dismiss in both cases. Other drawers keep their original behavior.
+
+The public instrument comparison defers its component and uses stored waveform peaks with a single active audition. Vault filters use a static normalized index. Controls share the existing pack loader and installed-file verification.
+
 The Palm Room face shares the lazy pad component. Hits reuse the existing mapped voices with a 16-voice cap. The compact layout exposes eight 44-pixel pads on short phones and transient notices avoid the bottom actions.
 
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — Use an isolated, cancellable worker, preserve the original rendered buffer and remeasure both channels after linked gain. Avoid simultaneous peak normalization and limiting. Release the worker on failure or cancellation.

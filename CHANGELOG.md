@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.6.0-rc.18 · Recorded instrument discovery
+
+- Search the 16 playable banks by name, instrument, study, technique and credit. Audition dry excerpts, open a matching pack, star it or collect it with sounds.
+- Compare existing performances on the public page. The gallery loads when approached. Audio waits for Play. See [workflow and screenshots](docs/INSTRUMENT_DISCOVERY.md).
+- Shorten the phone mixer transition and respect reduced motion on its backdrop and panel.
+- Add touch-layout transport and mixer measurements and a separate stereo reference-tone export check to the opt-in harness.
+
 ## 4.6.0-rc.17 · Palm Room
 
 Eight playable hand drums use 48 recorded mappings and the editable Harbor Steps study. The [comparison](docs/evidence/hand/pcm-audit.md) identifies 15 source takes shared with earlier Vault edits. Short phone layouts keep the pads and hit velocity together. Status messages clear the action bar. Safari qualification now reports a silent independent input failure separately from Studio checks.

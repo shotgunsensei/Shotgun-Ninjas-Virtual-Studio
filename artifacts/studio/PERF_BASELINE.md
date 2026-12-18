@@ -1,5 +1,7 @@
 # Performance Baseline
 
+[Instrument discovery](../../docs/INSTRUMENT_DISCOVERY.md) uses the existing preview data. Local production builds measured 77.13 kB gzip for the initial landing script and 374.34 kB for Studio plus 20.49 kB for shared CSS. The largest lazy chunk was Sound Vault at 85.49 kB gzip.
+
 Palm Room uses 1,291,173 encoded bytes and 15,610,608 decoded stereo bytes at 48 kHz. [Local timings](../../docs/evidence/hand/hand.json) include UI and disk cache overhead.
 
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — The 12 kHz burst has an intersample peak above full scale. Use the same source with bypass for level and timing comparisons. Qualify first use separately from warm conversion.
