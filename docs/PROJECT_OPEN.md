@@ -8,14 +8,17 @@ This local candidate starts at rc.19 commit `855373c`. The public rc.17 build an
 
 Ordinary refresh and cold launch still follow **Settings → Project → Restore last project on launch**. Saving a reference copy leaves the current song open. If preservation fails before replacement, the original edit stays open. If the target disappears, the editor reports it. No media or project document is embedded in navigation state. There is no database version change.
 
+The update prompt also restarts Studio. **Save and reload** saves pending edits first. For a clean project it checks the saved key without reading any media or writing over another tab's work. It checks the open project and revision again before requesting the one-use selection. An untouched, unsaved starter has no saved key. An older client cannot pass this selection to the new version on its first upgrade.
+
 ## Reproduction and evidence
 
 1. Open Advanced Studio in a fresh profile. Turn automatic restoration off. Save **01 Window Lines** separately from Sound Vault and select it in **Load**.
 2. Verify the title and 146 BPM, rename it, increase tempo to 147 BPM, save and refresh. Expect the normal starter. Reopen the renamed copy and verify 147 BPM. Repeat with automatic restore on and expect the edited copy on refresh.
 3. On the production build wait for offline readiness before disconnecting. Reopen the edited local song and check its media. Import the Field Notes backup, save a separate copy, make a new project with a specific default tempo and reopen the copy from Projects.
 4. Run [project-open.spec.ts](../artifacts/studio/tests/project-open.spec.ts) on source and static builds. Run [revision-safety.spec.ts](../artifacts/studio/tests/revision-safety.spec.ts) with the real IndexedDB implementation and two tabs. Force a preservation failure and verify that unsaved work remains available.
+5. Run [pwa-upgrade.spec.ts](../artifacts/studio/tests/pwa-upgrade.spec.ts) with two generations of the built client. Turn off launch restore and autosave. Save A then B, edit B and accept the update separately in each tab. Confirm that A still shows A, B shows its latest edit and another ordinary reload starts the demo.
 
-On Windows Chrome, the first two-case run against rc.19 failed with restoration off and passed with it on. After the repair the three project-open and six revision-safety cases passed. The two reference-session checks and three sidebar routing checks also passed. Keep device acceptance separate from browser automation.
+On Windows Chrome, the first two-case run against rc.19 failed with restoration off and passed with it on. After the repair the three project-open and six revision-safety cases passed. The two reference-session checks and three sidebar routing checks also passed. The initial update test returned the demo in both tabs. After the update repair, all six project-opening and update cases passed in each of Chrome and Firefox on Windows. Keep device acceptance separate from browser automation.
 
 ## Rollback
 

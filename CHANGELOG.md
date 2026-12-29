@@ -4,6 +4,8 @@
 
 [Explicit project opening](docs/PROJECT_OPEN.md) honors Load, sidebar selection, backup import, New and Save as even when automatic restoration is off. Another tab saving during a restart cannot redirect that selection.
 
+Accepting **Save and reload** keeps each tab on its own saved song. The next ordinary restart follows the launch setting. Transfer checks now cover wide touchscreens alongside non-touch desktops and narrow screens.
+
 ## 4.6.0-rc.19 · Release qualification
 
 - Check the release tree for all ten audio inventories, demos, session files and source notices. Report delivered bytes and likely related performances separately.

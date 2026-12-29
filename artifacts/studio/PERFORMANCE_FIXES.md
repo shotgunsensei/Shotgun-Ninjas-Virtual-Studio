@@ -2,6 +2,8 @@
 
 [rc.20](../../docs/PROJECT_OPEN.md) takes the explicit project ID before any asynchronous read and skips the shared last-ID lookup for explicit opens and starts with restore disabled. The existing full editor reset and recovery checks remain in place.
 
+Updates check a clean project's IndexedDB key without copying media. Edited tabs pass the selection only after a successful save and a second identity and revision check. The ten transfer tests passed on Chrome with explicit input profiles and unchanged runtime budgets.
+
 The rc.19 operator check keeps four bounded requests, performs hashing outside Studio and limits each response to the exact expected size. The global timeout increases to seven minutes for the larger set. No changes to runtime download concurrency.
 
 The phone mixer keeps the background stationary and shortens the drawer and overlay transitions together. [Touch emulation at 8 and 128 tracks](../../docs/evidence/discovery/CAPACITY.md#phone-mixer-after-the-motion-change) measured 230 ms to dismiss in both cases. Other drawers keep their original behavior.

@@ -1,10 +1,14 @@
 // The durable last-project pointer is shared by all tabs. Keep an explicit
 // choice on this navigation entry only, across the editor's full reset.
-export function reloadIntoProject(projectId: string) {
+export function rememberProjectForReload(projectId: string) {
   history.replaceState(
     { studioOpenProjectId: projectId, previous: history.state },
     "",
   );
+}
+
+export function reloadIntoProject(projectId: string) {
+  rememberProjectForReload(projectId);
   window.location.reload();
 }
 

@@ -371,6 +371,13 @@ export function saveProject(project: Project): Promise<void> {
   return enqueuePersistenceWrite(() => saveProjectUnqueued(project));
 }
 
+// A clean tab may still be showing the unsaved starter. Check only the key
+// before an app update, without hydrating another copy of the project.
+export async function hasSavedProject(id: string): Promise<boolean> {
+  const db = await getDb();
+  return (await db.getKey(PROJECTS_STORE, id)) !== undefined;
+}
+
 export async function loadProject(id: string): Promise<Project | null> {
   return timePerfAsync("project-load", async () => {
     const db = await getDb();

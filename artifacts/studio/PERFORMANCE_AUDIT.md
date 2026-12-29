@@ -2,6 +2,8 @@
 
 [rc.20 investigation](../../docs/PROJECT_OPEN.md) found that a full editor restart discarded explicit intent and consulted a preference plus the last ID from any tab. A successful save and a visible list row alone did not prove a successful open.
 
+The update prompt uses a separate reload after worker activation. Clean tabs returned early and edited tabs saved successfully, but both restarted without a selection. The [transfer tests](../../docs/PACK_TRANSFER.md) also assumed a wide display implied zero touch points.
+
 [rc.19 qualification](../../docs/QUALIFICATION.md) found the deployment verifier checked the Vault index without fetching its full recording set. Publication checks now cover those bytes and the three other legacy recording folders.
 
 The gallery and bank-index checks observe media requests during ordinary browsing, playback and switching. A 320-pixel screen uses compact controls. See [responsive evidence](../../docs/INSTRUMENT_DISCOVERY.md).

@@ -19,6 +19,8 @@ These are single controlled comparisons. Production latency, throughput, physica
 
 ## Ownership, budgets and recovery
 
+The wide desktop check sets zero touch points explicitly. Headless Chrome on a Windows desktop reported ten touch points even with touch emulation disabled. The second wide check models that device. Across the three simulated input profiles, Chrome fetched 104 distinct takes on each cold install and zero on each warm check. Peak request counts were four on the non-touch desktop and two on both the touch desktop and phone. The byte checks cover the same wide-screen distinction and a narrow non-touch window. Runtime limits are unchanged.
+
 - Desktop allows four pending takes and 1 MiB of declared encoded payload. Touch input, coarse pointers, viewports up to 1024 px and Data Saver reduce those limits to two takes and 512 KiB. The reservation covers the item in use as well as completed reads waiting behind it. Temporary browser buffers, cache storage and decoded PCM are separate.
 - Each cache hit and fetch must have the declared byte count and SHA-256. A bad cache entry is removed and retried. Network failure or a checksum error cancels sibling reads. The failed operation drains pending readers before releasing ownership. Committed files survive so the next request can verify and reuse them.
 - A single owner covers install, verify, add and removal. Another operation receives an actionable error immediately. Browsers with Web Locks also enforce ownership across participating same-origin tabs. Other browsers enforce it within the current tab.

@@ -4,6 +4,8 @@
 
 Run project-open.spec.ts in development and on the static build alongside revision-safety.spec.ts in development. Preserve explicit selection across one reload, restore prior history state and respect the launch preference on the next visit. Check a competing tab save, an aborted preservation write and an offline reopen. See [project opening](docs/PROJECT_OPEN.md).
 
+Test **Save and reload** with pwa-upgrade.spec.ts on the built app. Use two independently saved songs, leave one tab edited and disable automatic restore. In pack-transfer.spec.ts keep the wide touchscreen and wide non-touch cases separate.
+
 ## Release coverage
 
 Check [all ten inventories](docs/QUALIFICATION.md) against the publication tree. Execute the inventory script from source, the media verifier tests, the native Safari controls and the public browser probe. A failed rename stays failed even if touch persistence succeeds. Separate checked evidence from physical device acceptance.

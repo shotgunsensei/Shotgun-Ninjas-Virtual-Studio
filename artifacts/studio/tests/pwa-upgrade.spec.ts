@@ -317,3 +317,47 @@ test("Advanced phone tabs can save and accept an update independently", async ({
     await host.close();
   }
 });
+
+test("Save and reload keeps each tab's project once when launch restore is off", async ({ context, browserName }) => {
+  test.skip(Boolean(predecessorDir), "The one-use selection is written by the new client");
+  test.setTimeout(90000);
+  const host = await startVersionedHost();
+  const isChromium = browserName === "chromium";
+  const url = host.origin + "/studio";
+  try {
+    await context.addInitScript(() => {
+      if (localStorage.getItem("studio.settings.v1")) return;
+      localStorage.setItem("studio.onboardingShown", "1");
+      localStorage.setItem("studio.settings.v1", JSON.stringify({
+        uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
+        restoreLastProjectOnLaunch: false,
+      }));
+    });
+    const a = await context.newPage();
+    const b = await context.newPage();
+    for (const [tab, name] of [[a, "Session A"], [b, "Session B"]] as const) {
+      await tab.goto(url);
+      await expect(tab.getByTestId("basic-studio")).toBeVisible();
+      await expectControllerGeneration(tab, host.predecessor.version);
+      await tab.getByTestId("project-name-input").fill(name);
+      await tab.getByTestId("basic-save").click();
+      await expect(tab.getByRole("status").filter({ hasText: "Project saved" }).first()).toBeVisible();
+    }
+    // A is clean and the shared pointer now names B. B must also save its
+    // uncommitted edit when it accepts the update independently.
+    await b.getByTestId("project-name-input").fill("Edited session B");
+    host.publish();
+    await a.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
+    await expect(updateButton(a)).toBeVisible();
+    await expect(updateButton(b)).toBeVisible();
+    await acceptUpdate(a, host.candidate, isChromium);
+    await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
+    await acceptUpdate(b, host.candidate, isChromium);
+    await expect.soft(a.getByTestId("project-name-input")).toHaveValue("Session A");
+    await expect.soft(b.getByTestId("project-name-input")).toHaveValue("Edited session B");
+    await b.reload({ waitUntil: "domcontentloaded" });
+    await expect(b.getByTestId("project-name-input")).toHaveValue("Cyber Dojo Demo");
+  } finally {
+    await host.close();
+  }
+});

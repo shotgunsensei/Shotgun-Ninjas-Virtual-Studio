@@ -127,6 +127,7 @@ import { defaultProject, getStore, resetStore, useStore } from "./store";
 import {
   getLastProjectId,
   getLastSavedInfo,
+  hasSavedProject,
   loadDraft,
   loadProject,
   saveDraft,
@@ -137,7 +138,7 @@ import {
   hydrateDraft,
 } from "./lib/storage/db";
 import { checkProjectHealth, type HealthReport } from "./lib/storage/health";
-import { takeRequestedProjectId } from "./lib/storage/projectOpen";
+import { rememberProjectForReload, takeRequestedProjectId } from "./lib/storage/projectOpen";
 import { HealthBanner } from "./components/HealthBanner";
 import { RecoveryBanner } from "./components/RecoveryBanner";
 import { useMidiEvents, midiBus } from "./lib/midi/midi";
@@ -1087,25 +1088,32 @@ function Studio() {
       }
     };
     checkReady();
-    const { project, projectRevision } = store.state;
-    if (projectRevision <= savedProjectRevisionRef.current) return;
+    const { project, projectRevision, projectLoadRevision } = store.state;
     if (savePending()) {
       throw new Error("A save is in progress. Try again when it finishes.");
     }
-    projectSaveInFlightRef.current = true;
-    try {
-      await saveProject(project);
-    } catch (error) {
-      throw new Error("Studio could not save your project. " + describeSaveError(error));
-    } finally {
-      projectSaveInFlightRef.current = false;
+    const dirty = projectRevision > savedProjectRevisionRef.current;
+    if (dirty) {
+      projectSaveInFlightRef.current = true;
+      try {
+        await saveProject(project);
+      } catch (error) {
+        throw new Error("Studio could not save your project. " + describeSaveError(error));
+      } finally {
+        projectSaveInFlightRef.current = false;
+      }
     }
-    if (getStore() !== store || store.state.projectRevision !== projectRevision) {
+    const persisted = dirty || await hasSavedProject(project.id);
+    checkReady();
+    if (getStore() !== store || store.state.projectLoadRevision !== projectLoadRevision ||
+        store.state.project.id !== project.id || store.state.projectRevision !== projectRevision || savePending()) {
       throw new Error("Your project changed during the save. Try again to save the latest edits.");
     }
-    markSaved(projectRevision);
-    if (store.state.isTransientProject) store.set({ isTransientProject: false });
-    checkReady();
+    if (dirty) {
+      markSaved(projectRevision);
+      if (store.state.isTransientProject) store.set({ isTransientProject: false });
+    }
+    if (persisted) rememberProjectForReload(project.id);
   };
   useEffect(
     () =>
