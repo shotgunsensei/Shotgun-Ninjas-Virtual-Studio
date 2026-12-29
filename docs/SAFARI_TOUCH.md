@@ -20,6 +20,25 @@ All taps in this sequence require WebDriver touch actions. The grid edits and ma
 
 Each entry in `grids` encodes 16 kick, 16 snare and 16 hat steps in that order. The track ID must stay the same. Compare `editedA`, `openedB`, `updatedA` and `pendingB` with `expectedA`, then `editedB` and `updatedB` with `expectedB`. Each expectation flips exactly one bit of the preceding verified bar. The probe checks this bar only.
 
+## Diagnose the second tab
+
+The rc.20 iOS 18.6 run acknowledged Save, then timed out waiting for the saved drum track. A screenshot showed the welcome dialog in B. That alone does not identify what happened to the stored project.
+
+The native harness now checks both the named and touch-only flows. It places a random marker in local storage on the test setup page. It never copies that marker or the project to B. In the workflow report, compare `recovery.savedA` and `recovery.openedB` before looking at the rendered title or drum grid.
+
+| Observation | Interpretation |
+| --- | --- |
+| Different origin or missing marker | The test could not establish shared local settings. Check the tab origin and browser profile. |
+| Restore disabled | The ordinary launch preference prevents automatic reopening. |
+| Database missing or inaccessible | Inspect storage availability in that tab. An empty profile stays empty. |
+| Missing last project pointer, saved record or revision | The browser did not expose a complete saved selection. Check the failing tab and the recorded Save metadata. |
+| Same project and revision, but onboarding appears | Investigate startup selection and the rendered workspace. |
+| Matching metadata and no onboarding | Continue with the mandatory title or full grid assertion and both update consents. |
+
+The probe counts the project key without reading its media or project body. It records the selected drum track when available. A mismatched revision reports a failure even if two different projects have the same visible name. Missing evidence cannot establish data loss.
+
+The first Linux WebKit run left an empty database listed after an aborted open in a clean profile. The probe now uses the database list first and reports an unavailable list as a failed diagnostic. The second run verified the empty list before and after the read. Linux WebKit does not qualify native iOS.
+
 ## Verification scope
 
-From `artifacts/studio`, run `pnpm exec tsx --test scripts/safari-session.test.ts`. All 16 local checks passed, including the timeout guard, trusted gesture and full-bar comparison cases. Both Safari scripts passed Node syntax checks. Native execution of this diagnostic remains unverified. A passing diagnostic cannot qualify title entry, establish the cause of the stalled input or qualify physical iPhones.
+From `artifacts/studio`, run `pnpm exec tsx --test scripts/safari-session.test.ts`. Run `project-open.spec.ts` in development and on the static build. The new test uses a 390 × 844 viewport, saves a changed kick, compares the project and track after opening a second tab and checks an independent empty browser profile. It passed locally on Chrome and on the Chrome and Firefox static builds. A passing diagnostic cannot qualify title entry, establish the cause of stalled input or qualify physical iPhones.

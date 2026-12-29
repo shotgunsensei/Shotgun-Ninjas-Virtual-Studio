@@ -1,5 +1,57 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+import { readRecoveryState, recoveryMismatch } from "../scripts/safari-session.mjs";
+
+test("a phone-sized second tab reopens the saved drum edit and the recovery probe distinguishes isolated storage", async ({
+  page, context, browser,
+}) => {
+  test.setTimeout(60_000);
+  const viewport = { width: 390, height: 844 };
+  const marker = "recovery-control";
+  await page.setViewportSize(viewport);
+  await page.addInitScript((value) => {
+    localStorage.setItem("studio.safari.fixture", value);
+    localStorage.setItem("studio.settings.v1", JSON.stringify({
+      uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
+    }));
+  }, marker);
+  await page.goto("/studio");
+  await page.getByTestId("starting-mode-blank-project").click();
+  await page.getByRole("button", { name: /let.?s go/i }).click();
+  await page.getByTestId("basic-starter-beat").click();
+  const kick = page.getByTestId("basic-step-kick-0");
+  await expect(kick).toHaveAttribute("aria-pressed", "true");
+  await kick.click();
+  await expect(kick).toHaveAttribute("aria-pressed", "false");
+  await page.getByTestId("basic-save").click();
+  await expect(page.getByRole("status").filter({ hasText: "Project saved" }).first()).toBeVisible();
+  const saved = await page.evaluate(readRecoveryState, marker);
+  const second = await context.newPage();
+  await second.setViewportSize(viewport);
+  await second.goto("/studio");
+  await expect(second.getByTestId("basic-studio")).toBeVisible();
+  const reopened = await second.evaluate(readRecoveryState, marker);
+  expect(recoveryMismatch(saved, reopened)).toBeNull();
+  expect(reopened.track).toBeTruthy();
+  expect(reopened.track).toBe(saved.track);
+  await expect(second.getByTestId("basic-step-kick-0")).toHaveAttribute("aria-pressed", "false");
+
+  const isolated = await browser.newContext();
+  try {
+    const control = await isolated.newPage();
+    const setup = new URL("/__safari_setup", page.url()).href;
+    await control.route(setup, route => route.fulfill({ contentType: "text/html", body: "<title>Fresh context</title>" }));
+    await control.goto(setup);
+    expect(await control.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+    const empty = await control.evaluate(readRecoveryState, marker);
+    expect(empty.marker).toBe(false);
+    expect(empty.database).toBe(false);
+    expect(recoveryMismatch(saved, empty)).toMatch(/marker/);
+    expect(await control.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+  } finally {
+    await isolated.close();
+  }
+});
 
 async function start(page: Page, restore: boolean) {
   await page.addInitScript((enabled) => {

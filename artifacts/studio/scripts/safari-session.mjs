@@ -126,6 +126,80 @@ export function drumGridSignature(cells, toggle) {
   }).join("");
 }
 
+// Sent as a self-contained function to the fixture browser. Read only metadata
+// and key existence. Don't load the project body, recordings or a draft.
+export async function readRecoveryState(marker) {
+  const state = {
+    origin: location.origin,
+    onboarding: !!document.querySelector('[data-testid="onboarding-mode-step"]'),
+    track: document.querySelector('select[aria-label="Drum track"]')?.value ?? null,
+  };
+  let db;
+  try {
+    state.marker = localStorage.getItem("studio.safari.fixture") === marker;
+    state.onboardingShown = localStorage.getItem("studio.onboardingShown") === "1";
+    const settings = JSON.parse(localStorage.getItem("studio.settings.v1") ?? "{}");
+    state.restore = settings.restoreLastProjectOnLaunch !== false;
+    // WebKit can list an empty database after an aborted first open. Never
+    // issue open against a clean profile. Keep the abort for a deletion race.
+    if (typeof indexedDB.databases !== "function") return { ...state, error: "DatabaseListUnavailable" };
+    const name = "shotgun-ninjas-studio";
+    if (!(await indexedDB.databases()).some(info => info.name === name)) return { ...state, database: false };
+    db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onupgradeneeded = () => {
+        request.transaction.abort();
+        resolve(null);
+      };
+      request.onerror = event => { event.preventDefault(); reject(request.error); };
+      request.onsuccess = () => resolve(request.result);
+    });
+    state.database = !!db;
+    if (!db) return state;
+    const tx = db.transaction(["meta", "projects"], "readonly");
+    const meta = tx.objectStore("meta");
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error ?? new Error("Metadata read aborted"));
+      const saved = meta.get("lastSaved");
+      saved.onsuccess = () => { state.saved = saved.result?.projectId ?? null; };
+      const pointer = meta.get("lastProject");
+      pointer.onsuccess = () => {
+        state.project = pointer.result?.lastProjectId ?? null;
+        if (typeof state.project !== "string" || !state.project) return;
+        const count = tx.objectStore("projects").count(state.project);
+        count.onsuccess = () => { state.row = count.result === 1; };
+        const revision = meta.get("revision:" + state.project);
+        revision.onsuccess = () => { state.revision = revision.result?.revision ?? null; };
+      };
+    });
+  } catch (error) {
+    state.error = error.name || "StorageError";
+  } finally {
+    db?.close();
+  }
+  return state;
+}
+
+export function recoveryMismatch(a, b) {
+  if (a.error) return "A storage read failed: " + a.error;
+  if (b.error) return "B storage read failed: " + b.error;
+  if (a.origin !== b.origin) return "Studio origin changed between tabs";
+  for (const [tab, state] of [["A", a], ["B", b]]) {
+    if (!state.marker) return tab + " missing the fixture localStorage marker";
+    if (!state.restore) return tab + " has automatic restore disabled";
+    if (state.database === false) return tab + " has no Studio database";
+    if (!state.project) return tab + " missing the last project pointer";
+    if (!state.row) return tab + " missing the saved project record";
+    if (state.project !== state.saved) return tab + " pointer disagrees with the last Save";
+    if (!Number.isSafeInteger(state.revision) || state.revision < 1) return tab + " missing the saved revision";
+  }
+  if (a.project !== b.project) return "Tabs point to different projects";
+  if (a.revision !== b.revision) return "Tabs see different saved revisions";
+  if (b.onboarding) return "Tab B shows onboarding despite matching saved metadata";
+  return null;
+}
+
 // A successful Studio run never compensates for a failed control.
 export function finishSafariChecks(report, blockedInput) {
   if (blockedInput) {

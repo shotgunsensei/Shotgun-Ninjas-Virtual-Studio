@@ -11,7 +11,7 @@ import { createStaticReleaseHandler, readDeployment } from "./static-release-ser
 import {
   SafariWaitTimeout, canProbeTouchPersistence, checkDesktopEntry, drumGridSignature,
   finishSafariChecks, observeSimulatorInput,
-  performSimulatorTap, startSafariSession, trustedControlClick, trustedGridTouch,
+  performSimulatorTap, readRecoveryState, recoveryMismatch, startSafariSession, trustedControlClick, trustedGridTouch,
 } from "./safari-session.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -24,6 +24,7 @@ const testId = (name) => `[data-testid="${name}"]`;
 const previousMarker = 'meta[name="studio-safari-predecessor"]';
 const diagnosticTimeoutMs = 10_000;
 const result = { passed: false, phase: "runner setup" };
+const storageMarker = randomUUID();
 const driverStopped = new AbortController();
 let server;
 let driver;
@@ -261,6 +262,27 @@ async function openSecondTab(activate = click) {
   }
 }
 
+// Both paths require a new tab to find the exact committed revision. A matching
+// title alone could be a starter, and a missing grid need not mean a lost save.
+async function reopenSavedTab(a, studioUrl, activate = click) {
+  const read = () => executeAsync(`
+    const [marker, done] = arguments;
+    (${readRecoveryState.toString()})(marker).then(done, error => done({ error: error.name }));
+  `, storageMarker);
+  const recovery = result.recovery = { savedA: await read() };
+  await saveReport();
+  const b = await openSecondTab(activate);
+  assert.notEqual(b, a, "Expected a separate Safari tab");
+  await switchTab(b);
+  await go(studioUrl);
+  await find(testId("basic-studio"));
+  recovery.openedB = await read();
+  recovery.mismatch = recoveryMismatch(recovery.savedA, recovery.openedB);
+  await saveReport();
+  if (recovery.mismatch) throw Error(recovery.mismatch);
+  return b;
+}
+
 async function acceptUpdate(oldDocument, version, entry, activate = click) {
   await activate("button", "Save and reload");
   await until("new Studio document", () => execute(`
@@ -338,11 +360,7 @@ async function probeTouchPersistence(proof, { a, studioUrl, previousVersion, ver
   proof.saveAcknowledged = true;
   const oldA = await markDocument();
   phase("reopen in B");
-  const b = await openSecondTab(touchOnly);
-  assert.notEqual(b, a, "Expected a separate Safari tab");
-  await switchTab(b);
-  await go(studioUrl);
-  await find(testId("basic-studio"));
+  const b = await reopenSavedTab(a, studioUrl, touchOnly);
   await worker(previousVersion);
   await readDrumGrid(proof, "openedB", expectedA);
   const oldB = await markDocument();
@@ -656,9 +674,12 @@ try {
     result.simulator.studioChecks = checks;
     result.phase = "iPhone Studio navigation";
   }
-  await execute("localStorage.setItem('studio.settings.v1', arguments[0]);", JSON.stringify({
+  await execute(`
+    localStorage.setItem('studio.settings.v1', arguments[0]);
+    localStorage.setItem('studio.safari.fixture', arguments[1]);
+  `, JSON.stringify({
     uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
-  }));
+  }), storageMarker);
   const studioUrl = origin + "/studio";
   await go(studioUrl);
   if (usesSimulator) {
@@ -719,10 +740,7 @@ try {
   await find('[role="status"]', "Project saved");
   if (checks) { checks.save = "passed"; checks.twoTabUpdate = "running"; }
   const oldA = await markDocument();
-  const b = await openSecondTab();
-  await switchTab(b);
-  await go(studioUrl);
-  await find(testId("basic-studio"));
+  const b = await reopenSavedTab(a, studioUrl);
   await expectProjectName(title);
   const oldB = await markDocument();
 

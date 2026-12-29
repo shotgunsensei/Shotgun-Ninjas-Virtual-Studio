@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For [Safari recovery](SAFARI_TOUCH.md), inspect the saved and reopened revision, then verify the title or the entire first drum bar. Run project-open.spec.ts with the independent empty profile. A successful recovery comparison cannot clear a failed native input check.
+
 For [rc.21](MIXER_ROUTE_REVERSAL.md), run the live mixer unit suite and waveform test separately from builds and exports. Check the 0.60 left return, the reverse direction, rapid edits, feedback prevention and disposal. An incomplete capture fails the trial. Verify listening and physical devices independently.
 
 For [rc.20](PROJECT_OPEN.md), open a saved session with restore on and off, change tempo, save, reload and reopen offline. Check sidebar, import, Save as, New, concurrent saves and preservation failures. Repeat on the published build using a fresh profile after an authorized deployment.

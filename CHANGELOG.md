@@ -1,5 +1,9 @@
 # Changelog
 
+## Safari recovery qualification · December 29, 2026
+
+- The native test now compares storage across two tabs before checking the reopened song. The browser suite also checks a separate, empty profile. No change to production project storage.
+
 ## 4.6.0-rc.21 · December 29, 2026 · Local candidate
 
 - A [plain mixer bus](docs/MIXER_ROUTE_REVERSAL.md) can reverse a route during playback while the old path fades. Buses with effects or automation keep their processing history.

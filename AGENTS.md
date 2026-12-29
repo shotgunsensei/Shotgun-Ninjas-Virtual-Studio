@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Native Safari second-tab recovery
+
+Use the [Safari recovery checks](docs/SAFARI_TOUCH.md) on both the title and touch-only paths. Compare the saved pointer, project record and revision before checking the rendered title or first bar. Keep the fresh browser profile negative control in project-open.spec.ts. Do not create a database or copy project data into the second tab to make a check pass.
+
 ## Live mixer route reversals
 
 Run the [routing unit tests](artifacts/studio/scripts/live-mixer-routing.test.ts) and [live waveform check](artifacts/studio/tests/mixer-live-transitions.spec.ts) in isolation. Exercise both directions, delayed cleanup, rapid edits and automation. Keep capture gaps visible. See the [measurement procedure](docs/MIXER_ROUTE_REVERSAL.md).

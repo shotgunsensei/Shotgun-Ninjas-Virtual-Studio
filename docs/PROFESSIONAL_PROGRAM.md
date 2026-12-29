@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Mobile recovery qualification](SAFARI_TOUCH.md)** follows rc.21. Distinguish a missing storage marker, a missing saved record and a rendered project mismatch before changing project recovery. Keep real iOS and independent keyboard checks open until verified.
+
 **[Audio reliability · rc.21](MIXER_ROUTE_REVERSAL.md)** follows the rc.20 merge. The live mixer reuses the existing clock and processor factory. Keep automated continuity, stateful bus transitions, physical listening and mobile input acceptance separate.
 
 **[P4 · explicit project selection · rc.20](PROJECT_OPEN.md)** builds on rc.19. The current tab selects a project independently of the shared startup pointer. The repair needs no new package, hosted change or project migration.

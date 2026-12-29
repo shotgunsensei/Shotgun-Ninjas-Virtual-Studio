@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+[Safari recovery](../../docs/SAFARI_TOUCH.md) previously waited for a matching track before recording any tab B grid. A missing or different track could therefore leave nothing to compare. The new diagnostic records storage and selected track before the UI assertion.
+
 The [rc.21 mixer investigation](../../docs/MIXER_ROUTE_REVERSAL.md) separates a delayed reverse connection from abrupt steps during rapid edits. An audio gate at zero gain still connects its endpoints. A busy main thread can postpone the callback that breaks that connection.
 
 [rc.20 investigation](../../docs/PROJECT_OPEN.md) found that a full editor restart discarded explicit intent and consulted a preference plus the last ID from any tab. A successful save and a visible list row alone did not prove a successful open.
