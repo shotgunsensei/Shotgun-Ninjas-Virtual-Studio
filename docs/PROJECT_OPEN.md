@@ -20,6 +20,16 @@ The update prompt also restarts Studio. **Save and reload** saves pending edits 
 
 On Windows Chrome, the first two-case run against rc.19 failed with restoration off and passed with it on. After the repair the three project-open and six revision-safety cases passed. The two reference-session checks and three sidebar routing checks also passed. The initial update test returned the demo in both tabs. After the update repair, all six project-opening and update cases passed in each of Chrome and Firefox on Windows. Keep device acceptance separate from browser automation.
 
+## Offline readiness and upgrades
+
+On the first rc.20 build, deleting both cached startup pages left the Offline check mark visible after another check. Linux Playwright WebKit also reproduced a storage failure outside Studio. A temporary profile could cache a response but failed to store a Blob in IndexedDB. A persistent profile stored the Blob but returned no cache entries after successful writes. Disconnecting the static host in that profile produced an HTTP 503. These observations are specific to the test environment.
+
+The active worker now checks the same HTML fallback used during offline navigation. It checks the entry JavaScript and CSS even when the resource timeline omits them. A newly written chunk must pass a matching cache read and content-type check. An absent file prevents the badge. The existing sequential installation and limit of three active backfill requests remain. Later eviction is still possible.
+
+All three new worker tests failed against the prior implementation. All fourteen worker tests passed after the repair. On the built Chrome fixture, deleting both pages hid the badge on the next check, an online reload repaired it, and the editor reopened after disconnection. This does not make unavailable browser storage durable.
+
+On a separate local origin, the archived rc.17 landing page showed its release notes after two tabs had upgraded to rc.20. The rehearsal now checks and dismisses that dialog via its Close button before accepting the upgrade. Both Chrome and Firefox passed the three-tab scenario. The old launcher retains its own version's behavior until the update completes.
+
 ## Rollback
 
 Keep a backup with media. Restore the previous verified static build and retained assets at the same origin after active playback and recording stop. Leave IndexedDB and local preferences intact. On earlier builds enable automatic restore before opening a saved project and verify its name and tempo.

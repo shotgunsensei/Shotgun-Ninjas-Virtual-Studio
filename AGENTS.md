@@ -6,6 +6,8 @@ Run project-open.spec.ts in development and on the static build alongside revisi
 
 Test **Save and reload** with pwa-upgrade.spec.ts on the built app. Use two independently saved songs, leave one tab edited and disable automatic restore. In pack-transfer.spec.ts keep the wide touchscreen and wide non-touch cases separate.
 
+For offline readiness, run service-worker-update.test.ts and static-release.spec.ts. Verify a resolved cache write with no readable entry, missing HTML, entry assets omitted from resource timing and recovery after an online reload. In an archived upgrade, close the old tab's release notes before accepting the update.
+
 ## Release coverage
 
 Check [all ten inventories](docs/QUALIFICATION.md) against the publication tree. Execute the inventory script from source, the media verifier tests, the native Safari controls and the public browser probe. A failed rename stays failed even if touch persistence succeeds. Separate checked evidence from physical device acceptance.

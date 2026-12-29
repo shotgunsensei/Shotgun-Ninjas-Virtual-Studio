@@ -4,6 +4,8 @@
 
 On the first rc.20 build, two independent **Save and reload** actions with automatic restore off both returned to Cyber Dojo Demo. The first tab had a clean saved project. The second had an edit awaiting the update save.
 
+With both navigation documents removed in a disposable Chrome profile, the earlier worker still reported ready through a ten-second assertion window. A persistent Linux WebKit profile returned HTTP 503 with both shell and runtime caches empty.
+
 [rc.19](../../docs/QUALIFICATION.md) checks 1,727 public media and metadata files, including 401,732,391 bytes of library audio and 34 demo files. The verification transfer is separate from app startup.
 
 [Instrument discovery](../../docs/INSTRUMENT_DISCOVERY.md) uses the existing preview data. Local production builds measured 77.13 kB gzip for the initial landing script and 374.34 kB for Studio plus 20.49 kB for shared CSS. The largest lazy chunk was Sound Vault at 85.49 kB gzip.

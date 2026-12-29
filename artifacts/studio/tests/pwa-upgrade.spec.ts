@@ -212,6 +212,7 @@ test("two Studio tabs update after individual consent and keep the local project
     await a.getByTestId("project-name-input").fill(title);
     await a.getByTestId("basic-save").click();
     await expect(a.getByRole("status").filter({ hasText: "Project saved" }).first()).toBeVisible();
+    const installedVersion = await a.evaluate(() => localStorage.getItem("studio.lastSeenVersion"));
 
     host.publish();
     await a.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
@@ -241,6 +242,7 @@ test("two Studio tabs update after individual consent and keep the local project
     expect(await a.evaluate(() => performance.timeOrigin)).toBe(updatedDocumentA);
     if (landing) {
       const document = await landing.evaluate(() => performance.timeOrigin);
+      const updatedVersion = await landing.evaluate(() => localStorage.getItem("studio.lastSeenVersion"));
       const [studioChunk] = await Promise.all([
         landing.waitForResponse(
           (response) => /\/assets\/App-[^/?]+\.js$/.test(response.url()),
@@ -252,6 +254,15 @@ test("two Studio tabs update after individual consent and keep the local project
       if (isChromium) expect(studioChunk.fromServiceWorker()).toBe(true);
       await expect(landing.getByTestId("basic-studio")).toBeVisible();
       expect(await landing.evaluate(() => performance.timeOrigin)).toBe(document);
+      // The still-open landing page starts the old Studio after another tab
+      // has recorded the new version. A genuine version change opens its
+      // release notes over the update prompt. Follow the visible UI.
+      if (installedVersion && updatedVersion && installedVersion !== updatedVersion) {
+        const notes = landing.getByRole("dialog", { name: "What's new" });
+        await expect(notes.getByText("v" + installedVersion, { exact: true })).toBeVisible();
+        await notes.getByRole("button", { name: "Close", exact: true }).click();
+        await expect(notes).toBeHidden();
+      }
       await acceptUpdate(landing, host.candidate, isChromium);
       await expect(landing.getByTestId("project-name-input")).toHaveValue(title);
     }

@@ -6,6 +6,8 @@
 
 Accepting **Save and reload** keeps each tab on its own saved song. The next ordinary restart follows the launch setting. Transfer checks now cover wide touchscreens alongside non-touch desktops and narrow screens.
 
+The Offline check mark now requires a readable startup page and editor files. If the browser discards them, reconnect and reload Studio before working offline.
+
 ## 4.6.0-rc.19 · Release qualification
 
 - Check the release tree for all ten audio inventories, demos, session files and source notices. Report delivered bytes and likely related performances separately.

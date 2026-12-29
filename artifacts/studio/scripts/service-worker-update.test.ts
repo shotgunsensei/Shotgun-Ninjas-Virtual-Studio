@@ -21,7 +21,7 @@ function createClient(id: string, url: string) {
   };
 }
 
-function createCaches(beforePut?: (request: Request) => Promise<void>) {
+function createCaches(beforePut?: (request: Request) => Promise<void | false>) {
   const buckets = new Map<string, Map<string, Response>>();
   async function open(name: string) {
     const bucket = buckets.get(name) ?? new Map<string, Response>();
@@ -30,7 +30,7 @@ function createCaches(beforePut?: (request: Request) => Promise<void>) {
       keys: async () => [...bucket.keys()].map((url) => new Request(url)),
       match: async (request: Request) => bucket.get(request.url)?.clone(),
       put: async (request: Request, response: Response) => {
-        await beforePut?.(request);
+        if (await beforePut?.(request) === false) return;
         bucket.set(request.url, response.clone());
       },
     };
@@ -131,6 +131,47 @@ function buildResponse(mime: string, body = "chunk") {
   return new Response(body, { headers: { "content-type": mime } });
 }
 
+function withShell(version: string, caches = createCaches()) {
+  caches.buckets.set("sn-studio-shell-" + version, new Map([
+    [scope + "index.html", buildResponse("text/html", "<html></html>")],
+  ]));
+  return caches;
+}
+
+test("offline readiness requires a readable navigation shell even with valid chunks", async () => {
+  const caches = createCaches();
+  const worker = createWorker("empty", caches, async () => buildResponse("text/javascript"));
+  const chunk = scope + "assets/App-aBcD1234.js";
+  assert.equal(await worker.confirm([chunk]), false);
+  const shell = await caches.open("sn-studio-shell-empty");
+  await shell.put(new Request(scope), buildResponse("text/html"));
+  assert.equal(await worker.confirm([chunk]), true);
+  await shell.put(new Request(scope + "index.html"), buildResponse("text/plain"));
+  assert.equal(await worker.confirm([chunk]), false);
+});
+
+test("a resolved cache write without a readable file cannot confirm offline readiness", async () => {
+  let drop = true;
+  const caches = withShell("silent", createCaches(async () => { if (drop) return false as const; }));
+  const worker = createWorker("silent", caches, async () => buildResponse("text/javascript"));
+  const chunk = scope + "assets/App-aBcD1234.js";
+  assert.equal(await worker.confirm([chunk]), false);
+  drop = false;
+  assert.equal(await worker.confirm([chunk]), true);
+  assert.equal(await worker.confirm([chunk]), true);
+  assert.deepEqual(worker.networkRequests, [chunk, chunk]);
+});
+
+test("offline readiness also checks required entry assets absent from the resource timeline", async () => {
+  const entry = "assets/index-aBcD1234.js";
+  const chunk = scope + "assets/App-aBcD1234.js";
+  const caches = withShell("entry");
+  await (await caches.open("sn-studio-runtime-entry")).put(new Request(chunk), buildResponse("text/javascript"));
+  const worker = createWorker("entry", caches, async () => buildResponse("text/html"), [entry]);
+  assert.equal(await worker.confirm([chunk]), false);
+  assert.deepEqual(worker.networkRequests, [scope + entry]);
+});
+
 test("a 200 HTML fallback or redirected build response cannot poison retry or offline readiness", async () => {
   for (const [name, mime] of [
     ["App-aBcD1234.js", "application/javascript; charset=utf-8"],
@@ -139,7 +180,7 @@ test("a 200 HTML fallback or redirected build response cannot poison retry or of
     const url = scope + "assets/" + name;
     const redirected = Object.defineProperty(buildResponse(mime), "redirected", { value: true });
     const replies = [buildResponse("text/html"), redirected, buildResponse("text/html"), buildResponse(mime)];
-    const worker = createWorker("retry", createCaches(), async () => replies.shift()!);
+    const worker = createWorker("retry", withShell("retry"), async () => replies.shift()!);
     assert.equal((await worker.fetch(url)).status, 502);
     assert.equal((await worker.fetch(url)).status, 502);
     assert.equal(await worker.confirm([url]), false);
@@ -168,7 +209,7 @@ test("an HTML fallback for a required entry module fails installation before act
 });
 
 test("first controlled editor backfills immutable chunks only once and refuses unrelated URLs", async () => {
-  const worker = createWorker("prime", createCaches(), async () =>
+  const worker = createWorker("prime", withShell("prime"), async () =>
     new Response("export default 1", {headers: {"content-type":"text/javascript"}}));
   const chunk = scope + "assets/App-aBcD1234.js";
   for (const name of [scope+"api/private", "https://else.test/app/assets/App-aBcD1234.js", scope+"assets/beat.wav", chunk+"?v=0"]) {
@@ -178,7 +219,7 @@ test("first controlled editor backfills immutable chunks only once and refuses u
   assert.equal(await worker.confirm([chunk]), true);
   assert.equal((await worker.fetch(chunk)).status, 200);
   assert.deepEqual(worker.networkRequests, [chunk]);
-  const broken = createWorker("missing", createCaches(), async () => new Response("<html/>", {headers:{"content-type":"text/html"}}));
+  const broken = createWorker("missing", withShell("missing"), async () => new Response("<html/>", {headers:{"content-type":"text/html"}}));
   assert.equal(await broken.confirm([chunk]), false);
 });
 
@@ -191,9 +232,9 @@ test("editor backfill overlaps at most three writes and waits for the last write
     await release.promise;
     active--;
   });
-  const worker = createWorker("limited", caches, async () => buildResponse("text/javascript", "script"));
+  const worker = createWorker("limited", withShell("limited", caches), async () => buildResponse("text/javascript", "script"));
   const urls = Array.from({length: 8}, (_, i) => scope + "assets/part"+i+"-abcd1234.js");
-  const invalid = createWorker("invalid", createCaches(), async () => buildResponse("text/javascript", "script"));
+  const invalid = createWorker("invalid", withShell("invalid"), async () => buildResponse("text/javascript", "script"));
   assert.equal(await invalid.confirm([...urls, scope + "audio.wav"]), false);
   assert.equal(invalid.networkRequests.length, 0);
   const result = worker.confirm(urls);
