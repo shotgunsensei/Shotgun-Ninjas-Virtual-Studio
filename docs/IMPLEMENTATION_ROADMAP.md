@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Mixer stability · rc.21](MIXER_ROUTE_REVERSAL.md)** covers plain bus reversals and burst edits. Follow up with repeated hardware listening and a separate test for effect tails and scheduled automation before extending the replacement path to processed buses.
+
 **[P4 · rc.20](PROJECT_OPEN.md)** — Verify explicit selection with restoration disabled across offline reload and tab changes. Keep mobile cold restart, interrupted updates and real device storage pressure as separate acceptance work.
 
 The [recorded bank index](INSTRUMENT_DISCOVERY.md) and [source comparison](evidence/hand/pcm-audit.md) cover existing deliveries. Qualify more distinct source performances before increasing inventory claims. Track remaining dependencies in [the program](PROFESSIONAL_PROGRAM.md).

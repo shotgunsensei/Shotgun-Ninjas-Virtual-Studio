@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[rc.21 mixer measurements](MIXER_ROUTE_REVERSAL.md) cover native graph connection time, settled channel level and adjacent sample steps. Report missing capture frames separately. These measurements cannot establish speaker latency, hardware underruns or listening quality.
+
 [rc.20 project-open checks](PROJECT_OPEN.md) compare the chosen project and tempo across reloads. They establish correctness only. Keep the existing dense playback and export measurements separate.
 
 The [rc.19 qualification check](QUALIFICATION.md) adds release-only downloads. No playback profile includes this network workload. Preserve the separate [transport, render-capacity, mixer and export trials](evidence/discovery/CAPACITY.md).

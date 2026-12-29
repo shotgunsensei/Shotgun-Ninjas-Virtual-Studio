@@ -1,5 +1,7 @@
 # Studio audio engine
 
+[Mixer edits · rc.21](MIXER_ROUTE_REVERSAL.md) use the live context’s reported base latency, capped at 12 ms, to schedule gate fades. Compressor and cabinet warm-up can require longer. No extra buffer enters the signal path. New track attachment and offline processing stay immediate.
+
 [Explicit project opening](PROJECT_OPEN.md) retains the existing stop, store reset, recorder cleanup and editor restart. The navigation entry carries an ID only. Hydration and missing-media checks still run at startup.
 
 [Vault search](INSTRUMENT_DISCOVERY.md) uses the existing verified preview loader and live master path. The public gallery starts an HTML audio element on explicit Play. Its time display uses media events, with no Studio clock or extra rendering loop.

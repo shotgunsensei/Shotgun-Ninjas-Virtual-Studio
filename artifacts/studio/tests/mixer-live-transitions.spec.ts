@@ -117,6 +117,8 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
       await edit("bus send", () => router.configure([{ ...group, auxSends: { [aux.id]: 0.5 } }, aux], [throughGroup]));
       // Old Group → Aux and new Aux → Group are each valid, but their union forms feedback.
       await edit("edge reversal", () => router.configure([group, { ...aux, outputBusId: group.id }], [throughBoth]));
+      await edit("restore bus send", () => router.configure([{ ...group, auxSends: { [aux.id]: 0.5 } }, aux], [throughGroup]));
+      await edit("repeat reversal", () => router.configure([group, { ...aux, outputBusId: group.id }], [throughBoth]));
       await edit("bus solo", () => router.configure([group, { ...aux, outputBusId: group.id, solo: true }], [throughBoth]));
       await edit("remove buses", () => router.configure([], [track]));
       await edit("inserts added", () => router.configure([{ ...group, inserts: [hp, lp] }], [throughGroup]));
@@ -151,7 +153,8 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
   await testInfo.attach("hot-mixer-pcm", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
   const levels: Record<string, [number, number]> = {
     "first group": [0.4, 0], "track send": [0.4, 0.2], "bus send": [0.4, 0.2],
-    "edge reversal": [0.6, 0], "bus solo": [0.2, 0], "remove buses": [0.2, 0.2],
+    "edge reversal": [0.6, 0], "restore bus send": [0.4, 0.2], "repeat reversal": [0.6, 0],
+    "bus solo": [0.2, 0], "remove buses": [0.2, 0.2],
     "inserts added": [0, 0], "insert reorder": [0, 0], "insert bypass": [0.4, 0], "rapid edits": [0.2, 0.2],
   };
   for (const [name, expected] of Object.entries(levels)) {

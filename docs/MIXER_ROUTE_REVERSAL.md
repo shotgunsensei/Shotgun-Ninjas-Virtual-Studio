@@ -1,0 +1,40 @@
+# Live mixer route reversal · 4.6.0-rc.21
+
+## What changed
+
+During playback, changing Group → Aux to Aux → Group briefly asks the audio graph to support both directions. The mixer correctly refuses to connect a feedback cycle. Fading a native gain to zero leaves its connection in place until the browser delivers the cleanup callback. Delaying that callback reproduced a missing 0.20 return in the rc.20 measurement window. The original intermittent observation did not record callback timing, so its exact cause is still unconfirmed.
+
+For a plain source bus, [LiveMixerRouting](../artifacts/studio/src/lib/audio/liveMixerRouting.ts) checks the requested destination against live connections, including indirect paths. If the destination still feeds the source, the mixer creates a separate source processor on the existing audio context. Incoming edges crossfade. The old output stays up through the input fade to avoid attenuating the same signal twice. Once silent and no longer referenced, its gates, processor and meter resources are released. Repeating an unchanged configuration reuses its processor.
+
+An old or new insert chain or automation lane on that source prevents replacement. The cycle guard still waits for disconnection in that case. Protecting effect history and scheduled automation takes priority over the faster reversal.
+
+Live route and insert changes allow up to one reported base latency interval, capped at 12 ms, before their 12 ms fades. On a context without a reported base latency the added lead is zero. Existing compressor and cabinet warm-up times still apply. This gives a rapid sequence of edits time to settle before a transient route becomes audible. It can delay the response to a mixer edit. It does not change initial track attachment, audio buffering, the master clock, the project format or offline rendering.
+
+## Reproduction and measurements
+
+Run each command on its own, with no competing local audio, builds or exports.
+
+```sh
+pnpm --filter @workspace/studio exec tsx --test scripts/live-mixer-routing.test.ts
+pnpm --filter @workspace/studio exec playwright test mixer-live-transitions.spec.ts --workers=1 --retries=0
+```
+
+The unit fixture rejects any transient cycle and withholds cleanup through 125 ms of simulated audio time. It covers direct and multi-hop routing, successive reversals, disposal while waiting, automation and the lead cap. The browser test records the input to a silent worklet, checks both directions and repeats the reversal. It requires consecutive frames, a peak adjacent step below 0.004, correct final stereo levels, one remaining track route and no retiring bus.
+
+For the separate fault injection, use a disposable copy of the waveform check. Immediately after the first reversal, hold the page thread for 125 ms while the audio thread runs. Trace connection times against the context clock. After receiving the worklet blocks, compare the final 12 ms of the original 90 ms window with a second window at 170–200 ms. Never introduce the stall into the app. For rapid edits, restore the bypassed high-pass and enabled low-pass configuration, wait 75 ms, alternate the insert and send settings 30 times, remove the buses and measure through 75 ms. Repeat 45 times.
+
+Chrome 159 on Windows used the balanced setting, 48 kHz, 128-frame capture blocks, 10 ms reported base latency and 40 ms reported output latency. The input was synthetic DC with a silent reference, zero oscillators and no inserts during reversal. The burst used up to two filters. No microphone, loopback or audible output was recorded.
+
+| Isolated trial | Outcome |
+| --- | --- |
+| rc.20 delayed cleanup | Both complete captures connected after 120–141.33 ms. The left level was 0.40, then 0.60. A third run failed with missing frames during bypass. |
+| rc.21 delayed cleanup | Four of five runs connected within 0–5.33 ms and measured 0.60 in both windows. Peak reversal step was 0.000521 or less. All four ended with zero retiring buses. One run failed with 128 frames missing during reversal. |
+| Rapid edits before scheduling lead | Of 45 bursts, 39 passed, two exceeded the step limit and four missed frames. |
+| Intermediate timing trials | The route-only trial had one excessive step and one capture gap. Its tracing wrapper dropped the new start-time argument. After correcting the wrapper and including insert timing, 44 of 45 passed and one capture missed a block. |
+| Final rapid edits | All 45 passed. Peak adjacent step was 0.001039 or less. All 45 bursts submitted within one audio clock reading. This run does not cover every possible block boundary. |
+
+All seven routing unit tests passed. The expanded browser test passed three consecutive runs without retries. Capture gaps in the separate stress trials count as failures. These checks cannot determine hardware underrun totals, perceived latency or listening quality. Repeat on physical devices with sustained material and effects before extending the result to other configurations.
+
+## Rollback
+
+Revert the rc.21 mixer change and rebuild the previous candidate. No stored projects, recordings, identity, infrastructure or dependency changes need reversal.

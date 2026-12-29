@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+The [rc.21 mixer probe](MIXER_ROUTE_REVERSAL.md) uses synthetic input inside the browser. No microphone permission, user recording, hosted service, new package or project migration is involved.
+
 [Project opening · rc.20](PROJECT_OPEN.md) keeps an ID on the current browser history entry through one reload. It adds no project data to the URL, server requests or account state. Existing local media and revision checks still apply.
 
 The rc.19 [publication check](QUALIFICATION.md) takes paths from the Git tree, restricts them to public sample, demo and session folders, and compares exact byte lengths and SHA-256 digests over HTTPS. It rejects redirects. The local Git blob identifier checks checkout consistency. Only the deployment verifier reads Git. No recordings from browser storage enter the probe.

@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LiveMixerRouting } from "../src/lib/audio/liveMixerRouting";
+import { MIXER_EDIT_FADE_SECONDS } from "../src/lib/audio/mixerTransitions";
 import type { MixerBus, Track } from "../src/types";
 
 class MockParam {
   value = 0;
+  lastRampEnd?: number;
   cancelScheduledValues() {}
+  linearRampToValueAtTime(value: number, time: number) {
+    this.value = value;
+    this.lastRampEnd = time;
+  }
   setTargetAtTime(value: number) { this.value = value; }
   setValueAtTime(value: number) { this.value = value; }
 }
@@ -41,10 +47,33 @@ class MockGain extends MockNode { readonly gain = new MockParam(); }
 class MockPanner extends MockNode { readonly pan = new MockParam(); }
 class MockContext {
   currentTime = 1;
+  baseLatency = 0.01;
   sampleRate = 48_000;
   state = "suspended";
   readonly gains: MockGain[] = [];
   readonly panners: MockPanner[] = [];
+  readonly alarms = new Set<{ onended: (() => void) | null; time: number }>();
+
+  createConstantSource() {
+    const alarm = {
+      onended: null as (() => void) | null,
+      time: Infinity,
+      start() {},
+      stop: (time: number) => {
+        alarm.time = time;
+        this.alarms.add(alarm);
+      },
+    };
+    return alarm;
+  }
+
+  deliverAlarms() {
+    for (const alarm of this.alarms) {
+      if (alarm.time > this.currentTime) continue;
+      this.alarms.delete(alarm);
+      alarm.onended?.();
+    }
+  }
 
   createGain() {
     const gain = new MockGain(this);
@@ -146,4 +175,120 @@ test("live bus sends use post-pan audio and are disconnected before reversing a 
   router.dispose();
   assert.equal(groupPan.outputs.size, 0);
   assert.equal(auxPan.outputs.size, 0);
+});
+
+for (const indirect of [false, true]) {
+  test(`a running ${indirect ? "multi-hop" : "direct"} reversal connects before the old fade callback`, () => {
+    const context = new MockContext();
+    const master = context.createGain();
+    const source = context.createGain();
+    const router = new LiveMixerRouting(() => master.asAudioNode());
+    const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: -1, muted: false };
+    const aux: MixerBus = { ...group, id: "aux", kind: "aux", pan: 1 };
+    const middle = { ...group, id: "middle", auxSends: { aux: 0.5 } };
+    const track = { id: "source", outputBusId: group.id } as Track;
+    const sent = { ...track, auxSends: { aux: 0.5 } };
+    const initial = indirect ? [{ ...group, outputBusId: middle.id }, middle, aux]
+      : [{ ...group, auxSends: { aux: 0.5 } }, aux];
+    const next = [group, { ...aux, outputBusId: group.id }];
+    router.configure(initial, [track]);
+    router.attach(track, source.asAudioNode());
+    const originalDry = source.onlyOutput();
+    const groupPan = context.panners[0];
+    const previousAux = context.panners.at(-1)!;
+    context.state = "running";
+    context.currentTime += 1;
+    router.configure(next, [sent]);
+
+    // The audio thread can run several buffers before the main thread
+    // dispatches ended. The new send must already reach the group.
+    const send = [...source.outputs].find(node => node !== originalDry && node.reaches(groupPan));
+    assert.ok(send, "the reversed path must not wait for a main-thread event");
+    assert.ok(previousAux.reaches(master), "keep the previous tail through its fade");
+    assert.ok(context.alarms.size > 0);
+    context.currentTime += 0.125;
+    context.deliverAlarms();
+    assert.equal(previousAux.outputs.size, 0);
+    assert.equal(source.outputs.size, 2);
+    for (const output of source.outputs) assert.ok(output.reaches(groupPan));
+    const count = context.panners.length;
+    router.configure(next, [sent]);
+    assert.equal(context.panners.length, count, "a stable graph needs no new bus");
+    router.dispose();
+    assert.equal(source.outputs.size, 0);
+    for (const pan of context.panners) assert.equal(pan.outputs.size, 0);
+  });
+}
+
+test("rapid running reversals retire every superseded bus even when cleanup is late", () => {
+  const context = new MockContext();
+  const master = context.createGain();
+  const source = context.createGain();
+  const router = new LiveMixerRouting(() => master.asAudioNode());
+  const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: 0, muted: false };
+  const aux: MixerBus = { ...group, id: "aux", kind: "aux" };
+  const track = { id: "source", outputBusId: group.id } as Track;
+  const forward = [{ ...group, auxSends: { aux: 0.5 } }, aux];
+  const reverse = [group, { ...aux, outputBusId: group.id }];
+  router.configure(forward, [track]);
+  router.attach(track, source.asAudioNode());
+  context.state = "running";
+  for (let step = 0; step < 20; step++) {
+    context.currentTime += 0.004;
+    router.configure(step % 2 ? forward : reverse, [track]);
+  }
+  context.currentTime += 0.125;
+  context.deliverAlarms();
+  assert.ok(source.onlyOutput().reaches(master));
+  assert.equal(context.panners.filter(pan => pan.reaches(master)).length, 2);
+  context.currentTime += 0.1;
+  router.configure(reverse, [track]);
+  router.dispose();
+  context.currentTime += 1;
+  context.deliverAlarms();
+  assert.equal(source.outputs.size, 0);
+  for (const pan of context.panners) assert.equal(pan.outputs.size, 0);
+});
+
+test("reversing an automated bus keeps its processor and waits for safe disconnection", () => {
+  const context = new MockContext();
+  const master = context.createGain();
+  const router = new LiveMixerRouting(() => master.asAudioNode());
+  const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: 0, muted: false };
+  const aux: MixerBus = { ...group, id: "aux", kind: "aux", automationLanes: [
+    { param: "volume", interpolation: "linear", breakpoints: [{ beat: 0, value: 0.7 }] },
+  ] };
+  router.configure([{ ...group, auxSends: { aux: 0.5 } }, aux], []);
+  const [groupPan, auxPan] = context.panners;
+  context.state = "running";
+  context.currentTime += 1;
+  router.configure([group, { ...aux, outputBusId: group.id }], []);
+  assert.equal(context.panners.length, 2);
+  assert.equal(router.hasAutomation, true);
+  assert.ok(groupPan.reaches(auxPan));
+  context.currentTime += 0.125;
+  context.deliverAlarms();
+  assert.ok(auxPan.reaches(groupPan));
+  router.dispose();
+});
+
+test("live output gates share a bounded start time and an initial attachment stays immediate", () => {
+  const context = new MockContext();
+  context.state = "running";
+  context.baseLatency = 0.25;
+  const master = context.createGain();
+  const source = context.createGain();
+  const router = new LiveMixerRouting(() => master.asAudioNode());
+  const track = { id: "source" } as Track;
+  const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: 0, muted: false };
+  router.attach(track, source.asAudioNode());
+  const original = source.onlyOutput() as MockGain;
+  assert.equal(original.gain.value, 1);
+  assert.equal(original.gain.lastRampEnd, undefined);
+  router.configure([group], [{ ...track, outputBusId: group.id }]);
+  assert.equal(source.outputs.size, 2);
+  for (const output of source.outputs) {
+    assert.equal((output as MockGain).gain.lastRampEnd, context.currentTime + 2 * MIXER_EDIT_FADE_SECONDS);
+  }
+  router.dispose();
 });

@@ -3,7 +3,7 @@ import { createKeyCompressor } from "./keyCompressor";
 import type { MixerBus, MixerBusInsert } from "../../types";
 import { createAmpProcessing, type AmpProcessing } from "./ampProcessing";
 import { busCompressorLatencySamples, nativeCompressorLatencySamples } from "./mixerDelayCompensation";
-import { createMixerFade, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
+import { createMixerFade, mixerEditStart, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
 
 type MixerInsertNode = BiquadFilterNode | DynamicsCompressorNode | ConvolverNode;
 export type MixerInsertSlot = {
@@ -131,7 +131,7 @@ export function createMixerBusInsertChain(
       if (hot) {
         const now = context.currentTime;
         // Feed the new branch through its compressor lookahead before crossfading.
-        const time = Math.max(now, next.readyAt);
+        const time = Math.max(mixerEditStart(context), next.readyAt);
         setMixerFade(next.gate!.gain, next.fade, 1, time);
         for (const branch of branches) {
           if (branch === next) continue;

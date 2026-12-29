@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Live mixer route reversals
+
+Run the [routing unit tests](artifacts/studio/scripts/live-mixer-routing.test.ts) and [live waveform check](artifacts/studio/tests/mixer-live-transitions.spec.ts) in isolation. Exercise both directions, delayed cleanup, rapid edits and automation. Keep capture gaps visible. See the [measurement procedure](docs/MIXER_ROUTE_REVERSAL.md).
+
 ## Explicit project selection
 
 Run project-open.spec.ts in development and on the static build alongside revision-safety.spec.ts in development. Preserve explicit selection across one reload, restore prior history state and respect the launch preference on the next visit. Check a competing tab save, an aborted preservation write and an offline reopen. See [project opening](docs/PROJECT_OPEN.md).
