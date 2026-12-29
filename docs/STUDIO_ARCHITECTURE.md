@@ -1,5 +1,7 @@
 # Studio architecture
 
+**[Opening a project · rc.20](PROJECT_OPEN.md)** uses a one-use project ID on the current history entry. Startup restores the earlier entry state before reading IndexedDB. Ordinary launches consult the shared last-project pointer only when enabled.
+
 [Instrument discovery](INSTRUMENT_DISCOVERY.md) indexes bank metadata once in the lazy Sound Vault. Results select the existing pack UI. An independent lazy module on the public page reuses the preview manifests, precomputed peaks and mix metadata. No additional editor, renderer or transport is created.
 
 [Palm Room](PALM_ROOM.md) uses the existing deferred instrument catalog, ordered transfer, SFZ mapping, mapped keyboard, one-shot voice and group bus paths. The editor selects the drum face from the bank name and verified key layout. Project audio remains independent of the offline pack cache.

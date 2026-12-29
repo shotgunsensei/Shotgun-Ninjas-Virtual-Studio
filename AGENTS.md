@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Explicit project selection
+
+Run project-open.spec.ts in development and on the static build alongside revision-safety.spec.ts in development. Preserve explicit selection across one reload, restore prior history state and respect the launch preference on the next visit. Check a competing tab save, an aborted preservation write and an offline reopen. See [project opening](docs/PROJECT_OPEN.md).
+
 ## Release coverage
 
 Check [all ten inventories](docs/QUALIFICATION.md) against the publication tree. Execute the inventory script from source, the media verifier tests, the native Safari controls and the public browser probe. A failed rename stays failed even if touch persistence succeeds. Separate checked evidence from physical device acceptance.

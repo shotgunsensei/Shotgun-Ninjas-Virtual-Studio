@@ -137,6 +137,7 @@ import {
   hydrateDraft,
 } from "./lib/storage/db";
 import { checkProjectHealth, type HealthReport } from "./lib/storage/health";
+import { takeRequestedProjectId } from "./lib/storage/projectOpen";
 import { HealthBanner } from "./components/HealthBanner";
 import { RecoveryBanner } from "./components/RecoveryBanner";
 import { useMidiEvents, midiBus } from "./lib/midi/midi";
@@ -206,15 +207,12 @@ function bootstrap() {
     // starts so the plugin browser and automation hooks are ready immediately.
     initPluginSystem();
     const settings = getSettings();
+    const requestedId = takeRequestedProjectId();
     let project = null;
     let corruptRawJson: string | null = null;
     try {
-      const lastId = await getLastProjectId();
-      // Honor the "Restore last project on launch" preference — when the
-      // user has turned it off we always boot into a fresh project.
-      if (lastId && settings.restoreLastProjectOnLaunch) {
-        project = await loadProject(lastId);
-      }
+      const id = requestedId ?? (settings.restoreLastProjectOnLaunch ? await getLastProjectId() : null);
+      if (id) project = await loadProject(id);
     } catch (err) {
       console.error("bootstrap load failed", err);
       // Try to preserve the raw JSON for the corruption recovery dialog
@@ -231,6 +229,7 @@ function bootstrap() {
       // Normal first-run: no saved project.
       project = defaultProject();
       resetStore(project);
+      if (requestedId) getStore().setStatus("The selected project is no longer available. Open Load to choose another.", "warn");
       let shown = false;
       try {
         shown = localStorage.getItem("studio.onboardingShown") === "1";

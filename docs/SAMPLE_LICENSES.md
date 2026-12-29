@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+The [rc.20 selection tests](PROJECT_OPEN.md) reuse Window Lines and Field Notes from the reference sessions. Their synthetic guide clips and saved copies add no new recordings or licenses.
+
 The [ten-inventory audit](evidence/qualification/inventory.json) counts 1,513 CC0, 64 CC BY 3.0 and 60 CC BY 4.0 deliveries as labeled by the source records. See the [scope and duplicate checks](QUALIFICATION.md) before interpreting these numbers. No new audio or licensing terms were introduced in rc.19.
 
 The [public listening gallery](INSTRUMENT_DISCOVERY.md) reuses existing dry and mixed preview files and their source manifests. No separate recordings were added by indexing, creating peaks, or linking these files. Preserve the CC BY attribution for the Forge and Shogun material.

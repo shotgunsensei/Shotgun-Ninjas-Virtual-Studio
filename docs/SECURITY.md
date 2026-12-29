@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+[Project opening · rc.20](PROJECT_OPEN.md) keeps an ID on the current browser history entry through one reload. It adds no project data to the URL, server requests or account state. Existing local media and revision checks still apply.
+
 The rc.19 [publication check](QUALIFICATION.md) takes paths from the Git tree, restricts them to public sample, demo and session folders, and compares exact byte lengths and SHA-256 digests over HTTPS. It rejects redirects. The local Git blob identifier checks checkout consistency. Only the deployment verifier reads Git. No recordings from browser storage enter the probe.
 
 [Playable instrument favorites](INSTRUMENT_DISCOVERY.md) use prefixed bank IDs in the existing local preference object. Collection names remain local text. Search uses catalog data without sending a query. The public page fetches same-origin listening files on explicit playback. No project or user recording is involved.

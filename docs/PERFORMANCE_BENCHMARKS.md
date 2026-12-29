@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[rc.20 project-open checks](PROJECT_OPEN.md) compare the chosen project and tempo across reloads. They establish correctness only. Keep the existing dense playback and export measurements separate.
+
 The [rc.19 qualification check](QUALIFICATION.md) adds release-only downloads. No playback profile includes this network workload. Preserve the separate [transport, render-capacity, mixer and export trials](evidence/discovery/CAPACITY.md).
 
 The [short capacity report](evidence/discovery/CAPACITY.md) records ten additional isolated playback trials, plus 15 independent exports. At 128 tracks the four-second WAV took 5.979–6.643 s across three layouts on one Windows desktop. The two touch profiles reached 336.2 and 445.9 MiB observed JS heap in playback. No physical mobile claim is made.

@@ -18,6 +18,7 @@ import {
   relocateSampleBlob,
   setLastProjectId,
 } from "../lib/storage/db";
+import { reloadIntoProject } from "../lib/storage/projectOpen";
 import { assertSampleImportAllowed, isLargeSample, formatBytes } from "../lib/storage/performanceGuards";
 import { audio } from "../lib/audio/engine";
 import { downloadBlob, safeFilename } from "../lib/export/download";
@@ -700,7 +701,7 @@ function ProjectsTab() {
                 audio.stop();
                 await setLastProjectId(proj.id);
                 resetStore(proj);
-                window.location.reload();
+                reloadIntoProject(proj.id);
               } catch (err) {
                 store.setStatus(`Load failed: ${(err as Error).message}`, "error");
               }

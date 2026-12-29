@@ -1,5 +1,7 @@
 # Shotgun Ninjas Virtual Studio — User Guide
 
+**Open a saved copy.** When Sound Vault says it saved a session separately, choose **Load → Your projects → Open** beside its name. Check the title and tempo. In rc.20, **Settings → Project → Restore last project on launch** controls ordinary starts. You can leave it off and still open a specific song. On older builds, enable that setting first if Open returns to the demo.
+
 For [downgrade and backup guidance](docs/STUDIO_QUALIFICATION.md#project-protection-and-rollback), keep a media-inclusive project and test it in another browser profile first. The free local editor needs no sign-in. Use [Sound Vault](docs/INSTRUMENT_DISCOVERY.md) to find instruments by technique and credit.
 
 **[Find a playable instrument](docs/INSTRUMENT_DISCOVERY.md)** in Advanced → Sound Vault → Browse Sound Vault catalog. Choose Playable instruments or type the name of a study, such as Jetty. Use Play for the dry excerpt, the star to keep a favorite and the instrument name to open its recording, offline and mix options.

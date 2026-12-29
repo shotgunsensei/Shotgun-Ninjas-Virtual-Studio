@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**[rc.19 reproduction](../../docs/PROJECT_OPEN.md)** — Opening the saved 146 BPM Window Lines copy returned to the 96 BPM demo with automatic restore off. The same test passed with restore on.
+
 [rc.19](../../docs/QUALIFICATION.md) checks 1,727 public media and metadata files, including 401,732,391 bytes of library audio and 34 demo files. The verification transfer is separate from app startup.
 
 [Instrument discovery](../../docs/INSTRUMENT_DISCOVERY.md) uses the existing preview data. Local production builds measured 77.13 kB gzip for the initial landing script and 374.34 kB for Studio plus 20.49 kB for shared CSS. The largest lazy chunk was Sound Vault at 85.49 kB gzip.

@@ -1,5 +1,7 @@
 # Studio audio engine
 
+[Explicit project opening](PROJECT_OPEN.md) retains the existing stop, store reset, recorder cleanup and editor restart. The navigation entry carries an ID only. Hydration and missing-media checks still run at startup.
+
 [Vault search](INSTRUMENT_DISCOVERY.md) uses the existing verified preview loader and live master path. The public gallery starts an HTML audio element on explicit Play. Its time display uses media events, with no Studio clock or extra rendering loop.
 
 The [Palm Room](PALM_ROOM.md) layer and choke tests use the existing live engine and offline player. The high and low bongos use separate choke groups. Triggering a mute on one leaves the other ringing. The bank uses 16 voices and the shared transport clock.

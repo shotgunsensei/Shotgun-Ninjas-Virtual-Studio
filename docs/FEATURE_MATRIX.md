@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Project selection · rc.20](PROJECT_OPEN.md)** — Local Chrome covered both launch settings, backup import, sidebar, New, Save as, a concurrent save and aborted preservation. Physical-device qualification remains open.
+
 [Instrument discovery · rc.18](INSTRUMENT_DISCOVERY.md) — 16 bank entries search alongside the Vault sounds. The public listening gallery compares 15 recorded studies across six families. Glass Steps has a separate piano comparison. Fixed key, tempo and genre filters remain scoped to content that has that metadata.
 
 **Palm Room · rc.17** — [Eight mapped hand percussion pads](PALM_ROOM.md), two takes per layer, three velocities, matched mutes and editable mix. Windows Chrome desktop and touch profiles exercised. Hardware MIDI and physical phones remain open.

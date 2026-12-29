@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[P4 · rc.20](PROJECT_OPEN.md)** — Verify explicit selection with restoration disabled across offline reload and tab changes. Keep mobile cold restart, interrupted updates and real device storage pressure as separate acceptance work.
+
 The [recorded bank index](INSTRUMENT_DISCOVERY.md) and [source comparison](evidence/hand/pcm-audit.md) cover existing deliveries. Qualify more distinct source performances before increasing inventory claims. Track remaining dependencies in [the program](PROFESSIONAL_PROGRAM.md).
 
 The [hand percussion bank](PALM_ROOM.md) covers bongos and congas. Next verify under real touch and hardware MIDI input, then qualify further recordings using the channel-level overlap audit.
