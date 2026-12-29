@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.6.0-rc.21 · December 29, 2026 · Local candidate
+
+- A [plain mixer bus](docs/MIXER_ROUTE_REVERSAL.md) can reverse a route during playback while the old path fades. Buses with effects or automation keep their processing history.
+- Live route and insert fades allow up to 12 ms for rapid edits to settle. Initial track connections and offline renders retain their existing timing.
+
 ## 4.6.0-rc.20 · December 29, 2026 · Local candidate
 
 [Explicit project opening](docs/PROJECT_OPEN.md) honors Load, sidebar selection, backup import, New and Save as even when automatic restoration is off. Another tab saving during a restart cannot redirect that selection.

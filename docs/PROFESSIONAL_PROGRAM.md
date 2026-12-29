@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[Audio reliability · rc.21](MIXER_ROUTE_REVERSAL.md)** follows the rc.20 merge. The live mixer reuses the existing clock and processor factory. Keep automated continuity, stateful bus transitions, physical listening and mobile input acceptance separate.
+
 **[P4 · explicit project selection · rc.20](PROJECT_OPEN.md)** builds on rc.19. The current tab selects a project independently of the shared startup pointer. The repair needs no new package, hosted change or project migration.
 
 **[Qualification · rc.19](QUALIFICATION.md)** — The published catalog check includes the older WAV libraries and recorded sample credits. Input failures, touch persistence and physical hardware remain separate acceptance gates. Continue with real device acceptance and recorded steel-string guitar coverage.

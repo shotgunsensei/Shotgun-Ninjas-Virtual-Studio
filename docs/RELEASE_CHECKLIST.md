@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For [rc.21](MIXER_ROUTE_REVERSAL.md), run the live mixer unit suite and waveform test separately from builds and exports. Check the 0.60 left return, the reverse direction, rapid edits, feedback prevention and disposal. An incomplete capture fails the trial. Verify listening and physical devices independently.
+
 For [rc.20](PROJECT_OPEN.md), open a saved session with restore on and off, change tempo, save, reload and reopen offline. Check sidebar, import, Save as, New, concurrent saves and preservation failures. Repeat on the published build using a fresh profile after an authorized deployment.
 
 Check two distinct projects across individual update consent with restore disabled. Rehearse any archived predecessor separately because the older client prepares the initial reload. Verify wide touch and non-touch [transfer limits](PACK_TRANSFER.md) independently.

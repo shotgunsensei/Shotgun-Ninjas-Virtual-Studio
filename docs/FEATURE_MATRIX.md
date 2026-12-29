@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Live route reversal · rc.21](MIXER_ROUTE_REVERSAL.md)** is a local candidate. Plain buses support immediate reverse connections. Sources with insert or automation state still wait for a safe disconnect when the previous route would cause feedback.
+
 **[Project selection · rc.20](PROJECT_OPEN.md)** — Local Chrome covered both launch settings, backup import, sidebar, New, Save as, a concurrent save and aborted preservation. Physical-device qualification remains open.
 
 [Instrument discovery · rc.18](INSTRUMENT_DISCOVERY.md) — 16 bank entries search alongside the Vault sounds. The public listening gallery compares 15 recorded studies across six families. Glass Steps has a separate piano comparison. Fixed key, tempo and genre filters remain scoped to content that has that metadata.

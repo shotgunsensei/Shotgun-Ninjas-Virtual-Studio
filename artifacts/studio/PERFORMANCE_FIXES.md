@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+[rc.21](../../docs/MIXER_ROUTE_REVERSAL.md) replaces a plain bus only when the requested direction conflicts with a connected path. Input fades carry the transition. The old output retires after those fades and the mixer retains the existing cleanup mechanism.
+
 [rc.20](../../docs/PROJECT_OPEN.md) takes the explicit project ID before any asynchronous read and skips the shared last-ID lookup for explicit opens and starts with restore disabled. The existing full editor reset and recovery checks remain in place.
 
 Updates check a clean project's IndexedDB key without copying media. Edited tabs pass the selection only after a successful save and a second identity and revision check. The ten transfer tests passed on Chrome with explicit input profiles and unchanged runtime budgets.

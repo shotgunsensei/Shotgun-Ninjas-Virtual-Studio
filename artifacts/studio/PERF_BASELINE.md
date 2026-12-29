@@ -1,5 +1,7 @@
 # Performance Baseline
 
+In the [rc.20 mixer reproduction](../../docs/MIXER_ROUTE_REVERSAL.md), delaying cleanup by 125 ms left the measured left channel at 0.40 instead of 0.60 in both complete captures. The level recovered after the old path disconnected.
+
 **[rc.19 reproduction](../../docs/PROJECT_OPEN.md)** — Opening the saved 146 BPM Window Lines copy returned to the 96 BPM demo with automatic restore off. The same test passed with restore on.
 
 On the first rc.20 build, two independent **Save and reload** actions with automatic restore off both returned to Cyber Dojo Demo. The first tab had a clean saved project. The second had an edit awaiting the update save.

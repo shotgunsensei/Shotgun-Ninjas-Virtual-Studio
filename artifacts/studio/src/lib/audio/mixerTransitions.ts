@@ -1,5 +1,12 @@
 export const MIXER_EDIT_FADE_SECONDS = 0.012;
 
+/** Let a burst of edits settle for at most one fade before a new gate becomes audible. */
+export function mixerEditStart(context: BaseAudioContext): number {
+  const lead = context.state === "running" && "baseLatency" in context && typeof context.baseLatency === "number"
+    ? Math.min(context.baseLatency, MIXER_EDIT_FADE_SECONDS) : 0;
+  return context.currentTime + lead;
+}
+
 export interface MixerFade {
   from: number;
   to: number;

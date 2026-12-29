@@ -1,5 +1,7 @@
 # Studio architecture
 
+The [rc.21 live mixer](MIXER_ROUTE_REVERSAL.md) can briefly own two native processors for the same plain bus ID. Only the active one receives new routes and meter reads. The retiring processor holds the previous audio path until its gates finish fading.
+
 **[Opening a project · rc.20](PROJECT_OPEN.md)** uses a one-use project ID on the current history entry. Startup restores the earlier entry state before reading IndexedDB. Ordinary launches consult the shared last-project pointer only when enabled.
 
 The active service worker checks the navigation fallback, injected entry files and observed editor assets before confirming Offline readiness. It verifies newly cached responses on readback. This runs outside the audio graph and does not touch project data.
