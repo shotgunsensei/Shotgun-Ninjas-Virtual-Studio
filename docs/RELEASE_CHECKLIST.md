@@ -1,5 +1,15 @@
 # Studio Release Checklist
 
+For [rc.20](PROJECT_OPEN.md), open a saved session with restore on and off, change tempo, save, reload and reopen offline. Check sidebar, import, Save as, New, concurrent saves and preservation failures. Repeat on the published build using a fresh profile after an authorized deployment.
+
+Check two distinct projects across individual update consent with restore disabled. Rehearse any archived predecessor separately because the older client prepares the initial reload. Verify wide touch and non-touch [transfer limits](PACK_TRANSFER.md) independently.
+
+Check a fresh startup with and without readable cached HTML. Delete both shell documents only in a disposable profile, trigger the online check, then reload online and disconnect. A successful cache write without a readable response must never light the Offline badge. Review [device limits and the archived upgrade](PROJECT_OPEN.md).
+
+Use the [complete media check](QUALIFICATION.md) with publication-media.test.ts before publishing. Verify ten inventories and the previous retained digest, then run the public browser probe. A touch-only diagnostic must leave the original iOS rename failure visible.
+
+For [instrument discovery](INSTRUMENT_DISCOVERY.md) verify first browsing without audio transfers, sample requests after activation, an independent star after reopening, and the smallest phone width. Run the production browser probe with a fresh output folder. rc.18 also checks a gallery performance at the official origin, zero early media requests and search in the live catalog.
+
 For [Palm Room](PALM_ROOM.md), check the manifest, source license, original fingerprints, cross-channel matches, both excerpts, 48 FLACs and independent cache deletion. Verify live dry preview on all five profiles. Confirm simulator failures keep a nonzero exit and distinguish the independent control from Studio interaction.
 
 After verifying the manifest on rc.15 or newer, run `node artifacts/studio/scripts/check-live-editor.mjs <publication.json> <empty-folder>` in a checkout with the same catalog. Use installed Chrome, Edge and Playwright Firefox. It checks the build identity before and after, creates fresh browser profiles, opens the three new audition groups, verifies a downloaded bank while offline, freezes and thaws Jetty, and saves an actual 24-bit FLAC to the evidence folder. rc.16 also selects a −6 dBTP ceiling and records the post-export meter. Never use a personal profile for this check.

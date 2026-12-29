@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T18:55:36.294Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "d6e0324f3add6149f6883736f4405d704c362a2e",
+  "githubTree": "7dfc181e2dab96db6ef3c7d0fad0e8df488a8c1b",
+  "build": {
+    "version": "4.6.0-rc.15",
+    "revision": "bf3ed9c93cd5db75a89e6e1fc66c33ac30a14066",
+    "builtAt": "2026-12-18T18:52:55.627Z"
+  },
+  "entry": "/assets/index-KXSvLdL9.js",
+  "active": 127,
+  "activeSha256": "4251fc9296b457577f6e0d73c1a8c076bce24d9a38a4b75898b751563cb53f23",
+  "retained": 126,
+  "retainedSha256": "8b49e09f4913571e3bfdb3e4b3d5ffa6bf1bdd994b140bfb93733305328a2d63",
+  "uniqueBundles": 231,
+  "mediaAndMetadata": 1013
+}

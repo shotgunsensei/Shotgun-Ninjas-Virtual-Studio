@@ -1,36 +1,48 @@
-# Studio Originals 1.3
+# Studio Originals
 
-**[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — The separate genre index adds 25 authored editable arrangements. Parts, key changes, previews and project copies are excluded from the asset count.
+**[Local versions and scores · rc.3](LOCAL_VERSIONS.md)** — The separate genre index contains 25 editable arrangements. Parts, key changes, previews and project copies are excluded from the asset count.
 
 Open **Sound Vault → Browse Sound Vault catalog**. Choose **Studio Originals** in Sound source to browse without the recorded collections. Type a group name and choose **Audio loops** to find the three matching parts. Insert each at the same position on the timeline. Their two bars follow the project tempo.
 
 | Search | Feel | Original tempo and key | Parts |
 | --- | --- | --- | --- |
+| Porch | Lo-fi | 88 BPM, C major | Pocket drums, bass steps and synth keys |
+| Relay | House | 126 BPM, E minor | Pulse drums, bass and synth keys |
 | Copper | Country rock | 112 BPM, G major | Backbeat, walking bass and guitar double stops |
 | Velvet | Neo soul | 80 BPM, Bb major | Swing and ghost notes, bass and rolled ninth chords |
 | Quarry | Trap | 148 BPM, C# minor | Half-time clap and fast hats, sub bass and a bell motif |
 | Summit | Cinematic | 96 BPM, A minor | Rising tom pattern, low ostinato and sustained strings |
+| Estuary | Afro house | 116 BPM, D minor | Cross rhythm, syncopated bass and synth guitar |
+| Ember | Blues | 96 BPM, A major | Shuffle drums, bass and a synth tine reply |
+
+Eight groups of three parts account for 24 loops. The three standalone loops are Switchyard break (drum and bass, 172 BPM), Neon conduit (techno, 132 BPM, F minor) and Rain on paper (ambient, 76 BPM, D minor). Neon conduit runs for four beats. All other authored loops run for eight.
 
 - **Add to project** renders the chosen loop into a local audio clip. **Download** gives you the original WAV at its authored tempo and key.
 - **Add as MIDI** brings the written score into the project at the playhead. Change the notes, kit or instrument. The synth used to render the WAV and the Studio instrument on the MIDI track can sound different. Pitched notes honor the transpose control, while drum hits keep their pad assignments.
 - The preview tempo setting only affects auditioning. Both insertion choices follow the project tempo. Stop playback before adding a MIDI loop that extends beyond the song. Undo removes the new track and any added bars together.
-- The MIDI option covers the 21 synthesized loops. Recorded files have their own attribution, playback and insertion paths. No recorded file is transcribed or altered by this command.
+- The MIDI option covers all 27 synthesized loops. Recorded files have their own attribution, playback and insertion paths. No recorded file is transcribed or altered by this command.
 
 ## Inventory and rights
 
-Edition 1.3 adds 24 originals. Twelve are two-bar loops, six are one-shots and six are distinct MIDI files. The complete catalog now contains 43 original recipes, comprising 21 audio loops, 10 one-shots, four drum patterns, three melodies, three progressions, one instrument preset and one effect preset. The 498 separate catalog recordings are excluded. Audio previews, editable views of a loop, transpositions and tempo changes never increase the count.
+The [authored list](../artifacts/studio/src/lib/creative/vault.ts) contains **49 recipes**. These comprise 27 synthesized audio loops, 10 synthesized one-shots, four MIDI drum patterns, three MIDI melodies, three MIDI chord progressions, one instrument preset and one effect preset. The [separate delivery inventory](evidence/qualification/inventory.json) includes 498 Vault audio files (493 samples and five loops) and excludes these generated recipes. Audio previews, editable views of a loop, transpositions and tempo changes never increase the count.
 
 Shotgun Ninjas Productions supplies these original scores and synthesis recipes under the existing Studio Originals [CC0-1.0 designation](https://creativecommons.org/publicdomain/zero/1.0/). Audio comes from deterministic oscillator, envelope, filter and seeded noise calculations. No samples, external performances, models, voice likenesses or third-party datasets enter the rendering process.
 
 ## Verification
 
-Run `pnpm --filter @workspace/studio run build:vault <external-directory>` with a fresh directory outside the repository. The builder emits a manifest and content-addressed audio, MIDI, preset and preview files. It also checks canonical hashes without naming metadata. The 1.3 verification on OperatorOS produced two identical sets of 55 files. All 24 prior payload and preview files and all 19 existing identifiers were preserved. SHA-256 for the new manifest is `4068c4bfa67b4c4a3cc70c5df5e6cacac95e749a27c2694c512c550793c170e7`. Generated audio is built on demand in the browser. The offline build is verification material and is excluded from deployment.
+Run `pnpm --filter @workspace/studio run build:vault <external-directory>` with a fresh directory outside the repository. The builder emits a manifest and content-addressed audio, MIDI, preset and preview files. It also checks canonical hashes without naming metadata. Generated audio is built on demand in the browser. The offline build is verification material and is excluded from deployment.
+
+The current qualification evaluated the 49 recipes directly in Node.js 24.19.0. All 49 canonical file hashes were distinct. All 37 synthesized audio payloads contained finite, non-silent samples at their authored tempos. All 27 loops produced MIDI note events. The download hashes below use the ordinary files with their metadata.
+
+### Earlier verification of 43 recipes
+
+The previous 1.3 run on OperatorOS produced two identical sets of 55 files. All 24 prior payload and preview files and all 19 existing identifiers were preserved. The earlier manifest SHA-256 was `4068c4bfa67b4c4a3cc70c5df5e6cacac95e749a27c2694c512c550793c170e7`. The builder retains the 1.3 edition label. Use content hashes to distinguish revisions.
 
 The audio checks cover exact duration, finite PCM, clean boundaries, unique canonical downloads and summed peak levels with all three parts playing. Tests cover each group's source BPM plus 76, 128 and 172 BPM. The four new groups' summed absolute peaks ranged from 0.496 to 0.887 over those tempos. The tests also check note timing, velocity, pitched transposition and unchanged drum mapping. These measurements do not establish listening quality on every device.
 
 On OperatorOS, Chrome previewed and stopped all 24 additions through Sound Vault. The master meter registered a signal on each preview. No WAV requests or page errors occurred. A separate check inserted all 21 synthesized loops as MIDI at 117 BPM with transpose set to +3. Undo, redo, save and reload retained all 358 note events with no audio clips.
 
-### Download fingerprints
+## Current download fingerprints
 
 | Asset ID | Kind | SHA-256 |
 | --- | --- | --- |
@@ -65,6 +77,12 @@ On OperatorOS, Chrome previewed and stopped all 24 additions through Sound Vault
 | `summit-march` | audio-loop | `41210c504af70622a6cf227494dbe4e55f3020d001e596d0a5a9b113ece88ad4` |
 | `summit-drones` | audio-loop | `80a6dee2aa7d73bd28affe977c91c9db24d254cca9fec186691b55a673d688d0` |
 | `summit-strings` | audio-loop | `248e3677cb5643262df2fe1a6392638d76b33ee95b90d6a2c966c0765ab3c449` |
+| `estuary-rhythm` | audio-loop | `93cc62da1b15dd4d0f36307dd69e7d7ebbd9a323bf0f12585acb1ee23e0a3d2b` |
+| `estuary-tide` | audio-loop | `25ffd602e1ea5b382fb8536922b43e325422f977c116fee265abbff1fa9d041f` |
+| `estuary-spray` | audio-loop | `f04a4e09c6b9878cac0f11c6b7dbe8eff663e2cc6fe8f8ad36d43638f83f15fd` |
+| `ember-shuffle` | audio-loop | `525c1a444742b99471e59ce216f4409d4dac7ecf1b7e3da2743e37c260329b94` |
+| `ember-walk` | audio-loop | `dc0e8ec969d15c87e4bcb6f37989363170ecc3d009079abe957f1c99d44a1a17` |
+| `ember-reply` | audio-loop | `9a83eabbcabc5da02c3cbe67d2142efc3a7ca4b0053ada93e22ed2f6dc3cc21b` |
 | `courtyard-clap` | one-shot | `3efb6c76140a1b444b2a287371d3e3f6d4a98f15f358470545442c6b362959f8` |
 | `foil-open-hat` | one-shot | `79703555e8df58e63e7af7ea4ad73c1f824f77a9e897f4123481266ef93a1cc1` |
 | `cedar-floor-tom` | one-shot | `f79a7556a95efb50f0aa30f63e0be094ee05c59db49df8998efb8c20f1f09814` |

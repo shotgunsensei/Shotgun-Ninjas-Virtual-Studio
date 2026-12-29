@@ -1,0 +1,186 @@
+[
+  {
+    "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+    "start": "2026-12-18T18:43:07.310Z",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "browser": "159.0.8154.112",
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4431,
+        "latencyMs": 426,
+        "paintMs": 387,
+        "event": "click",
+        "target": "Mixer drawer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 9350,
+        "latencyMs": 902,
+        "paintMs": 577,
+        "event": "pointerdown",
+        "target": "Mixer backdrop"
+      },
+      {
+        "open": true,
+        "elapsedMs": 13591,
+        "latencyMs": 227,
+        "paintMs": 198,
+        "event": "click",
+        "target": "Mixer drawer"
+      }
+    ],
+    "clockRatio": 1.0044878618636288,
+    "passed": true,
+    "tracks": 8,
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "transportErrors": 0,
+      "underruns": 0,
+      "rate": 48000,
+      "quantumFrames": 768
+    }
+  },
+  {
+    "manifest": "9bb80cf8d88efd115de89d2485a1dd06dc94922226f7a0b8281001198fccd665",
+    "start": "2026-12-18T19:00:43.123Z",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "browser": "159.0.8154.112",
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4420,
+        "latencyMs": 415,
+        "paintMs": 379,
+        "event": "click",
+        "target": "Mixer drawer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 8719,
+        "latencyMs": 292,
+        "paintMs": 230,
+        "event": "pointerdown",
+        "target": "Mixer backdrop"
+      },
+      {
+        "open": true,
+        "elapsedMs": 12866,
+        "latencyMs": 145,
+        "paintMs": 129,
+        "event": "click",
+        "target": "Mixer drawer"
+      }
+    ],
+    "clockRatio": 1.0045246212795373,
+    "passed": true,
+    "tracks": 8,
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "transportErrors": 0,
+      "underruns": 0,
+      "rate": 48000,
+      "quantumFrames": 768
+    }
+  },
+  {
+    "manifest": "aec2a3651d8db2da111399ec44e730475d826a3ec9b6f492f08640e64b1fe625",
+    "start": "2026-12-18T18:44:06.995Z",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "browser": "159.0.8154.112",
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4426,
+        "latencyMs": 422,
+        "paintMs": 379,
+        "event": "click",
+        "target": "Mixer drawer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 9338,
+        "latencyMs": 903,
+        "paintMs": 581,
+        "event": "pointerdown",
+        "target": "Mixer backdrop"
+      },
+      {
+        "open": true,
+        "elapsedMs": 13570,
+        "latencyMs": 220,
+        "paintMs": 192,
+        "event": "click",
+        "target": "Mixer drawer"
+      }
+    ],
+    "clockRatio": 0.9996117133251052,
+    "passed": true,
+    "tracks": 128,
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "transportErrors": 0,
+      "underruns": 0,
+      "rate": 48000,
+      "quantumFrames": 768
+    }
+  },
+  {
+    "manifest": "9bb80cf8d88efd115de89d2485a1dd06dc94922226f7a0b8281001198fccd665",
+    "start": "2026-12-18T18:58:32.069Z",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "browser": "159.0.8154.112",
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4423,
+        "latencyMs": 417,
+        "paintMs": 370,
+        "event": "click",
+        "target": "Mixer drawer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 8726,
+        "latencyMs": 295,
+        "paintMs": 230,
+        "event": "pointerdown",
+        "target": "Mixer backdrop"
+      },
+      {
+        "open": true,
+        "elapsedMs": 12901,
+        "latencyMs": 170,
+        "paintMs": 147,
+        "event": "click",
+        "target": "Mixer drawer"
+      }
+    ],
+    "clockRatio": 1.0010082635754658,
+    "passed": true,
+    "tracks": 128,
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "transportErrors": 0,
+      "underruns": 0,
+      "rate": 48000,
+      "quantumFrames": 768
+    }
+  }
+]

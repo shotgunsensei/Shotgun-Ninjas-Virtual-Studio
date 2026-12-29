@@ -4,7 +4,15 @@ import { join } from "node:path";
 
 test.use({ serviceWorkers: "block" });
 
-async function open(page: Page) {
+async function open(page: Page, touchPoints?: number) {
+  // Headless Chrome can inherit a Windows digitizer even with hasTouch: false.
+  // Isolate the hardware signal for the budget cases only, leaving viewport
+  // and pointer media queries to the browser.
+  if (touchPoints !== undefined) {
+    await page.addInitScript(points => {
+      Object.defineProperty(navigator, "maxTouchPoints", { value: points, configurable: true });
+    }, touchPoints);
+  }
   await page.addInitScript(() => {
     localStorage.setItem("studio.onboardingShown", "1");
     localStorage.setItem("studio.settings.v1", JSON.stringify({
@@ -15,12 +23,16 @@ async function open(page: Page) {
   await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first().waitFor();
 }
 
-for (const [kind, width, height] of [["desktop", 1480, 940], ["phone", 390, 844]] as const) {
+for (const [kind, width, height, touchPoints, expectedPeak] of [
+  ["desktop", 1480, 940, 0, 4],
+  ["touch-desktop", 1480, 940, 10, 2],
+  ["phone", 390, 844, 1, 2],
+] as const) {
   test.describe(kind, () => {
     test.use({ viewport: { width, height }, hasTouch: kind === "phone" });
     test("Hollow Five fetches exactly 104 verified FLACs and rechecks from cache", async ({ page, browser }, info) => {
       test.setTimeout(60000);
-      await open(page);
+      await open(page, touchPoints);
       const result = await page.evaluate(async (delay) => {
         const { addRecordedBank, installed, profileInfo } = await import("/src/lib/creative/shogun.ts");
         const { getStore } = await import("/src/store.ts");
@@ -61,7 +73,7 @@ for (const [kind, width, height] of [["desktop", 1480, 940], ["phone", 390, 844]
           window.fetch = original;
         }
       }, 60);
-      const data = JSON.stringify({ browser: browser.version(), width, height, ...result }, null, 2) + "\n";
+      const data = JSON.stringify({ browser: browser.version(), width, height, simulatedTouchPoints: touchPoints, ...result }, null, 2) + "\n";
       await info.attach("measurements", { body: data, contentType: "application/json" });
       if (process.env.STUDIO_PACK_REPORT) {
         await mkdir(process.env.STUDIO_PACK_REPORT, { recursive: true });
@@ -70,7 +82,7 @@ for (const [kind, width, height] of [["desktop", 1480, 940], ["phone", 390, 844]
       expect(result).toMatchObject({
         initial: 0, coldCalls: 104, warmCalls: 0, unique: 104, stored: 104, steps: 104,
         pending: 0, bytes: 2894092, count: 104, unchanged: true, ordered: true,
-        peak: kind === "phone" ? 2 : 4,
+        peak: expectedPeak,
       });
     });
   });
@@ -192,10 +204,10 @@ test("reopening the same project during decode or cancelling the final take prev
   });
 });
 
-for (const [width, limitKiB] of [[1480, 1024], [768, 512]] as const) {
-  test("reserve " + limitKiB + " KiB for encoded reads and reject oversized files before fetch", async ({ page }) => {
+for (const [width, touchPoints, limitKiB] of [[1480, 0, 1024], [1480, 10, 512], [768, 0, 512]] as const) {
+  test(`reserve ${limitKiB} KiB at ${width}px with ${touchPoints} touch points and reject oversized files before fetch`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await open(page);
+    await open(page, touchPoints);
     const result = await page.evaluate(async limit => {
       const { orderedPackFiles } = await import("/src/lib/creative/packTransfer.ts");
       const signal = new AbortController().signal;

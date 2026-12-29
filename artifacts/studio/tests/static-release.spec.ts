@@ -36,6 +36,29 @@ test("first Studio visit caches Basic for offline reload without opening Advance
   }
 });
 
+test("a missing shell revokes Offline readiness until an online reload repairs it", async ({ page, context }) => {
+  await page.addInitScript(() => localStorage.setItem("studio.onboardingShown", "1"));
+  await page.goto("/studio");
+  const ready = page.getByTestId("studio-cache-ready");
+  await expect(ready).toBeVisible({ timeout: 15000 });
+  const removed = await page.evaluate(async () => {
+    const name = (await caches.keys()).find(key => key.startsWith("sn-studio-shell-"));
+    if (!name) throw new Error("Expected an installed shell");
+    const shell = await caches.open(name);
+    const removed = await Promise.all([shell.delete("/index.html"), shell.delete("/")]);
+    window.dispatchEvent(new Event("online"));
+    return removed;
+  });
+  expect(removed).toEqual([true, true]);
+  await expect(ready).toBeHidden();
+  await expect(page.getByTestId("project-name-input")).toBeEditable();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(ready).toBeVisible({ timeout: 15000 });
+  await context.setOffline(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("project-name-input")).toBeEditable();
+});
+
 test("a first save before the offline confirmation survives a connection cut", async ({ page, context }) => {
   // Delay the worker request to exercise the window between gaining control
   // and confirming that the current editor resources are in cache.

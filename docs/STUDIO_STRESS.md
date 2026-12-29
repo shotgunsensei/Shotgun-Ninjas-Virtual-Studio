@@ -1,5 +1,15 @@
 # Studio playback, mixer and WAV benchmarks
 
+## Short playback and mix checks on responsive layouts
+
+Use a production build with a clean profile. Set STUDIO_CHROMIUM_EXECUTABLE_PATH for installed Chrome, STUDIO_BENCH_LATENCY=dense and STUDIO_BENCH_TRACKS to 8, 16, 32, 64 or 128. STUDIO_BENCH_SURFACE accepts desktop, tablet or phone. Use a new report filename for each run. Do one job at a time with other tabs and local tests closed.
+
+Run node artifacts/studio/scripts/bench-studio.mjs playback 16 result.json to observe real time, mixer interaction, tone visibility, frame counters and underruns. The harness resizes after fixture import. Desktop is 1440 × 980. Tablet is 1024 × 768 with touch and the inline mixer. Phone is 390 × 844 with touch and the mixer drawer. The measured phone dismissal starts at the backdrop pointer event.
+
+Run node artifacts/studio/scripts/bench-studio.mjs mix-wav 4 exported.json separately. This exports the full four-second source arrangement without looping. The probe measures the spectral bin of each source in both channels from second one to second two. It also checks PCM, duration, clipped samples and one-second energy windows. The existing wav mode retains its separate four-piano score.
+
+See [recorded measurements and limitations](evidence/discovery/CAPACITY.md). Desktop emulation cannot establish a native device limit.
+
 ## Combined effects and long output
 
 After the independent trials, enable both `STUDIO_BENCH_INSERTS=1` and `STUDIO_BENCH_SYNTHS=1` with Dense Mix. Run playback for 120 s on the production build without the profiler. Capture actual quantum, live synth starts and the browser underrun counter even when all spectra pass. Clear the extra variables before testing a clean mix. Record browser, sample rate and endpoint.

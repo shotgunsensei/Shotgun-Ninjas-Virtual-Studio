@@ -110,12 +110,23 @@ async function retainPreviousAssets(previousRuntime) {
   }
 }
 
+async function cachedDocument(shell) {
+  const scope = self.registration.scope;
+  return (await shell.match(new Request(new URL("index.html", scope)))) ||
+    (await shell.match(new Request(scope)));
+}
+
 async function fillStudioCache(urls) {
   if (!Array.isArray(urls) || !urls.length || urls.length > 160) return false;
-  const files = Array.from(new Set(urls), name => new URL(name));
+  // Resource timing may have evicted the entry JS and CSS by the time the
+  // editor is ready. Check the worker's own entry list as well.
+  const required = BUILD_ASSETS.map(name => new URL(name, self.registration.scope).href);
+  const files = Array.from(new Set([...urls, ...required]), name => new URL(name));
   if (files.some(url => !isFingerprintedBuildAsset(url) || url.search || url.hash || url.username || url.password)) return false;
   const cache = await caches.open(RUNTIME_CACHE);
   const shell = await caches.open(SHELL_CACHE);
+  const document = await cachedDocument(shell);
+  if (document?.status !== 200 || !/^text\/html(?:;|$)/i.test(document.headers.get("content-type") || "")) return false;
   // The worker is active here. Bound parallelism and drain each body before
   // reusing its slot. Keep installation sequential on constrained browsers.
   async function fill(url) {
@@ -125,7 +136,9 @@ async function fillStudioCache(urls) {
     const response = await fetch(request);
     if (!validBuildResponse(url, response)) return false;
     await cache.put(request, response);
-    return true;
+    // Some stores resolve put() without retaining an entry. Confirm that
+    // the same request will actually find a usable script or stylesheet.
+    return validBuildResponse(url, await cache.match(request));
   }
   for (let i = 0; i < files.length; i += 3) {
     const results = await Promise.all(files.slice(i, i + 3).map(url => fill(url).catch(() => false)));
@@ -238,9 +251,7 @@ self.addEventListener("fetch", (event) => {
           return fresh;
         } catch {
           const cache = await caches.open(SHELL_CACHE);
-          const cached =
-            (await cache.match(BASE + "index.html")) ||
-            (await cache.match(BASE));
+          const cached = await cachedDocument(cache);
           if (cached) return cached;
           return new Response(
             "<h1>Offline</h1><p>Studio is offline and the cached shell is missing. Reconnect once to install it.</p>",

@@ -1,0 +1,12 @@
+{
+  "peakDbtp16x": -6.2109546254615005,
+  "channelsDbtp": [
+    -6.2109546254615005,
+    -6.2109546254615005
+  ],
+  "sha256": "72531b42be7cf954afd4b3e0998f06629593a57eaccccfc2280e04bcbe922b31",
+  "scipy": "1.18.1",
+  "ceiling": -6,
+  "frames": 624000,
+  "method": "resample_poly per channel 16x Kaiser beta 9"
+}

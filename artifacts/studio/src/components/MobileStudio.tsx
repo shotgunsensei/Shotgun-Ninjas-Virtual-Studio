@@ -503,8 +503,8 @@ export function MobileStudio({ onOpenSessions, onOpenVault }: {
       </Drawer>
 
       {/* Mixer drawer */}
-      <Drawer open={mixerOpen} onOpenChange={setMixerOpen}>
-        <DrawerContent className="max-h-[85vh] bg-graphite" style={drawerInsets}>
+      <Drawer open={mixerOpen} onOpenChange={setMixerOpen} shouldScaleBackground={false}>
+        <DrawerContent className="phone-mixer-motion max-h-[85vh] bg-graphite" overlayClassName="phone-mixer-motion" style={drawerInsets}>
           <DrawerHeader className="text-left">
             <DrawerTitle className="font-mono uppercase tracking-widest text-sm">
               Mixer

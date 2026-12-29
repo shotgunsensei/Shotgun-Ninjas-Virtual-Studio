@@ -1,5 +1,15 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+[rc.20 investigation](../../docs/PROJECT_OPEN.md) found that a full editor restart discarded explicit intent and consulted a preference plus the last ID from any tab. A successful save and a visible list row alone did not prove a successful open.
+
+The update prompt uses a separate reload after worker activation. Clean tabs returned early and edited tabs saved successfully, but both restarted without a selection. The [transfer tests](../../docs/PACK_TRANSFER.md) also assumed a wide display implied zero touch points.
+
+The worker previously treated a resolved cache write as evidence of a retained file. It checked only the URLs reported by resource timing and could confirm readiness without a cached navigation document. See the [reproduction](../../docs/PROJECT_OPEN.md).
+
+[rc.19 qualification](../../docs/QUALIFICATION.md) found the deployment verifier checked the Vault index without fetching its full recording set. Publication checks now cover those bytes and the three other legacy recording folders.
+
+The gallery and bank-index checks observe media requests during ordinary browsing, playback and switching. A 320-pixel screen uses compact controls. See [responsive evidence](../../docs/INSTRUMENT_DISCOVERY.md).
+
 The [Palm Room browser check](tests/hand.spec.ts) observes no hand-bank media while browsing. It checks 48 downloads, a warm verification, offline insertion and WAV after pack removal. Native device memory remains open.
 
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — Sample values alone can miss a larger reconstructed peak. Gain changes can create new peaks. Mixing two independent level targets would let normalization undo the limiter.

@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-18T19:04:41.485Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "b2b787b599fe704cf2159d37f6454f1f5209a5dc",
+  "githubTree": "ee2ac382a31c1d3691fd3ec23dff57fa9b0daeb1",
+  "build": {
+    "version": "4.6.0-rc.16",
+    "revision": "4df3e3c8bf1fb5e947270cd3566e6c87026d0d18",
+    "builtAt": "2026-12-18T19:01:32.094Z"
+  },
+  "entry": "/assets/index-C-sOUxvf.js",
+  "active": 129,
+  "activeSha256": "f94462ce1e82c773957bc2818cb6565f8ee7d2ec10b272151609581d398c0933",
+  "retained": 127,
+  "retainedSha256": "4251fc9296b457577f6e0d73c1a8c076bce24d9a38a4b75898b751563cb53f23",
+  "uniqueBundles": 234,
+  "mediaAndMetadata": 1013
+}

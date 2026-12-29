@@ -106,6 +106,7 @@ import {
   storageWarning,
   type ProjectExportMode,
 } from "../lib/storage/db";
+import { reloadIntoProject } from "../lib/storage/projectOpen";
 import {
   assertJsonImportAllowed,
   beginStorageCriticalOperation,
@@ -636,7 +637,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
       await setLastProjectId(proj.id);
       resetStore(proj);
       setImportSummary(null);
-      window.location.reload();
+      reloadIntoProject(proj.id);
     } catch (err) {
       getStore().setStatus(
         `Import failed: ${(err as Error).message}`,
@@ -731,10 +732,14 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
     proj.masterVolume = settings.defaultMasterVolume;
     const drumTrack = proj.tracks.find((t) => t.kind === "drums");
     if (drumTrack) drumTrack.kitId = settings.defaultKit;
-    await saveProject(proj);
-    await setLastProjectId(proj.id);
-    resetStore(proj);
-    window.location.reload();
+    try {
+      await saveProject(proj);
+      await setLastProjectId(proj.id);
+      resetStore(proj);
+      reloadIntoProject(proj.id);
+    } catch (err) {
+      getStore().setStatus(`New project failed: ${(err as Error).message}`, "error");
+    }
   };
 
   const onSaveAs = async () => {
@@ -745,7 +750,7 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
       const dup = await duplicateProject(cur, name);
       await setLastProjectId(dup.id);
       resetStore(dup);
-      window.location.reload();
+      reloadIntoProject(dup.id);
     } catch (err) {
       getStore().setStatus(
         `Save As failed: ${(err as Error).message}`,
@@ -1008,13 +1013,21 @@ export function Header({ workspaceCommand }: { workspaceCommand?: React.ReactNod
 
   const onLoad = async (id: string) => {
     if (!(await preserveCurrentBeforeReplacement())) return;
-    const proj = await loadProject(id);
-    if (!proj) return;
-    audio.stop();
-    await setLastProjectId(id);
-    resetStore(proj);
-    setOpenLoad(false);
-    window.location.reload();
+    try {
+      const proj = await loadProject(id);
+      if (!proj) {
+        getStore().setStatus("The selected project is no longer available.", "warn");
+        setProjects(await listProjects());
+        return;
+      }
+      audio.stop();
+      await setLastProjectId(id);
+      resetStore(proj);
+      setOpenLoad(false);
+      reloadIntoProject(proj.id);
+    } catch (err) {
+      getStore().setStatus(`Load failed: ${(err as Error).message}`, "error");
+    }
   };
 
   /**

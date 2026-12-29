@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  SafariWaitTimeout, checkDesktopEntry, finishSafariChecks, observeSimulatorInput, performSimulatorTap,
+  SafariWaitTimeout, canProbeTouchPersistence, checkDesktopEntry, drumGridSignature,
+  finishSafariChecks, observeSimulatorInput, performSimulatorTap, trustedGridTouch,
   simulatorInputStatus, startSafariSession, trustedControlClick,
 } from "./safari-session.mjs";
 
@@ -205,4 +206,75 @@ test("desktop observation errors cannot turn a failure into a pass or a pass int
   assert.deepEqual(success, { afterClear: { diagnosticError: "no driver" } });
   await assert.rejects(checkDesktopEntry({}, disconnected, async () => { throw timeout; }),
     error => error === timeout);
+});
+
+test("the grid diagnostic requires two exact silent waits on the independent field then Studio", async () => {
+  const field = "#plain-name";
+  const title = '[data-testid="project-name-input"]';
+  async function attempt(selector: string, observations: unknown[], fault?: Error) {
+    const probe = { initial, expected };
+    const failure = new SafariWaitTimeout("native entry", { cause: fault });
+    const outcome = await observeSimulatorInput(selector, probe, async (check: () => Promise<boolean>) => {
+      for (let i = 0; i < observations.length; i++) if (await check()) return;
+      throw failure;
+    }, () => observations.shift()).catch((error: Error) => error);
+    return { probe, outcome };
+  }
+  const plain = await attempt(field, [silent]);
+  const studio = await attempt(title, [silent]);
+  const probes = [plain.probe, studio.probe];
+  assert.equal(canProbeTouchPersistence(probes, plain.outcome, studio.outcome), true);
+  assert.equal(canProbeTouchPersistence(probes, plain.outcome, new SafariWaitTimeout("native entry")), false);
+  assert.equal(canProbeTouchPersistence(probes.slice().reverse(), studio.outcome, plain.outcome), false);
+  assert.equal(canProbeTouchPersistence([...probes, studio.probe], plain.outcome, studio.outcome), false);
+  assert.equal(canProbeTouchPersistence(probes, undefined, studio.outcome), false);
+  for (const bad of [
+    await attempt(title, []),
+    await attempt(title, [typed]),
+    await attempt(title, [silent], new Error("poll failed")),
+    await attempt(title, [{ ...silent, focused: false }, silent]),
+    await attempt(title, [{ ...silent, value: "changed" }, silent]),
+    await attempt(title, [{ ...silent, events: [[false, "insertText", 5]] }, silent]),
+    await attempt("#another-field", [silent]),
+  ]) {
+    assert.equal(canProbeTouchPersistence([plain.probe, bad.probe], plain.outcome, bad.outcome), false);
+  }
+});
+
+test("the touch diagnostic never falls back to element click and requires a trusted sequence", async () => {
+  const calls: string[] = [];
+  const unsupported = Object.assign(new Error("unsupported"), { driverCode: "unknown command" });
+  await assert.rejects(performSimulatorTap(async (method: string, target: string) => {
+    calls.push(method + " " + target);
+    throw unsupported;
+  }, center, "kick", true), unsupported);
+  assert.deepEqual(calls, ["POST /actions"]);
+  const sequence = [["touchstart", true], ["touchend", true], ["click", true]];
+  assert.equal(trustedGridTouch(sequence), true);
+  assert.equal(trustedGridTouch(sequence.slice(0, 2)), false);
+  assert.equal(trustedGridTouch([...sequence, ["touchcancel", true]]), false);
+  assert.equal(trustedGridTouch([...sequence.slice(0, 2), ["click", false]]), false);
+  assert.equal(trustedGridTouch(sequence.slice().reverse()), false);
+});
+
+test("full first-bar comparison catches lost, duplicated or extra edits across both reloads", () => {
+  const cells = ["kick", "snare", "hat"].flatMap(row =>
+    Array.from({ length: 16 }, (_, i) => ["basic-step-" + row + "-" + i, String(i % 4 === 0)]));
+  const original = drumGridSignature(cells);
+  assert.equal(original, "1000".repeat(12));
+  const expectedA = drumGridSignature(cells, "basic-step-kick-0");
+  assert.notEqual(original, expectedA);
+  cells[0][1] = "false";
+  assert.equal(drumGridSignature(cells.slice().reverse()), expectedA);
+  const expectedB = drumGridSignature(cells, "basic-step-snare-1");
+  assert.notEqual(expectedB, expectedA);
+  cells[17][1] = "true";
+  assert.equal(drumGridSignature(cells), expectedB);
+  assert.equal(drumGridSignature(cells, "basic-step-snare-1"), expectedA);
+  cells[47][1] = "true";
+  assert.notEqual(drumGridSignature(cells), expectedB);
+  assert.throws(() => drumGridSignature(cells, "basic-step-kick-16"));
+  assert.throws(() => drumGridSignature(cells.slice(1)));
+  assert.throws(() => drumGridSignature([cells[1], ...cells.slice(1)]));
+  assert.throws(() => drumGridSignature([[cells[0][0], null], ...cells.slice(1)]));
 });

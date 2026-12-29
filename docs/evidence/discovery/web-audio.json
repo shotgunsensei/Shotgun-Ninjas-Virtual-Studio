@@ -1,0 +1,422 @@
+[
+  {
+    "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+    "layout": {
+      "width": 1440,
+      "height": 980,
+      "maxTouchPoints": 0,
+      "devicePixelRatio": 1,
+      "coarsePointer": false,
+      "shell": "inline"
+    },
+    "browser": "159.0.8154.112",
+    "start": "2026-12-18T18:54:44.007Z",
+    "seconds": 16,
+    "voices": {
+      "shell": 0,
+      "lean": 0,
+      "tone": 8,
+      "disposed": 0
+    },
+    "input": {
+      "bytes": 1027974,
+      "sha256": "95febab55080d5ca6f4c452fc7242109fea0cb8859a750c3766b0a98bd38f9e6",
+      "tracks": 8,
+      "bars": 2
+    },
+    "startupMs": 346.5376000000001,
+    "clockRatio": 0.9991957535829145,
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4139,
+        "latencyMs": 129,
+        "paintMs": 65,
+        "event": "click",
+        "target": "Show mixer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 8242,
+        "latencyMs": 88,
+        "paintMs": 30,
+        "event": "click",
+        "target": "Hide mixer"
+      },
+      {
+        "open": true,
+        "elapsedMs": 12380,
+        "latencyMs": 125,
+        "paintMs": 62,
+        "event": "click",
+        "target": "Show mixer"
+      }
+    ],
+    "samples": [
+      {
+        "currentTime": 5.92,
+        "renderCapacity": 0.02880715108418048,
+        "callbackIntervalMean": 0.07997441452957042,
+        "callbackIntervalVariance": 1.536609907114533e-06
+      },
+      {
+        "currentTime": 10.08,
+        "renderCapacity": 0.029865679481727907,
+        "callbackIntervalMean": 0.07998940997775861,
+        "callbackIntervalVariance": 8.865485659694999e-08
+      },
+      {
+        "currentTime": 14.16,
+        "renderCapacity": 0.02829256084589877,
+        "callbackIntervalMean": 0.07998924407992652,
+        "callbackIntervalVariance": 2.3944705189276767e-08
+      }
+    ],
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "underruns": 0,
+      "maxJsHeapBytes": 67869427,
+      "rate": 48000,
+      "quantumFrames": 768,
+      "longTasks": 1,
+      "worstLongTaskMs": 52
+    }
+  },
+  {
+    "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+    "layout": {
+      "width": 1440,
+      "height": 980,
+      "maxTouchPoints": 0,
+      "devicePixelRatio": 1,
+      "coarsePointer": false,
+      "shell": "inline"
+    },
+    "browser": "159.0.8154.112",
+    "start": "2026-12-18T18:55:05.892Z",
+    "seconds": 16,
+    "voices": {
+      "shell": 0,
+      "lean": 0,
+      "tone": 16,
+      "disposed": 0
+    },
+    "input": {
+      "bytes": 2055692,
+      "sha256": "2f280e26b50b3057d5eaf31555505657ce33c7196e6541badc25371629e641ce",
+      "tracks": 16,
+      "bars": 2
+    },
+    "startupMs": 180.96590000000015,
+    "clockRatio": 1.0042121202757346,
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4328,
+        "latencyMs": 321,
+        "paintMs": 144,
+        "event": "click",
+        "target": "Show mixer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 8511,
+        "latencyMs": 165,
+        "paintMs": 29,
+        "event": "click",
+        "target": "Hide mixer"
+      },
+      {
+        "open": true,
+        "elapsedMs": 12860,
+        "latencyMs": 333,
+        "paintMs": 172,
+        "event": "click",
+        "target": "Show mixer"
+      }
+    ],
+    "samples": [
+      {
+        "currentTime": 6.416,
+        "renderCapacity": 0.053052663309009165,
+        "callbackIntervalMean": 0.0799821577192668,
+        "callbackIntervalVariance": 7.687640534457408e-07
+      },
+      {
+        "currentTime": 10.64,
+        "renderCapacity": 0.05448774025844185,
+        "callbackIntervalMean": 0.07999424696603075,
+        "callbackIntervalVariance": 2.3039958509297905e-08
+      },
+      {
+        "currentTime": 14.96,
+        "renderCapacity": 0.06237683039389329,
+        "callbackIntervalMean": 0.08001396520069547,
+        "callbackIntervalVariance": 7.298840526772412e-09
+      }
+    ],
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "underruns": 0,
+      "maxJsHeapBytes": 88701947,
+      "rate": 48000,
+      "quantumFrames": 768,
+      "longTasks": 2,
+      "worstLongTaskMs": 119
+    }
+  },
+  {
+    "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+    "layout": {
+      "width": 1440,
+      "height": 980,
+      "maxTouchPoints": 0,
+      "devicePixelRatio": 1,
+      "coarsePointer": false,
+      "shell": "inline"
+    },
+    "browser": "159.0.8154.112",
+    "start": "2026-12-18T18:57:02.560Z",
+    "seconds": 16,
+    "voices": {
+      "shell": 0,
+      "lean": 0,
+      "tone": 32,
+      "disposed": 0
+    },
+    "input": {
+      "bytes": 4111148,
+      "sha256": "69bc49aaf4aa4aeed6f590bd8bd69be3cd9ed3d69df158a3888b1b1576273420",
+      "tracks": 32,
+      "bars": 2
+    },
+    "startupMs": 374.84739999999965,
+    "clockRatio": 0.9991106291845485,
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4156,
+        "latencyMs": 150,
+        "paintMs": 56,
+        "event": "click",
+        "target": "Show mixer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 8316,
+        "latencyMs": 148,
+        "paintMs": 28,
+        "event": "click",
+        "target": "Hide mixer"
+      },
+      {
+        "open": true,
+        "elapsedMs": 12496,
+        "latencyMs": 170,
+        "paintMs": 58,
+        "event": "click",
+        "target": "Show mixer"
+      }
+    ],
+    "samples": [
+      {
+        "currentTime": 6.16,
+        "renderCapacity": 0.05408070293680808,
+        "callbackIntervalMean": 0.07998490326482557,
+        "callbackIntervalVariance": 1.04872916549853e-06
+      },
+      {
+        "currentTime": 10.32,
+        "renderCapacity": 0.06549036316699666,
+        "callbackIntervalMean": 0.07998735642989263,
+        "callbackIntervalVariance": 4.994537903346327e-08
+      },
+      {
+        "currentTime": 14.48,
+        "renderCapacity": 0.05253602774543315,
+        "callbackIntervalMean": 0.07999049542180534,
+        "callbackIntervalVariance": 3.478013237755886e-08
+      }
+    ],
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "underruns": 0,
+      "maxJsHeapBytes": 83997828,
+      "rate": 48000,
+      "quantumFrames": 768,
+      "longTasks": 0,
+      "worstLongTaskMs": 0
+    }
+  },
+  {
+    "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+    "layout": {
+      "width": 1440,
+      "height": 980,
+      "maxTouchPoints": 0,
+      "devicePixelRatio": 1,
+      "coarsePointer": false,
+      "shell": "inline"
+    },
+    "browser": "159.0.8154.112",
+    "start": "2026-12-18T18:57:25.616Z",
+    "seconds": 16,
+    "voices": {
+      "shell": 0,
+      "lean": 0,
+      "tone": 64,
+      "disposed": 0
+    },
+    "input": {
+      "bytes": 8222060,
+      "sha256": "8ca7307e7833ac400d8a518fef152e86af9525cc2193509cea48b34e8f01e3cb",
+      "tracks": 64,
+      "bars": 2
+    },
+    "startupMs": 662.7981,
+    "clockRatio": 1.004004667422892,
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4291,
+        "latencyMs": 288,
+        "paintMs": 74,
+        "event": "click",
+        "target": "Show mixer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 8500,
+        "latencyMs": 187,
+        "paintMs": 34,
+        "event": "click",
+        "target": "Hide mixer"
+      },
+      {
+        "open": true,
+        "elapsedMs": 12763,
+        "latencyMs": 258,
+        "paintMs": 70,
+        "event": "click",
+        "target": "Show mixer"
+      }
+    ],
+    "samples": [
+      {
+        "currentTime": 6.64,
+        "renderCapacity": 0.10119398123206837,
+        "callbackIntervalMean": 0.07997760630131583,
+        "callbackIntervalVariance": 7.644926828254286e-07
+      },
+      {
+        "currentTime": 10.88,
+        "renderCapacity": 0.08222096885379458,
+        "callbackIntervalMean": 0.07999608837454168,
+        "callbackIntervalVariance": 4.330473229521098e-08
+      },
+      {
+        "currentTime": 15.12,
+        "renderCapacity": 0.10027712588006192,
+        "callbackIntervalMean": 0.07998762507051926,
+        "callbackIntervalVariance": 1.2955416324061245e-07
+      }
+    ],
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "underruns": 0,
+      "maxJsHeapBytes": 213849975,
+      "rate": 48000,
+      "quantumFrames": 768,
+      "longTasks": 2,
+      "worstLongTaskMs": 56
+    }
+  },
+  {
+    "manifest": "ca470a87ba19463e820d37175fe1cc27bed5633bcc1c26f5ed6f7952fb2bdd74",
+    "layout": {
+      "width": 1440,
+      "height": 980,
+      "maxTouchPoints": 0,
+      "devicePixelRatio": 1,
+      "coarsePointer": false,
+      "shell": "inline"
+    },
+    "browser": "159.0.8154.112",
+    "start": "2026-12-18T18:54:09.484Z",
+    "seconds": 16,
+    "voices": {
+      "shell": 0,
+      "lean": 0,
+      "tone": 128,
+      "disposed": 0
+    },
+    "input": {
+      "bytes": 16444024,
+      "sha256": "afeba464a95283aae86fc541a089020e363fea367389b8fe37794775f6d2684e",
+      "tracks": 128,
+      "bars": 2
+    },
+    "startupMs": 1084.8748000000005,
+    "clockRatio": 0.998499380243916,
+    "mixer": [
+      {
+        "open": true,
+        "elapsedMs": 4302,
+        "latencyMs": 297,
+        "paintMs": 91,
+        "event": "click",
+        "target": "Show mixer"
+      },
+      {
+        "open": false,
+        "elapsedMs": 8566,
+        "latencyMs": 250,
+        "paintMs": 40,
+        "event": "click",
+        "target": "Hide mixer"
+      },
+      {
+        "open": true,
+        "elapsedMs": 12798,
+        "latencyMs": 223,
+        "paintMs": 82,
+        "event": "click",
+        "target": "Show mixer"
+      }
+    ],
+    "samples": [
+      {
+        "currentTime": 7.2,
+        "renderCapacity": 0.18002100682721883,
+        "callbackIntervalMean": 0.07998371198821168,
+        "callbackIntervalVariance": 4.086364070303712e-07
+      },
+      {
+        "currentTime": 11.52,
+        "renderCapacity": 0.16265346435626235,
+        "callbackIntervalMean": 0.07999656362209376,
+        "callbackIntervalVariance": 5.6428446587731774e-08
+      },
+      {
+        "currentTime": 15.76,
+        "renderCapacity": 0.14667618296332469,
+        "callbackIntervalMean": 0.07999486595644456,
+        "callbackIntervalVariance": 3.5279210803026855e-08
+      }
+    ],
+    "signal": {
+      "ticks": 80,
+      "allPresent": 80,
+      "underruns": 0,
+      "maxJsHeapBytes": 224322307,
+      "rate": 48000,
+      "quantumFrames": 768,
+      "longTasks": 2,
+      "worstLongTaskMs": 67
+    }
+  }
+]

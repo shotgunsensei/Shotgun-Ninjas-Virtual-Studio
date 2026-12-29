@@ -16,7 +16,7 @@ export async function startSafariSession(open, simulator, onRetry) {
 // the page between the gesture and release. Never retry an ambiguous gesture.
 // https://github.com/garrytan/gstack/issues/3058
 // https://bugs.webkit.org/show_bug.cgi?id=322937
-export async function performSimulatorTap(command, point, elementId) {
+export async function performSimulatorTap(command, point, elementId, touchOnly = false) {
   // A 100 ms hold stretched to 2408 ms on iOS 18 under load. Keep
   // down and up in consecutive ticks in one command to avoid a long press.
   try {
@@ -30,7 +30,7 @@ export async function performSimulatorTap(command, point, elementId) {
     }] });
   } catch (error) {
     // Only an unsupported initial command guarantees the touch was not sent.
-    if (!["unsupported operation", "unknown command"].includes(error?.driverCode)) throw error;
+    if (touchOnly || !["unsupported operation", "unknown command"].includes(error?.driverCode)) throw error;
     await command("POST", `/element/${elementId}/click`, {});
     return "element-click";
   }
@@ -64,11 +64,15 @@ export function simulatorInputStatus({ expected, initial, observed }) {
   return "unverified";
 }
 
+// Tie the observed silence to this exact wait. A later failed blur, command
+// or assertion cannot qualify based on a probe's last recorded value.
+const silentInputs = new WeakMap();
+
 // Called only after SafariDriver accepts Send Keys. Continue to gather Studio
 // evidence only if every successful observation of the independent input was
 // focused, byte-for-byte unchanged and silent. Never retry a key or a tap.
 export async function observeSimulatorInput(selector, probe, wait, read) {
-  let unchanged = selector === "#plain-name";
+  let unchanged = true;
   let samples = 0;
   try {
     await wait(async () => {
@@ -81,8 +85,45 @@ export async function observeSimulatorInput(selector, probe, wait, read) {
   } catch (error) {
     if (!unchanged || samples === 0 || !(error instanceof SafariWaitTimeout) ||
         error.cause !== undefined) throw error;
+    silentInputs.set(probe, { selector, error });
+    probe.silentTimeout = true;
+    if (selector !== "#plain-name") throw error;
     return error;
   }
+}
+
+export function canProbeTouchPersistence(typing, plainError, titleError) {
+  if (!Array.isArray(typing) || typing.length !== 2) return false;
+  const matches = (probe, selector, error) => {
+    const receipt = silentInputs.get(probe);
+    return receipt?.selector === selector && receipt.error === error &&
+      simulatorInputStatus(probe) === "unchanged";
+  };
+  return matches(typing[0], "#plain-name", plainError) &&
+    matches(typing[1], '[data-testid="project-name-input"]', titleError);
+}
+
+export function trustedGridTouch(events) {
+  if (!Array.isArray(events) || events.length !== 3) return false;
+  return ["touchstart", "touchend", "click"].every((name, i) =>
+    events[i]?.[0] === name && events[i]?.[1] === true);
+}
+
+const drumRows = ["kick", "snare", "hat"];
+const drumCells = drumRows.flatMap(row =>
+  Array.from({ length: 16 }, (_, i) => "basic-step-" + row + "-" + i));
+
+// The signature encodes every cell, including off steps. Predict the exact
+// post-edit state from the observed state before tapping a single button.
+export function drumGridSignature(cells, toggle) {
+  if (!Array.isArray(cells) || cells.length !== drumCells.length ||
+      (toggle !== undefined && !drumCells.includes(toggle))) throw Error("Invalid Basic drum grid");
+  const byId = new Map(cells);
+  return drumCells.map(id => {
+    const state = byId.get(id);
+    if (state !== "true" && state !== "false") throw Error("Missing or invalid drum cell " + id);
+    return (state === "true") !== (toggle === id) ? "1" : "0";
+  }).join("");
 }
 
 // A successful Studio run never compensates for a failed control.

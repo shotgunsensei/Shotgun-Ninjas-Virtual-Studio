@@ -9,10 +9,19 @@ These are release candidates. A successful desktop run does not qualify a phone,
 | rc.11 | [PR 36](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/36) | [Verified files](evidence/rc11/publication.json) | [Five profiles](evidence/rc11/public-browser.json) |
 | rc.12 | [PR 37](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/37) | [Verified files](evidence/rc12/publication.json) | [Five profiles](evidence/rc12/public-browser.json) |
 | rc.13 | [PR 38](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/38) | [Verified files](evidence/rc13/publication.json) | [Five profiles](evidence/rc13/public-browser.json) |
+| rc.14 | [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39) | [Verified files](evidence/rc14/publication.json) | [Five profiles](evidence/rc14/public-browser.json) |
+| rc.15 | [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40) | [Verified files](evidence/rc15/publication.json) | [Five profiles](evidence/rc15/public-browser.json) |
+| rc.16 | [PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41) | [Verified files](evidence/rc16/publication.json) | [Five profiles](evidence/rc16/public-browser.json) |
 
 The rc.12 [sampled bass](evidence/rc12/Hollow-Five.png) was added with MIDI, [frozen](evidence/rc12/Frozen.png), restored and [exported](evidence/rc12/Export.png) on the production site. [Independent decoding](evidence/rc12/Jetty.json) confirmed a 13-second stereo 24-bit FLAC at 48 kHz. The Studio demo plays alongside the new study.
 
-Publication receipts for the next candidates are appended to [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39), [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40), [PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41) and the Palm Room pull request after checking each live build. The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+After live verification, see the publication receipts on [rc.17 on PR 42](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/42) and [rc.18 on PR 43](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/43). The [browser probe](../artifacts/studio/scripts/check-live-editor.mjs) requires a matching publication receipt for rc.15 and later.
+
+See [release qualification](QUALIFICATION.md) for the full publication media scope, the Safari diagnostic and the [rc.19 release record](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/44).
+
+## Responsive follow-up
+
+[Touch layouts and multitrack export](evidence/discovery/CAPACITY.md) add the 390 × 844 and 1024 × 768 controls and measure 15 stereo WAVs on the same desktop host. [Instrument search](INSTRUMENT_DISCOVERY.md) uses the existing 16 banks. Listen from the public page or select the mapped instrument in Sound Vault.
 
 ## Short desktop playback runs
 
@@ -40,6 +49,12 @@ A separate local rc.16 exercise downloaded Hollow Five, reopened it offline, ins
 | iOS Safari | Independent control failures on both simulator profiles. See findings below. | Physical iPhone, iPad and successful simulator end-to-end pass |
 | 320 × 568 and 390 × 844 | Chrome touch emulation. See [seven sizes and nine workspaces](evidence/layout14/README.md). | Native Android Chrome and iOS, Bluetooth routes, device microphones, background recovery and home-screen updates |
 
+### Simulator evidence after the independent control
+
+In [iOS 18](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50361984171/job/155366796495) the native blank start and playback passed on rc.17. Both the standalone HTML field and Studio title retained their original values with focus and no input events. Save and the two-tab update were blocked. The [second simulator](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50361984171/job/155366796241) sent trusted down and up events 8,464 ms apart with no click on the blank starter. The chooser remained open. This is a failed interaction with unresolved cause. No result here qualifies production on a physical iPhone.
+
+On [desktop Safari](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50359568798/job/155365634622) the isolated rerun of rc.16 passed the title, save and two-tab checks on the same revision. The subsequent [rc.17 run](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50361984171/job/155366796335) passed on the first attempt.
+
 ### Native harness changes in rc.17
 
 A simulator that accepts the typing command but keeps the independent field focused, unchanged and without a single event now records a separate failed control and continues the Studio checks for diagnosis. A failed trusted click still halts the run. A deferred failure always returns a failing job. No JavaScript text substitution or synthetic input is used. The [desktop rc.16 job](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/50359568798/job/155358447639) timed out comparing the new title before requesting Save. This does not establish a failed write. The desktop driver now records length and focus after clear and on failed entry.
@@ -58,7 +73,7 @@ The preset registry has 45 melodic entries and 19 sound packs. The authored Vaul
 
 The [instrument file audit](evidence/wind/inventory.json) covers 1,589 deliveries across nine inventories. The [independent PCM comparison](evidence/wind/PCM_FINGERPRINTS.md) found 1,555 pre-edit fingerprints. Of the 1,091 mapped files outside Vault, 1,057 were absent from the earlier Vault audio. Fingerprints are not acoustic performances. The sampled FM bank, repeated layers and five Vault loops are included.
 
-There are eleven native bus insert types. Seven biquad types share a common implementation. The other four are the compressor, signal-driven sidechain compressor, amplifier and cabinet. Offline vocal tools are separate. None of these observations establishes the 60-effect or 1,000 independent catalog-item targets.
+The `MIXER_INSERTS` registry contains eleven native bus insert types across five processing paths. Seven biquad types share a common implementation. The other four are the compressor, signal-driven sidechain compressor, amplifier and cabinet. The eight track-rack identifiers have partial render parity. Preset names, offline vocal tools, master analysis and the optional stereo export ceiling are separate from the bus count. None of these observations establishes the 60-effect or 1,000 independent catalog-item targets.
 
 ### Recorded coverage and next work
 
@@ -70,6 +85,8 @@ There are eleven native bus insert types. Seven biquad types share a common impl
 
 ## Project protection and rollback
 
-Back up with media before downgrading. Verify the copy in another profile. Remove cabinets from a second copy for readers earlier than 15. Thaw frozen scores before reader 14. Keep the original, microphone takes, impulse WAV and reference mix. Restore the previous verified static deployment and hashed assets at the same origin with collaboration off. Keep browser storage intact. Verify the build identifier and both generations of assets before asking users to reload. Never force a playing or recording tab to reload.
+Keep an original project backup with media, source recordings, impulse WAV and reference mix. Restore snapshots as working copies. Save each conflicting draft separately and close editing tabs before switching versions. Use a disposable copy for [schema rollback](IMPLEMENTATION_ROADMAP.md#reversible-rollout). Remove cabinet slots even when bypassed for readers below 15, thaw scores below 14, then remove sidechain inserts and their automation and reset clip envelopes below 13.
+
+A [standard v2 backup](PORTABLE_BACKUP.md) changes the archive format only. Check the embedded project schema and restore the copy with the intended reader in a second profile. If it exceeds the 150 MiB import limit, keep the compatible build and the full backup while preparing smaller copies. Restore the previous verified static deployment and its hashed assets at the same origin with collaboration off. Preserve browser storage, check the build identity and both generations of assets, and leave reload timing to the user. Never force a playing or recording tab to reload.
 
 Partial master settings are reconstructed on a separate object. Missing or non-numeric values use the current defaults, and out-of-range finite values use the documented control limits. The migration regression preserves zero width and disabled glue. It covers a broken master settings object, not arbitrary media corruption.

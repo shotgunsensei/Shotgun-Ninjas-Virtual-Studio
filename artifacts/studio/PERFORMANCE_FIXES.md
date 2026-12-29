@@ -1,5 +1,19 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+[rc.20](../../docs/PROJECT_OPEN.md) takes the explicit project ID before any asynchronous read and skips the shared last-ID lookup for explicit opens and starts with restore disabled. The existing full editor reset and recovery checks remain in place.
+
+Updates check a clean project's IndexedDB key without copying media. Edited tabs pass the selection only after a successful save and a second identity and revision check. The ten transfer tests passed on Chrome with explicit input profiles and unchanged runtime budgets.
+
+Offline confirmation checks the cached document and required entry assets, then reads back fresh cache writes. The worker keeps three concurrent reads at most per backfill batch. Chrome passed missing-shell recovery and the first-visit offline test.
+
+The two fallback requests resolve against the worker registration scope explicitly. The navigation tests cover both HTTP 404 and 500 before reconnecting and loading the last good page.
+
+The rc.19 operator check keeps four bounded requests, performs hashing outside Studio and limits each response to the exact expected size. The global timeout increases to seven minutes for the larger set. No changes to runtime download concurrency.
+
+The phone mixer keeps the background stationary and shortens the drawer and overlay transitions together. [Touch emulation at 8 and 128 tracks](../../docs/evidence/discovery/CAPACITY.md#phone-mixer-after-the-motion-change) measured 230 ms to dismiss in both cases. Other drawers keep their original behavior.
+
+The public instrument comparison defers its component and uses stored waveform peaks with a single active audition. Vault filters use a static normalized index. Controls share the existing pack loader and installed-file verification.
+
 The Palm Room face shares the lazy pad component. Hits reuse the existing mapped voices with a 16-voice cap. The compact layout exposes eight 44-pixel pads on short phones and transient notices avoid the bottom actions.
 
 **[Stereo export ceiling · rc.16](../../docs/TRUE_PEAK.md)** — Use an isolated, cancellable worker, preserve the original rendered buffer and remeasure both channels after linked gain. Avoid simultaneous peak normalization and limiting. Release the worker on failure or cancellation.

@@ -1,5 +1,26 @@
 # Changelog
 
+## 4.6.0-rc.20 · December 29, 2026 · Local candidate
+
+[Explicit project opening](docs/PROJECT_OPEN.md) honors Load, sidebar selection, backup import, New and Save as even when automatic restoration is off. Another tab saving during a restart cannot redirect that selection.
+
+Accepting **Save and reload** keeps each tab on its own saved song. The next ordinary restart follows the launch setting. Transfer checks now cover wide touchscreens alongside non-touch desktops and narrow screens.
+
+The Offline check mark now requires a readable startup page and editor files. If the browser discards them, reconnect and reload Studio before working offline.
+
+## 4.6.0-rc.19 · Release qualification
+
+- Check the release tree for all ten audio inventories, demos, session files and source notices. Report delivered bytes and likely related performances separately.
+- Preserve iOS typing failures and probe first-bar touch edits through Save and both update consents when the independent and Studio fields accept no input.
+- Reconcile project rollback by reader version, DSP scope and the 49 original Vault recipes. See [qualification](docs/QUALIFICATION.md).
+
+## 4.6.0-rc.18 · Recorded instrument discovery
+
+- Search the 16 playable banks by name, instrument, study, technique and credit. Audition dry excerpts, open a matching pack, star it or collect it with sounds.
+- Compare existing performances on the public page. The gallery loads when approached. Audio waits for Play. See [workflow and screenshots](docs/INSTRUMENT_DISCOVERY.md).
+- Shorten the phone mixer transition and respect reduced motion on its backdrop and panel.
+- Add touch-layout transport and mixer measurements and a separate stereo reference-tone export check to the opt-in harness.
+
 ## 4.6.0-rc.17 · Palm Room
 
 Eight playable hand drums use 48 recorded mappings and the editable Harbor Steps study. The [comparison](docs/evidence/hand/pcm-audit.md) identifies 15 source takes shared with earlier Vault edits. Short phone layouts keep the pads and hit velocity together. Status messages clear the action bar. Safari qualification now reports a silent independent input failure separately from Studio checks.

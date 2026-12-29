@@ -127,6 +127,7 @@ import { defaultProject, getStore, resetStore, useStore } from "./store";
 import {
   getLastProjectId,
   getLastSavedInfo,
+  hasSavedProject,
   loadDraft,
   loadProject,
   saveDraft,
@@ -137,6 +138,7 @@ import {
   hydrateDraft,
 } from "./lib/storage/db";
 import { checkProjectHealth, type HealthReport } from "./lib/storage/health";
+import { rememberProjectForReload, takeRequestedProjectId } from "./lib/storage/projectOpen";
 import { HealthBanner } from "./components/HealthBanner";
 import { RecoveryBanner } from "./components/RecoveryBanner";
 import { useMidiEvents, midiBus } from "./lib/midi/midi";
@@ -206,15 +208,12 @@ function bootstrap() {
     // starts so the plugin browser and automation hooks are ready immediately.
     initPluginSystem();
     const settings = getSettings();
+    const requestedId = takeRequestedProjectId();
     let project = null;
     let corruptRawJson: string | null = null;
     try {
-      const lastId = await getLastProjectId();
-      // Honor the "Restore last project on launch" preference — when the
-      // user has turned it off we always boot into a fresh project.
-      if (lastId && settings.restoreLastProjectOnLaunch) {
-        project = await loadProject(lastId);
-      }
+      const id = requestedId ?? (settings.restoreLastProjectOnLaunch ? await getLastProjectId() : null);
+      if (id) project = await loadProject(id);
     } catch (err) {
       console.error("bootstrap load failed", err);
       // Try to preserve the raw JSON for the corruption recovery dialog
@@ -231,6 +230,7 @@ function bootstrap() {
       // Normal first-run: no saved project.
       project = defaultProject();
       resetStore(project);
+      if (requestedId) getStore().setStatus("The selected project is no longer available. Open Load to choose another.", "warn");
       let shown = false;
       try {
         shown = localStorage.getItem("studio.onboardingShown") === "1";
@@ -1088,25 +1088,32 @@ function Studio() {
       }
     };
     checkReady();
-    const { project, projectRevision } = store.state;
-    if (projectRevision <= savedProjectRevisionRef.current) return;
+    const { project, projectRevision, projectLoadRevision } = store.state;
     if (savePending()) {
       throw new Error("A save is in progress. Try again when it finishes.");
     }
-    projectSaveInFlightRef.current = true;
-    try {
-      await saveProject(project);
-    } catch (error) {
-      throw new Error("Studio could not save your project. " + describeSaveError(error));
-    } finally {
-      projectSaveInFlightRef.current = false;
+    const dirty = projectRevision > savedProjectRevisionRef.current;
+    if (dirty) {
+      projectSaveInFlightRef.current = true;
+      try {
+        await saveProject(project);
+      } catch (error) {
+        throw new Error("Studio could not save your project. " + describeSaveError(error));
+      } finally {
+        projectSaveInFlightRef.current = false;
+      }
     }
-    if (getStore() !== store || store.state.projectRevision !== projectRevision) {
+    const persisted = dirty || await hasSavedProject(project.id);
+    checkReady();
+    if (getStore() !== store || store.state.projectLoadRevision !== projectLoadRevision ||
+        store.state.project.id !== project.id || store.state.projectRevision !== projectRevision || savePending()) {
       throw new Error("Your project changed during the save. Try again to save the latest edits.");
     }
-    markSaved(projectRevision);
-    if (store.state.isTransientProject) store.set({ isTransientProject: false });
-    checkReady();
+    if (dirty) {
+      markSaved(projectRevision);
+      if (store.state.isTransientProject) store.set({ isTransientProject: false });
+    }
+    if (persisted) rememberProjectForReload(project.id);
   };
   useEffect(
     () =>

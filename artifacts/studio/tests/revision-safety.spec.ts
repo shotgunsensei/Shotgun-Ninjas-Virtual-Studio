@@ -17,6 +17,63 @@ test.beforeEach(async ({ context, page }) => {
   await page.getByTestId("project-name-input").waitFor();
 });
 
+test("another tab saving during Open cannot redirect this tab's reload", async ({ page, context }) => {
+  const id = await page.evaluate(async () => {
+    const { saveProject } = await import("/src/lib/storage/db.ts");
+    const { defaultProject } = await import("/src/store.ts");
+    const selected = { ...defaultProject(), name: "Requested song" };
+    await saveProject(selected);
+    history.replaceState({ from: "session list" }, "");
+    return selected.id;
+  });
+  const other = await context.newPage();
+  await other.goto("/studio?disableAudio=1");
+  await expect(other.getByTestId("project-name-input")).toHaveValue("Requested song");
+  await page.getByTestId("open-load-dialog").click();
+  // After the user has chosen A but before its new document can read IndexedDB,
+  // a different window commits B as the most recently saved project.
+  await page.route("**/studio?disableAudio=1", async route => {
+    await other.evaluate(async () => {
+      const { saveProject } = await import("/src/lib/storage/db.ts");
+      const { defaultProject } = await import("/src/store.ts");
+      await saveProject({ ...defaultProject(), name: "Other window" });
+    });
+    await route.continue();
+  }, { times: 1 });
+  const row = page.getByRole("dialog", { name: "Load project" }).getByText("Requested song", { exact: true }).locator("../..");
+  await Promise.all([page.waitForEvent("domcontentloaded"), row.getByRole("button", { name: "Open" }).click()]);
+  await expect(page.getByTestId("project-name-input")).toHaveValue("Requested song");
+  expect(await page.evaluate(async () => ({
+    state: history.state,
+    id: (await import("/src/store.ts")).getStore().state.project.id,
+  }))).toEqual({ state: { from: "session list" }, id });
+  await page.reload();
+  await expect(page.getByTestId("project-name-input")).toHaveValue("Other window");
+});
+
+test("a failed preservation write cancels Open and keeps the current edit", async ({ page }) => {
+  await page.evaluate(async () => {
+    const { saveProject } = await import("/src/lib/storage/db.ts");
+    const { defaultProject } = await import("/src/store.ts");
+    await saveProject({ ...defaultProject(), name: "Replacement" });
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if (this.name === "projects") {
+        this.transaction.abort();
+        throw new DOMException("Quota", "QuotaExceededError");
+      }
+      return put.apply(this, args);
+    };
+  });
+  await page.getByTestId("project-name-input").fill("Unsaved take");
+  await page.getByTestId("open-load-dialog").click();
+  const row = page.getByRole("dialog", { name: "Load project" }).getByText("Replacement", { exact: true }).locator("../..");
+  await row.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByText(/replacement cancelled/i).first()).toBeVisible();
+  await expect(page.getByTestId("project-name-input")).toHaveValue("Unsaved take");
+  await expect(page.getByRole("dialog", { name: "Load project" })).toBeVisible();
+});
+
 test("same project in two tabs rejects stale save, draft, relink and delete, preserving both edits", async ({
   page,
   context,
