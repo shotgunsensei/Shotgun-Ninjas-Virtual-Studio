@@ -111,8 +111,9 @@ async function retainPreviousAssets(previousRuntime) {
 }
 
 async function cachedDocument(shell) {
-  return (await shell.match(new Request(BASE + "index.html"))) ||
-    (await shell.match(new Request(BASE)));
+  const scope = self.registration.scope;
+  return (await shell.match(new Request(new URL("index.html", scope)))) ||
+    (await shell.match(new Request(scope)));
 }
 
 async function fillStudioCache(urls) {

@@ -6,6 +6,8 @@ Updates check a clean project's IndexedDB key without copying media. Edited tabs
 
 Offline confirmation checks the cached document and required entry assets, then reads back fresh cache writes. The worker keeps three concurrent reads at most per backfill batch. Chrome passed missing-shell recovery and the first-visit offline test.
 
+The two fallback requests resolve against the worker registration scope explicitly. The navigation tests cover both HTTP 404 and 500 before reconnecting and loading the last good page.
+
 The rc.19 operator check keeps four bounded requests, performs hashing outside Studio and limits each response to the exact expected size. The global timeout increases to seven minutes for the larger set. No changes to runtime download concurrency.
 
 The phone mixer keeps the background stationary and shortens the drawer and overlay transitions together. [Touch emulation at 8 and 128 tracks](../../docs/evidence/discovery/CAPACITY.md#phone-mixer-after-the-motion-change) measured 230 ms to dismiss in both cases. Other drawers keep their original behavior.
