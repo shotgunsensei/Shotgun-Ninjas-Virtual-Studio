@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.6.0-rc.22 · December 29, 2026 · Local candidate
+
+- [Reversing a mixer route](docs/MIXER_ROUTE_REVERSAL.md) can now keep a source effect or automation lane running when the destination has no inserts or automation. If both ends carry state the mixer still waits for a safe disconnect.
+
 ## Safari recovery qualification · December 29, 2026
 
 - The native test now compares storage across two tabs before checking the reopened song. The browser suite also checks a separate, empty profile. No change to production project storage.

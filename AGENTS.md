@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Processed mixer returns
+
+For [rc.22](docs/MIXER_ROUTE_REVERSAL.md), test a scheduled volume ramp through the original low-pass processor across reversal. Check the 0.50 left result separately from the constant-level 0.60 trial. With both buses automated, preserve both processors and wait for a safe connection.
+
 ## Native Safari second-tab recovery
 
 Use the [Safari recovery checks](docs/SAFARI_TOUCH.md) on both the title and touch-only paths. Compare the saved pointer, project record and revision before checking the rendered title or first bar. Keep the fresh browser profile negative control in project-open.spec.ts. Do not create a database or copy project data into the second tab to make a check pass.

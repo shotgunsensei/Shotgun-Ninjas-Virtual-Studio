@@ -1,6 +1,22 @@
-# Live mixer route reversal · 4.6.0-rc.21
+# Live mixer route reversal · 4.6.0-rc.21 and rc.22
 
-## What changed
+## Processed returns · rc.22
+
+The mixer now checks both endpoints against their old and requested settings before detaching any bus. On a conflicting connection it still prefers a plain source. Where the source has inserts or automation, it can replace the plain destination. That keeps an existing filter and its scheduled volume curve on the original processor. The new destination receives the incoming crossfade. The old one finishes its output fade and retires. No routing order or delay setting changes in the saved project.
+
+If both ends carry insert or automation state, the cycle guard still waits until the old connection is removed. A delayed cleanup can still delay that return. This is also a safety check for more complex graphs. The tests make no claim for all possible effect histories.
+
+### Qualification on December 29, 2026
+
+The [routing cases](../artifacts/studio/scripts/live-mixer-routing.test.ts) exercise both automated directions, continued scheduling on the original pan parameter, two protected buses and resource cleanup. The two new cases failed on rc.21. All nine passed with the change.
+
+The isolated [browser check](../artifacts/studio/tests/mixer-live-transitions.spec.ts) scheduled a linear volume ramp from unity to half over 40 ms on a 2 kHz low-pass return before reversing the path. The test requires processor identity and a 0.50 left level after the edit. Three consecutive Chrome runs passed without retries. The original 0.004 step limit, sample continuity and retirement checks still apply.
+
+A separate fault injection repeated the rc.21 procedure below with one low-pass insert and constant volume automation at unity. With a 125 ms page-thread hold, both complete baseline captures reached only 0.40 during the original window and 0.60 later. The third attempt missed 128 frames during the preceding bus send and failed. The final connection was 125.33 to 128 ms after the edit in the two complete trials. All five candidate trials connected within the same audio clock reading, returned 0.60 in both windows and finished with no retiring buses. The largest adjacent reversal step was below 0.000348.
+
+The measured clock resolution is one 128-frame block at 48 kHz. A shared clock reading does not mean zero physical latency. The same Chrome settings and silent signal method below apply. A physical listening check remains outstanding.
+
+## Plain bus changes · rc.21
 
 During playback, changing Group → Aux to Aux → Group briefly asks the audio graph to support both directions. The mixer correctly refuses to connect a feedback cycle. Fading a native gain to zero leaves its connection in place until the browser delivers the cleanup callback. Delaying that callback reproduced a missing 0.20 return in the rc.20 measurement window. The original intermittent observation did not record callback timing, so its exact cause is still unconfirmed.
 
@@ -37,4 +53,4 @@ All seven routing unit tests passed. The expanded browser test passed three cons
 
 ## Rollback
 
-Revert the rc.21 mixer change and rebuild the previous candidate. No stored projects, recordings, identity, infrastructure or dependency changes need reversal.
+Revert the rc.22 routing change and rebuild to restore the rc.21 plain-source behavior. To return to rc.20, revert the earlier rc.21 change as well. No stored projects, recordings, identity, infrastructure or dependency changes need reversal.

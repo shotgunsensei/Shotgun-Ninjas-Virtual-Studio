@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Processed returns · rc.22](MIXER_ROUTE_REVERSAL.md)** — Locally verified a low-pass return with scheduled volume and a plain destination. With inserts or automation on both ends, a reversal can still wait for the prior route to disconnect. Physical listening remains open.
+
 **[Live route reversal · rc.21](MIXER_ROUTE_REVERSAL.md)** is a local candidate. Plain buses support immediate reverse connections. Sources with insert or automation state still wait for a safe disconnect when the previous route would cause feedback.
 
 **[Project selection · rc.20](PROJECT_OPEN.md)** — Local Chrome covered both launch settings, backup import, sidebar, New, Save as, a concurrent save and aborted preservation. Physical-device qualification remains open.

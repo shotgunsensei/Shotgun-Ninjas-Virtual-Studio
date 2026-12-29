@@ -250,7 +250,44 @@ test("rapid running reversals retire every superseded bus even when cleanup is l
   for (const pan of context.panners) assert.equal(pan.outputs.size, 0);
 });
 
-test("reversing an automated bus keeps its processor and waits for safe disconnection", () => {
+for (const reverseSend of [false, true]) {
+  test(`a running automated ${reverseSend ? "send" : "output"} reuses its source and replaces only a plain destination`, () => {
+    const context = new MockContext();
+    const master = context.createGain();
+    const router = new LiveMixerRouting(() => master.asAudioNode());
+    const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: 0, muted: false };
+    const aux: MixerBus = { ...group, id: "aux", kind: "aux" };
+    const source = reverseSend ? group : aux;
+    source.automationLanes = [
+      { param: "pan", interpolation: "linear", breakpoints: [{ beat: 0, value: -0.5 }, { beat: 1, value: 0.5 }] },
+    ];
+    const send = [{ ...group, auxSends: { aux: 0.5 } }, aux];
+    const output = [group, { ...aux, outputBusId: group.id }];
+    const next = reverseSend ? send : output;
+    router.configure(reverseSend ? output : send, []);
+    const original = context.panners[reverseSend ? 0 : 1];
+    const oldTarget = context.panners[reverseSend ? 1 : 0];
+    context.state = "running";
+    context.currentTime += 1;
+    router.configure(next, []);
+    assert.equal(context.panners.length, 3);
+    const replacement = context.panners[2];
+    assert.ok(original.reaches(replacement), "do not wait for the previous route's cleanup");
+    assert.ok(oldTarget.reaches(original), "keep the previous tail");
+    router.scheduleAutomation(0, 1, context.currentTime, 0.5);
+    assert.equal(original.pan.value, 0.5);
+    context.currentTime += 0.125;
+    context.deliverAlarms();
+    assert.equal(oldTarget.outputs.size, 0);
+    assert.ok(original.reaches(replacement));
+    router.configure(next, []);
+    assert.equal(context.panners.length, 3);
+    router.dispose();
+    for (const pan of context.panners) assert.equal(pan.outputs.size, 0);
+  });
+}
+
+test("reversing between two automated buses preserves both processors and waits for safe disconnection", () => {
   const context = new MockContext();
   const master = context.createGain();
   const router = new LiveMixerRouting(() => master.asAudioNode());
@@ -258,6 +295,7 @@ test("reversing an automated bus keeps its processor and waits for safe disconne
   const aux: MixerBus = { ...group, id: "aux", kind: "aux", automationLanes: [
     { param: "volume", interpolation: "linear", breakpoints: [{ beat: 0, value: 0.7 }] },
   ] };
+  group.automationLanes = [{ param: "pan", interpolation: "linear", breakpoints: [{ beat: 0, value: 0.2 }] }];
   router.configure([{ ...group, auxSends: { aux: 0.5 } }, aux], []);
   const [groupPan, auxPan] = context.panners;
   context.state = "running";

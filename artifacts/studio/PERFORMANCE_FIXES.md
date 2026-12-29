@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+[rc.22](../../docs/MIXER_ROUTE_REVERSAL.md) plans endpoint replacement before removing any live buses. It keeps the existing preference for plain sources and can move the transition to a plain destination. Neither endpoint is eligible if it had or will have inserts or automation of its own.
+
 The [Safari verification harness](../../docs/SAFARI_TOUCH.md) reads metadata and counts the project key in a read-only transaction. No new database read runs in the shipping editor. The probe cannot replace a failed native action or a failed project assertion.
 
 [rc.21](../../docs/MIXER_ROUTE_REVERSAL.md) replaces a plain bus only when the requested direction conflicts with a connected path. Input fades carry the transition. The old output retires after those fades and the mixer retains the existing cleanup mechanism.

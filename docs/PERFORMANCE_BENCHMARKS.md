@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[rc.22 delayed return](MIXER_ROUTE_REVERSAL.md) — The five complete Chrome trials settled at 0.60 with a constant lane. The separate ramp test measured 0.50. These synthetic checks measure the captured mix and preserve missing-block failures separately.
+
 [rc.21 mixer measurements](MIXER_ROUTE_REVERSAL.md) cover native graph connection time, settled channel level and adjacent sample steps. Report missing capture frames separately. These measurements cannot establish speaker latency, hardware underruns or listening quality.
 
 [rc.20 project-open checks](PROJECT_OPEN.md) compare the chosen project and tempo across reloads. They establish correctness only. Keep the existing dense playback and export measurements separate.

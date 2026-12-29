@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+The [rc.22 return test](MIXER_ROUTE_REVERSAL.md) filters the existing synthetic signal. No recordings, arrangements, effects or licenses are added to the inventory.
+
 The [mixer continuity check](MIXER_ROUTE_REVERSAL.md) generates a constant signal and silence locally. It adds no recordings, samples or presets to inventory.
 
 The [rc.20 selection tests](PROJECT_OPEN.md) reuse Window Lines and Field Notes from the reference sessions. Their synthetic guide clips and saved copies add no new recordings or licenses.

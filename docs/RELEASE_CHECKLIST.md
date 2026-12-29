@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For [rc.22](MIXER_ROUTE_REVERSAL.md), run the routing unit and live waveform checks in isolation. Verify that the original processor survives reversal, that the scheduled ramp reaches 0.50 and that the delayed-cleanup constant signal reaches 0.60. Check both protected endpoints and both routing directions.
+
 For [Safari recovery](SAFARI_TOUCH.md), inspect the saved and reopened revision, then verify the title or the entire first drum bar. Run project-open.spec.ts with the independent empty profile. A successful recovery comparison cannot clear a failed native input check.
 
 For [rc.21](MIXER_ROUTE_REVERSAL.md), run the live mixer unit suite and waveform test separately from builds and exports. Check the 0.60 left return, the reverse direction, rapid edits, feedback prevention and disposal. An incomplete capture fails the trial. Verify listening and physical devices independently.

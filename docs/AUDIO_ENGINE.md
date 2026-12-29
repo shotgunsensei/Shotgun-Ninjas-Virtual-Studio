@@ -1,5 +1,7 @@
 # Studio audio engine
 
+[rc.22](MIXER_ROUTE_REVERSAL.md) keeps scheduled source automation and active inserts on their original processor when a conflicting route can instead use a new plain destination. The lead, fades, master clock and offline rendering remain unchanged.
+
 [Mixer edits · rc.21](MIXER_ROUTE_REVERSAL.md) use the live context’s reported base latency, capped at 12 ms, to schedule gate fades. Compressor and cabinet warm-up can require longer. No extra buffer enters the signal path. New track attachment and offline processing stay immediate.
 
 [Explicit project opening](PROJECT_OPEN.md) retains the existing stop, store reset, recorder cleanup and editor restart. The navigation entry carries an ID only. Hydration and missing-media checks still run at startup.

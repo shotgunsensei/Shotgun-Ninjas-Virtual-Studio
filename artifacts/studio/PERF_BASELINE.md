@@ -1,5 +1,7 @@
 # Performance Baseline
 
+[rc.21 processed return](../../docs/MIXER_ROUTE_REVERSAL.md) — With the main thread occupied for 125 ms, a filtered and automated return settled at 0.40 in both complete captures and later recovered to 0.60. A third capture failed on a missing block during send setup.
+
 The [iOS 18.6 diagnostic](../../docs/SAFARI_TOUCH.md) on rc.20 acknowledged Save but never returned a matching drum grid in tab B. The final screen showed onboarding. That observation alone could not establish whether the saved record was still present.
 
 In the [rc.20 mixer reproduction](../../docs/MIXER_ROUTE_REVERSAL.md), delaying cleanup by 125 ms left the measured left channel at 0.40 instead of 0.60 in both complete captures. The level recovered after the old path disconnected.

@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The [processed-return limit](../../docs/MIXER_ROUTE_REVERSAL.md) came from considering only the source for replacement. An active filter or scheduled lane prevented replacement even when the destination had no processing state to preserve.
+
 [Safari recovery](../../docs/SAFARI_TOUCH.md) previously waited for a matching track before recording any tab B grid. A missing or different track could therefore leave nothing to compare. The new diagnostic records storage and selected track before the UI assertion.
 
 The [rc.21 mixer investigation](../../docs/MIXER_ROUTE_REVERSAL.md) separates a delayed reverse connection from abrupt steps during rapid edits. An audio gate at zero gain still connects its endpoints. A busy main thread can postpone the callback that breaks that connection.

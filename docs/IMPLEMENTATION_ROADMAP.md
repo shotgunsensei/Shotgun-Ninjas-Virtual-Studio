@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Mixer stability · rc.22](MIXER_ROUTE_REVERSAL.md)** adds the plain destination case. Keep changes that would reset two active processors out of the fast transition path. Check sustained effect tails and native device playback before expanding coverage.
+
 **[Mixer stability · rc.21](MIXER_ROUTE_REVERSAL.md)** covers plain bus reversals and burst edits. Follow up with repeated hardware listening and a separate test for effect tails and scheduled automation before extending the replacement path to processed buses.
 
 **[P4 · rc.20](PROJECT_OPEN.md)** — Verify explicit selection with restoration disabled across offline reload and tab changes. Keep mobile cold restart, interrupted updates and real device storage pressure as separate acceptance work.

@@ -121,6 +121,22 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
       await edit("repeat reversal", () => router.configure([group, { ...aux, outputBusId: group.id }], [throughBoth]));
       await edit("bus solo", () => router.configure([group, { ...aux, outputBusId: group.id, solo: true }], [throughBoth]));
       await edit("remove buses", () => router.configure([], [track]));
+      const processedAux = { ...aux, inserts: [lp], automationLanes: [{
+        param: "volume" as const, interpolation: "linear" as const,
+        breakpoints: [{ beat: 0, value: 1 }, { beat: 1, value: 0.5 }],
+      }] };
+      await edit("processed send", () => router.configure([
+        { ...group, auxSends: { [aux.id]: 0.5 } }, processedAux,
+      ], [throughGroup]));
+      const returnProcessor = router.buses.get(aux.id)!.processing;
+      await edit("automated reversal", () => {
+        // Schedule before the edit. Rebuilding the filter bus would lose
+        // this ramp and the final left channel would be 0.60 instead of 0.50.
+        router.scheduleAutomation(0, 1, context.currentTime + 0.01, 0.04);
+        router.configure([group, { ...processedAux, outputBusId: group.id }], [throughBoth]);
+        if (router.buses.get(aux.id)?.processing !== returnProcessor) throw Error("Replaced an active return processor");
+      });
+      await edit("remove automated return", () => router.configure([], [track]));
       await edit("inserts added", () => router.configure([{ ...group, inserts: [hp, lp] }], [throughGroup]));
       await edit("insert reorder", () => router.configure([{ ...group, inserts: [lp, hp] }], [throughGroup]));
       await edit("insert bypass", () => router.configure([{ ...group, inserts: [lp, { ...hp, enabled: false }] }], [throughGroup]));
@@ -155,6 +171,7 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     "first group": [0.4, 0], "track send": [0.4, 0.2], "bus send": [0.4, 0.2],
     "edge reversal": [0.6, 0], "restore bus send": [0.4, 0.2], "repeat reversal": [0.6, 0],
     "bus solo": [0.2, 0], "remove buses": [0.2, 0.2],
+    "processed send": [0.4, 0.2], "automated reversal": [0.5, 0], "remove automated return": [0.2, 0.2],
     "inserts added": [0, 0], "insert reorder": [0, 0], "insert bypass": [0.4, 0], "rapid edits": [0.2, 0.2],
   };
   for (const [name, expected] of Object.entries(levels)) {
