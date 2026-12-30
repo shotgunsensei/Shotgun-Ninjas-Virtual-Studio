@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.6.0-rc.25 · December 30, 2026
+
+- Kept the existing signal audible during compressor changes while replacement delays fill. When a browser reports zero base latency, allow 24 ms for connections before counting the delay.
+- Preserved the leading part of a mixer fade when another edit cancels its endpoint in a browser without native hold support. Covered repeated edits on the same frame.
+- [Verified the rc.24 publication](docs/STUDIO_QUALIFICATION.md#december-30--rc24-on-replit), including two real upgrades with separate projects open.
+
 ## 4.6.0-rc.24 · December 30, 2026
 
 - Reduced abrupt changes during live Dense Mix rerouting by allowing two large render blocks for the paths to connect. At 48 kHz with 768-frame blocks, the edit can begin 20 ms later. [Signal trials and limitations](docs/MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24).

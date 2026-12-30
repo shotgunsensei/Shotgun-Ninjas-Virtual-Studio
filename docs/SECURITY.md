@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+The [rc.24 public checks](STUDIO_QUALIFICATION.md#december-30--rc24-on-replit) used separate disposable profiles and test songs. The rc.25 fallback holds one numeric gain in memory and changes no permissions, storage or network access.
+
 The opt-in Dense Mix test selects a local browser profile before Studio starts. It requires no user media, microphone permission or remote storage. The [test evidence](evidence/rc24/route-windows.json) records numerical signal and timing summaries.
 
 The [live editor probe](../artifacts/studio/scripts/check-live-editor.mjs) isolates each browser profile and opens the public editor and gallery in two tabs of that profile. Offline verification uses the same context as installation. The published [FLAC measurement](evidence/rc23/measured-jetty.json) contains the demo hash and signal measurements. No browser profile, local recording or project database is included.

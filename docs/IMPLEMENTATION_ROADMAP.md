@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+[rc.24 is published](STUDIO_QUALIFICATION.md#december-30--rc24-on-replit). For the [rc.25 candidate](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), compare quick A/B and route reversals on physical outputs, especially Firefox. Check each side separately and listen for sudden changes in the stereo image.
+
 For [Dense Mix](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24), listen for continuity and assess the additional live edit response time on a real output. Include sustained notes and sharp transients when switching group and send directions, with and without a processed return.
 
 The [rc.23 Replit check](STUDIO_QUALIFICATION.md#december-30--rc23-on-replit) is complete. The rc.24 candidate reduces work on opening a wide mixer. Check first use separately from a session that has visited every channel. A hardware listening pass on parallel compressor changes and an Android device trial remain independent of the desktop browser results.

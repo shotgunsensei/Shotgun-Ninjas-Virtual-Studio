@@ -4,7 +4,7 @@
  * Bumped manually as each Phase 3 task lands. Surfaced in the footer,
  * the About dialog, and any future PWA update toast.
  */
-export const APP_VERSION = "4.6.0-rc.24";
+export const APP_VERSION = "4.6.0-rc.25";
 export const APP_NAME = "Shotgun Ninjas Virtual Studio";
 /** Canonical landing URL stamped on exported projects so a JSON file
  *  always tells you where it came from. The browser preview rewrites
@@ -28,6 +28,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: APP_VERSION,
+    date: "2026-12-30",
+    highlights: [
+      "Keep the start of a mixer fade smooth when you reverse it quickly.",
+      "Allow live mixer routes to connect before fading when the browser reports zero base latency.",
+    ],
+  },
+  {
+    version: "4.6.0-rc.24",
     date: "2026-12-30",
     highlights: [
       "Open large mixers with less work by loading distant channel headers as you scroll or tab to them.",

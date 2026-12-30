@@ -3,7 +3,7 @@ import { trackAudioResource } from "../../utils/performanceDiagnostics";
 import { normalizeMixerRouting, soloMixerRouting, type MixerRouting } from "./mixerRouting";
 import { createMixerBusProcessing } from "./mixerBusProcessing";
 import { planMixerDelayCompensation } from "./mixerDelayCompensation";
-import { MIXER_EDIT_FADE_SECONDS, createMixerFade, mixerEditStart, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
+import { MIXER_EDIT_FADE_SECONDS, createMixerFade, mixerConnectionMargin, mixerEditStart, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
 import { createStereoSignalMeter } from "./meterTypes";
 
 interface LiveOutput { output: AudioNode; edges: Set<LiveEdge>; }
@@ -334,11 +334,8 @@ export class LiveMixerRouting {
     const reuse = next.connected;
     if (!reuse) {
       if (this.closesCycle(source, next.targetBus)) return false;
-      // The audio thread can pick up a new connection one render block
-      // after the clock reading, even when returning to a direct path.
-      const context = source.output.context;
-      const frames = (context as BaseAudioContext & { renderQuantumSize?: number }).renderQuantumSize ?? 128;
-      this.connectEdge(source, next, fadeAt, frames / context.sampleRate);
+      // A new delay cannot start filling until the audio thread sees the connection.
+      this.connectEdge(source, next, fadeAt, mixerConnectionMargin(source.output.context));
     }
     const now = source.output.context.currentTime;
     const start = reuse ? Math.max(fadeAt, now) : next.fade.start;

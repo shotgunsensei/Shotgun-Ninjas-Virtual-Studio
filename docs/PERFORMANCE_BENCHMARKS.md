@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[rc.25 mixer measurements](MIXER_ROUTE_REVERSAL.md#results-on-windows) cover 45 offline fades and 13 live trials, including 117 changes to dry compressors on a sounding group. The largest observed deviation from the two target levels was below 0.00000085. On Firefox the additional connection allowance can delay a live edit by 24 ms. Physical response remains unmeasured.
+
 [Dense Mix route trials](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) cover the subsequent timing change at `1c20b03`. The earlier rapid mixer numbers below describe the header change at `4fe0711`. Opening a mixer and changing an audio route have separate timing measurements.
 
 ## rc.24 · opening the 128-track mixer

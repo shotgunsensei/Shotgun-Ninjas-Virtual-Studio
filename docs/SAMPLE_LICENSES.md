@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+[rc.24 production](evidence/rc24/publication.json) matched all ten inventories, including 1,637 library recordings. The rc.25 fade trial uses a constant test signal and adds no recordings or sources to those counts.
+
 The [Dense Mix comparison](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) generates the pulse, delay reference, filter input and sample counter in memory. Only numerical measurements are recorded. The ten delivery inventories are unchanged.
 
 The [rc.23 publication](evidence/rc23/publication.json) checked 1,637 library audio files totaling 401,732,391 bytes. The 34 demos are separate. The rc.24 mixer trial uses the existing generated tone fixture and carries no new samples, presets or licenses.

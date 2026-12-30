@@ -3,7 +3,7 @@ import { createKeyCompressor } from "./keyCompressor";
 import type { MixerBus, MixerBusInsert } from "../../types";
 import { createAmpProcessing, type AmpProcessing } from "./ampProcessing";
 import { busCompressorLatencySamples, nativeCompressorLatencySamples } from "./mixerDelayCompensation";
-import { createMixerFade, mixerEditStart, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
+import { createMixerFade, mixerConnectionMargin, mixerEditStart, mixerFadeValue, scheduleMixerCleanup, setMixerFade, type MixerFade } from "./mixerTransitions";
 
 type MixerInsertNode = BiquadFilterNode | DynamicsCompressorNode | ConvolverNode;
 export type MixerInsertSlot = {
@@ -48,10 +48,12 @@ export function createMixerBusInsertChain(
   }
 
   function build(bus: MixerBus, enabled: readonly MixerBusInsert[], level: number, apply: InsertSettings): Branch {
+    const lookahead = busCompressorLatencySamples(bus, context.sampleRate) / context.sampleRate;
+    let history = 0;
     const branch: Branch = {
       inserts: new Map(),
       fade: createMixerFade(level),
-      readyAt: context.currentTime + busCompressorLatencySamples(bus, context.sampleRate) / context.sampleRate,
+      readyAt: 0,
     };
     let previous: AudioNode = input;
     for (const insert of enabled) {
@@ -62,7 +64,7 @@ export function createMixerBusInsertChain(
         node = createCabinet(context, insert.response!);
         // Let a replacement impulse hear a full block of history before
         // switching the live branch. No lookahead on the playback path.
-        if (liveTransitions && level === 0) branch.readyAt += node.buffer!.duration;
+        if (liveTransitions && level === 0) history += node.buffer!.duration;
       } else if (insert.kind === "compressor") {
         const compressor = context.createDynamicsCompressor();
         compressor.attack.value = 0.003;
@@ -103,6 +105,10 @@ export function createMixerBusInsertChain(
       previous = branch.gate = gate;
     }
     previous.connect(output);
+    // Count lookahead only after the chain is connected. Even at zero wet mix
+    // the dry taps pass through the compressor compensation delays.
+    branch.readyAt = context.currentTime + lookahead + history;
+    if (liveTransitions && level === 0 && lookahead > 0) branch.readyAt += mixerConnectionMargin(context);
     branches.add(branch);
     return branch;
   }
