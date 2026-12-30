@@ -1,5 +1,7 @@
 # Studio audio engine
 
+For live changes, [rc.24](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) caps the lead at the reported base latency and the larger of 12 ms or two render blocks when the block size exceeds 128. Other contexts keep the 12 ms cap. The fade duration, compressor lookahead, compensation fill margin, initial connection and export schedule stay unchanged.
+
 Showing a [large mixer](STUDIO_STRESS.md#rapid-mixer-trial) changes which headers are drawn. Meter activity still follows proximity to the viewport. Offscreen channels continue through the same live graph and clock. Include synthesized retriggers and all 128 reference frequencies during mixer interaction.
 
 [rc.23](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) starts both sides of the 12 ms crossfade at the later of the edit time and the new compensation delay plus one render block. A connected delay can be reused on undo without the fill margin. Initial playback, compressor lookahead, offline rendering and the shared clock are unchanged.

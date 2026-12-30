@@ -1,4 +1,21 @@
-# Live mixer route changes · 4.6.0-rc.21–rc.23
+# Live mixer route changes · 4.6.0-rc.21–rc.24
+
+## Dense Mix route timing · rc.24
+
+The rc.23 Dense Mix trial covered parallel compensation. Running the **full** [waveform probe](../artifacts/studio/tests/mixer-live-transitions.spec.ts) on the rc.24 mixer exposed two other problems.
+
+1. Four 768-frame blocks take 64 ms at 48 kHz. Even with a message per block, the browser could deliver the first opportunity for a cabinet edit 60 ms after the input stopped. The delayed pulse starts at 55 ms. Two one-block controls missed this deadline. The probe now sends larger blocks individually and places the end of the input 20 ms before the second 80 ms buffer boundary. It retains the 75 ms impulse, independent delay and 15–55 ms edit window. The final Dense Mix edits occurred 20 ms after the input ended, in both directions.
+2. Once the test could make the edit on time, one run showed a filter error of 0.03465 and another a 0.20 step on reversal. All five instrumented controls then showed steps of 0.20 or 0.40. The clock advanced one or two 16 ms blocks during graph construction. At a 12 ms lead the outgoing fade could finish before the incoming connection was ready.
+
+The [shared scheduler](../artifacts/studio/src/lib/audio/mixerTransitions.ts) now allows two render blocks for live route and insert changes when the browser reports blocks larger than 128. The limit is at least the previous 12 ms and the actual lead never exceeds reported base latency. At 768 frames and 48 kHz with 80 ms base latency, this adds 20 ms before the 12 ms fade. Initial output remains immediate. An experimental 48 ms lead missed the original rapid-edit settling deadline in one of five trials. With 32 ms, six trials passed and four extended trials each passed 14 additional send and reverse pairs. The separate delay fill rule still applies.
+
+### Reproduction and limits
+
+Run `pnpm --filter @workspace/studio exec tsx --test scripts/live-mixer-routing.test.ts` alone. In Chrome, run `pnpm --filter @workspace/studio exec playwright test mixer-live-transitions.spec.ts --workers=1 --retries=0` first with `STUDIO_MIXER_DENSE` unset and then with it set to `1`. The Dense Mix trial requires 768-frame capture. Use a fresh output directory per trial. Keep builds and other playback tests idle.
+
+The [Windows Chrome 159 record](evidence/rc24/route-windows.json) includes four final standard runs, six final Dense Mix runs and the four extended tests made with the same two-block timing and a 30 ms cabinet edit. Across these runs the maximum adjacent change was below 0.001513. Both extrema on the parallel dry and send paths stayed within 0.00000085 of 0.40 and 0.20. The maximum cabinet error was below 0.00000044. The maximum filter error was below 0.00000027 with the late reference always above 0.061. No retired buses remained. See the [earlier controls](#render-block-boundaries) for sample numbering.
+
+One standard and one extended trial each reported a single repeated clock reading. Numbered samples advanced continuously with matching clock readings on both sides. Separate negative tests omitted a block, changed a single sample number and repeated the timestamp twice. Both render sizes rejected all three errors. The [14 routing cases](../artifacts/studio/scripts/live-mixer-routing.test.ts) also cover a shorter reported latency, an absent block size and cleanup just before and after the fade. Listening on physical hardware remains separate.
 
 ## Parallel delay changes · rc.23
 
@@ -78,7 +95,7 @@ For a plain source bus, [LiveMixerRouting](../artifacts/studio/src/lib/audio/liv
 
 An old or new insert chain or automation lane on that source prevents replacement. The cycle guard still waits for disconnection in that case. Protecting effect history and scheduled automation takes priority over the faster reversal.
 
-Live route and insert changes allow up to one reported base latency interval, capped at 12 ms, before their 12 ms fades. On a context without a reported base latency the added lead is zero. Existing compressor and cabinet warm-up times still apply. This gives a rapid sequence of edits time to settle before a transient route becomes audible. It can delay the response to a mixer edit. It does not change initial track attachment, audio buffering, the master clock, the project format or offline rendering.
+Through rc.23, live route and insert changes allowed up to one reported base latency interval, capped at 12 ms, before their 12 ms fades. On a context without a reported base latency the added lead is zero. Existing compressor and cabinet warm-up times still apply. This gives a rapid sequence of edits time to settle before a transient route becomes audible. It can delay the response to a mixer edit. It does not change initial track attachment, audio buffering, the master clock, the project format or offline rendering.
 
 ## Reproduction and measurements
 
