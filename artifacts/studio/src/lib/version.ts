@@ -30,6 +30,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: APP_VERSION,
     date: "2026-12-30",
     highlights: [
+      "Request your saved audio buffer setting in Firefox too. The browser chooses the actual buffer size.",
       "Hear imported audio clips in Firefox when the transport starts and loops.",
       "Keep the start of a mixer fade smooth when you reverse it quickly.",
       "Allow live mixer routes to connect before fading when the browser reports zero base latency.",

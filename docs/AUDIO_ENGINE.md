@@ -1,5 +1,17 @@
 # Studio audio engine
 
+## Buffer requests on the compatibility path · rc.25
+
+When native listener controls or hold automation are unavailable, Studio needs Tone's compatibility layer. Returning before latency selection left that layer to create an interactive context on first use. The [bootstrap](../artifacts/studio/src/lib/audio/toneContext.ts) now creates the wrapped context through Tone's own factory and installs it before any singleton reads the clock. A separate marker prevents a second context during module reload. Native clip sources still resolve the browser context underneath the wrapper.
+
+[Production and development cases](../artifacts/studio/tests/pcm-production.spec.ts) count browser constructions before application imports. The three cases are Balanced, Dense Mix and rejection of the Dense Mix render size. Chrome with native hold removed in an isolated profile and Firefox both requested interactive latency in all three cases before the fix. All six development cases then passed. Dense Mix requests 80 ms and 768 frames. A rejected block size retains the requested latency. Each case ended with one running clock.
+
+### Capacity limit
+
+The combined stress project has 128 tracks, 128 compressors and eight live synths. Before activating the clip paths the wrapped Chrome run usually detected only eight frequencies. After activation all 128 were present, yet an interactive buffer could not keep up. Measuring the master alone reproduced the problem without monitoring hundreds of silent helper connections. In 60 seconds at 48 kHz, Chrome delivered 128-frame blocks and advanced 42 seconds. Firefox advanced 50 seconds and reported no hardware underrun counter. Both missed synth starts.
+
+In a diagnostic browser session that explicitly requested the Dense Mix options, Chrome accepted 768 frames, started 320 oscillators in 40 seconds and reported zero underruns. Firefox still ran slowly. This trial established that forwarding the preference helps where the browser can honor it. It does not establish support for that load on Firefox. Always check actual timing, starts and spectrum together.
+
 ## Firefox clip playback · rc.25
 
 A local production preview exposed a silent imported clip in Firefox 150 on Windows. The same two-second regression was reproduced in development on the first rc.25 merge. A separate four-second listening project reproduced the silence on local rc.24 and rc.25 builds. This is a local reproduction using the source of the deployed release. The public editor, gallery and export probes check other workflows.

@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+[Compatibility buffers · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Check one running clock from before imports, the requested hint and the fallback after block rejection. Compare the browser's reported latency, render size, elapsed audio time and starts. Keep real Firefox measurements separate from Chrome's simulated compatibility path.
+
 [Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) requires signal at the master, recovery from mute across a loop, silence on Stop and release after setup failure. Include the built Firefox project-import case in the release checks.
 
 For [rc.25](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), run mixer-fades.spec.ts in Chrome and Firefox, the mastering comparison and both live mixer block sizes. Check the edit at the exact endpoint, repeated edits and delayed resume. For the next deployment use the [rc.24 active digest](evidence/rc24/publication.json) as the expected retained digest.

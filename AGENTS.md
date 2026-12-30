@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+For [compatibility buffer requests](docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25), count native AudioContext constructions before importing Studio in pcm-production.spec.ts. Exercise the default, Dense Mix and rejected block options on the wrapped path in development and on the built app. Report each browser's actual block size separately when available. Missing underrun telemetry cannot establish a clean hardware result.
+
 For [Firefox clip playback](docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25), test pcm-production.spec.ts on the built app and in development. Check the master before mute and after a whole muted loop. In audio-continuity.spec.ts verify sibling isolation, repeated track removal and failed construction on the compatibility context.
 
 For [interrupted fades](docs/MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), run mixer-fades.spec.ts on Chromium and Firefox. Compare each channel with its expected ramp, including edits sharing one start time and a held gain. Opposite gain errors can cancel in the sum. Run the live test separately in Firefox. In all profiles keep the silent parallel edits and the nine fully dry compressor swaps on an audible group. Verify both channels across each change.

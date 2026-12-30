@@ -3,6 +3,48 @@ import { instrumentWave } from "./helpers/instrumentWaveFixture";
 
 test.use({ viewport: { width: 1480, height: 940 }, serviceWorkers: "block" });
 
+for (const [mode, hint, rejectBlock] of [
+  ["balanced", "balanced", false],
+  ["dense", 0.08, false],
+  ["dense", 0.08, true],
+] as const) {
+  test(`wrapped audio requests ${mode} latency${rejectBlock ? " when the block size is rejected" : ""} on one clock`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addInitScript(({ mode, rejectBlock }) => {
+      Reflect.deleteProperty(AudioParam.prototype, "cancelAndHoldAtTime");
+      localStorage.setItem("studio.onboardingShown", "1");
+      localStorage.setItem("studio.settings.v1", JSON.stringify({
+        uiMode: "expert", tutorEnabled: false, latencyMode: mode, restoreLastProjectOnLaunch: false,
+      }));
+      const requests: AudioContextOptions[] = [];
+      const clocks: AudioContext[] = [];
+      window.AudioContext = new Proxy(window.AudioContext, {
+        construct(target, args, newTarget) {
+          requests.push(args[0] ?? {});
+          if (rejectBlock && args[0]?.renderSizeHint) throw new TypeError("Unsupported block size");
+          const clock = Reflect.construct(target, args, newTarget) as AudioContext;
+          clocks.push(clock);
+          return clock;
+        },
+      });
+      Object.assign(window, { latencyProbe: () => ({
+        requests, states: clocks.map(c => c.state), native: !!(window as any).__SN_NATIVE_TONE_CONTEXT__,
+      }) });
+    }, { mode, rejectBlock });
+    await page.goto("/studio");
+    const enable = page.getByRole("button", { name: "Tap to Enable Audio", exact: true });
+    await enable.click();
+    await expect(enable).toBeHidden();
+    const options = { latencyHint: hint, ...(mode === "dense" ? { renderSizeHint: 768 } : {}) };
+    expect(await page.evaluate(() => (window as any).latencyProbe())).toEqual({
+      requests: rejectBlock ? [options, { latencyHint: hint }] : [options],
+      states: ["running"], native: false,
+    });
+    expect(errors).toEqual([]);
+  });
+}
+
 test("a looping audio clip reaches the master on a wrapped audio context", async ({ page, browserName }) => {
   test.setTimeout(60_000);
   const errors: string[] = [];

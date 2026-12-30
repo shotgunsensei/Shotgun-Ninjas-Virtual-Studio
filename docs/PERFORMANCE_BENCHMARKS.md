@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[Compatibility stress · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Document the browser's selected buffer separately from the Dense Mix request. The 128-track Firefox trial had every target frequency but missed synth starts and ran slower than real time.
+
 [Firefox clip recovery](AUDIO_ENGINE.md#firefox-clip-playback--rc25) measured an output peak near 504 Hz for the generated 500 Hz signal after activation. Chrome and Firefox each released all 14 connections in their lifecycle trials.
 
 [rc.25 mixer measurements](MIXER_ROUTE_REVERSAL.md#results-on-windows) cover 45 offline fades and 13 live trials, including 117 changes to dry compressors on a sounding group. The largest observed deviation from the two target levels was below 0.00000085. On Firefox the additional connection allowance can delay a live edit by 24 ms. Physical response remains unmeasured.

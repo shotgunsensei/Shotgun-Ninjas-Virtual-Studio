@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+[Compatibility audio · rc.25](../../docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). A shortcut returned before reading the latency preference. The fallback then created an interactive context. Measuring only the master output confirmed the combined load still ran slowly without the side probes on silent connections.
+
 [The Firefox probe](../../docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25) found a signal at the native track filter and silence at the destination. Attaching the existing silent source to the wrapped filter restored output without a second start.
 
 [rc.25 fade diagnosis](../../docs/MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) found that cancelling a future endpoint erased earlier samples of its ramp. Both channels could sum to unity during this fault. Repeating an edit at the same time also cancelled a shortened endpoint.
