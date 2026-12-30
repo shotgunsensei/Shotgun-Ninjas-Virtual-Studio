@@ -1,5 +1,7 @@
 # Studio architecture
 
+The [rc.25 fade helper](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) stores one optional endpoint on a live gain transition. Routing, insert replacement and mastering comparison share it. It expires with the gain and is absent from saved songs.
+
 The [shared edit start](../artifacts/studio/src/lib/audio/mixerTransitions.ts) covers live routing and insert changes. Delay replacement can still require a later start to fill a compensation line. Cleanup uses the end of the scheduled fade on the same audio clock.
 
 **Large mixers (rc.24)** use one UI mode subscription per strip bar. For more than 16 tracks, the first four channels render immediately. A shared observer loads others within one channel width of the viewport. Unvisited channels retain a fixed-width, named focus target pinned vertically until first use. This lets horizontal scrolling trigger observation even below the header row. Focus also loads the controls. Previously loaded strips keep their local state and open effects. Browsers without the observer still render every strip.

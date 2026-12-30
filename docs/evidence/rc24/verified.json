@@ -1,0 +1,22 @@
+{
+  "archivedAt": "2026-12-30T17:57:09.119Z",
+  "live": {
+    "version": "4.6.0-rc.24",
+    "revision": "4971898edd3199306c6e9fdb169a2ccfcab545b9",
+    "builtAt": "2026-12-30T17:52:35.872Z"
+  },
+  "origin": "https://shotgunninjas.studio",
+  "entry": "/assets/index-BtHUWrVK.js",
+  "active": 134,
+  "manifest": "aac3c88b70bfd35995be7a8ed2b63323845509af8d99b84d54340f1b465de0cb",
+  "html": "40f3d06ec878145da2f7cdb504345b34a3e569f1d55901b8cb67fc7a237cc0ea",
+  "worker": "860ab20c21f299a28ba71474328ee584f319cc845a27ca7a4966001dc2b5385e",
+  "previous": {
+    "version": "4.6.0-rc.23",
+    "revision": "f5661e123bef65b8f49800d2f7b0c8d3811ca091",
+    "builtAt": "2026-12-30T14:14:31.616Z"
+  },
+  "retained": 134,
+  "verifiedUnique": 238,
+  "sharedStaticFiles": "Local public files with deployed worker, index, manifest, and hash-verified assets."
+}

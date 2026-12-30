@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For [rc.25](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), run mixer-fades.spec.ts in Chrome and Firefox, the mastering comparison and both live mixer block sizes. Check the edit at the exact endpoint, repeated edits and delayed resume. For the next deployment use the [rc.24 active digest](evidence/rc24/publication.json) as the expected retained digest.
+
 Use the [archived selection procedure](PROJECT_OPEN.md#upgrading-from-an-archived-client) for rc.23 to rc.24. Check two named songs with automatic restore on, then repeat with an uncommitted B edit and restore off. Retain the rc.17 to rc.23 rehearsal as the historical shared-pointer control.
 
 For live mixer changes, repeat the [standard and Dense Mix windows](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) separately. Inspect both cabinet directions, edit times, threshold failures and any repeated timestamps. A Dense Mix run on a browser that falls back to smaller blocks cannot qualify the 768-frame path.

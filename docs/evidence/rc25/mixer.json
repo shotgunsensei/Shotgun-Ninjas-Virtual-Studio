@@ -1,0 +1,474 @@
+{
+  "host": "Windows, Chrome 159, Edge 159, Firefox 150. 48 kHz. Steps and errors are linear amplitude.",
+  "offline": {
+    "framesPerTrial": 3072,
+    "fadeFrames": 576,
+    "fades": [
+      {
+        "browser": "Chrome",
+        "method": "cancelScheduledValues",
+        "trials": 9,
+        "maxChannelError": 8.477105034598864e-7,
+        "maxStep": 0.0017369985580444336,
+        "maxSumError": 9.5367431640625e-7
+      },
+      {
+        "browser": "Chrome",
+        "method": "cancelAndHoldAtTime",
+        "trials": 9,
+        "maxChannelError": 8.477105034598864e-7,
+        "maxStep": 0.0017369985580444336,
+        "maxSumError": 9.5367431640625e-7
+      },
+      {
+        "browser": "Edge",
+        "method": "cancelScheduledValues",
+        "trials": 9,
+        "maxChannelError": 8.477105034598864e-7,
+        "maxStep": 0.0017369985580444336,
+        "maxSumError": 9.5367431640625e-7
+      },
+      {
+        "browser": "Edge",
+        "method": "cancelAndHoldAtTime",
+        "trials": 9,
+        "maxChannelError": 8.477105034598864e-7,
+        "maxStep": 0.0017369985580444336,
+        "maxSumError": 9.5367431640625e-7
+      },
+      {
+        "browser": "Firefox",
+        "method": "cancelScheduledValues",
+        "trials": 9,
+        "maxChannelError": 2.6490953208835322e-8,
+        "maxStep": 0.0017361640930175781,
+        "maxSumError": 2.9802322387695312e-8
+      }
+    ]
+  },
+  "firefoxBeforeZeroLatencyChange": [
+    {
+      "browser": "Firefox",
+      "passed": false,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 0,
+      "dryChanges": 0,
+      "clockRepeats": [],
+      "maxStep": 0.17777781188488007,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "cabinetEditMs": [
+        30.6667,
+        20
+      ],
+      "cabinetMaxError": 3.8743019104003906e-7,
+      "filterMaxError": 2.9802322387695312e-8,
+      "remainingRoutes": 1,
+      "retired": true
+    }
+  ],
+  "firefoxTimingControls": [
+    {
+      "passed": false,
+      "reportedBaseMs": 0,
+      "maxStep": 0.2659722566604614,
+      "maxParallelDeviation": 0.2659722208976746
+    },
+    {
+      "passed": false,
+      "reportedBaseMs": 0,
+      "maxStep": 0.17777778208255768,
+      "maxParallelDeviation": 3.5762786843029915e-8
+    },
+    {
+      "passed": true,
+      "reportedBaseMs": 12,
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8
+    },
+    {
+      "passed": true,
+      "reportedBaseMs": 12,
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8
+    },
+    {
+      "passed": false,
+      "reportedBaseMs": 6,
+      "maxStep": 0.07777778804302216,
+      "maxParallelDeviation": 6.556510923072523e-8
+    },
+    {
+      "passed": true,
+      "reportedBaseMs": 6,
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8
+    }
+  ],
+  "timingTrials": [
+    {
+      "tag": "Firefox 12 ms lead",
+      "runs": 6,
+      "failed": 1,
+      "maxStep": 0.20000000298023224,
+      "maxParallelDeviation": 6.556510923072523e-8,
+      "isolatedRepeats": 0
+    },
+    {
+      "tag": "Firefox 24 ms lead only",
+      "runs": 8,
+      "failed": 2,
+      "maxStep": 0.2659722566604614,
+      "maxParallelDeviation": 0.2659722208976746,
+      "isolatedRepeats": 0
+    },
+    {
+      "tag": "Firefox 24 ms lead and delay fill",
+      "runs": 10,
+      "failed": 0,
+      "maxStep": 0.0016666650772094727,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "isolatedRepeats": 0
+    },
+    {
+      "tag": "Dry branch before insert fix, two Chrome and two Firefox",
+      "runs": 4,
+      "failed": 2,
+      "maxStep": 0.3548611178994179,
+      "maxParallelDeviation": 3.9339065549537366e-7,
+      "maxDryDeviation": 0.3548611119389534,
+      "isolatedRepeats": 2
+    },
+    {
+      "tag": "Dry branch before insert fix, Dense Chrome",
+      "runs": 2,
+      "failed": 2,
+      "maxStep": 0.2659720629453659,
+      "maxParallelDeviation": 8.404254913108034e-7,
+      "maxDryDeviation": 0.2659714907407761,
+      "isolatedRepeats": 2
+    }
+  ],
+  "candidate": [
+    {
+      "browser": "chromium",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 10,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.9339065549537366e-7,
+      "clockRepeats": [
+        {
+          "reported": 172160,
+          "frame": 172288
+        },
+        {
+          "reported": 174592,
+          "frame": 174720
+        }
+      ],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.9339065549537366e-7,
+      "cabinetEditMs": [
+        20,
+        20
+      ],
+      "cabinetMaxError": 3.5762786865234375e-7,
+      "filterMaxError": 2.2351741790771484e-7,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "chromium",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 10,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.9339065549537366e-7,
+      "clockRepeats": [
+        {
+          "reported": 59264,
+          "frame": 59392
+        },
+        {
+          "reported": 143232,
+          "frame": 143360
+        }
+      ],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.9339065549537366e-7,
+      "cabinetEditMs": [
+        30.6667,
+        20
+      ],
+      "cabinetMaxError": 3.5762786865234375e-7,
+      "filterMaxError": 2.2351741790771484e-7,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "chromium",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 10,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.9339065549537366e-7,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.9339065549537366e-7,
+      "cabinetEditMs": [
+        28,
+        20
+      ],
+      "cabinetMaxError": 3.5762786865234375e-7,
+      "filterMaxError": 2.2351741790771484e-7,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "chromium",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        768
+      ],
+      "reportedBaseMs": 80,
+      "dryChanges": 9,
+      "maxDryDeviation": 8.404254913108034e-7,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 8.404254913108034e-7,
+      "cabinetEditMs": [
+        20,
+        20
+      ],
+      "cabinetMaxError": 4.3213367462158203e-7,
+      "filterMaxError": 2.682209014892578e-7,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "chromium",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        768
+      ],
+      "reportedBaseMs": 80,
+      "dryChanges": 9,
+      "maxDryDeviation": 8.404254913108034e-7,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 8.404254913108034e-7,
+      "cabinetEditMs": [
+        20,
+        20
+      ],
+      "cabinetMaxError": 4.3213367462158203e-7,
+      "filterMaxError": 2.682209014892578e-7,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "chromium",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        768
+      ],
+      "reportedBaseMs": 80,
+      "dryChanges": 9,
+      "maxDryDeviation": 8.404254913108034e-7,
+      "clockRepeats": [
+        {
+          "reported": 187392,
+          "frame": 188160
+        },
+        {
+          "reported": 301824,
+          "frame": 302592
+        }
+      ],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 8.404254913108034e-7,
+      "cabinetEditMs": [
+        20,
+        20
+      ],
+      "cabinetMaxError": 4.3213367462158203e-7,
+      "filterMaxError": 2.682209014892578e-7,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "chromium",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        768
+      ],
+      "reportedBaseMs": 80,
+      "dryChanges": 9,
+      "maxDryDeviation": 8.404254913108034e-7,
+      "clockRepeats": [
+        {
+          "reported": 56064,
+          "frame": 56832
+        }
+      ],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 8.404254913108034e-7,
+      "cabinetEditMs": [
+        20,
+        20
+      ],
+      "cabinetMaxError": 4.3213367462158203e-7,
+      "filterMaxError": 2.682209014892578e-7,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "Firefox",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 0,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.5762786843029915e-8,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "cabinetEditMs": [
+        20,
+        20
+      ],
+      "cabinetMaxError": 3.8743019104003906e-7,
+      "filterMaxError": 1.4901161193847656e-8,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "Firefox",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 0,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.5762786843029915e-8,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "cabinetEditMs": [
+        30.6667,
+        20
+      ],
+      "cabinetMaxError": 3.8743019104003906e-7,
+      "filterMaxError": 1.4901161193847656e-8,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "Firefox",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 0,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.5762786843029915e-8,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "cabinetEditMs": [
+        30.6667,
+        20
+      ],
+      "cabinetMaxError": 3.8743019104003906e-7,
+      "filterMaxError": 1.4901161193847656e-8,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "Firefox",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 0,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.5762786843029915e-8,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "cabinetEditMs": [
+        30.6667,
+        20
+      ],
+      "cabinetMaxError": 3.8743019104003906e-7,
+      "filterMaxError": 1.4901161193847656e-8,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "Firefox",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 0,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.5762786843029915e-8,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "cabinetEditMs": [
+        30.6667,
+        20
+      ],
+      "cabinetMaxError": 3.8743019104003906e-7,
+      "filterMaxError": 1.4901161193847656e-8,
+      "remainingRoutes": 1,
+      "retired": true
+    },
+    {
+      "browser": "Firefox",
+      "passed": true,
+      "rate": 48000,
+      "block": [
+        128
+      ],
+      "reportedBaseMs": 0,
+      "dryChanges": 9,
+      "maxDryDeviation": 3.5762786843029915e-8,
+      "clockRepeats": [],
+      "maxStep": 0.0015128254890441895,
+      "maxParallelDeviation": 3.5762786843029915e-8,
+      "cabinetEditMs": [
+        30.6667,
+        20
+      ],
+      "cabinetMaxError": 3.8743019104003906e-7,
+      "filterMaxError": 1.4901161193847656e-8,
+      "remainingRoutes": 1,
+      "retired": true
+    }
+  ]
+}

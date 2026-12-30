@@ -338,12 +338,20 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
       await waitUntil(context.currentTime + 0.08);
       results["parallel burst"] = analyze(burst - 0.005, latestFrame / context.sampleRate - 0.01);
       await edit("parallel reset", () => setCount(0));
+      // Exercise the insert branch itself. A fully dry compressor still has
+      // lookahead compensation, so a constant signal must remain flat.
+      const swaps = [4, 1, 0, 4, 0, 4, 1, 4, 0];
+      for (const [i, count] of swaps.entries()) {
+        const dry = inserts.slice(0, count).map(insert => ({ ...insert, mix: 0 }));
+        await edit("audible " + i, () => router.configure([{ ...group, inserts: dry }, aux], [throughBoth]));
+      }
       await edit("parallel removal", () => router.configure([], [track]));
       return {
         sampleRate: context.sampleRate,
         baseLatency: context.baseLatency,
         blockFrames: [...new Set(samples.map(block => block.left.length))],
         repeatedTimestamps,
+        swaps,
         results,
         remainingRoutes: [...router.tracks][0].edges.size,
         retiringBuses: router.retiringBuses.size,
@@ -374,12 +382,16 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     testInfo.annotations.push({ type: "Repeated worklet timestamps with continuous samples", description });
     console.warn("Repeated worklet timestamps with continuous samples", description);
   }
-  for (const count of [4, 1, 0, "burst", "reset"]) {
-    const measured = results.results["parallel " + count];
+  const steady = [
+    "parallel 4", "parallel 1", "parallel 0", "parallel burst", "parallel reset",
+    ...results.swaps.map((_, i) => "audible " + i),
+  ];
+  for (const name of steady) {
+    const measured = results.results[name];
     for (const side of [0, 1]) {
       const level = side === 0 ? 0.4 : 0.2;
-      expect(measured.minimum[side], `parallel ${count} minimum, channel ${side}`).toBeCloseTo(level, 3);
-      expect(measured.maximum[side], `parallel ${count} maximum, channel ${side}`).toBeCloseTo(level, 3);
+      expect(measured.minimum[side], `${name} minimum, channel ${side}`).toBeCloseTo(level, 3);
+      expect(measured.maximum[side], `${name} maximum, channel ${side}`).toBeCloseTo(level, 3);
     }
   }
   expect(results.cabinet).toHaveLength(2);

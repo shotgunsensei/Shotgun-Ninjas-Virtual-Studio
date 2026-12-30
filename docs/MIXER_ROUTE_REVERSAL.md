@@ -1,4 +1,38 @@
-# Live mixer route changes · 4.6.0-rc.21–rc.24
+# Live mixer route changes · 4.6.0-rc.21–rc.25
+
+## Interrupted fades · rc.25
+
+[Signal measurements](evidence/rc25/mixer.json) distinguish three faults. Each trial used synthetic signals. Real output and listening remain separate.
+
+### Reversing partway through a fade
+
+On browsers without `cancelAndHoldAtTime`, cancelling a future ramp endpoint also removed its slope before the edit. A pair of opposite full-scale gains still summed to one while each channel jumped. At 48 kHz a 12 ms ramp spans 576 samples. Reversing after 144, 288, 432 or 576 samples produced steps of 0.25, 0.50, 0.75 and 1.00. A first attempt to restore the shortened ramp failed when the next edit arrived at the same start time. The [helper](../artifacts/studio/src/lib/audio/mixerTransitions.ts) now remembers the shortened endpoint until the start changes and reapplies it after cancellation. Native holds continue through the browser API.
+
+[The offline test](../artifacts/studio/tests/mixer-fades.spec.ts) checks 3,072 frames per trial against two independent linear envelopes. Run the reversal at the exact start and end, three interior times and after settling. Repeat twice on one frame and hold both gains for 384 frames before resuming. Check each channel, their sum and adjacent steps. Chrome and Edge exercise both implementations by masking the hold method on individual test gains. Firefox 150 uses the fallback directly.
+
+### Connecting and filling a replacement
+
+Windows Firefox returned a base latency of zero. Immediate route edits jumped by 0.17778 in the first full live trial. In separate controls, two zero-lead runs and one of two 6 ms runs failed. Two 12 ms controls passed, but one of six runs with the browser’s unmodified zero report and a 12 ms allowance failed. At 24 ms, ordinary route changes held while two of eight runs dipped during parallel delay changes. A 24 ms connection allowance before filling the delay passed ten full runs.
+
+The zero-report path now reserves 24 ms for a new connection, or the existing larger block allowance when applicable. A 24 ms replacement delay can therefore begin its fade after 48 ms. A ready, connected delay skips the extra fill. Positive base latency keeps the previous scheduling rule. Initial playback, offline export and the 12 ms fade duration are unchanged.
+
+### Audible compressor changes
+
+A compressor at zero wet mix still delays its dry signal. The first direct test changed the compressor count nine times on a sounding group. Both Firefox and both Dense Mix trials dipped, with maximum steps of 0.355 and 0.266 respectively. Both standard Chrome runs passed. The [insert branch](../artifacts/studio/src/lib/audio/mixerBusInsertChain.ts) now measures readiness after connecting the replacement. It reserves the same connection time as the parallel delay before counting compressor lookahead. With a positive base latency, that margin is one render block. For four compressors at 48 kHz on Dense Mix this gives 16 ms for connection and 24 ms for lookahead before the fade, compared with 32 ms previously.
+
+[Run the live test](../artifacts/studio/tests/mixer-live-transitions.spec.ts) alone in ordinary Chrome, again with `STUDIO_MIXER_DENSE=1` and separately in Firefox with ordinary settings. The sounding group uses fully dry compressors in the sequence 4, 1, 0, 4, 0, 4, 1, 4, 0. Check both extremes throughout each transition against 0.40 on the dry output and 0.20 on the send. Keep the earlier silent parallel track, rapid edits, automation, delay, cabinet and decay windows independent of these measurements. A dry timing result cannot establish the sound of active compression.
+
+### Results on Windows
+
+The [rc.25 measurements](evidence/rc25/mixer.json) cover 45 offline trials with a maximum channel error under 0.00000085. The maximum step was 0.001737. The live tests ran one at a time with no concurrent local builds or exports. They used one constant signal, zero oscillators and up to four compressor inserts. The instrumented worklet stayed silent at the physical output.
+
+| Windows browser | Frames per block | Reported base latency | Runs | Audible changes | Largest level error across both compressor tests |
+|---|---:|---:|---:|---:|---:|
+| Chrome 159 Balanced | 128 | 10 ms | 3 | 27 | 0.000000394 |
+| Chrome 159 Dense Mix | 768 | 80 ms | 4 | 36 | 0.000000841 |
+| Firefox 150 | 128 | 0 ms | 6 | 54 | 0.000000036 |
+
+All 13 live trials passed. In Dense Mix both cabinet reversals occurred 20 ms after the input stopped, ahead of the delayed response. The clock repeated four times in standard Chrome and three times in Dense Mix. Each was isolated, with continuous numbered samples and matching clocks on both sides. All six damaged controls failed as expected when a block was omitted, a sample index changed or the clock failed to recover, once per fault at both block sizes. The controls exercise the same capture code as rc.24. The numbers bound the tested sessions only. They do not measure hardware latency or sound quality.
 
 ## Dense Mix route timing · rc.24
 

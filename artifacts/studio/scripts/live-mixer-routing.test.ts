@@ -323,7 +323,9 @@ test("reversing between two automated buses preserves both processors and waits 
 
 for (const [quantum, baseLatency, lead] of [
   [undefined, 0.25, MIXER_EDIT_FADE_SECONDS],
+  [128, 0, 0.024],
   [128, 0.01, 0.01],
+  [768, 0, 0.032],
   [768, 0.08, 0.032],
   [768, 0.01, 0.01],
 ] as const) {
@@ -364,8 +366,14 @@ for (const quantum of [undefined, 768]) {
   });
 }
 
-function checkCompensationTiming(quantum?: number) {
+test("zero reported latency reserves connection time before filling a new delay", () => {
+  checkCompensationTiming(128, 0);
+});
+
+function checkCompensationTiming(quantum?: number, baseLatency = 0.01) {
   const context = new MockContext();
+  context.baseLatency = baseLatency;
+  const lead = baseLatency || 0.024;
   context.renderQuantumSize = quantum;
   context.state = "running";
   const master = context.createGain();
@@ -381,8 +389,8 @@ function checkCompensationTiming(quantum?: number) {
   plan(4);
   const delayed = [...source.outputs].find(node => node instanceof MockDelay)!;
   const incoming = delayed.onlyOutput() as MockGain;
-  const blockTime = (quantum ?? 128) / context.sampleRate;
-  const end = 1 + 4 * 0.006 + blockTime + MIXER_EDIT_FADE_SECONDS;
+  const connectionTime = baseLatency === 0 ? 0.024 : (quantum ?? 128) / context.sampleRate;
+  const end = 1 + 4 * 0.006 + connectionTime + MIXER_EDIT_FADE_SECONDS;
   assert.equal(incoming.gain.lastRampEnd, end);
   assert.equal(original.gain.lastRampEnd, end);
   context.currentTime += 0.005;
@@ -409,9 +417,9 @@ function checkCompensationTiming(quantum?: number) {
   // At the midpoint both delays contribute. Reverse them and deliver the
   // original cleanup alarm late, before the new crossfade has ended.
   plan(1);
-  context.currentTime += Math.max(context.baseLatency, 0.006 + blockTime) + MIXER_EDIT_FADE_SECONDS / 2;
+  context.currentTime += Math.max(lead, 0.006 + connectionTime) + MIXER_EDIT_FADE_SECONDS / 2;
   plan(4);
-  const undoEnd = context.currentTime + context.baseLatency + MIXER_EDIT_FADE_SECONDS;
+  const undoEnd = context.currentTime + lead + MIXER_EDIT_FADE_SECONDS;
   assert.equal(incoming.gain.lastRampEnd, undoEnd);
   assert.equal(source.outputs.size, 2);
   context.currentTime = undoEnd - 0.001;
@@ -422,7 +430,7 @@ function checkCompensationTiming(quantum?: number) {
   assert.equal(source.onlyOutput(), delayed);
   plan(0);
   const direct = [...source.outputs].find(node => node instanceof MockGain) as MockGain;
-  const directEnd = context.currentTime + Math.max(context.baseLatency, blockTime) + MIXER_EDIT_FADE_SECONDS;
+  const directEnd = context.currentTime + Math.max(lead, connectionTime) + MIXER_EDIT_FADE_SECONDS;
   assert.equal(direct.gain.lastRampEnd, directEnd);
   assert.equal(incoming.gain.lastRampEnd, directEnd);
   router.dispose();

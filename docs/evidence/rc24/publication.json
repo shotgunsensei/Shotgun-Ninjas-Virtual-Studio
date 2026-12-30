@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-12-30T17:56:58.696Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "4971898edd3199306c6e9fdb169a2ccfcab545b9",
+  "githubTree": "5a3ebea9d946046627734c4aea40ea0ed2d29662",
+  "build": {
+    "version": "4.6.0-rc.24",
+    "revision": "4971898edd3199306c6e9fdb169a2ccfcab545b9",
+    "builtAt": "2026-12-30T17:52:35.872Z"
+  },
+  "entry": "/assets/index-BtHUWrVK.js",
+  "active": 134,
+  "activeSha256": "aac3c88b70bfd35995be7a8ed2b63323845509af8d99b84d54340f1b465de0cb",
+  "retained": 134,
+  "retainedSha256": "995807de71400db3047b1a818d28d5f8369b0b894bdb22d04d0c7f0b35dfff1e",
+  "uniqueBundles": 238,
+  "mediaAndMetadata": 1727,
+  "libraryAudioFiles": 1637,
+  "deliveredBytes": 401732391,
+  "demos": 34
+}

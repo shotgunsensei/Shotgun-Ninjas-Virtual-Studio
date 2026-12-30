@@ -1,5 +1,7 @@
 # Studio audio engine
 
+For [rc.25 interrupted fades](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), preserve a shortened linear ramp before anchoring its replacement on browsers without native hold support. With zero reported base latency, allow 24 ms for graph connections before counting a new delay. Hot compressor replacements measure readiness after connection. The 12 ms fade and cleanup clock stay unchanged.
+
 For live changes, [rc.24](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) caps the lead at the reported base latency and the larger of 12 ms or two render blocks when the block size exceeds 128. Other contexts keep the 12 ms cap. The fade duration, compressor lookahead, compensation fill margin, initial connection and export schedule stay unchanged.
 
 Showing a [large mixer](STUDIO_STRESS.md#rapid-mixer-trial) changes which headers are drawn. Meter activity still follows proximity to the viewport. Offscreen channels continue through the same live graph and clock. Include synthesized retriggers and all 128 reference frequencies during mixer interaction.

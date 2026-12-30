@@ -15,6 +15,15 @@ These are release candidates. A successful desktop run does not qualify a phone,
 | rc.15 | [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40) | [Verified files](evidence/rc15/publication.json) | [Five profiles](evidence/rc15/public-browser.json) |
 | rc.16 | [PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41) | [Verified files](evidence/rc16/publication.json) | [Five profiles](evidence/rc16/public-browser.json) |
 | rc.23 | [PR 49](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/49) | [Verified files](evidence/rc23/publication.json) | [Five profiles](evidence/rc23/public-browser.json) |
+| rc.24 | [PR 52](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/52) | [Verified files](evidence/rc24/publication.json) | [Five profiles](evidence/rc24/public-browser.json) |
+
+### December 30 · rc.24 on Replit
+
+Replit published the exact GitHub merge `4971898edd3199306c6e9fdb169a2ccfcab545b9`. The [build record](evidence/rc24/publication.json) gives 17:52:35 UTC. All 1,727 media and metadata files and 238 unique bundles passed the byte checks. The current and retained manifests each list 134 files. The retained digest matches the [rc.23 active manifest](evidence/rc23/publication.json). The [archive receipt](evidence/rc24/verified.json) identifies the deployed HTML, service worker and entry for the next upgrade test.
+
+Two independent Chrome profiles opened the real site on rc.23 and stayed open through the release. The [upgrade cases](../artifacts/studio/tests/pwa-upgrade.spec.ts) used the actual public URLs, entry bytes and workers in place of the local host switch. Each profile saved a named B and then a distinct A. Both moved from `vmya7uxfl` to `vmyafndb5`. In the first, B kept its original document until it accepted the update. The old landing page loaded Studio, dismissed its release notes and updated to A. In the second, restore was off and B had a pending rename. Save and reload preserved that edit for one load. The next ordinary launch showed the starter again.
+
+All 12 public project opening checks passed across Chrome, Edge and Firefox, including the offline copy of 01 Window Lines with restore disabled. Chrome 159, Edge 159, Firefox 150 and two simulated touch layouts passed the public editor and gallery checks. Chrome verified 104 files offline, froze and thawed a track and exported stereo 24-bit FLAC. [Independent decoding](evidence/rc24/measured-jetty.json) found 624,000 frames at 48 kHz with a 16× peak estimate of −6.224 dBTP for a −6 dBTP ceiling. [Desktop Safari 27.2](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52796084450/job/163422131234) passed on the source candidate. iOS failures remain deferred. Publication authorization and automated measurements leave physical listening, microphone and Android qualification open.
 
 ### December 30 · rc.23 on Replit
 
