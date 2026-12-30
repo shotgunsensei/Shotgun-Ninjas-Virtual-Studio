@@ -8,6 +8,7 @@
 ## Safari recovery qualification · December 29, 2026
 
 - Verify [simulator startup](docs/SAFARI_TOUCH.md#establish-simulator-readiness) on a blank page and distinguish trusted key events from actual text entry before diagnosing an editor failure.
+- The [iOS 18.6 touch check](docs/SAFARI_TOUCH.md#linked-tab-evidence-at-3a894a1) preserved two drum edits across separate tab updates. Native text entry still failed. The phone-sized browser test now starts linked tabs at the requested dimensions.
 - The native test now compares storage across two tabs before checking the reopened song. The browser suite also checks a separate, empty profile. No change to production project storage.
 
 ## 4.6.0-rc.21 · December 29, 2026 · Local candidate

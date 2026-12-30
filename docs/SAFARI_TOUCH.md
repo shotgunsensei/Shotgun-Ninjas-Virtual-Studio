@@ -36,6 +36,14 @@ The [rc.22 iOS 18.6 retry](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtu
 
 On simulators the harness now uses a single touch on a test link in A to open the same origin's `/studio` in a new tab. The link keeps its opener in this local fixture. Neither tab reads the other tab's window. Desktop still exercises New Window where supported. See `recovery.navigation` for the actual path. A mismatch still fails the check, even if the extra read at `recovery.recheckedA` shows the original saved record. No retry opens a substitute tab.
 
+### Linked-tab evidence at 3a894a1
+
+The [iOS 18.6 job](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52648241804/job/162927274743) failed native text entry. The standalone input saw 19 trusted keydown, keypress and keyup events each. The Studio title saw 23 of each. Both kept focus, received zero beforeinput or input events and retained their initial values.
+
+The separate touch-only sequence passed. The link opened B with the same marker, project, track and revision 1 as A. The first-bar comparison retained the kick edit through A's update. B stayed on its previous document until consent, added a snare and retained both edits after Save and reload. This verifies the linked-tab path on that simulator. The independent New Window result above, native rename and physical acceptance remain open.
+
+The [iOS 26.5 simulator](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52648241804/job/162927274848) delivered 19 of each key event to the plain field with no text change. The driver found the starter, then timed out before scrolling or sending the tap. The next harness combines locating the button, centering it, two hit tests 180 ms apart and registering the first-click observer into one page command. Only a stable, uncovered point is eligible. The separate WebDriver touch, trusted first click and visible coach remain mandatory.
+
 The native harness now checks both the named and touch-only flows. It places a random marker in local storage on the test setup page. It never copies that marker or the project to B. In the workflow report, compare `recovery.savedA` and `recovery.openedB` before looking at the rendered title or drum grid.
 
 | Observation | Interpretation |
@@ -52,5 +60,9 @@ The probe counts the project key without reading its media or project body. It r
 The first Linux WebKit run left an empty database listed after an aborted open in a clean profile. The probe now uses the database list first and reports an unavailable list as a failed diagnostic. The second run verified the empty list before and after the read. Linux WebKit does not qualify native iOS.
 
 ## Verification scope
+
+In one full built-browser run Firefox timed out in `linked.setViewportSize` during popup navigation. The test now sets the phone viewport on the browser context before any tab opens and verifies the actual dimensions of A and both new tabs. The original 60-second deadline and the empty-profile control remain in place. Six consecutive Firefox runs passed without retries.
+
+Linux WebKit passed both tab-opening paths and all three worker upgrades. Three other project tests failed on the temporary profile. Two reported errors saving binary files and one timed out importing a project. A separate blank page reproduced the binary write failure. With a persistent profile the blank page saved the file and Studio imported the project. The offline indicator stayed hidden in one Open trial and the other timed out later reopening the edited copy. Keep these limitations separate from [native iOS](STUDIO_QUALIFICATION.md) and the [earlier WebKit storage checks](PROJECT_OPEN.md#offline-readiness-and-upgrades).
 
 From `artifacts/studio`, run `pnpm exec tsx --test scripts/safari-session.test.ts`. Run `project-open.spec.ts` in development and on the static build. At 390 × 844 the test sets up A once, saves a changed kick and checks the saved record, selected track and kick in both a direct tab and a linked tab. It also checks an independent empty browser profile. A passing diagnostic cannot qualify title entry, establish the cause of stalled input or qualify physical iPhones.

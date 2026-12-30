@@ -1,8 +1,28 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import {
-  addStudioTabLink, readRecoveryState, readSimulatorField, recoveryMismatch, simulatorInputStatus, watchSimulatorField,
+  addStudioTabLink, prepareSimulatorTarget, readRecoveryState, readSimulatorField,
+  recoveryMismatch, simulatorInputStatus, watchSimulatorField,
 } from "../scripts/safari-session.mjs";
+
+test("the Safari starter observer requires an unobscured target and the first real click", async ({ page }) => {
+  const selector = '[data-testid="starting-mode-blank-project"]';
+  await page.setContent(`<main id="root" style="padding-top:150vh">
+    <button data-testid="starting-mode-blank-project">Start</button>
+    <div id="cover" style="position:fixed;inset:0"></div></main>`);
+  const button = page.locator(selector);
+  expect((await page.evaluate(prepareSimulatorTarget, selector)).stable).toBe(false);
+  await page.locator("#cover").evaluate(element => element.remove());
+  const target = await page.evaluate(prepareSimulatorTarget, selector);
+  expect(target.stable).toBe(true);
+  expect(await page.evaluate("window.__studioTapEvents")).toEqual([]);
+  await page.mouse.click(target.next.x, target.next.y);
+  const witnessed = { trusted: true, button: "starting-mode-blank-project" };
+  expect(await page.evaluate("window.__studioFirstTap")).toEqual(witnessed);
+  expect((await button.evaluate(prepareSimulatorTarget)).stable).toBe(true);
+  await page.mouse.click(1, 1);
+  expect(await page.evaluate("window.__studioFirstTap")).toEqual(witnessed);
+});
 
 test("the Safari field observer distinguishes a trusted key from a committed edit", async ({ page }) => {
   await page.setContent('<input value="Untitled project">');
@@ -21,13 +41,17 @@ test("the Safari field observer distinguishes a trusted key from a committed edi
   expect(simulatorInputStatus({ initial, expected, observed })).toBe("typed");
 });
 
-test("a phone-sized second tab reopens the saved drum edit and the recovery probe distinguishes isolated storage", async ({
+// Resizing a new popup while it navigates stalled in Firefox. Inherit the
+// phone viewport at creation and check the actual page size in each tab.
+const phoneViewport = { width: 390, height: 844 };
+const phoneTest = test.extend({ viewport: phoneViewport });
+const pageSize = () => ({ width: innerWidth, height: innerHeight });
+
+phoneTest("a phone-sized second tab reopens the saved drum edit and the recovery probe distinguishes isolated storage", async ({
   page, context, browser,
 }) => {
   test.setTimeout(60_000);
-  const viewport = { width: 390, height: 844 };
   const marker = "recovery-control";
-  await page.setViewportSize(viewport);
   // Set up only A. No initialization scripts should run in either new tab.
   await page.route("**/__safari_setup", route => route.fulfill({ contentType: "text/html", body: "<title>Setup</title>" }));
   await page.goto("/__safari_setup");
@@ -47,32 +71,30 @@ test("a phone-sized second tab reopens the saved drum edit and the recovery prob
   await expect(kick).toHaveAttribute("aria-pressed", "false");
   await page.getByTestId("basic-save").click();
   await expect(page.getByRole("status").filter({ hasText: "Project saved" }).first()).toBeVisible();
+  expect(await page.evaluate(pageSize)).toEqual(phoneViewport);
   const saved = await page.evaluate(readRecoveryState, marker);
+  const studioUrl = new URL("/studio", page.url()).href;
+  const checkReopened = async (tab: Page) => {
+    await expect(tab.getByTestId("basic-studio")).toBeVisible();
+    await expect(tab).toHaveURL(studioUrl);
+    expect(await tab.evaluate(pageSize)).toEqual(phoneViewport);
+    const reopened = await tab.evaluate(readRecoveryState, marker);
+    expect(recoveryMismatch(saved, reopened)).toBeNull();
+    expect(reopened.track).toBeTruthy();
+    expect(reopened.track).toBe(saved.track);
+    await expect(tab.getByTestId("basic-step-kick-0")).toHaveAttribute("aria-pressed", "false");
+  };
   const second = await context.newPage();
-  await second.setViewportSize(viewport);
   await second.goto("/studio");
-  await expect(second.getByTestId("basic-studio")).toBeVisible();
-  const reopened = await second.evaluate(readRecoveryState, marker);
-  expect(recoveryMismatch(saved, reopened)).toBeNull();
-  expect(reopened.track).toBeTruthy();
-  expect(reopened.track).toBe(saved.track);
-  await expect(second.getByTestId("basic-step-kick-0")).toHaveAttribute("aria-pressed", "false");
+  await checkReopened(second);
 
   await page.bringToFront();
   await page.evaluate(addStudioTabLink);
   const link = page.locator("#safari-fixture-new-tab");
-  const studioUrl = new URL("/studio", page.url()).href;
   await expect(link).toHaveAttribute("href", studioUrl);
   const popup = page.waitForEvent("popup");
   await link.click();
-  const linked = await popup;
-  await linked.setViewportSize(viewport);
-  await expect(linked.getByTestId("basic-studio")).toBeVisible();
-  await expect(linked).toHaveURL(studioUrl);
-  const fromLink = await linked.evaluate(readRecoveryState, marker);
-  expect(recoveryMismatch(saved, fromLink)).toBeNull();
-  expect(fromLink.track).toBe(saved.track);
-  await expect(linked.getByTestId("basic-step-kick-0")).toHaveAttribute("aria-pressed", "false");
+  await checkReopened(await popup);
   await expect(link).toHaveCount(0);
 
   const isolated = await browser.newContext();

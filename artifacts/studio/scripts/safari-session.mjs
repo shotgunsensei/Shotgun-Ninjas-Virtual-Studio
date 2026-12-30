@@ -27,6 +27,47 @@ export async function startSafariSession(open, simulator, onRetry) {
   }
 }
 
+// A single page-side check prepares the cold starter. No event is dispatched
+// here. The driver still has to deliver a real gesture at the verified point.
+export async function prepareSimulatorTarget(target) {
+  const onboarding = typeof target === "string";
+  const button = onboarding ? document.querySelector(target) : target;
+  const page = onboarding ? {
+    url: location.href, state: document.readyState, root: !!document.getElementById("root"),
+    onboarding: !!button,
+  } : undefined;
+  if (!button || button.disabled || !button.getClientRects().length) return { page, stable: false };
+  button.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+  function sample() {
+    const rect = button.getBoundingClientRect();
+    const left = Math.max(0, rect.left), right = Math.min(innerWidth, rect.right);
+    const top = Math.max(0, rect.top), bottom = Math.min(innerHeight, rect.bottom);
+    if (!button.isConnected || button.disabled || right - left < 2 || bottom - top < 2)
+      return { unavailable: true };
+    const x = Math.round((left + right) / 2);
+    for (const fraction of [0.5, 0.25, 0.75]) {
+      const y = Math.round(top + (bottom - top) * fraction);
+      if (button.contains(document.elementFromPoint(x, y))) return { x, y };
+    }
+    return { obscured: true, left, right, top, bottom };
+  }
+  const first = sample();
+  await new Promise(resolve => setTimeout(resolve, 180));
+  const next = sample();
+  const stable = first.x != null && first.x === next.x && first.y === next.y;
+  if (stable && onboarding && !window.__studioTapEvents) {
+    window.__studioTapEvents = [];
+    for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "pointercancel", "touchcancel", "contextmenu", "click"]) {
+      document.addEventListener(name, event => {
+        const id = event.target.closest("button")?.dataset.testid ?? null;
+        window.__studioTapEvents.push([name, event.isTrusted, id, Math.round(event.timeStamp)]);
+        if (name === "click") window.__studioFirstTap = { trusted: event.isTrusted, button: id };
+      }, { capture: true, once: true, passive: true });
+    }
+  }
+  return { page, next, stable, element: stable ? button : null };
+}
+
 // Some Safari releases deliver the lift only on Release Actions. Never inspect
 // the page between the gesture and release. Never retry an ambiguous gesture.
 // https://github.com/garrytan/gstack/issues/3058

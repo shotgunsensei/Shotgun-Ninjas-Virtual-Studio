@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+On the [cold iPhone starter](../../docs/SAFARI_TOUCH.md#linked-tab-evidence-at-3a894a1) the harness prepares the target and the first-click observer in one command. The real touch is still separate and cannot be repeated after an ambiguous result.
+
+The [phone-sized recovery check](../../docs/SAFARI_TOUCH.md#verification-scope) now creates all three tabs at 390 × 844 and reads each window's inner dimensions before accepting its result. This removes the popup resize during navigation.
+
 The [Safari harness](../../docs/SAFARI_TOUCH.md#establish-simulator-readiness) checks page readiness before requesting a simulator session. It records tap preparation separately from action time and counts trusted keyboard events separately from edits.
 
 The [rc.22 waveform check](../../docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) now rejects a missing decay even if every step is small. Five isolated trials matched the reference in both directions. The comparison adds no work to the shipping mixer.

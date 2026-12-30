@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The [Firefox popup timeout](../../docs/SAFARI_TOUCH.md#verification-scope) occurred at the viewport change before the test compared the reopened record. No inference about a saved project can be drawn from that timeout.
+
 The first [iOS 26.5 run on rc.22](../../docs/SAFARI_TOUCH.md#establish-simulator-readiness) stalled before sending the Studio tap. The independent field retained its initial text. Its old trace recorded only input events, so it could not establish whether the field received any keys.
 
 An insert can fade out smoothly and still lose its history. The [decay trial](../../docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) isolates this case by stopping the source before both edits and measuring a separate reference on the same clock.

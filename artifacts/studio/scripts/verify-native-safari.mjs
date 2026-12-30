@@ -11,7 +11,7 @@ import { createStaticReleaseHandler, readDeployment } from "./static-release-ser
 import {
   SafariWaitTimeout, addStudioTabLink, canProbeTouchPersistence, checkDesktopEntry, drumGridSignature,
   finishSafariChecks, observeSimulatorInput,
-  performSimulatorTap, readRecoveryState, readSimulatorField, recoveryMismatch, simulatorStartupPage,
+  performSimulatorTap, prepareSimulatorTarget, readRecoveryState, readSimulatorField, recoveryMismatch, simulatorStartupPage,
   startSafariSession, trustedControlClick, trustedGridTouch, watchSimulatorField,
 } from "./safari-session.mjs";
 
@@ -106,42 +106,32 @@ function find(selector, text = null) {
 
 // A layout rectangle can be entirely outside the scrollable phone dialog.
 // Center the target and verify hit testing before the real WebDriver click.
-async function nativeClick(element, touchOnly = false) {
+async function nativeClick(element, touchOnly = false, studioUrl) {
   if (result.simulator) {
-    // Let the dialog settle after scrolling. Centering a moving element and
-    // immediately issuing an element click can leave iOS without a tap.
-    const preparation = result.simulator.lastPreparation = { phase: result.phase, step: "scroll" };
+    const preparation = result.simulator.lastPreparation = { phase: result.phase, step: "locate and hit test" };
     const preparing = performance.now();
-    await execute("arguments[0].scrollIntoView({block:'center',inline:'center',behavior:'instant'})", element);
-    preparation.scrollMs = Math.round(performance.now() - preparing);
-    preparation.step = "hit test";
-    // Sample the visible part twice on the page. Two separate SafariDriver
-    // commands can take longer than the entire readiness deadline on cold iOS.
+    // The starter is still loading. Locate it, scroll, check both samples
+    // and install the observer without an intervening driver round trip.
     const point = await until("stable iPhone touch target", async () => {
-      const check = await executeAsync(`
-        const [button, done] = arguments;
-        function sample() {
-          const rect = button.getBoundingClientRect();
-          const left = Math.max(0, rect.left), right = Math.min(innerWidth, rect.right);
-          const top = Math.max(0, rect.top), bottom = Math.min(innerHeight, rect.bottom);
-          if (!button.isConnected || button.disabled || right-left < 2 || bottom-top < 2)
-            return { unavailable: true };
-          const x = Math.round((left+right)/2);
-          for (const fraction of [0.5, 0.25, 0.75]) {
-            const y = Math.round(top+(bottom-top)*fraction);
-            if (button.contains(document.elementFromPoint(x, y))) return { x, y };
-          }
-          return { obscured: true, left, right, top, bottom };
-        }
-        const first = sample();
-        setTimeout(() => {
-          const next = sample();
-          done({ next, stable: first.x != null && first.x === next.x && first.y === next.y });
-        }, 180);
+      const { page, element: found, ...check } = await executeAsync(`
+        const [target, done] = arguments;
+        (${prepareSimulatorTarget.toString()})(target).then(done, error => done({ error: error.message }));
       `, element);
+      if (check.error) throw Error(check.error);
       result.simulator.lastTarget = check;
-      return check.stable ? check.next : null;
-    }, 60_000, driverStopped.signal);
+      if (studioUrl) {
+        const { url, ...documentState } = page;
+        result.iosStartup = { url, document: documentState };
+      }
+      if (!check.stable) return null;
+      element = found;
+      return check.next;
+    }, studioUrl ? 90_000 : 60_000, driverStopped.signal);
+    if (studioUrl) {
+      assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
+      result.iosStartup.readyMs = Math.round(performance.now() - preparing);
+      result.phase = "iPhone Studio onboarding click";
+    }
     preparation.step = "ready";
     const target = { phase: result.phase, preparationMs: Math.round(performance.now() - preparing), ...point };
     (result.touchTargets ??= []).push(target);
@@ -459,37 +449,7 @@ async function startSimulatorOnboarding(studioUrl) {
   result.iosStartup = {};
   const selector = testId("starting-mode-blank-project");
   result.phase = "iPhone Studio document readiness";
-  // readyState may be complete while the lazy onboarding chunk is still loading.
-  // Wait in the page instead of queuing expensive /element lookups on a cold simulator.
-  const started = performance.now();
-  const element = await until("interactive blank-project button", async () => {
-    const state = await command("POST", "/execute/sync", {
-      script: `const button = document.querySelector(arguments[0]);
-        return { url: location.href, state: document.readyState, root: !!document.getElementById('root'),
-          onboarding: !!button, element: button && !button.disabled && button.getClientRects().length ? button : null };`,
-      args: [selector],
-    }, 30_000);
-    const { url, element, ...documentState } = state;
-    result.iosStartup.url = url;
-    result.iosStartup.document = documentState;
-    return element;
-  }, 90_000, driverStopped.signal);
-  assert.equal(result.iosStartup.url, studioUrl, "Safari reached the expected Studio URL");
-  result.iosStartup.readyMs = Math.round(performance.now() - started);
-  result.phase = "iPhone Studio onboarding click";
-  await execute(`
-    window.__studioTapEvents = [];
-    for (const name of ["touchstart", "touchend", "pointerdown", "pointerup", "pointercancel", "touchcancel", "contextmenu", "click"]) {
-      document.addEventListener(name, event => {
-        window.__studioTapEvents.push([name, event.isTrusted, event.target.closest("button")?.dataset.testid, Math.round(event.timeStamp)]);
-      }, {capture:true, once:true, passive:true});
-    }
-    document.addEventListener('click', event => {
-      const target = event.target.closest("button");
-      window.__studioFirstTap = { trusted: event.isTrusted, button: target?.dataset.testid ?? null };
-    }, { capture: true, once: true });
-  `);
-  await nativeClick(element);
+  await nativeClick(selector, true, studioUrl);
   result.phase = "iPhone quick-start";
   await until("blank starter to open the quick-start", async () => {
     result.iosStartup.afterTap = await execute(`
