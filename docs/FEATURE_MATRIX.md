@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Wide mixer navigation](../artifacts/studio/tests/mixer-wide-project.spec.ts) · rc.24 candidate.** Keyboard focus and side scrolling expose controls on demand. The 40-track case checks names, widths, automation, tab order, mute state and a floating effect across scrolling. Visited strips stay mounted, so the initial saving diminishes as the whole project is explored.
+
 **[Replacement delay timing](MIXER_ROUTE_REVERSAL.md#render-block-boundaries)** accounts for one render block when a replacement path is new. The synthetic probe compares numbered samples independently of the reported worklet clock. Physical output timing remains unmeasured.
 
 **[Live delay compensation · rc.23](MIXER_ROUTE_REVERSAL.md)** covers parallel compressor edits on a steady dry signal and send. The cabinet test covers a single delayed tap in both routing directions. Listening with real material remains open. The owner has deferred iOS support for this release cycle.

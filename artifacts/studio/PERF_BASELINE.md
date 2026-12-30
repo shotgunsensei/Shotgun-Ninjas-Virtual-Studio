@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## rc.24 · 128 tracks in Dense Mix
+
+[Paired production measurements](../../docs/PERFORMANCE_BENCHMARKS.md#rc24--opening-the-128-track-mixer) show 2,767 elements inside the rc.23 track strips on each open, including 15 inside an unvisited piano strip in the 40-track development fixture. The candidate has 1,303 total and zero in that distant strip. The count excludes the named anchors. Median opening frame estimates fell from 88 to 73 ms across 21 opens per build. Total driver timing increased from 326 to 336 ms.
+
 In a [repeated rc.23 edit](../../docs/MIXER_ROUTE_REVERSAL.md#render-block-boundaries), the mixer scheduled a fade at frame 324736. The delayed input contributed one block later. Across 127 samples the output fell from 0.40 to 0.311806 and the send from 0.20 to 0.155903.
 
 The Tactical 808 preset check needed a retry on [main at 21883d9](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52686616794) and [PR #48](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52688597932). One of four isolated local runs at 4fb8520 timed out waiting for the transport. The failure snapshot showed the welcome dialog.

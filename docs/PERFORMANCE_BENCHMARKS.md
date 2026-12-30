@@ -1,5 +1,22 @@
 # Studio Performance Benchmarks
 
+## rc.24 · opening the 128-track mixer
+
+The [six isolated trials](evidence/rc24/rapid-mixer.json) compared a local copy of the public rc.23 bundles (`f5661e1`) with the production build of `4fe0711`. Both ran three times for 20 seconds on Windows Chrome 159 at 1440 × 980 with the same 128-track input, eight synth tracks, no compressor inserts and [rapid mixer timing](STUDIO_STRESS.md#rapid-mixer-trial). Each run recorded 160 oscillator starts, a 768-frame quantum at 48 kHz and 80 ms base latency in Dense Mix.
+
+| Measurement | rc.23 | rc.24 |
+|---|---:|---:|
+| Track strip descendants on each of 21 openings | 2,767 | 1,303 |
+| Click to second frame on open, median / max ms | 88 / 108 | 73 / 85 |
+| Whole automation operation on open, median / max ms | 326 / 392 | 336 / 393 |
+| Click to second frame on close, median / max ms | 45 / 82 | 49 / 66 |
+| Whole automation operation on close, median / max ms | 365 / 434 | 366 / 412 |
+| Complete 128-tone spectra | 299 / 299 | 300 / 300 |
+| Clock ratio, min to max | 0.999405–1.000299 | 0.998974–1.001389 |
+| Reported underruns / transport errors | 0 / 0 | 0 / 0 |
+
+The clearest result is 1,464 fewer initial elements. The opening frame estimate improved in these runs. Neither overall driver time nor median closing time improved. No input latency, sound quality or long-session conclusion follows from these short trials.
+
 After the [one-block margin](MIXER_ROUTE_REVERSAL.md#render-block-boundaries), all eight isolated Chrome trials and five extended trials passed. The extended tests added 95 four-compressor insertions and removals. Peak adjacent change across those extra edits stayed below 0.00000039.
 
 The [rc.23 parallel compressor trial](MIXER_ROUTE_REVERSAL.md#parallel-delay-changes--rc23) checks the entire edit because the previous mixer could fall silent with an adjacent step below 0.0007. All six complete batched captures kept both channels within 0.0000004 of 0.40 and 0.20. The largest cabinet error was below 0.00000036. Two other trials failed on repeated timestamps. See the measurement log for earlier gaps and the idle control.

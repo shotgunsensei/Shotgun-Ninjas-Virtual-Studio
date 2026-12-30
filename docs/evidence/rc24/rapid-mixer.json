@@ -1,0 +1,319 @@
+{
+  "summaryOrder": [
+    "minimum",
+    "median",
+    "maximum"
+  ],
+  "profile": {
+    "browser": "159.0.8154.113",
+    "viewport": {
+      "width": 1440,
+      "height": 980
+    },
+    "os": "win32",
+    "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+    "tracks": 128,
+    "synthTracks": 8,
+    "compressors": 0,
+    "durationSeconds": 20,
+    "mixerPauseMs": 1000,
+    "input": {
+      "bytes": 16446352,
+      "sha256": "221c069bc480b3af909e68c132c7bbea9e0702ab90becaa71705434dbe105560",
+      "tracks": 128,
+      "bars": 2
+    },
+    "latencyMode": "dense",
+    "rate": 48000,
+    "baseLatency": 0.08,
+    "quantumFrames": 768
+  },
+  "before": {
+    "manifest": "995807de71400db3047b1a818d28d5f8369b0b894bdb22d04d0c7f0b35dfff1e",
+    "open": {
+      "count": 21,
+      "paintMs": [
+        82,
+        88,
+        108
+      ],
+      "driverMs": [
+        278,
+        326,
+        392
+      ]
+    },
+    "close": {
+      "count": 21,
+      "paintMs": [
+        43,
+        45,
+        82
+      ],
+      "driverMs": [
+        333,
+        365,
+        434
+      ]
+    },
+    "elements": [
+      2767,
+      2767,
+      2767
+    ],
+    "runs": [
+      {
+        "start": "2026-12-30T15:47:55.931Z",
+        "clockRatio": 1.000043,
+        "spectra": 100,
+        "underruns": 0,
+        "transportErrors": 0,
+        "oscillatorStarts": 160,
+        "worstLongTaskMs": 71,
+        "openingPaintMs": [
+          106,
+          85,
+          84,
+          86,
+          96,
+          88,
+          86
+        ],
+        "openingDriverMs": [
+          368,
+          320,
+          345,
+          310,
+          319,
+          301,
+          322
+        ],
+        "elementsOnOpen": [
+          2767,
+          2767,
+          2767,
+          2767,
+          2767,
+          2767,
+          2767
+        ]
+      },
+      {
+        "start": "2026-12-30T15:48:24.161Z",
+        "clockRatio": 0.999405,
+        "spectra": 99,
+        "underruns": 0,
+        "transportErrors": 0,
+        "oscillatorStarts": 160,
+        "worstLongTaskMs": 69,
+        "openingPaintMs": [
+          104,
+          87,
+          87,
+          93,
+          83,
+          108,
+          84
+        ],
+        "openingDriverMs": [
+          370,
+          297,
+          301,
+          338,
+          335,
+          330,
+          289
+        ],
+        "elementsOnOpen": [
+          2767,
+          2767,
+          2767,
+          2767,
+          2767,
+          2767,
+          2767
+        ]
+      },
+      {
+        "start": "2026-12-30T15:48:52.428Z",
+        "clockRatio": 1.000299,
+        "spectra": 100,
+        "underruns": 0,
+        "transportErrors": 0,
+        "oscillatorStarts": 160,
+        "worstLongTaskMs": 73,
+        "openingPaintMs": [
+          102,
+          82,
+          97,
+          93,
+          88,
+          92,
+          87
+        ],
+        "openingDriverMs": [
+          392,
+          278,
+          355,
+          353,
+          326,
+          339,
+          321
+        ],
+        "elementsOnOpen": [
+          2767,
+          2767,
+          2767,
+          2767,
+          2767,
+          2767,
+          2767
+        ]
+      }
+    ]
+  },
+  "after": {
+    "manifest": "fa49002aa98fa521fbd9ceb6058522d0613377cae748cd009d0508ce94b84177",
+    "open": {
+      "count": 21,
+      "paintMs": [
+        68,
+        73,
+        85
+      ],
+      "driverMs": [
+        286,
+        336,
+        393
+      ]
+    },
+    "close": {
+      "count": 21,
+      "paintMs": [
+        42,
+        49,
+        66
+      ],
+      "driverMs": [
+        310,
+        366,
+        412
+      ]
+    },
+    "elements": [
+      1303,
+      1303,
+      1303
+    ],
+    "runs": [
+      {
+        "start": "2026-12-30T15:52:30.822Z",
+        "clockRatio": 0.999721,
+        "spectra": 100,
+        "underruns": 0,
+        "transportErrors": 0,
+        "oscillatorStarts": 160,
+        "worstLongTaskMs": 55,
+        "openingPaintMs": [
+          79,
+          70,
+          72,
+          70,
+          71,
+          82,
+          74
+        ],
+        "openingDriverMs": [
+          347,
+          286,
+          310,
+          345,
+          351,
+          373,
+          338
+        ],
+        "elementsOnOpen": [
+          1303,
+          1303,
+          1303,
+          1303,
+          1303,
+          1303,
+          1303
+        ]
+      },
+      {
+        "start": "2026-12-30T15:52:59.135Z",
+        "clockRatio": 0.998974,
+        "spectra": 100,
+        "underruns": 0,
+        "transportErrors": 0,
+        "oscillatorStarts": 160,
+        "worstLongTaskMs": 53,
+        "openingPaintMs": [
+          77,
+          69,
+          70,
+          79,
+          73,
+          75,
+          85
+        ],
+        "openingDriverMs": [
+          323,
+          336,
+          346,
+          328,
+          316,
+          357,
+          315
+        ],
+        "elementsOnOpen": [
+          1303,
+          1303,
+          1303,
+          1303,
+          1303,
+          1303,
+          1303
+        ]
+      },
+      {
+        "start": "2026-12-30T15:53:27.408Z",
+        "clockRatio": 1.001389,
+        "spectra": 100,
+        "underruns": 0,
+        "transportErrors": 0,
+        "oscillatorStarts": 160,
+        "worstLongTaskMs": 71,
+        "openingPaintMs": [
+          77,
+          71,
+          76,
+          71,
+          76,
+          72,
+          68
+        ],
+        "openingDriverMs": [
+          393,
+          302,
+          307,
+          339,
+          308,
+          311,
+          338
+        ],
+        "elementsOnOpen": [
+          1303,
+          1303,
+          1303,
+          1303,
+          1303,
+          1303,
+          1303
+        ]
+      }
+    ]
+  }
+}

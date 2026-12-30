@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## rc.24 · mixer headers on demand
+
+[ChannelStripsBar](src/components/ChannelStrip.tsx) reads the mode once. A distant strip keeps its named keyboard target, track color and width. Its empty target stays at the top of the scroll viewport until the shared observer or keyboard focus loads the header and controls. Existing effects, automation and mute state survive a scroll back. [Measured results](../../docs/evidence/rc24/rapid-mixer.json) cover opening the mixer. Visiting all tracks can still create every strip.
+
 The [rc.23 follow-up](../../docs/MIXER_ROUTE_REVERSAL.md#render-block-boundaries) gives a newly connected replacement path one audio block of additional fill time. A separate test input numbers each sample. The probe rejects missing data and records isolated repeated timestamps alongside the waveform measurements.
 
 Both [tuned bass cases](tests/tuned-bass.spec.ts) now set the same editor preferences before navigation. Twelve independent Tactical 808 runs passed with retries disabled. The existing readiness timeout, signal tolerances, welcome flow and shipping code are unchanged.

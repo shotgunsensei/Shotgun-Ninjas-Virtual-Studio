@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+The [rc.23 publication](evidence/rc23/publication.json) checked 1,637 library audio files totaling 401,732,391 bytes. The 34 demos are separate. The rc.24 mixer trial uses the existing generated tone fixture and carries no new samples, presets or licenses.
+
 The [numbered reference input](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) is an in-memory test sequence of exact fractions. No files are distributed or counted as sounds.
 
 The [rc.23 cabinet test](MIXER_ROUTE_REVERSAL.md) creates a single nonzero tap in memory. The input and comparison signal are synthetic and silent at the speakers. There are no new distributable files or inventory entries.

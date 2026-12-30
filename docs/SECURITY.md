@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+The [live editor probe](../artifacts/studio/scripts/check-live-editor.mjs) isolates each browser profile and opens the public editor and gallery in two tabs of that profile. Offline verification uses the same context as installation. The published [FLAC measurement](evidence/rc23/measured-jetty.json) contains the demo hash and signal measurements. No browser profile, local recording or project database is included.
+
 The [sample sequence comparison](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) uses a second input on the test worklet. It reads only a generated counter buffer. Only frame numbers and summary measurements enter the test attachment.
 
 The [rc.23 mixer probe](MIXER_ROUTE_REVERSAL.md) reads synthetic test signals on the existing context. Its attachment contains measurements and timing only. It requests no microphone, recording, network or storage access.
