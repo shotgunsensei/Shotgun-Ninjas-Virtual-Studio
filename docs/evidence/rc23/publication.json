@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-12-30T15:42:06.197Z",
+  "origin": "https://shotgunninjas.studio",
+  "githubMerge": "4931e6c8c6ec0c6ca35f1a8dcc614d9c1c3d86e2",
+  "githubTree": "c1a10eed61583d89430c87c89dc02a6b05f93648",
+  "build": {
+    "version": "4.6.0-rc.23",
+    "revision": "f5661e123bef65b8f49800d2f7b0c8d3811ca091",
+    "builtAt": "2026-12-30T14:14:31.616Z"
+  },
+  "entry": "/assets/index-C00V6iHI.js",
+  "active": 134,
+  "activeSha256": "995807de71400db3047b1a818d28d5f8369b0b894bdb22d04d0c7f0b35dfff1e",
+  "retained": 129,
+  "retainedSha256": "6bbe9363f53b90061d2f965e658607e8729da981c248b6f7202959667cceaeb4",
+  "uniqueBundles": 238,
+  "mediaAndMetadata": 1727,
+  "libraryAudioFiles": 1637,
+  "deliveredBytes": 401732391,
+  "demos": 34
+}

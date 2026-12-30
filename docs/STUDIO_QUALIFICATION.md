@@ -14,6 +14,17 @@ These are release candidates. A successful desktop run does not qualify a phone,
 | rc.14 | [PR 39](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/39) | [Verified files](evidence/rc14/publication.json) | [Five profiles](evidence/rc14/public-browser.json) |
 | rc.15 | [PR 40](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/40) | [Verified files](evidence/rc15/publication.json) | [Five profiles](evidence/rc15/public-browser.json) |
 | rc.16 | [PR 41](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/41) | [Verified files](evidence/rc16/publication.json) | [Five profiles](evidence/rc16/public-browser.json) |
+| rc.23 | [PR 49](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/49) | [Verified files](evidence/rc23/publication.json) | [Five profiles](evidence/rc23/public-browser.json) |
+
+### December 30 · rc.23 on Replit
+
+The [deployed build](https://shotgunninjas.studio/studio-build.json) reported `f5661e1` at verification. Its Git tree matched both merge `4931e6c` and Replit sync `dff92e0`. The [publication check](evidence/rc23/publication.json) covered all 1,727 media and metadata files, 134 current and 129 retained assets, with 238 unique bundles. The retained digest matched the prior rc.17 release.
+
+The first browser probe failed when it tried to add a gallery tab to a single-page profile. After creating a fresh shared context per profile, Chrome 159, Edge 159, Firefox 150 and Chrome touch simulations at 320 and 390 pixels passed the editor and gallery checks. Chrome also installed and verified 104 files offline, froze and thawed a track and exported 13 seconds of stereo FLAC. [Independent decoding](evidence/rc23/measured-jetty.json) measured −6.216 dBTP at 16× for a −6 dBTP ceiling across 624,000 frames at 48 kHz and 24 bits.
+
+All 12 public [project opening checks](../artifacts/studio/tests/project-open.spec.ts) passed on the three desktop browsers. They covered the saved drum edit in a second tab with an isolated-profile control, opening 01 Window Lines with restore on and off, and choosing a project after import, Save as and New. The restore-off trial disconnected after the cache indicator appeared and reopened the renamed copy at 147 BPM.
+
+On a [local staging server](evidence/rc23/verified.json), Chrome and Firefox upgraded two tabs from archived rc.17 to the verified rc.23 files. Both waited for individual consent and preserved the project. The old release notes were dismissed before acceptance. These checks used default cache scheduling. [Desktop Safari](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52696792570/job/163086885182) passed on the source candidate. Native iOS remained unsuccessful and deferred. Physical playback, microphone and Android acceptance remain open.
 
 The rc.12 [sampled bass](evidence/rc12/Hollow-Five.png) was added with MIDI, [frozen](evidence/rc12/Frozen.png), restored and [exported](evidence/rc12/Export.png) on the production site. [Independent decoding](evidence/rc12/Jetty.json) confirmed a 13-second stereo 24-bit FLAC at 48 kHz. The Studio demo plays alongside the new study.
 
