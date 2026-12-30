@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**Archived upgrade test.** On the real rc.23 to rc.24 rehearsal, both Chromium and Firefox timed out after ten seconds waiting for B to display A. A read-only inspection showed two separate records. B held the saved demo and A remained the last-save pointer.
+
 **Dense Mix route changes · rc.24.** With 768 frames at 48 kHz, a single block lasts 16 ms. Five instrumented runs with the old 12 ms lead each showed steps of 0.20 or 0.40. [Fourteen later captures](../../docs/evidence/rc24/route-windows.json) using the revised timing stayed below 0.001513, including the deliberate input ramps. These are signal measurements before physical output.
 
 ## rc.24 · 128 tracks in Dense Mix

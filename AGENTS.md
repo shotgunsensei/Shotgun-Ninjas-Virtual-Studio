@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+For [archived upgrades](docs/PROJECT_OPEN.md#upgrading-from-an-archived-client), keep B distinct from both A and the starter, then save A last. Check the clean tab, the edited tab with restore off and the still-open landing page. Use the old shared selection only for clients predating rc.20.
+
 For [large render blocks](docs/MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24), run mixer-live-transitions.spec.ts once with the ordinary settings and separately with `STUDIO_MIXER_DENSE=1`. Check that the latter captures 768 frames per block and edits the original cabinet after input ends and before the delayed response. Keep the true clock error and missing-sample controls.
 
 ## Large mixer navigation

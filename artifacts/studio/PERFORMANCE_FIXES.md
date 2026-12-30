@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**Archived project selection.** The [upgrade test](tests/pwa-upgrade.spec.ts) reads the predecessor build version in the test runner and gives the second saved project a unique name for modern clients. It exercises both automatic restore settings. No runtime asset, project data format, cache algorithm or audio timing changes.
+
 **Dense Mix edit lead.** [The shared fade scheduler](src/lib/audio/mixerTransitions.ts) allows up to two render blocks for live graph changes when the browser reports large blocks. The observed lead rose from 12 to 32 ms in Dense Mix. This can postpone a live edit by 20 ms. The fade still lasts 12 ms. First connections and the ordinary 128-frame path keep their prior timing.
 
 ## rc.24 · mixer headers on demand

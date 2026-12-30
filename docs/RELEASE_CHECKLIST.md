@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+Use the [archived selection procedure](PROJECT_OPEN.md#upgrading-from-an-archived-client) for rc.23 to rc.24. Check two named songs with automatic restore on, then repeat with an uncommitted B edit and restore off. Retain the rc.17 to rc.23 rehearsal as the historical shared-pointer control.
+
 For live mixer changes, repeat the [standard and Dense Mix windows](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) separately. Inspect both cabinet directions, edit times, threshold failures and any repeated timestamps. A Dense Mix run on a browser that falls back to smaller blocks cannot qualify the 768-frame path.
 
 For rc.24, compare [rapid mixer trials](STUDIO_STRESS.md#rapid-mixer-trial) with the [verified public rc.23 files](evidence/rc23/verified.json). Test both consoles including horizontal scrolling below the header row. Run the waveform probe separately and require desktop Safari. After any new publication generate a new receipt, verify the retained rc.23 digest, and run the public editor and gallery together in a new directory. Keep the rc.23 receipt as historical evidence.
