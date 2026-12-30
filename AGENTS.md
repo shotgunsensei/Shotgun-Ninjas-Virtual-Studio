@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Large mixer navigation
+
+Run mixer-wide-project.spec.ts and mix-chamber-workspace.spec.ts. Keep every channel named and reachable. Pan sideways at the bottom of Mix Chamber and verify an unvisited strip loads without a focus event. Compare [rapid mixer trials](docs/STUDIO_STRESS.md#rapid-mixer-trial) in isolation. Report actual click timing separately from the automation duration.
+
 For [tuned bass](docs/TUNED_808.md), open both playback and offline cases with the same returning-user editor settings. Keep the audio button check. Run the first-visit flow separately in basic-learning.spec.ts with a fresh profile.
 
 ## Current scope and mixer timing

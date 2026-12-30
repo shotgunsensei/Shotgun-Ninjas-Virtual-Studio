@@ -120,6 +120,7 @@ function fxRackEnabledCount(track: Track): number {
 
 export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
   const tracks = useStore((s) => s.project.tracks);
+  const isBeginnerMode = useSettings((s) => s.uiMode === "beginner");
   const buses = useStore((s) => s.project.mixerBuses ?? EMPTY_MIXER_BUSES);
   const selectedTrackId = useStore((s) => s.selectedTrackId);
   const [midiFlashId, setMidiFlashId] = useState<string | null>(null);
@@ -168,6 +169,7 @@ export function ChannelStripsBar({ expanded = false }: { expanded?: boolean }) {
             buses={buses}
             observe={tracks.length > 16}
             initial={index < 4}
+            isBeginnerMode={isBeginnerMode}
             selected={selectedTrackId === t.id}
             midiFlash={midiFlashId === t.id}
             expanded={expanded}
@@ -218,6 +220,7 @@ const ChannelStrip = memo(function ChannelStrip({
   buses,
   observe,
   initial,
+  isBeginnerMode,
   selected,
   midiFlash,
   expanded,
@@ -226,16 +229,16 @@ const ChannelStrip = memo(function ChannelStrip({
   buses: readonly MixerBus[];
   observe: boolean;
   initial: boolean;
+  isBeginnerMode: boolean;
   selected: boolean;
   midiFlash?: boolean;
   expanded: boolean;
 }) {
-  const uiMode = useSettings((s) => s.uiMode);
-  const isBeginnerMode = uiMode === "beginner";
   const [advancedOpen, setAdvancedOpen] = useState(false);
   // Keep every strip's fixed-width anchor for clip-history jumps, tab order
-  // and scroll geometry. Once mounted, controls and portals retain their
-  // state offscreen. Only their visual meter stops sampling.
+  // and scroll geometry. Pin empty anchors vertically so sideways scrolling
+  // below the headers still triggers observation. Once mounted, controls and
+  // portals retain their state offscreen. Only their meter stops sampling.
   const anchor = useRef<HTMLDivElement>(null);
   const deferred = observe && typeof IntersectionObserver !== "undefined";
   const [loaded, setLoaded] = useState(!deferred || initial);
@@ -286,7 +289,7 @@ const ChannelStrip = memo(function ChannelStrip({
       onClick={() => getStore().set({ selectedTrackId: track.id })}
       data-testid={`channel-strip-${track.id}`}
       data-console-channel
-      className={`flex-none w-48 border-r border-border p-2 flex flex-col gap-1.5 cursor-pointer transition-colors duration-75 ${
+      className={`flex-none w-48 border-r border-border p-2 flex flex-col gap-1.5 cursor-pointer transition-colors duration-75 ${!showControls ? "sticky top-0" : ""} ${
         midiFlash
           ? "bg-primary/15 ring-1 ring-inset ring-primary/40"
           : selected
@@ -295,6 +298,7 @@ const ChannelStrip = memo(function ChannelStrip({
       }`}
       style={{ borderTop: `2px solid ${color}` }}
     >
+      {showControls && <>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 min-w-0">
           <span
@@ -319,7 +323,6 @@ const ChannelStrip = memo(function ChannelStrip({
         <span>{kindLabel(track.kind)}</span>
       </div>
 
-      {showControls && <>
       <Select
         value={track.sampleInstrument ? "custom-sample" : melodicPreset ? `factory:${melodicPreset.id}` : track.preset}
         onValueChange={(v) => getStore().applyLegacyPreset(track.id, v as AnyPreset)}

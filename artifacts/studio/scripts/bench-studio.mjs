@@ -59,6 +59,8 @@ const inserts = mode === "playback" && process.env.STUDIO_BENCH_INSERTS === "1";
 result.compressorTracks = inserts ? frequencies.length : 0;
 const synths = mode === "playback" && process.env.STUDIO_BENCH_SYNTHS === "1";
 result.synthTracks = synths ? 8 : 0;
+const rapidMixer = mode === "playback" && process.env.STUDIO_BENCH_RAPID_MIXER === "1";
+if (rapidMixer) result.mixerPauseMs = 1000;
 
 // Four seconds at 12 kHz. Every channel gets one exact, separate frequency.
 function tone(frequency, index) {
@@ -399,7 +401,7 @@ async function playback(page) {
   console.log("playing", result.voices);
   while (performance.now() - began < seconds * 1000) {
     await page.waitForTimeout(
-      Math.min(15000, seconds * 250, Math.max(0, seconds * 1000 - (performance.now() - began))),
+      Math.min(rapidMixer ? 1000 : 15000, seconds * 250, Math.max(0, seconds * 1000 - (performance.now() - began))),
     );
     if (performance.now() - began >= seconds * 1000) break;
     const tick = performance.now();
@@ -426,6 +428,10 @@ async function playback(page) {
       event,
       target: phone ? (open ? "Mixer drawer" : "Mixer backdrop") : (open ? "Show mixer" : "Hide mixer"),
     };
+    // Count descendants after recording both timings, only in the rapid trial.
+    if (rapidMixer && open) {
+      toggle.elements = await page.locator("[data-console-strips] [data-console-channel] *").count();
+    }
     toggles.push(toggle);
     result.signal = await page.evaluate(() => window.measurement);
     save();

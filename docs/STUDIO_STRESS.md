@@ -1,5 +1,11 @@
 # Studio playback, mixer and WAV benchmarks
 
+## Rapid mixer trial
+
+Use the production Studio bundle in desktop Chrome. Set `STUDIO_CHROMIUM_EXECUTABLE_PATH` to the browser, `STUDIO_BENCH_LATENCY=dense`, `STUDIO_BENCH_TRACKS=128`, `STUDIO_BENCH_SYNTHS=1`, `STUDIO_BENCH_INSERTS=0`, `STUDIO_BENCH_SURFACE=desktop` and `STUDIO_BENCH_RAPID_MIXER=1`. Use `STUDIO_BENCH_BUILD` for an archived public directory. Run `node artifacts/studio/scripts/bench-studio.mjs playback 20 trial.json` three times per build with distinct output files. Keep other local runs, exports and builds idle.
+
+The rapid trial waits one second between operations, subject to the remaining playback time. Each opening counts elements **inside** track strips after both timing samples. It excludes the anchors, bus strips and master. Compare the median and maximum opening `paintMs` (event to second animation frame) and `latencyMs` (entire driver operation) separately. Verify every input frequency, clock and underrun total. A shorter interaction probe cannot establish long-session stability. Leave the variable unset for normal stress tests.
+
 ## Short playback and mix checks on responsive layouts
 
 Use a production build with a clean profile. Set STUDIO_CHROMIUM_EXECUTABLE_PATH for installed Chrome, STUDIO_BENCH_LATENCY=dense and STUDIO_BENCH_TRACKS to 8, 16, 32, 64 or 128. STUDIO_BENCH_SURFACE accepts desktop, tablet or phone. Use a new report filename for each run. Do one job at a time with other tabs and local tests closed.

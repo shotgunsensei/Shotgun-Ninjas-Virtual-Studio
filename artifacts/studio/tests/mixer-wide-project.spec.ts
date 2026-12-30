@@ -47,7 +47,12 @@ test("wide mixers defer distant controls and preserve keyboard, automation and e
   await expect(shell.locator("[data-testid^='channel-strip-wide-']")).toHaveCount(40);
   await expect(preset(0)).toBeVisible();
   await expect(preset(39)).toHaveCount(0);
+  // Keep the keyboard and scroll destination without building a distant header.
+  await expect(strip(39)).toHaveAccessibleName("Lane 39 channel controls");
+  await expect(strip(39).locator("*")).toHaveCount(0);
+  expect(await strip(39).evaluate(el => el.offsetWidth)).toBe(await strip(0).evaluate(el => el.offsetWidth));
   await strip(20).focus();
+  await expect(strip(20).getByTitle("Lane 20")).toBeVisible();
   await expect(preset(20)).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(preset(20)).toBeFocused();
@@ -73,4 +78,22 @@ test("wide mixers defer distant controls and preserve keyboard, automation and e
     "aria-pressed",
     "true",
   );
+
+  // A user can pan sideways while looking at the lower half of a tall console.
+  // No focus or scrollIntoView should be needed to mount a new column there.
+  await page.setViewportSize({ width: 1280, height: 550 });
+  await page.getByRole("navigation", { name: "Studio workspaces" })
+    .getByRole("button", { name: "Mix Chamber" }).click();
+  const mixer = page.getByRole("region", { name: "Channel strips" });
+  await expect(mixer).toBeVisible();
+  await expect(strip(39).locator("*")).toHaveCount(0);
+  const offset = await mixer.evaluate(el => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(20);
+  await mixer.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await expect(strip(39).getByTitle("Lane 39")).toBeAttached();
+  await expect(preset(39)).toBeAttached();
+  expect(await mixer.evaluate(el => el.scrollTop)).toBeGreaterThan(20);
 });
