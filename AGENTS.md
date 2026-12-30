@@ -8,6 +8,8 @@ For [rc.22](docs/MIXER_ROUTE_REVERSAL.md), test a scheduled volume ramp through 
 
 ## Native Safari second-tab recovery
 
+Require a fresh blank-page acknowledgement on each simulator launch. Check a stale acknowledgement and a key press without input in the Safari tests. Keep native trusted input and exact text mandatory. Verify both direct and linked tabs with setup confined to A.
+
 Use the [Safari recovery checks](docs/SAFARI_TOUCH.md) on both the title and touch-only paths. Compare the saved pointer, project record and revision before checking the rendered title or first bar. Keep the fresh browser profile negative control in project-open.spec.ts. Do not create a database or copy project data into the second tab to make a check pass.
 
 ## Live mixer route reversals

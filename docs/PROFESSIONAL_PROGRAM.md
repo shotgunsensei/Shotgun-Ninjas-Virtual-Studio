@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[rc.22 qualification](SAFARI_TOUCH.md)** covers simulator readiness and independent text delivery. Maintain the failed check when input is missing. The separate [live filter comparison](MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) measures sustained decay with the existing mixer and no new dependency.
+
 **[Mixer reliability · rc.22](MIXER_ROUTE_REVERSAL.md)** extends the rc.21 routing change without touching persisted projects or hosted services. The verified cases cover a processed source with a plain destination. Two protected processors still use the prior conservative transition. Device listening and iOS recovery are independent gates.
 
 **[Mobile recovery qualification](SAFARI_TOUCH.md)** follows rc.21. Distinguish a missing storage marker, a missing saved record and a rendered project mismatch before changing project recovery. Keep real iOS and independent keyboard checks open until verified.

@@ -3,8 +3,25 @@ import test from "node:test";
 import {
   SafariWaitTimeout, canProbeTouchPersistence, checkDesktopEntry, drumGridSignature, recoveryMismatch,
   finishSafariChecks, observeSimulatorInput, performSimulatorTap, trustedGridTouch,
-  simulatorInputStatus, startSafariSession, trustedControlClick,
+  simulatorInputStatus, simulatorStartupPage, startSafariSession, trustedControlClick,
 } from "./safari-session.mjs";
+
+test("each simulator launch needs a fresh page acknowledgement before session creation", () => {
+  const first = simulatorStartupPage();
+  const retry = simulatorStartupPage();
+  assert.notEqual(first.path, retry.path);
+  assert.equal(first.ready(), false);
+  assert.equal(first.acknowledge("GET", first.path), false);
+  assert.equal(first.acknowledge("GET", first.path + "/ready"), false);
+  assert.equal(first.acknowledge("POST", "/studio"), false);
+  assert.equal(first.ready(), false);
+  assert.equal(first.acknowledge("POST", first.path + "/ready"), true);
+  assert.equal(first.ready(), true);
+  assert.equal(retry.acknowledge("POST", first.path + "/ready"), false);
+  assert.equal(retry.ready(), false);
+  assert.equal(retry.acknowledge("POST", retry.path + "/ready"), true);
+  assert.equal(retry.ready(), true);
+});
 
 test("Safari reopen distinguishes a fresh storage context from a missing or stale project", () => {
   const saved = {
@@ -142,6 +159,14 @@ const expected = "Safari upgrade 18ab";
 const silent = { value: initial, focused: true, events: [] };
 const typed = { value: expected, focused: true, events: [[true, "insertText", expected.length]] };
 const timeout = new SafariWaitTimeout("Timed out waiting for native input for independent field");
+
+test("key events alone cannot qualify typing even if they include beforeinput", () => {
+  const keyboard = { keydown: 1, keypress: 1, keyup: 1, beforeinput: 1, compositionstart: 0 };
+  const observed = { ...silent, keyboard };
+  assert.equal(simulatorInputStatus({ expected, initial, observed }), "unchanged");
+  assert.equal(simulatorInputStatus({ expected, initial, observed: { ...observed, value: expected } }), "unverified");
+  assert.equal(simulatorInputStatus({ expected, initial, observed: { ...typed, keyboard } }), "typed");
+});
 
 function runProbe(observations: unknown[], selector = "#plain-name", failure: Error = timeout) {
   const probe = { expected, initial, initialLength: initial.length };

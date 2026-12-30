@@ -2,6 +2,8 @@
 
 The [Safari test fixture](SAFARI_TOUCH.md) compares a random local marker and test-only project identifiers. It checks the database list before opening an existing database and reads no project body or blobs. The fixture is outside the client build.
 
+The simulator test link keeps an opener only between two runner-owned documents on the same loopback origin. Its fixed path contains no project identifiers or settings. Neither document reads or writes the other window. The key counters store no individual keystrokes.
+
 The [rc.21 mixer probe](MIXER_ROUTE_REVERSAL.md) uses synthetic input inside the browser. No microphone permission, user recording, hosted service, new package or project migration is involved.
 
 [Project opening · rc.20](PROJECT_OPEN.md) keeps an ID on the current browser history entry through one reload. It adds no project data to the URL, server requests or account state. Existing local media and revision checks still apply.

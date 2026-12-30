@@ -1,6 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { readRecoveryState, recoveryMismatch } from "../scripts/safari-session.mjs";
+import {
+  addStudioTabLink, readRecoveryState, readSimulatorField, recoveryMismatch, simulatorInputStatus, watchSimulatorField,
+} from "../scripts/safari-session.mjs";
+
+test("the Safari field observer distinguishes a trusted key from a committed edit", async ({ page }) => {
+  await page.setContent('<input value="Untitled project">');
+  const field = page.locator("input");
+  await field.click();
+  const initial = await field.evaluate(watchSimulatorField);
+  const expected = "Studio 18";
+  await field.press("Shift");
+  const untouched = await field.evaluate(readSimulatorField);
+  expect(untouched.keyboard.keydown).toBe(1);
+  expect(untouched.keyboard.keyup).toBe(1);
+  expect(simulatorInputStatus({ initial, expected, observed: untouched })).toBe("unchanged");
+  await field.pressSequentially(expected);
+  const observed = await field.evaluate(readSimulatorField);
+  expect(observed.keyboard.beforeinput).toBeGreaterThan(0);
+  expect(simulatorInputStatus({ initial, expected, observed })).toBe("typed");
+});
 
 test("a phone-sized second tab reopens the saved drum edit and the recovery probe distinguishes isolated storage", async ({
   page, context, browser,
@@ -9,7 +28,10 @@ test("a phone-sized second tab reopens the saved drum edit and the recovery prob
   const viewport = { width: 390, height: 844 };
   const marker = "recovery-control";
   await page.setViewportSize(viewport);
-  await page.addInitScript((value) => {
+  // Set up only A. No initialization scripts should run in either new tab.
+  await page.route("**/__safari_setup", route => route.fulfill({ contentType: "text/html", body: "<title>Setup</title>" }));
+  await page.goto("/__safari_setup");
+  await page.evaluate((value) => {
     localStorage.setItem("studio.safari.fixture", value);
     localStorage.setItem("studio.settings.v1", JSON.stringify({
       uiMode: "beginner", tutorEnabled: false, autosaveEnabled: false,
@@ -35,6 +57,23 @@ test("a phone-sized second tab reopens the saved drum edit and the recovery prob
   expect(reopened.track).toBeTruthy();
   expect(reopened.track).toBe(saved.track);
   await expect(second.getByTestId("basic-step-kick-0")).toHaveAttribute("aria-pressed", "false");
+
+  await page.bringToFront();
+  await page.evaluate(addStudioTabLink);
+  const link = page.locator("#safari-fixture-new-tab");
+  const studioUrl = new URL("/studio", page.url()).href;
+  await expect(link).toHaveAttribute("href", studioUrl);
+  const popup = page.waitForEvent("popup");
+  await link.click();
+  const linked = await popup;
+  await linked.setViewportSize(viewport);
+  await expect(linked.getByTestId("basic-studio")).toBeVisible();
+  await expect(linked).toHaveURL(studioUrl);
+  const fromLink = await linked.evaluate(readRecoveryState, marker);
+  expect(recoveryMismatch(saved, fromLink)).toBeNull();
+  expect(fromLink.track).toBe(saved.track);
+  await expect(linked.getByTestId("basic-step-kick-0")).toHaveAttribute("aria-pressed", "false");
+  await expect(link).toHaveCount(0);
 
   const isolated = await browser.newContext();
   try {

@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+The [Safari harness](../../docs/SAFARI_TOUCH.md#establish-simulator-readiness) checks page readiness before requesting a simulator session. It records tap preparation separately from action time and counts trusted keyboard events separately from edits.
+
 The [rc.22 waveform check](../../docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) now rejects a missing decay even if every step is small. Five isolated trials matched the reference in both directions. The comparison adds no work to the shipping mixer.
 
 [rc.22](../../docs/MIXER_ROUTE_REVERSAL.md) plans endpoint replacement before removing any live buses. It keeps the existing preference for plain sources and can move the transition to a plain destination. Neither endpoint is eligible if it had or will have inserts or automation of its own.

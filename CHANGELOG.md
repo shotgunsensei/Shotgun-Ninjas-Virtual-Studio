@@ -1,12 +1,13 @@
 # Changelog
 
-## 4.6.0-rc.22 · December 29, 2026 · Local candidate
+## 4.6.0-rc.22 · December 29, 2026 · [Candidate PR #47](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/47)
 
 - [Reversing a mixer route](docs/MIXER_ROUTE_REVERSAL.md) can now keep a source effect or automation lane running when the destination has no inserts or automation. If both ends carry state the mixer still waits for a safe disconnect.
 - The [filter decay test](docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) compares a live return against an uninterrupted reference through two reversals after the input stops.
 
 ## Safari recovery qualification · December 29, 2026
 
+- Verify [simulator startup](docs/SAFARI_TOUCH.md#establish-simulator-readiness) on a blank page and distinguish trusted key events from actual text entry before diagnosing an editor failure.
 - The native test now compares storage across two tabs before checking the reopened song. The browser suite also checks a separate, empty profile. No change to production project storage.
 
 ## 4.6.0-rc.21 · December 29, 2026 · Local candidate

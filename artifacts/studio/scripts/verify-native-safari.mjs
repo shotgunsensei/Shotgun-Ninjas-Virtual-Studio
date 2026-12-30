@@ -9,9 +9,10 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createStaticReleaseHandler, readDeployment } from "./static-release-server.mjs";
 import {
-  SafariWaitTimeout, canProbeTouchPersistence, checkDesktopEntry, drumGridSignature,
+  SafariWaitTimeout, addStudioTabLink, canProbeTouchPersistence, checkDesktopEntry, drumGridSignature,
   finishSafariChecks, observeSimulatorInput,
-  performSimulatorTap, readRecoveryState, recoveryMismatch, startSafariSession, trustedControlClick, trustedGridTouch,
+  performSimulatorTap, readRecoveryState, readSimulatorField, recoveryMismatch, simulatorStartupPage,
+  startSafariSession, trustedControlClick, trustedGridTouch, watchSimulatorField,
 } from "./safari-session.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -109,7 +110,11 @@ async function nativeClick(element, touchOnly = false) {
   if (result.simulator) {
     // Let the dialog settle after scrolling. Centering a moving element and
     // immediately issuing an element click can leave iOS without a tap.
+    const preparation = result.simulator.lastPreparation = { phase: result.phase, step: "scroll" };
+    const preparing = performance.now();
     await execute("arguments[0].scrollIntoView({block:'center',inline:'center',behavior:'instant'})", element);
+    preparation.scrollMs = Math.round(performance.now() - preparing);
+    preparation.step = "hit test";
     // Sample the visible part twice on the page. Two separate SafariDriver
     // commands can take longer than the entire readiness deadline on cold iOS.
     const point = await until("stable iPhone touch target", async () => {
@@ -137,7 +142,8 @@ async function nativeClick(element, touchOnly = false) {
       result.simulator.lastTarget = check;
       return check.stable ? check.next : null;
     }, 60_000, driverStopped.signal);
-    const target = { phase: result.phase, ...point };
+    preparation.step = "ready";
+    const target = { phase: result.phase, preparationMs: Math.round(performance.now() - preparing), ...point };
     (result.touchTargets ??= []).push(target);
     const started = performance.now();
     try {
@@ -168,25 +174,13 @@ async function typeOnSimulator(selector, text, stage) {
   await nativeClick(el);
   await until("native focus for " + stage,
     () => execute("return document.activeElement === arguments[0]", el), 15000, driverStopped.signal);
-  probe.initial = await execute(`
-    const field = arguments[0];
-    window.__typingEvents = [];
-    field.addEventListener("input", e => {
-      window.__typingEvents.push([e.isTrusted, e.inputType, field.value.length]);
-    }, { passive: true });
-    field.setSelectionRange(0, field.value.length);
-    return field.value;
-  `, el);
+  probe.initial = await execute(`return (${watchSimulatorField.toString()})(arguments[0]);`, el);
   probe.initialLength = probe.initial.length;
   try {
     await command("POST", `/element/${el[elementKey]}/value`, { text });
     const blocked = await observeSimulatorInput(selector, probe,
       check => until("native input for " + stage, check, 15000, driverStopped.signal),
-      () => execute(`
-        const field = arguments[0];
-        return { value: field.value, focused: document.activeElement === field,
-          events: window.__typingEvents };
-      `, el));
+      () => execute(`return (${readSimulatorField.toString()})(arguments[0]);`, el));
     if (blocked) return blocked;
     await execute("arguments[0].blur()", el);
     await until("committed name for " + stage,
@@ -236,48 +230,56 @@ async function worker(version) {
   `, version));
 }
 
-async function openSecondTab(activate = click) {
+async function openSecondTab(recovery) {
   const before = await command("GET", "/window/handles");
-  try {
-    const { handle } = await command("POST", "/window/new", { type: "tab" });
-    return handle;
-  } catch (error) {
-    if (!["unknown command", "unsupported operation"].includes(error.driverCode)) throw error;
-    // Older SafariDriver builds lack the New Window endpoint. A real UI click
-    // opens a test-only link and lets Safari apply its normal popup policy.
-    await execute(`
-      const link = document.createElement('a');
-      link.id = 'safari-fixture-new-tab';
-      link.href = 'about:blank';
-      link.target = '_blank';
-      link.textContent = 'Open test tab';
-      link.style = 'position:fixed;top:0;left:0;z-index:2147483647;background:white;color:black';
-      document.body.appendChild(link);
-    `);
-    await activate("#safari-fixture-new-tab");
-    return until("new Safari tab", async () => {
-      const handles = await command("GET", "/window/handles");
-      return handles.find((handle) => !before.includes(handle));
-    });
+  // iOS 18.6 returned a new window without even A's localStorage marker.
+  // Preserve desktop coverage of New Window. Never retry an ambiguous open.
+  if (!result.simulator) {
+    try {
+      recovery.navigation = "new-window";
+      const { handle } = await command("POST", "/window/new", { type: "tab" });
+      return handle;
+    } catch (error) {
+      if (!["unknown command", "unsupported operation"].includes(error.driverCode)) throw error;
+    }
   }
+  recovery.navigation = "studio-link";
+  await execute(`(${addStudioTabLink.toString()})();`);
+  const activate = result.simulator ? touchOnly : click;
+  await activate("#safari-fixture-new-tab");
+  return until("new Safari tab", async () => {
+    const handles = await command("GET", "/window/handles");
+    const added = handles.filter(handle => !before.includes(handle));
+    return added.length === 1 && before.every(handle => handles.includes(handle)) && added[0];
+  });
 }
 
 // Both paths require a new tab to find the exact committed revision. A matching
 // title alone could be a starter, and a missing grid need not mean a lost save.
-async function reopenSavedTab(a, studioUrl, activate = click) {
+async function reopenSavedTab(a, studioUrl) {
   const read = () => executeAsync(`
     const [marker, done] = arguments;
     (${readRecoveryState.toString()})(marker).then(done, error => done({ error: error.name }));
   `, storageMarker);
   const recovery = result.recovery = { savedA: await read() };
   await saveReport();
-  const b = await openSecondTab(activate);
+  const b = await openSecondTab(recovery);
   assert.notEqual(b, a, "Expected a separate Safari tab");
   await switchTab(b);
-  await go(studioUrl);
+  if (recovery.navigation === "new-window") await go(studioUrl);
   await find(testId("basic-studio"));
+  assert.equal(await execute("return location.href"), studioUrl);
   recovery.openedB = await read();
   recovery.mismatch = recoveryMismatch(recovery.savedA, recovery.openedB);
+  if (recovery.mismatch) {
+    // Keep the failure even if A can still see the exact saved version.
+    try {
+      await switchTab(a);
+      recovery.recheckedA = await read();
+    } catch (error) {
+      recovery.recheckError = String(error.message).slice(0, 300);
+    }
+  }
   await saveReport();
   if (recovery.mismatch) throw Error(recovery.mismatch);
   return b;
@@ -360,7 +362,7 @@ async function probeTouchPersistence(proof, { a, studioUrl, previousVersion, ver
   proof.saveAcknowledged = true;
   const oldA = await markDocument();
   phase("reopen in B");
-  const b = await reopenSavedTab(a, studioUrl, touchOnly);
+  const b = await reopenSavedTab(a, studioUrl);
   await worker(previousVersion);
   await readDrumGrid(proof, "openedB", expectedA);
   const oldB = await markDocument();
@@ -400,7 +402,7 @@ async function probeTouchPersistence(proof, { a, studioUrl, previousVersion, ver
   proof.passed = true;
 }
 
-async function launchSimulatorSafari(deviceUDID) {
+async function bootSimulator(deviceUDID) {
   result.phase = "iPhone simulator boot";
   assert.match(deviceUDID, /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i,
     "Set safari:deviceUDID to the selected simulator UUID");
@@ -413,19 +415,6 @@ async function launchSimulatorSafari(deviceUDID) {
   });
   result.simulator.bootMs = Math.round(performance.now() - bootStarted);
   if (boot.stdout.trim()) console.log(boot.stdout.trim());
-
-  // Use the booted device by UDID without rendering a second copy of the
-  // whole display in a Simulator.app window on the shared runner.
-  result.phase = "MobileSafari launch";
-  const launchStarted = performance.now();
-  // On a cold runner, bootstatus can finish before the iOS application
-  // services respond. Bound this startup phase separately from app checks.
-  console.log("Launching MobileSafari on the selected simulator");
-  await execFileAsync("xcrun", ["simctl", "launch", deviceUDID, "com.apple.mobilesafari"], {
-    ...options, timeout: 180_000,
-  });
-  result.simulator.launchMs = Math.round(performance.now() - launchStarted);
-  console.log(`MobileSafari launched in ${result.simulator.launchMs} ms`);
 }
 
 // Measure the same input on a plain document before loading any Studio code.
@@ -550,10 +539,8 @@ try {
   const previousScript = script.replace(`"${version}"`, `"${previousVersion}"`);
   const staticHandler = createStaticReleaseHandler(deployment);
   const failures = [];
-  // A retry must prove that the simulator can render a document before asking
-  // SafariDriver for another session. This route never loads Studio or its SW.
-  const warmup = `/__safari_warmup/${randomUUID()}`;
-  let safariReady = false;
+  // Never load Studio, its settings or its worker on the launch page.
+  let warmup;
   let updated = false;
   result.studioRequests = [];
   server = createServer((req, res) => {
@@ -564,14 +551,14 @@ try {
       }
       if (res.statusCode >= 400 && pathname.startsWith("/assets/")) failures.push({ pathname, status: res.statusCode });
     });
-    if (pathname === warmup) {
+    if (pathname === warmup?.path) {
       return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
-        .end(`<!doctype html><title>Safari startup</title><script>fetch("${warmup}/ready")</script>`);
+        .end(`<!doctype html><title>Safari startup</title><script>fetch("${warmup.path}/ready",{method:"POST"})</script>`);
     }
-    if (pathname === `${warmup}/ready`) {
-      safariReady = true;
+    if (warmup?.acknowledge(req.method, pathname)) {
       return res.writeHead(204, { "cache-control": "no-store" }).end();
     }
+    if (pathname.startsWith("/__safari_warmup/")) return res.writeHead(404).end();
     if (pathname === "/__safari_setup") {
       return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html>
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -621,7 +608,21 @@ try {
   }, readinessTimeoutMs, driverStopped.signal);
   result.driver.readyAfterMs = Math.round(performance.now() - launchStarted);
 
-  if (usesSimulator) await launchSimulatorSafari(capabilities["safari:deviceUDID"]);
+  const launchSafari = async () => {
+    const started = performance.now();
+    warmup = simulatorStartupPage();
+    await execFileAsync("xcrun", ["simctl", "openurl", result.simulator.deviceUDID, origin + warmup.path], {
+      timeout: 180_000, killSignal: "SIGKILL", signal: driverStopped.signal,
+    });
+    await until("MobileSafari to load its startup document", warmup.ready, 60_000, driverStopped.signal);
+    return Math.round(performance.now() - started);
+  };
+  if (usesSimulator) {
+    await bootSimulator(capabilities["safari:deviceUDID"]);
+    result.phase = "MobileSafari launch";
+    result.simulator.launchMs = await launchSafari();
+    console.log(`Simulator startup document answered in ${result.simulator.launchMs} ms`);
+  }
 
   result.phase = "SafariDriver session creation";
   const openSession = () => request("POST", "/session", {
@@ -634,12 +635,7 @@ try {
     result.simulator.firstSessionError = message;
     console.warn("MobileSafari was still starting. Checking a blank document before one more session attempt.", message);
     result.phase = "iPhone simulator cold-start recovery";
-    const started = performance.now();
-    await execFileAsync("xcrun", ["simctl", "openurl", result.simulator.deviceUDID, origin + warmup], {
-      timeout: 90_000, killSignal: "SIGKILL", signal: driverStopped.signal,
-    });
-    await until("MobileSafari to load its startup document", () => safariReady, 60_000, driverStopped.signal);
-    result.simulator.warmupMs = Math.round(performance.now() - started);
+    result.simulator.warmupMs = await launchSafari();
     await until("SafariDriver after simulator startup", async () =>
       (await request("GET", "/status", undefined, statusTimeoutMs))?.ready, readinessTimeoutMs, driverStopped.signal);
     result.phase = "SafariDriver session creation after recovery";

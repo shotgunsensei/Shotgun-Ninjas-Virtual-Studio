@@ -1,5 +1,20 @@
-// A cold iPhone can finish simctl launch while MobileSafari is still
-// starting. Retry only a definite driver rejection before there is a session.
+// A booted simulator can still be showing the home screen. Require a script
+// in a blank document to answer, with a different URL for every launch.
+export function simulatorStartupPage() {
+  const path = "/__safari_warmup/" + crypto.randomUUID();
+  let received = false;
+  return {
+    path,
+    acknowledge(method, pathname) {
+      if (method !== "POST" || pathname !== path + "/ready") return false;
+      received = true;
+      return true;
+    },
+    ready: () => received,
+  };
+}
+
+// Retry only a definite driver rejection before there is a session.
 // A client timeout is ambiguous and must never create a second session.
 export async function startSafariSession(open, simulator, onRetry) {
   try {
@@ -52,6 +67,28 @@ export function trustedControlClick(events) {
 // A clean expiration of the polling loop is distinct from a driver timeout,
 // aborted session, failed command or JavaScript exception.
 export class SafariWaitTimeout extends Error {}
+
+// Executed in the fixture page. Count trusted keyboard activity without
+// logging keys. Only the separate input trace can qualify text entry.
+export function watchSimulatorField(field) {
+  const keyboard = { keydown: 0, keypress: 0, keyup: 0, beforeinput: 0, compositionstart: 0 };
+  const events = [];
+  field.__studioTyping = { keyboard, events };
+  for (const name of Object.keys(keyboard)) {
+    field.addEventListener(name, event => {
+      if (event.isTrusted) keyboard[name]++;
+    }, { passive: true });
+  }
+  field.addEventListener("input", event => {
+    events.push([event.isTrusted, event.inputType, field.value.length]);
+  }, { passive: true });
+  field.setSelectionRange(0, field.value.length);
+  return field.value;
+}
+
+export function readSimulatorField(field) {
+  return { value: field.value, focused: document.activeElement === field, ...field.__studioTyping };
+}
 
 export function simulatorInputStatus({ expected, initial, observed }) {
   if (!observed || !Array.isArray(observed.events)) return "unverified";
@@ -124,6 +161,20 @@ export function drumGridSignature(cells, toggle) {
     if (state !== "true" && state !== "false") throw Error("Missing or invalid drum cell " + id);
     return (state === "true") !== (toggle === id) ? "1" : "0";
   }).join("");
+}
+
+// The fixture owns both documents. Give Safari a user-initiated, same-origin
+// navigation from A, with no project selection, marker or other data in the URL.
+export function addStudioTabLink() {
+  const link = document.createElement("a");
+  link.id = "safari-fixture-new-tab";
+  link.href = location.origin + "/studio";
+  link.target = "_blank";
+  link.rel = "opener";
+  link.textContent = "Open test tab";
+  link.style.cssText = "position:fixed;top:20%;left:20%;z-index:2147483647;background:white;color:black;padding:16px";
+  link.addEventListener("click", () => setTimeout(() => link.remove(), 0), { once: true });
+  document.body.appendChild(link);
 }
 
 // Sent as a self-contained function to the fixture browser. Read only metadata

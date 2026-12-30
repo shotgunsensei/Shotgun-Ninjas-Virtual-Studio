@@ -2,6 +2,14 @@
 
 The [rc.17 device evidence](STUDIO_QUALIFICATION.md#simulator-evidence-after-the-independent-control) separates two failures. One simulator reached playback but delivered no input to either the standalone HTML field or the Studio title. The other produced no click on the blank starter. Neither run reached Save.
 
+## Establish simulator readiness
+
+On [rc.22 desktop Safari](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52645257237/job/162917354154) the two tabs saw the same saved project, track and revision 1. Both updates passed. The [initial iOS 18 job](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52645257237/job/162917354145) booted but stayed on the home screen through the MobileSafari launch deadline. It made no Studio requests. The [iOS 26.5 job](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52645257237/job/162917354095) passed the plain click, saw no input and timed out preparing the onboarding tap. No Studio tap was recorded.
+
+The simulator now opens a blank page served on the runner's loopback address. Its script must acknowledge a fresh URL before the first SafariDriver session. A definite host-startup rejection can still trigger only one new attempt, with a different URL. An old acknowledgement cannot satisfy the next launch. This page loads no editor code, service worker or project. Desktop Safari skips this step.
+
+In the report, check `simulator.launchMs` for the time through acknowledgement. Check `simulator.lastPreparation` for the phase and step when a tap stalls, then `touchTargets` for gestures actually attempted. In `simulator.typing[].observed`, `keyboard` counts trusted key, composition start and beforeinput events without recording individual keys. The independent HTML field and the Studio title must each receive trusted input and the exact expected text. Key counts cannot qualify a rename. [WebKit issue 322938](https://bugs.webkit.org/show_bug.cgi?id=322938) describes a related failure on iOS. The counters distinguish missing keys from keys that reached the field without editing it.
+
 ## When this diagnostic runs
 
 Only the first failure pattern qualifies. SafariDriver must accept Send Keys for the independent field and the first Studio title attempt, in order. Every observation must show focus, the original value and no input events. Both waits must time out at their own assertions. Partial entry, lost focus, a rejected command or a failed starter cannot trigger this diagnostic.
@@ -24,6 +32,10 @@ Each entry in `grids` encodes 16 kick, 16 snare and 16 hat steps in that order. 
 
 The rc.20 iOS 18.6 run acknowledged Save, then timed out waiting for the saved drum track. A screenshot showed the welcome dialog in B. That alone does not identify what happened to the stored project.
 
+The [rc.22 iOS 18.6 retry](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52645257237/job/162921775403) reached playback. Neither field received text. In the separate touch trial, A acknowledged the changed kick and contained the saved record at revision 1. SafariDriver's New Window opened B at the same origin with a different track, no settings marker, no onboarding flag and no last project or Save pointer. This observation cannot establish that A lost a project.
+
+On simulators the harness now uses a single touch on a test link in A to open the same origin's `/studio` in a new tab. The link keeps its opener in this local fixture. Neither tab reads the other tab's window. Desktop still exercises New Window where supported. See `recovery.navigation` for the actual path. A mismatch still fails the check, even if the extra read at `recovery.recheckedA` shows the original saved record. No retry opens a substitute tab.
+
 The native harness now checks both the named and touch-only flows. It places a random marker in local storage on the test setup page. It never copies that marker or the project to B. In the workflow report, compare `recovery.savedA` and `recovery.openedB` before looking at the rendered title or drum grid.
 
 | Observation | Interpretation |
@@ -41,4 +53,4 @@ The first Linux WebKit run left an empty database listed after an aborted open i
 
 ## Verification scope
 
-From `artifacts/studio`, run `pnpm exec tsx --test scripts/safari-session.test.ts`. Run `project-open.spec.ts` in development and on the static build. The new test uses a 390 × 844 viewport, saves a changed kick, compares the project and track after opening a second tab and checks an independent empty browser profile. It passed locally on Chrome and on the Chrome and Firefox static builds. A passing diagnostic cannot qualify title entry, establish the cause of stalled input or qualify physical iPhones.
+From `artifacts/studio`, run `pnpm exec tsx --test scripts/safari-session.test.ts`. Run `project-open.spec.ts` in development and on the static build. At 390 × 844 the test sets up A once, saves a changed kick and checks the saved record, selected track and kick in both a direct tab and a linked tab. It also checks an independent empty browser profile. A passing diagnostic cannot qualify title entry, establish the cause of stalled input or qualify physical iPhones.

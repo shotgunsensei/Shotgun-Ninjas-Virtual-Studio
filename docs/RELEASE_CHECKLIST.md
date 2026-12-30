@@ -72,6 +72,8 @@ Run basic-production.spec.ts on the compiled site. Require one running context d
 
 ## Native Safari input control
 
+Check [simulator startup](SAFARI_TOUCH.md#establish-simulator-readiness) before diagnosing an app timeout. Test stale startup acknowledgements and trusted keys that do not edit a field. Keep each launch, click, input, playback and recovery result separate.
+
 On the selected iOS simulator, compare the plain setup button's trusted event sequence with the Blank Project sequence. The setup document has no Studio imports. Record incomplete gestures and any driver reset errors separately. A passing control alone cannot satisfy onboarding or physical device acceptance.
 
 ## Recovery before worker readiness
