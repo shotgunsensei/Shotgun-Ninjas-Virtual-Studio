@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+For [rc.22](MIXER_ROUTE_REVERSAL.md), run the routing unit and live waveform checks in isolation. Verify that the original processor survives reversal, that the scheduled ramp reaches 0.50 and that the delayed-cleanup constant signal reaches 0.60. Check both protected endpoints and both routing directions. Compare the ringing filter against the untouched channel after the source falls silent.
+
+For [Safari recovery](SAFARI_TOUCH.md), inspect the saved and reopened revision, then verify the title or the entire first drum bar. Run project-open.spec.ts with the independent empty profile. A successful recovery comparison cannot clear a failed native input check.
+
 For [rc.21](MIXER_ROUTE_REVERSAL.md), run the live mixer unit suite and waveform test separately from builds and exports. Check the 0.60 left return, the reverse direction, rapid edits, feedback prevention and disposal. An incomplete capture fails the trial. Verify listening and physical devices independently.
 
 For [rc.20](PROJECT_OPEN.md), open a saved session with restore on and off, change tempo, save, reload and reopen offline. Check sidebar, import, Save as, New, concurrent saves and preservation failures. Repeat on the published build using a fresh profile after an authorized deployment.
@@ -67,6 +71,8 @@ Retain the previous 45916c1 assets and test both open tabs during publication. R
 Run basic-production.spec.ts on the compiled site. Require one running context during audible playback and repeat on mobile WebKit around suspension. Retain 9868526 assets for existing tabs. Roll back to the 9868526 static build and its retained assets with Dojo Cloud off if startup regresses. No project migration is involved.
 
 ## Native Safari input control
+
+Check [simulator startup](SAFARI_TOUCH.md#establish-simulator-readiness) before diagnosing an app timeout. Test stale startup acknowledgements, an obscured starter and trusted keys that do not edit a field. Keep each launch, click, input, playback and recovery result separate.
 
 On the selected iOS simulator, compare the plain setup button's trusted event sequence with the Blank Project sequence. The setup document has no Studio imports. Record incomplete gestures and any driver reset errors separately. A passing control alone cannot satisfy onboarding or physical device acceptance.
 

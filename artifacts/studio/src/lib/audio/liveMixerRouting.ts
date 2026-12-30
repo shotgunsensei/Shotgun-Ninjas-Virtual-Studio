@@ -149,20 +149,11 @@ export class LiveMixerRouting {
     const plan = planMixerDelayCompensation(this.routing, context.sampleRate);
     this.setMasterLatency?.(plan.masterLatencySamples ? plan.masterLatencySamples / context.sampleRate : 0);
     const nextBuses = new Map(this.routing.buses.map(bus => [bus.id, bus]));
-    const replaced: LiveBus[] = [];
+    const replaced = context.state === "running" ? this.reversalReplacements(previous, nextBuses) : new Set<LiveBus>();
     let automationChanged = false;
     for (const [id, node] of this.buses) {
       const next = nextBuses.get(id);
-      if (next) {
-        if (context.state !== "running" || !this.reversesLivePath(node, next)) continue;
-        // A plain bus has no effect history or scheduled automation to lose.
-        // Recreate only this source so the reverse edge can start immediately
-        // without feeding the old graph back into itself while it fades.
-        const old = previous.find(bus => bus.id === id);
-        if (old?.inserts?.length || old?.automationLanes?.length ||
-            next.inserts?.length || next.automationLanes?.length) continue;
-        replaced.push(node);
-      }
+      if (next && !replaced.has(node)) continue;
       if (this.automation.delete(node.processing)) automationChanged = true;
       this.buses.delete(id);
       node.meter?.dispose();
@@ -388,16 +379,36 @@ export class LiveMixerRouting {
     }
   }
 
-  private reversesLivePath(source: LiveBus, bus: MixerBus): boolean {
-    if (bus.outputBusId === undefined && !bus.auxSends) return false;
-    const connected = new Set<LiveBus>();
-    for (const edge of source.edges) if (edge.connected && edge.targetBus) connected.add(edge.targetBus);
-    const reverses = (id: string) => {
-      const target = this.buses.get(id);
-      return !!target && !connected.has(target) && this.closesCycle(source, target);
+  private reversalReplacements(previous: readonly MixerBus[], next: ReadonlyMap<string, MixerBus>): Set<LiveBus> {
+    // Plan before removing anything. A protected source may need a fresh
+    // destination that comes earlier in bus order. Never replace a processor
+    // with insert history or automation on either side of the edit.
+    const replaced = new Set<LiveBus>();
+    const hasState = (bus: MixerBus) => !!(bus.inserts?.length || bus.automationLanes?.length);
+    let retained: Set<string> | undefined;
+    const canReplace = (bus: MixerBus) => {
+      retained ??= new Set(previous.filter(hasState).map(item => item.id));
+      return !retained.has(bus.id) && !hasState(bus);
     };
-    if (bus.outputBusId !== undefined && this.routing.busDryEnabled.has(bus.id) && reverses(bus.outputBusId)) return true;
-    return !!bus.auxSends && Object.keys(bus.auxSends).some(reverses);
+    for (const bus of next.values()) {
+      const source = this.buses.get(bus.id);
+      if (!source || replaced.has(source) || (bus.outputBusId === undefined && !bus.auxSends)) continue;
+      const connected = new Set<LiveBus>();
+      for (const edge of source.edges) if (edge.connected && edge.targetBus) connected.add(edge.targetBus);
+      const destinations = Object.keys(bus.auxSends ?? {});
+      if (bus.outputBusId !== undefined && this.routing.busDryEnabled.has(bus.id)) destinations.push(bus.outputBusId);
+      for (const id of destinations) {
+        const target = this.buses.get(id);
+        if (!target || connected.has(target) || replaced.has(target) || !this.closesCycle(source, target)) continue;
+        if (canReplace(bus)) {
+          replaced.add(source);
+          break;
+        }
+        const destination = next.get(id);
+        if (destination && canReplace(destination)) replaced.add(target);
+      }
+    }
+    return replaced;
   }
 
   private closesCycle(source: LiveOutput, target: LiveBus | undefined): boolean {

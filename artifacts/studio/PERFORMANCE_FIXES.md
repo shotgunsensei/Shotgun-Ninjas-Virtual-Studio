@@ -1,5 +1,17 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+On the [cold iPhone starter](../../docs/SAFARI_TOUCH.md#linked-tab-evidence-at-3a894a1) the harness prepares the target and the first-click observer in one command. The real touch is still separate and cannot be repeated after an ambiguous result.
+
+The [phone-sized recovery check](../../docs/SAFARI_TOUCH.md#verification-scope) now creates all three tabs at 390 × 844 and reads each window's inner dimensions before accepting its result. This removes the popup resize during navigation.
+
+The [Safari harness](../../docs/SAFARI_TOUCH.md#establish-simulator-readiness) checks page readiness before requesting a simulator session. It records tap preparation separately from action time and counts trusted keyboard events separately from edits.
+
+The [rc.22 waveform check](../../docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) now rejects a missing decay even if every step is small. Five isolated trials matched the reference in both directions. The comparison adds no work to the shipping mixer.
+
+[rc.22](../../docs/MIXER_ROUTE_REVERSAL.md) plans endpoint replacement before removing any live buses. It keeps the existing preference for plain sources and can move the transition to a plain destination. Neither endpoint is eligible if it had or will have inserts or automation of its own.
+
+The [Safari verification harness](../../docs/SAFARI_TOUCH.md) reads metadata and counts the project key in a read-only transaction. No new database read runs in the shipping editor. The probe cannot replace a failed native action or a failed project assertion.
+
 [rc.21](../../docs/MIXER_ROUTE_REVERSAL.md) replaces a plain bus only when the requested direction conflicts with a connected path. Input fades carry the transition. The old output retires after those fades and the mixer retains the existing cleanup mechanism.
 
 [rc.20](../../docs/PROJECT_OPEN.md) takes the explicit project ID before any asynchronous read and skips the shared last-ID lookup for explicit opens and starts with restore disabled. The existing full editor reset and recovery checks remain in place.
