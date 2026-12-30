@@ -1,5 +1,7 @@
 # Studio architecture
 
+A [wrapped track input](AUDIO_ENGINE.md#firefox-clip-playback--rc25) borrows the master's existing zero signal while its voice exists. The master owns the source and each voice owns one connection.
+
 The [rc.25 fade helper](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) stores one optional endpoint on a live gain transition. Routing, insert replacement and mastering comparison share it. It expires with the gain and is absent from saved songs.
 
 The [shared edit start](../artifacts/studio/src/lib/audio/mixerTransitions.ts) covers live routing and insert changes. Delay replacement can still require a later start to fill a compensation line. Cleanup uses the end of the scheduled fade on the same audio clock.

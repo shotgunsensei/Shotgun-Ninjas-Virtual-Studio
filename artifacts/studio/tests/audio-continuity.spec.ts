@@ -109,6 +109,61 @@ test("bypassing a compressor removes its lookahead and re-enabling creates one l
   expect(result).toEqual({ detached: true, shared: true, disposed: true });
 });
 
+test("a wrapped track releases only its own activation connection on removal or failed setup", async ({ page }) => {
+  await page.addInitScript(() => { Reflect.deleteProperty(AudioParam.prototype, "cancelAndHoldAtTime"); });
+  await openRealAudioStudio(page);
+  const result = await page.evaluate(async () => {
+    const { audio } = await import("/src/lib/audio/engine.ts");
+    const { makeTrack } = await import("/src/store.ts");
+    type Link = (destination: object) => unknown;
+    const { masterChain, liveMixer } = audio as unknown as {
+      masterChain: { inputActivationSource: { connect: Link; disconnect: Link } };
+      liveMixer: { attach: (...args: unknown[]) => unknown };
+    };
+    const source = masterChain.inputActivationSource;
+    const { connect, disconnect } = source;
+    const attach = liveMixer.attach;
+    const live = new Set<object>();
+    let added = 0, removed = 0;
+    source.connect = function (input) {
+      const result = connect.call(this, input);
+      live.add(input);
+      added++;
+      return result;
+    };
+    source.disconnect = function (input) {
+      const result = disconnect.call(this, input);
+      if (live.delete(input)) removed++;
+      return result;
+    };
+    const a = makeTrack("vocals", "Remaining", "clean");
+    const b = makeTrack("vocals", "Replaced", "clean");
+    const realize = (track: typeof a) => audio.ensureTrack(track, { mode: "tone", allowHeavy: true });
+    try {
+      realize(a);
+      const first = [...live][0];
+      for (let i = 0; i < 12; i++) {
+        realize(b);
+        realize(b);
+        audio.removeTrack(b.id);
+        if (live.size !== 1 || !live.has(first)) throw Error("A sibling connection changed");
+      }
+      liveMixer.attach = () => { throw Error("Simulated output failure"); };
+      let failed = false;
+      try { realize(b); } catch (e) { failed = (e as Error).message === "Simulated output failure"; }
+      audio.removeTrack(a.id);
+      return { added, removed, failed, remaining: live.size };
+    } finally {
+      liveMixer.attach = attach;
+      source.connect = connect;
+      source.disconnect = disconnect;
+      audio.removeTrack(a.id);
+      audio.removeTrack(b.id);
+    }
+  });
+  expect(result).toEqual({ added: 14, removed: 14, failed: true, remaining: 0 });
+});
+
 test("the last mixer reader releases both stereo analysers and a later reader can reconnect", async ({ page }) => {
   await openRealAudioStudio(page);
   const counts = await page.evaluate(async () => {

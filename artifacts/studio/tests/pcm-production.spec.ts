@@ -1,6 +1,69 @@
 import { expect, test } from "@playwright/test";
+import { instrumentWave } from "./helpers/instrumentWaveFixture";
 
 test.use({ viewport: { width: 1480, height: 940 }, serviceWorkers: "block" });
+
+test("a looping audio clip reaches the master on a wrapped audio context", async ({ page, browserName }) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript((simulate) => {
+    // Exercise the compatibility context in Chromium CI. Firefox uses it naturally.
+    if (simulate) Reflect.deleteProperty(AudioParam.prototype, "cancelAndHoldAtTime");
+    localStorage.setItem("studio.onboardingShown", "1");
+    localStorage.setItem("studio.settings.v1", JSON.stringify({
+      uiMode: "expert", tutorEnabled: false, autosaveEnabled: false, restoreLastProjectOnLaunch: false,
+    }));
+  }, browserName === "chromium");
+
+  const wav = instrumentWave("probe.wav", 2, [500], 4000);
+  const backup = {
+    format: "shotgun-ninjas-studio-project", version: 1,
+    project: {
+      id: "clip-probe", name: "Clip playback", bpm: 120, bars: 1, masterVolume: 0.5,
+      loopEnabled: true, loopStartBeat: 0, loopEndBeat: 4, metronome: false, countIn: false,
+      tracks: [{
+        id: "probe", name: "Probe", kind: "vocals", preset: "clean", volume: 0.7,
+        pan: 0, muted: false, solo: false, armed: false, noteClips: [],
+        fx: { reverb: 0, delay: 0, filter: 1 },
+        audioClips: [{
+          id: "signal", name: wav.name, blobKey: "signal", start: 0, durationSec: 2,
+          mimeType: wav.type, base64: Buffer.from(await wav.arrayBuffer()).toString("base64"),
+        }],
+      }],
+    },
+  };
+  await page.goto("/studio");
+  await page.getByTestId("open-load-dialog").click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"), page.getByTestId("load-project-backup").click(),
+  ]);
+  await chooser.setFiles({
+    name: "probe.snproj.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await page.getByTestId("import-summary-confirm").click();
+  await expect(page.getByTestId("project-name-input")).toHaveValue("Clip playback");
+  const button = (name: string) => page.getByRole("button", { name, exact: true }).first();
+  await button("Tap to Enable Audio").click();
+  expect(await page.evaluate(() => Boolean((window as any).__SN_NATIVE_TONE_CONTEXT__))).toBe(false);
+  await button("Mix Chamber").click();
+  const transport = page.getByRole("group", { name: "Playback controls", exact: true });
+  await transport.getByRole("button", { name: "Play", exact: true }).click();
+  const meter = page.getByRole("meter", { name: "Master output level" }).last();
+  const level = async () => Number((await meter.getAttribute("aria-valuenow")) ?? "-60");
+  const audible = () => expect.poll(level).toBeGreaterThan(-50);
+  await audible();
+  await button("Mute Probe").click();
+  await expect.poll(level).toBe(-60);
+  // Stay muted for a full cycle. The existing loop must return through the fader.
+  await page.waitForTimeout(2100);
+  await button("Mute Probe").click();
+  await audible();
+  await transport.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect.poll(level).toBe(-60);
+  expect(errors).toEqual([]);
+});
+
 test("Vocal Lab loads the PCM processor on demand and captures a timed take on the existing clock", async ({
   page,
 }) => {

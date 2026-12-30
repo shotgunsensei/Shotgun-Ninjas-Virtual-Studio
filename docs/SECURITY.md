@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+[Wrapped clip tests](AUDIO_ENGINE.md#firefox-clip-playback--rc25) use generated PCM and a disposable browser profile. The test-only API change in Chromium stays outside the distribution. No microphone or output recording is required.
+
 The [rc.24 public checks](STUDIO_QUALIFICATION.md#december-30--rc24-on-replit) used separate disposable profiles and test songs. The rc.25 fallback holds one numeric gain in memory and changes no permissions, storage or network access.
 
 The opt-in Dense Mix test selects a local browser profile before Studio starts. It requires no user media, microphone permission or remote storage. The [test evidence](evidence/rc24/route-windows.json) records numerical signal and timing summaries.

@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+[Firefox playback checks](AUDIO_ENGINE.md#firefox-clip-playback--rc25) use a generated 500 Hz technical signal outside the catalog. The recording counts and license inventory remain unchanged.
+
 [rc.24 production](evidence/rc24/publication.json) matched all ten inventories, including 1,637 library recordings. The rc.25 fade trial uses a constant test signal and adds no recordings or sources to those counts.
 
 The [Dense Mix comparison](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) generates the pulse, delay reference, filter input and sample counter in memory. Only numerical measurements are recorded. The ten delivery inventories are unchanged.
