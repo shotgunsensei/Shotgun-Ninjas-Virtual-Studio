@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[rc.23 · live mixer timing](MIXER_ROUTE_REVERSAL.md)** follows the processed return work merged in [PR #47](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/47). It uses the existing delay plan and audio clock. The owner deferred iOS support for this cycle on December 30. Keep the iOS diagnostics and their conclusions separate from desktop acceptance. Desktop Safari stays in scope.
+
 **[rc.22 qualification](SAFARI_TOUCH.md)** covers simulator readiness and independent text delivery. Maintain the failed check when input is missing. The separate [live filter comparison](MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) measures sustained decay with the existing mixer and no new dependency.
 
 **[Mixer reliability · rc.22](MIXER_ROUTE_REVERSAL.md)** extends the rc.21 routing change without touching persisted projects or hosted services. The verified cases cover a processed source with a plain destination. Two protected processors still use the prior conservative transition. Device listening and iOS recovery are independent gates.
@@ -14,7 +16,7 @@
 
 ## Delivery order after the current candidates
 
-1. **Persistence and real devices.** Keep the [recovery checks](LOCAL_VERSIONS.md), trusted-input failures and [published build receipts](STUDIO_QUALIFICATION.md) visible. Require a physical iPhone and Android test covering audio unlock, real input, touch, suspend and resume, local restore, offline startup, PWA update and export. Check Bluetooth and USB MIDI separately.
+1. **Persistence and real devices.** Keep the [recovery checks](LOCAL_VERSIONS.md), trusted-input failures and [published build receipts](STUDIO_QUALIFICATION.md) visible. Test audio unlock, real input, touch, suspend and resume, local restore, offline startup, PWA update and export on physical Android hardware. Require equivalent iPhone acceptance before claiming future iOS support. Check Bluetooth and USB MIDI separately.
 2. **Measured audio and capacity.** Reproduce short reference sessions on target hardware. Test heavy DSP and synth workloads separately from clean loops, then qualify long sessions, memory, latency and export windows. Keep experimental engines external until their reuse terms, timing and recovery pass.
 3. **Recordings and content.** The [current bank search](INSTRUMENT_DISCOVERY.md) adds no recordings. Apply the channel comparison before staging steel-string, muted electric and slap instruments, electromechanical keys, orchestral solos and alternate acoustic kits. Test dynamic layers, releases and the saved mix on the same study. Require musician listening and verified license provenance.
 4. **Timeline and DSP.** Generalize tempo and meter before changing global automation or scheduling scenes. Keep originals in loop takes and swipe comping. Require matched gain, bypass, impulse, delay, automation, live and offline measurements before counting a new processor. Prioritize the pedalboard, multiband processing and monitored voice correction. Avoid counting a preset as an effect.

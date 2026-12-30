@@ -1,5 +1,7 @@
 # Performance Baseline
 
+On [rc.22](../../docs/MIXER_ROUTE_REVERSAL.md), four compressors on a silent parallel bus brought the measured dry output and send from 0.40 and 0.20 down to zero. Both recovered before the settled window. Two other baseline captures missed a block and failed.
+
 The first complete rc.22 built-browser run with the linked tab passed 39 cases and skipped two optional endurance trials. Firefox timed out at 60 seconds resizing that tab. The earlier focused run had passed.
 
 The first [rc.22 iOS 18 run](../../docs/SAFARI_TOUCH.md#establish-simulator-readiness) booted in 77.7 seconds and failed at browser launch. No editor request was recorded.

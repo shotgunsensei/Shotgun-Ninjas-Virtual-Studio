@@ -19,12 +19,26 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     const context = resolveNativeAudioContext();
     const probeScript = URL.createObjectURL(new Blob([`
       class RouteTransitionProbe extends AudioWorkletProcessor {
+        // Reuse storage and copy four quanta per message. Preserve each
+        // original frame number so batching cannot conceal a missing block.
+        frames = new Float64Array(4);
+        count = 0;
         process(inputs, outputs) {
-          const [left, right] = inputs[0];
-          this.port.postMessage({
-            frame: currentFrame, left: left ?? outputs[0][0], right: right ?? outputs[0][1],
-          });
+          const size = outputs[0][0].length;
+          if (!this.left || this.left.length !== size * this.frames.length) {
+            if (this.count) this.flush();
+            this.left = new Float32Array(size * this.frames.length);
+            this.right = new Float32Array(size * this.frames.length);
+          }
+          this.left.set(inputs[0][0] ?? outputs[0][0], this.count * size);
+          this.right.set(inputs[0][1] ?? outputs[0][1], this.count * size);
+          this.frames[this.count++] = currentFrame;
+          if (this.count === this.frames.length) this.flush();
           return true;
+        }
+        flush() {
+          this.port.postMessage({ frames: this.frames, count: this.count, left: this.left, right: this.right });
+          this.count = 0;
         }
       }
       registerProcessor("route-transition-probe", RouteTransitionProbe);
@@ -41,11 +55,16 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     silence.start();
     master.connect(probe);
     probe.connect(context.destination);
-    const samples = new Map<number, { frame: number; left: Float32Array; right: Float32Array }>();
+    const samples: { frame: number; left: Float32Array; right: Float32Array }[] = [];
     let latestFrame = 0;
     probe.port.onmessage = ({ data }) => {
-      samples.set(data.frame, data);
-      latestFrame = Math.max(latestFrame, data.frame);
+      const size = data.left.length / data.frames.length;
+      for (let i = 0; i < data.count; i++) {
+        const frame = data.frames[i];
+        samples.push({ frame, left: data.left.subarray(i * size, (i + 1) * size),
+          right: data.right.subarray(i * size, (i + 1) * size) });
+        latestFrame = frame + size;
+      }
     };
     const router = new LiveMixerRouting(() => master);
     // DC makes an edit-induced step distinct from each sample of the source.
@@ -69,36 +88,41 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     const analyze = (start: number, end: number, compareTail = false) => {
       const first = Math.floor(start * context.sampleRate);
       const last = Math.ceil(end * context.sampleRate);
-      let previous: number[] | undefined;
+      const previous = [0, 0];
       let peakJump = 0;
+      const minimum = [Infinity, Infinity];
+      const maximum = [-Infinity, -Infinity];
       let maxError = 0;
       let lateReferencePeak = 0;
       let samplesSeen = 0;
       const settled = [0, 0];
       let settledCount = 0;
       let previousFrame: number | undefined;
-      for (const block of [...samples.values()].sort((a, b) => a.frame - b.frame)) {
+      for (const block of samples) {
         for (let i = Math.max(0, first - block.frame); i < Math.min(block.left.length, last - block.frame); i++) {
           const frame = block.frame + i;
           if (previousFrame !== undefined && frame !== previousFrame + 1) throw new Error(`Discontinuous audio probe capture from ${previousFrame} to ${frame}.`);
-          const values = [block.left[i], block.right[i]];
+          const settling = frame >= last - context.sampleRate * 0.012;
+          for (let side = 0; side < 2; side++) {
+            const value = side === 0 ? block.left[i] : block.right[i];
+            minimum[side] = Math.min(minimum[side], value);
+            maximum[side] = Math.max(maximum[side], value);
+            if (samplesSeen) peakJump = Math.max(peakJump, Math.abs(value - previous[side]));
+            if (settling) settled[side] += value;
+            previous[side] = value;
+          }
           if (compareTail) {
-            maxError = Math.max(maxError, Math.abs(values[0] - values[1]));
-            if (frame >= last - context.sampleRate * 0.03) lateReferencePeak = Math.max(lateReferencePeak, Math.abs(values[1]));
+            maxError = Math.max(maxError, Math.abs(block.left[i] - block.right[i]));
+            if (frame >= last - context.sampleRate * 0.03) lateReferencePeak = Math.max(lateReferencePeak, Math.abs(block.right[i]));
           }
-          if (previous) for (let side = 0; side < 2; side++) peakJump = Math.max(peakJump, Math.abs(values[side] - previous[side]));
-          if (frame >= last - context.sampleRate * 0.012) {
-            for (let side = 0; side < 2; side++) settled[side] += values[side];
-            settledCount++;
-          }
+          if (settling) settledCount++;
           samplesSeen++;
-          previous = values;
           previousFrame = frame;
         }
       }
       if (samplesSeen !== last - first || !settledCount) throw new Error("The audio probe capture was incomplete.");
       return {
-        peakJump, settled: settled.map((sum) => sum / settledCount),
+        peakJump, minimum, maximum, settled: settled.map((sum) => sum / settledCount),
         tail: compareTail ? { maxError, lateReferencePeak, samplesSeen } : undefined,
       };
     };
@@ -119,49 +143,86 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     const hp = { id: "hp", kind: "highpass" as const, enabled: true, frequency: 450 };
     const lp = { id: "lp", kind: "lowpass" as const, enabled: true, frequency: 2_000 };
 
-    // Only the ringing filter can feed the left channel during these edits.
+    // Only the stored processor history can feed the left channel during these edits.
     // Mirror the post-pan half-level send on the right, outside the router.
-    const ringingReturn = async () => {
+    const ringingReturn = async (kind: "filter" | "cabinet") => {
       source.offset.setValueAtTime(0, context.currentTime);
       await waitUntil(context.currentTime + 0.04);
       const filter = { ...lp, frequency: 25, q: 18 };
-      const ringingAux = { ...aux, pan: -1, inserts: [filter] };
+      // One unit tap lets a plain DelayNode serve as an independent reference
+      // for the convolver, even after all live input has stopped.
+      const responseRate = Math.min(context.sampleRate, 96_000);
+      const tap = Math.round(0.075 * responseRate);
+      const taps = new Uint8Array((tap + 16) * 4);
+      new DataView(taps.buffer).setFloat32(tap * 4, 1, true);
+      const cabinet = { id: "cab", kind: "cabinet" as const, enabled: true, response: {
+        name: "single-tap.wav", sampleRate: responseRate, channels: 1 as const,
+        samples: btoa(String.fromCharCode(...taps)),
+      } };
+      const ringingAux = { ...aux, pan: -1, inserts: [kind === "filter" ? filter : cabinet] };
       const refPan = context.createStereoPanner();
       refPan.pan.value = 1;
       const send = context.createGain();
       send.gain.value = 0.5;
-      const reference = context.createBiquadFilter();
-      reference.type = "lowpass";
-      reference.frequency.value = filter.frequency;
-      reference.Q.value = filter.q;
+      const reference = kind === "filter" ? context.createBiquadFilter() : context.createDelay(0.1);
+      if ("delayTime" in reference) reference.delayTime.value = tap / responseRate;
+      else {
+        reference.type = "lowpass";
+        reference.frequency.value = filter.frequency;
+        reference.Q.value = filter.q;
+      }
       trackPan.connect(refPan).connect(send).connect(reference).connect(master);
       const requireRoute = (from: string, to: string) => {
         const target = router.buses.get(to);
         for (const edge of router.buses.get(from)!.edges) {
           if (target && edge.targetBus === target && edge.desired && edge.connected) return;
         }
-        throw new Error(`Missing live route from ${from} to ${to} during filter decay.`);
+        throw new Error(`Missing live route from ${from} to ${to} during ${kind} decay.`);
       };
       try {
         const sending = { ...group, auxSends: { [aux.id]: 0.5 } };
-        router.configure([sending, ringingAux], [throughGroup]);
+        const forward = () => router.configure([sending, ringingAux], [throughGroup]);
+        const reverse = () => router.configure([group, { ...ringingAux, outputBusId: group.id }], [throughBoth]);
+        forward();
+        if (kind === "cabinet") {
+          const processor = router.buses.get(aux.id)!.processing;
+          const measurements = [];
+          for (const [from, to, change] of [[group.id, aux.id, reverse], [aux.id, group.id, forward]] as const) {
+            const off = context.currentTime + 0.1;
+            source.offset.setValueAtTime(0, off - 0.02);
+            source.offset.linearRampToValueAtTime(0.2 * Math.SQRT2, off - 0.017);
+            source.offset.setValueAtTime(0.2 * Math.SQRT2, off - 0.003);
+            source.offset.linearRampToValueAtTime(0, off);
+            await waitUntil(off + 0.015);
+            requireRoute(from, to);
+            change();
+            if (context.currentTime >= off + 0.055) throw Error("Missed the cabinet edit window");
+            if (router.buses.get(aux.id)?.processing !== processor) throw Error("Replaced the cabinet processor");
+            await waitUntil(off + 0.1);
+            requireRoute(to, from);
+            measurements.push(analyze(off + 0.005, off + 0.082, true));
+          }
+          router.configure([], [track]);
+          await waitUntil(context.currentTime + 0.1);
+          return measurements;
+        }
         const off = context.currentTime + 0.1;
         source.offset.setValueAtTime(0.2 * Math.SQRT2, off - 0.02);
         source.offset.setValueAtTime(0, off);
         await waitUntil(off + 0.015);
         requireRoute(group.id, aux.id);
         const editTime = context.currentTime;
-        router.configure([group, { ...ringingAux, outputBusId: group.id }], [throughBoth]);
+        reverse();
         await waitUntil(editTime + 0.06);
         requireRoute(aux.id, group.id);
         const returnTime = context.currentTime;
-        router.configure([sending, ringingAux], [throughGroup]);
+        forward();
         await waitUntil(returnTime + 0.08);
         requireRoute(group.id, aux.id);
         const measurement = analyze(editTime - 0.005, returnTime + 0.07, true);
         router.configure([], [track]);
         await waitUntil(context.currentTime + 0.1);
-        return measurement;
+        return [measurement];
       } finally {
         trackPan.disconnect(refPan);
         refPan.disconnect();
@@ -207,11 +268,39 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
         }
         router.configure([], [track]);
       });
+      // A second track changes the latency plan but contributes no signal.
+      // The existing dry path and send must stay flat as their delays fill.
+      const parallel = { ...group, id: "parallel", auxSends: { [aux.id]: 1 } };
+      const other = { ...track, id: "silent", outputBusId: parallel.id };
+      const inserts = Array.from({ length: 4 }, (_, i) => ({
+        id: "compressor-" + i, kind: "compressor" as const, enabled: true, threshold: -24, ratio: 4,
+      }));
+      const setCount = (count: number) => router.configure([
+        group, aux, { ...parallel, inserts: inserts.slice(0, count) },
+      ], [throughBoth, other]);
+      await edit("parallel setup", () => setCount(0));
+      for (const count of [4, 1, 0]) {
+        await edit("parallel " + count, () => setCount(count));
+      }
+      const burst = context.currentTime;
+      setCount(4);
+      await waitUntil(burst + 0.014);
+      setCount(1);
+      await waitUntil(context.currentTime + 0.018);
+      setCount(4);
+      await waitUntil(context.currentTime + 0.08);
+      results["parallel burst"] = analyze(burst - 0.005, latestFrame / context.sampleRate - 0.01);
+      await edit("parallel reset", () => setCount(0));
+      await edit("parallel removal", () => router.configure([], [track]));
       return {
+        sampleRate: context.sampleRate,
+        baseLatency: context.baseLatency,
+        blockFrames: [...new Set(samples.map(block => block.left.length))],
         results,
         remainingRoutes: [...router.tracks][0].edges.size,
         retiringBuses: router.retiringBuses.size,
-        ringing: await ringingReturn(),
+        ringing: (await ringingReturn("filter"))[0],
+        cabinet: await ringingReturn("cabinet"),
         retiringAfterTail: router.retiringBuses.size,
       };
     } finally {
@@ -229,6 +318,20 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
   });
 
   await testInfo.attach("hot-mixer-pcm", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
+  for (const count of [4, 1, 0, "burst", "reset"]) {
+    const measured = results.results["parallel " + count];
+    for (const side of [0, 1]) {
+      const level = side === 0 ? 0.4 : 0.2;
+      expect(measured.minimum[side], `parallel ${count} minimum, channel ${side}`).toBeCloseTo(level, 3);
+      expect(measured.maximum[side], `parallel ${count} maximum, channel ${side}`).toBeCloseTo(level, 3);
+    }
+  }
+  expect(results.cabinet).toHaveLength(2);
+  for (const measurement of results.cabinet) {
+    expect(measurement.tail!.lateReferencePeak).toBeCloseTo(0.2, 3);
+    expect(measurement.tail!.maxError).toBeLessThan(0.0001);
+    expect(measurement.peakJump).toBeLessThan(0.004);
+  }
   expect(results.ringing.tail!.lateReferencePeak).toBeGreaterThan(0.02);
   expect(results.ringing.tail!.maxError).toBeLessThan(0.0001);
   expect(results.ringing.peakJump).toBeLessThan(0.004);

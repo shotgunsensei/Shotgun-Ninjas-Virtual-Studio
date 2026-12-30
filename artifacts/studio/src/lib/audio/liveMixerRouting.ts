@@ -280,12 +280,14 @@ export class LiveMixerRouting {
       byRole.set(edge.sendId, sameRole);
     }
     for (const spec of specs) {
-      const existing = byRole.get(spec.sendId)?.find((edge) => edge.target === spec.target && edge.latency === spec.latency &&
+      const previous = byRole.get(spec.sendId);
+      const existing = previous?.find((edge) => edge.target === spec.target && edge.latency === spec.latency &&
         edge.sourceTap === spec.sourceTap);
       if (existing) {
         existing.desired = true;
         if (existing.connected && existing.fade.to !== 1) {
-          setMixerFade(existing.gate.gain, existing.fade, 1, Math.max(now, fadeAt), hot ? undefined : 0);
+          const aligned = hot && this.alignDelayChange(source, existing, previous, fadeAt);
+          if (!aligned) setMixerFade(existing.gate.gain, existing.fade, 1, Math.max(now, fadeAt), hot ? undefined : 0);
         }
         if (existing.sendLevel && !spec.automated && !existing.automated && existing.level !== spec.level) {
           const gain = existing.sendLevel.gain;
@@ -311,14 +313,39 @@ export class LiveMixerRouting {
         delay.delayTime.value = spec.latency;
         delay.connect(sendLevel ?? gate);
       }
-      source.edges.add({ ...spec, gate, sendLevel, delay, connectAtFullLevel, fade: createMixerFade(gate.gain.value),
-        desired: true, connected: false, untrack: trackAudioResource(sendLevel ? "live-mixer-send" : "live-mixer-output") });
+      const edge = { ...spec, gate, sendLevel, delay, connectAtFullLevel, fade: createMixerFade(gate.gain.value),
+        desired: true, connected: false, untrack: trackAudioResource(sendLevel ? "live-mixer-send" : "live-mixer-output") };
+      source.edges.add(edge);
+      if (!connectAtFullLevel) this.alignDelayChange(source, edge, previous, fadeAt);
     }
     for (const edge of source.edges) {
       if (edge.desired) continue;
       if (!hot || !edge.connected || mixerFadeValue(edge.fade, now) === 0) this.disposeEdge(source, edge);
       else if (edge.fade.to !== 0) setMixerFade(edge.gate.gain, edge.fade, 0, Math.max(now, fadeAt));
     }
+  }
+
+  // A compensation delay can outlast the normal edit lead. Only an already
+  // connected route with identical endpoints can start filling here. Topology
+  // changes still wait for reconcile and its feedback guard.
+  private alignDelayChange(source: LiveOutput, next: LiveEdge, previous: LiveEdge[] | undefined, fadeAt: number): boolean {
+    const matches = previous?.filter(edge => edge.connected && edge.target === next.target && edge.sourceTap === next.sourceTap);
+    if (!matches?.some(edge => edge.latency !== next.latency)) return false;
+    const reuse = next.connected;
+    if (!reuse) {
+      if (this.closesCycle(source, next.targetBus)) return false;
+      this.connectEdge(source, next, fadeAt);
+    }
+    const now = source.output.context.currentTime;
+    const start = reuse ? Math.max(fadeAt, now) : next.fade.start;
+    for (const edge of matches) {
+      // An undo can arrive mid-fade. Hold the entire audible mix at its
+      // current weights until the replacement can contribute a sample.
+      const level = mixerFadeValue(edge.fade, now);
+      setMixerFade(edge.gate.gain, edge.fade, level, now, 0);
+      setMixerFade(edge.gate.gain, edge.fade, edge === next ? 1 : 0, start);
+    }
+    return true;
   }
 
   private connectEdge(source: LiveOutput, edge: LiveEdge, fadeAt = source.output.context.currentTime): void {

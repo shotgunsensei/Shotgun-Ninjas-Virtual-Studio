@@ -1,5 +1,7 @@
 # Studio audio engine
 
+[rc.23](MIXER_ROUTE_REVERSAL.md) starts both sides of the 12 ms crossfade at the later of the mixer edit time and the new delay’s first available output. A connected delay can be reused on undo. Initial playback, compressor lookahead, offline rendering and the shared clock are unchanged.
+
 [rc.22](MIXER_ROUTE_REVERSAL.md) keeps scheduled source automation and active inserts on their original processor when a conflicting route can instead use a new plain destination. The lead, fades, master clock and offline rendering remain unchanged.
 
 [Mixer edits · rc.21](MIXER_ROUTE_REVERSAL.md) use the live context’s reported base latency, capped at 12 ms, to schedule gate fades. Compressor and cabinet warm-up can require longer. No extra buffer enters the signal path. New track attachment and offline processing stay immediate.

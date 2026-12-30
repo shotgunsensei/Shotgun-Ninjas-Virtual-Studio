@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For [rc.23](MIXER_ROUTE_REVERSAL.md), verify the full level range during parallel compressor edits, undo during a fade, delayed cleanup and a cabinet tail in both directions. Keep any missing frames in the report. Run desktop Safari independently. The owner deferred iOS support for this cycle, so a failed iOS diagnostic stays failed without blocking desktop integration.
+
 For [rc.22](MIXER_ROUTE_REVERSAL.md), run the routing unit and live waveform checks in isolation. Verify that the original processor survives reversal, that the scheduled ramp reaches 0.50 and that the delayed-cleanup constant signal reaches 0.60. Check both protected endpoints and both routing directions. Compare the ringing filter against the untouched channel after the source falls silent.
 
 For [Safari recovery](SAFARI_TOUCH.md), inspect the saved and reopened revision, then verify the title or the entire first drum bar. Run project-open.spec.ts with the independent empty profile. A successful recovery comparison cannot clear a failed native input check.
@@ -58,7 +60,7 @@ Before testing a downgrade, save a sample-inclusive portable copy of each open b
 
 **[Shogun Grand · rc.2](SHOGUN_GRAND.md)** — Run the manifest verifier with both WAVs. Check invalid file recovery, removal and offline reopening, the seven gallery sizes and MOD. Compare live build time, commit tree, active and retained hashes. Keep physical devices and independent Safari controls separate.
 
-For 4.6 candidates verify studio-build.json, version, merged tree, retained assets and two-tab updates. Follow the [program checks and rollback](PROFESSIONAL_PROGRAM.md). A failed independent simulator control remains a failed check. Keep the iPhone gate open.
+For 4.6 candidates verify studio-build.json, version, merged tree, retained assets and two-tab updates. Follow the [program checks and rollback](PROFESSIONAL_PROGRAM.md). A failed independent simulator control remains a failed check. Require the iPhone checks before claiming iOS support.
 
 ## Long mix release and rollback
 

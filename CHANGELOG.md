@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.6.0-rc.23 · December 30, 2026
+
+- Kept a playing track and its send audible while a longer compensation delay fills after a compressor change on a parallel path.
+- Added [continuous level and cabinet decay checks](docs/MIXER_ROUTE_REVERSAL.md). iOS support is deferred for this cycle.
+
 ## 4.6.0-rc.22 · December 29, 2026 · [Candidate PR #47](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/47)
 
 - [Reversing a mixer route](docs/MIXER_ROUTE_REVERSAL.md) can now keep a source effect or automation lane running when the destination has no inserts or automation. If both ends carry state the mixer still waits for a safe disconnect.
