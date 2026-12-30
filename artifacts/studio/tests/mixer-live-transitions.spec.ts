@@ -29,15 +29,17 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
             if (this.count) this.flush();
             this.left = new Float32Array(size * this.frames.length);
             this.right = new Float32Array(size * this.frames.length);
+            this.index = new Float32Array(size * this.frames.length);
           }
           this.left.set(inputs[0][0] ?? outputs[0][0], this.count * size);
           this.right.set(inputs[0][1] ?? outputs[0][1], this.count * size);
+          this.index.set(inputs[1][0] ?? outputs[0][0], this.count * size);
           this.frames[this.count++] = currentFrame;
           if (this.count === this.frames.length) this.flush();
           return true;
         }
         flush() {
-          this.port.postMessage({ frames: this.frames, count: this.count, left: this.left, right: this.right });
+          this.port.postMessage({ frames: this.frames, count: this.count, left: this.left, right: this.right, index: this.index });
           this.count = 0;
         }
       }
@@ -46,7 +48,7 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     try { await context.audioWorklet.addModule(probeScript); } finally { URL.revokeObjectURL(probeScript); }
 
     const probe = new AudioWorkletNode(context, "route-transition-probe", {
-      channelCount: 2, channelCountMode: "explicit", outputChannelCount: [2],
+      numberOfInputs: 2, channelCount: 2, channelCountMode: "explicit", outputChannelCount: [2],
     });
     const master = context.createGain();
     const silence = context.createConstantSource();
@@ -54,13 +56,51 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     silence.connect(master);
     silence.start();
     master.connect(probe);
+    // Chrome can repeat currentFrame for a quantum even when samples advance.
+    // Number every sample on a separate probe input using exact binary fractions.
+    // This source shares the Studio clock and never enters the mix or speakers.
+    const scale = 2 ** 22;
+    const sequence = context.createBuffer(1, 10 * context.sampleRate, context.sampleRate);
+    const channel = sequence.getChannelData(0);
+    for (let i = 0; i < channel.length; i++) channel[i] = (i + 1) / scale;
+    const counter = context.createBufferSource();
+    counter.buffer = sequence;
+    counter.connect(probe, 0, 1);
+    const quantum = (context as BaseAudioContext & { renderQuantumSize?: number }).renderQuantumSize ?? 128;
+    const origin = Math.ceil((context.currentTime + 0.05) * context.sampleRate / quantum) * quantum;
+    counter.start(origin / context.sampleRate);
     probe.connect(context.destination);
     const samples: { frame: number; left: Float32Array; right: Float32Array }[] = [];
-    let latestFrame = 0;
+    const repeatedTimestamps: { reported: number; frame: number }[] = [];
+    let latestFrame = origin;
+    let previousReported: number | undefined;
+    let awaitingConfirmation = false;
+    let captureError: Error | undefined;
     probe.port.onmessage = ({ data }) => {
+      if (captureError) return;
       const size = data.left.length / data.frames.length;
       for (let i = 0; i < data.count; i++) {
-        const frame = data.frames[i];
+        const reported = data.frames[i];
+        if (!samples.length && reported < origin && data.index[i * size] === 0) continue;
+        const frame = origin + data.index[i * size] * scale - 1;
+        for (let j = 0; j < size; j++) {
+          const observed = origin + data.index[i * size + j] * scale - 1;
+          if (observed !== latestFrame + j) {
+            captureError = Error(`Discontinuous probe samples. Expected ${latestFrame + j}, received ${observed} at clock ${reported}.`);
+            return;
+          }
+        }
+        // Only accept one repeated timestamp between two matching readings.
+        // Never synthesize, drop, sort or replace any of the captured samples.
+        if (reported !== frame) {
+          if (awaitingConfirmation || reported !== previousReported || reported + size !== frame) {
+            captureError = Error(`Unexpected probe clock ${reported} at sample ${frame}.`);
+            return;
+          }
+          repeatedTimestamps.push({ reported, frame });
+        }
+        awaitingConfirmation = reported !== frame;
+        previousReported = reported;
         samples.push({ frame, left: data.left.subarray(i * size, (i + 1) * size),
           right: data.right.subarray(i * size, (i + 1) * size) });
         latestFrame = frame + size;
@@ -80,10 +120,12 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     const waitUntil = async (at: number) => {
       const endFrame = Math.ceil(at * context.sampleRate);
       const deadline = performance.now() + 4_000;
-      while (latestFrame < endFrame) {
+      while (latestFrame < endFrame || awaitingConfirmation) {
+        if (captureError) throw captureError;
         if (performance.now() > deadline) throw new Error("Audio worklet did not deliver the transition window.");
         await new Promise((resolve) => setTimeout(resolve, 5));
       }
+      if (captureError) throw captureError;
     };
     const analyze = (start: number, end: number, compareTail = false) => {
       const first = Math.floor(start * context.sampleRate);
@@ -296,6 +338,7 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
         sampleRate: context.sampleRate,
         baseLatency: context.baseLatency,
         blockFrames: [...new Set(samples.map(block => block.left.length))],
+        repeatedTimestamps,
         results,
         remainingRoutes: [...router.tracks][0].edges.size,
         retiringBuses: router.retiringBuses.size,
@@ -309,6 +352,8 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
       source.stop();
       source.disconnect();
       trackPan.disconnect();
+      counter.stop();
+      counter.disconnect();
       silence.stop();
       silence.disconnect();
       master.disconnect();
@@ -318,6 +363,11 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
   });
 
   await testInfo.attach("hot-mixer-pcm", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
+  if (results.repeatedTimestamps.length) {
+    const description = JSON.stringify(results.repeatedTimestamps);
+    testInfo.annotations.push({ type: "Repeated worklet timestamps with continuous samples", description });
+    console.warn("Repeated worklet timestamps with continuous samples", description);
+  }
   for (const count of [4, 1, 0, "burst", "reset"]) {
     const measured = results.results["parallel " + count];
     for (const side of [0, 1]) {

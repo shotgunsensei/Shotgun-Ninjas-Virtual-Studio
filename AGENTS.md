@@ -1,10 +1,14 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+For [tuned bass](docs/TUNED_808.md), open both playback and offline cases with the same returning-user editor settings. Keep the audio button check. Run the first-visit flow separately in basic-learning.spec.ts with a fresh profile.
+
 ## Current scope and mixer timing
 
 The owner deferred iOS support for this cycle. Keep its independent checks and failures visible for future qualification. They do not block desktop work. Continue to require desktop Safari verification.
 
 For [rc.23](docs/MIXER_ROUTE_REVERSAL.md), change the compressor count on a silent parallel path. Check the minimum and maximum on both the dry output and send throughout the edit. Include rapid changes and late cleanup. Verify a delayed cabinet response against a separate delay in both directions.
+
+Retain [the independent sample sequence](docs/MIXER_ROUTE_REVERSAL.md#render-block-boundaries). Report isolated repeated clock readings only with continuous numbered samples and matching readings on both sides. A missing sample, skipped block or unresolved clock error must fail. Cover the default and Dense Mix block sizes.
 
 ## Processed mixer returns
 

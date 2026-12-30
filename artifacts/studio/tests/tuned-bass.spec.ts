@@ -2,17 +2,22 @@ import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-test("linked 808 pitches survive undo, storage and restore and slide on the transport and dry WAV", async ({ page }, testInfo) => {
-  test.setTimeout(75_000);
-  const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
-  await page.setViewportSize({ width: 1480, height: 940 });
+// Both tests need the editor. A fresh profile can open the welcome dialog
+// between mounting the transport and locating its audio button.
+test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("studio.onboardingShown", "1");
     localStorage.setItem("studio.settings.v1", JSON.stringify({
       uiMode: "expert", tutorEnabled: false, restoreLastProjectOnLaunch: false, autosaveEnabled: false,
     }));
   });
+});
+
+test("linked 808 pitches survive undo, storage and restore and slide on the transport and dry WAV", async ({ page }, testInfo) => {
+  test.setTimeout(75_000);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.setViewportSize({ width: 1480, height: 940 });
   await page.goto("/studio", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first().click();
   await page.evaluate(async () => {

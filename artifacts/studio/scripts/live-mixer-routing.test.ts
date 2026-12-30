@@ -50,6 +50,7 @@ class MockContext {
   currentTime = 1;
   baseLatency = 0.01;
   sampleRate = 48_000;
+  renderQuantumSize?: number;
   state = "suspended";
   readonly gains: MockGain[] = [];
   readonly panners: MockPanner[] = [];
@@ -341,8 +342,15 @@ test("live output gates share a bounded start time and an initial attachment sta
   router.dispose();
 });
 
-test("a compensation change holds the matching dry gate through lookahead and cleans up on the audio clock", () => {
+for (const quantum of [undefined, 768]) {
+  test(`compensation holds the dry gate through lookahead and one ${quantum ?? "default"} render block`, () => {
+    checkCompensationTiming(quantum);
+  });
+}
+
+function checkCompensationTiming(quantum?: number) {
   const context = new MockContext();
+  context.renderQuantumSize = quantum;
   context.state = "running";
   const master = context.createGain();
   const source = context.createGain();
@@ -357,7 +365,8 @@ test("a compensation change holds the matching dry gate through lookahead and cl
   plan(4);
   const delayed = [...source.outputs].find(node => node instanceof MockDelay)!;
   const incoming = delayed.onlyOutput() as MockGain;
-  const end = 1 + 4 * 0.006 + MIXER_EDIT_FADE_SECONDS;
+  const blockTime = (quantum ?? 128) / context.sampleRate;
+  const end = 1 + 4 * 0.006 + blockTime + MIXER_EDIT_FADE_SECONDS;
   assert.equal(incoming.gain.lastRampEnd, end);
   assert.equal(original.gain.lastRampEnd, end);
   context.currentTime += 0.005;
@@ -384,7 +393,7 @@ test("a compensation change holds the matching dry gate through lookahead and cl
   // At the midpoint both delays contribute. Reverse them and deliver the
   // original cleanup alarm late, before the new crossfade has ended.
   plan(1);
-  context.currentTime += context.baseLatency + MIXER_EDIT_FADE_SECONDS / 2;
+  context.currentTime += Math.max(context.baseLatency, 0.006 + blockTime) + MIXER_EDIT_FADE_SECONDS / 2;
   plan(4);
   const undoEnd = context.currentTime + context.baseLatency + MIXER_EDIT_FADE_SECONDS;
   assert.equal(incoming.gain.lastRampEnd, undoEnd);
@@ -395,7 +404,12 @@ test("a compensation change holds the matching dry gate through lookahead and cl
   context.currentTime = undoEnd + 0.001;
   context.deliverAlarms();
   assert.equal(source.onlyOutput(), delayed);
+  plan(0);
+  const direct = [...source.outputs].find(node => node instanceof MockGain) as MockGain;
+  const directEnd = context.currentTime + Math.max(context.baseLatency, blockTime) + MIXER_EDIT_FADE_SECONDS;
+  assert.equal(direct.gain.lastRampEnd, directEnd);
+  assert.equal(incoming.gain.lastRampEnd, directEnd);
   router.dispose();
   assert.equal(source.outputs.size, 0);
   assert.equal(delayed.outputs.size, 0);
-});
+}

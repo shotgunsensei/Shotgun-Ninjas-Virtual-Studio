@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+Repeat [the render block controls](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) after probe changes. Require rejection of an omitted block, one corrupt sample number and consecutive clock mismatches. Preserve all earlier incomplete trials in the record.
+
 For [rc.23](MIXER_ROUTE_REVERSAL.md), verify the full level range during parallel compressor edits, undo during a fade, delayed cleanup and a cabinet tail in both directions. Keep any missing frames in the report. Run desktop Safari independently. The owner deferred iOS support for this cycle, so a failed iOS diagnostic stays failed without blocking desktop integration.
 
 For [rc.22](MIXER_ROUTE_REVERSAL.md), run the routing unit and live waveform checks in isolation. Verify that the original processor survives reversal, that the scheduled ramp reaches 0.50 and that the delayed-cleanup constant signal reaches 0.60. Check both protected endpoints and both routing directions. Compare the ringing filter against the untouched channel after the source falls silent.

@@ -26,6 +26,26 @@ To repeat the unedited control in a disposable copy, keep the source and probe a
 
 These synthetic tests isolate gain changes. They cannot establish hardware underrun totals, listening quality or phase behavior with arbitrary musical input.
 
+### Render block boundaries
+
+The original [PR #49 run](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/actions/runs/52692380381) failed three times on repeated worklet timestamps. All earlier gaps and retries above retain their recorded outcomes. A separate diagnostic observed three reported block starts of 148480, 148480 and 148736 while a buffer on the same clock produced samples starting at 148480, 148608 and 148736. There was no missing sample in that observation.
+
+The [live test](../artifacts/studio/tests/mixer-live-transitions.spec.ts) now feeds exact, consecutively numbered samples into an independent second input on the silent worklet. The signal never touches the mix. Check every number in arrival order against the scheduled origin. A single repeated clock reading is recorded in the attachment and annotation only when both surrounding timestamps agree with the continuous sequence. The test fails on any missing, corrupted or repeated sample number or an unresolved clock discrepancy. It never fills gaps or discards blocks.
+
+In a disposable copy, skip posting the 200th block, then separately corrupt sample 36 of that block and subtract one block from the reported clock on blocks 200 and 201. Each control must fail. The three controls failed as intended, including a 128-frame skip from expected 64384 to observed 64512.
+
+This revealed a separate timing defect. During one edit at 48 kHz, the new delay was connected at the clock reading 323584. The mixer scheduled the fade at 324736, exactly 1152 samples later. It lost level at frames 324737 through 324863, then jumped by 0.088194. The audio thread can take a render block to pick up the connection. An added stress loop also caught a send dip. Its first harness incorrectly classified the earlier reversal as a steady signal, so those runs do not count as passes.
+
+For a new replacement path use the later of the ordinary edit lead and the compensation delay plus one render block. A return to zero delay also needs this allowance. At 48 kHz, the default 128 frames take 2.67 ms. Dense Mix measured 768 frames or 16 ms, longer than the 12 ms maximum lead. Existing warm paths, initial attachments and the master latency plan remain unchanged.
+
+| Isolated Windows Chrome 159 trial | Result |
+| --- | --- |
+| Default and Dense Mix timing | Both new timing cases failed before the guard. All 11 routing tests passed with the guard, including direct return, undo and delayed cleanup. |
+| Balanced, 48 kHz | All eight initial runs passed with two isolated repeated timestamps recorded. Five extended runs each added 19 four-compressor addition and removal pairs before the standard edit. All 95 extra pairs passed. Peak adjacent change in the extra pairs stayed below 0.00000039. |
+| Dense Mix, 48 kHz | A dedicated copy measured only the parallel edits, sending each 768-frame block immediately. All four trials with a margin on delayed paths alone dipped on return to direct sound. All seven trials with the direct return covered passed. Six further full Balanced trials passed with one repeated timestamp recorded. |
+
+The extra tests use the same levels, extrema limits and single-clock source. These observations measure a captured signal before hardware output. They cannot establish physical latency or listening quality.
+
 ## Processed returns · rc.22
 
 The mixer now checks both endpoints against their old and requested settings before detaching any bus. On a conflicting connection it still prefers a plain source. Where the source has inserts or automation, it can replace the plain destination. That keeps an existing filter and its scheduled volume curve on the original processor. The new destination receives the incoming crossfade. The old one finishes its output fade and retires. No routing order or delay setting changes in the saved project.
