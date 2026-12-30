@@ -321,26 +321,42 @@ test("reversing between two automated buses preserves both processors and waits 
   router.dispose();
 });
 
-test("live output gates share a bounded start time and an initial attachment stays immediate", () => {
-  const context = new MockContext();
-  context.state = "running";
-  context.baseLatency = 0.25;
-  const master = context.createGain();
-  const source = context.createGain();
-  const router = new LiveMixerRouting(() => master.asAudioNode());
-  const track = { id: "source" } as Track;
-  const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: 0, muted: false };
-  router.attach(track, source.asAudioNode());
-  const original = source.onlyOutput() as MockGain;
-  assert.equal(original.gain.value, 1);
-  assert.equal(original.gain.lastRampEnd, undefined);
-  router.configure([group], [{ ...track, outputBusId: group.id }]);
-  assert.equal(source.outputs.size, 2);
-  for (const output of source.outputs) {
-    assert.equal((output as MockGain).gain.lastRampEnd, context.currentTime + 2 * MIXER_EDIT_FADE_SECONDS);
-  }
-  router.dispose();
-});
+for (const [quantum, baseLatency, lead] of [
+  [undefined, 0.25, MIXER_EDIT_FADE_SECONDS],
+  [128, 0.01, 0.01],
+  [768, 0.08, 0.032],
+  [768, 0.01, 0.01],
+] as const) {
+  test(`initial output is immediate and both live gates wait ${lead}s at ${quantum ?? "default"} frames`, () => {
+    const context = new MockContext();
+    context.state = "running";
+    context.baseLatency = baseLatency;
+    context.renderQuantumSize = quantum;
+    const master = context.createGain();
+    const source = context.createGain();
+    const router = new LiveMixerRouting(() => master.asAudioNode());
+    const track = { id: "source" } as Track;
+    const group: MixerBus = { id: "group", name: "Group", kind: "group", volume: 1, pan: 0, muted: false };
+    router.attach(track, source.asAudioNode());
+    const original = source.onlyOutput() as MockGain;
+    assert.equal(original.gain.value, 1);
+    assert.equal(original.gain.lastRampEnd, undefined);
+    router.configure([group], [{ ...track, outputBusId: group.id }]);
+    assert.equal(source.outputs.size, 2);
+    const end = context.currentTime + lead + MIXER_EDIT_FADE_SECONDS;
+    for (const output of source.outputs) {
+      assert.equal((output as MockGain).gain.lastRampEnd, end);
+    }
+    context.currentTime = end - 0.001;
+    context.deliverAlarms();
+    assert.ok(original.reaches(master));
+    context.currentTime = end + 0.001;
+    context.deliverAlarms();
+    assert.equal(original.outputs.size, 0);
+    assert.equal(source.outputs.size, 1);
+    router.dispose();
+  });
+}
 
 for (const quantum of [undefined, 768]) {
   test(`compensation holds the dry gate through lookahead and one ${quantum ?? "default"} render block`, () => {

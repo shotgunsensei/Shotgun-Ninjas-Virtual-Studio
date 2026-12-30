@@ -29,7 +29,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: APP_VERSION,
     date: "2026-12-30",
-    highlights: ["Open large mixers with less work by loading distant channel headers as you scroll or tab to them."],
+    highlights: [
+      "Open large mixers with less work by loading distant channel headers as you scroll or tab to them.",
+      "Keep audio continuous during live mixer route changes in Dense Mix.",
+    ],
   },
   {
     version: "4.6.0-rc.23",

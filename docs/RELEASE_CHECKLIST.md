@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For live mixer changes, repeat the [standard and Dense Mix windows](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) separately. Inspect both cabinet directions, edit times, threshold failures and any repeated timestamps. A Dense Mix run on a browser that falls back to smaller blocks cannot qualify the 768-frame path.
+
 For rc.24, compare [rapid mixer trials](STUDIO_STRESS.md#rapid-mixer-trial) with the [verified public rc.23 files](evidence/rc23/verified.json). Test both consoles including horizontal scrolling below the header row. Run the waveform probe separately and require desktop Safari. After any new publication generate a new receipt, verify the retained rc.23 digest, and run the public editor and gallery together in a new directory. Keep the rc.23 receipt as historical evidence.
 
 Repeat [the render block controls](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) after probe changes. Require rejection of an omitted block, one corrupt sample number and consecutive clock mismatches. Preserve all earlier incomplete trials in the record.

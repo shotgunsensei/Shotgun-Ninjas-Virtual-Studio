@@ -1,5 +1,7 @@
 # Studio architecture
 
+The [shared edit start](../artifacts/studio/src/lib/audio/mixerTransitions.ts) covers live routing and insert changes. Delay replacement can still require a later start to fill a compensation line. Cleanup uses the end of the scheduled fade on the same audio clock.
+
 **Large mixers (rc.24)** use one UI mode subscription per strip bar. For more than 16 tracks, the first four channels render immediately. A shared observer loads others within one channel width of the viewport. Unvisited channels retain a fixed-width, named focus target pinned vertically until first use. This lets horizontal scrolling trigger observation even below the header row. Focus also loads the controls. Previously loaded strips keep their local state and open effects. Browsers without the observer still render every strip.
 
 For a new [compensation path](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) the live router reads the context's render block size, defaulting to 128 frames when unavailable. It adds the margin to the transition time only. The delay plan and master latency stay unchanged.

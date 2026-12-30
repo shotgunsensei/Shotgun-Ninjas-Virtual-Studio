@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+**Dense Mix edit lead.** [The shared fade scheduler](src/lib/audio/mixerTransitions.ts) allows up to two render blocks for live graph changes when the browser reports large blocks. The observed lead rose from 12 to 32 ms in Dense Mix. This can postpone a live edit by 20 ms. The fade still lasts 12 ms. First connections and the ordinary 128-frame path keep their prior timing.
+
 ## rc.24 · mixer headers on demand
 
 [ChannelStripsBar](src/components/ChannelStrip.tsx) reads the mode once. A distant strip keeps its named keyboard target, track color and width. Its empty target stays at the top of the scroll viewport until the shared observer or keyboard focus loads the header and controls. Existing effects, automation and mute state survive a scroll back. [Measured results](../../docs/evidence/rc24/rapid-mixer.json) cover opening the mixer. Visiting all tracks can still create every strip.

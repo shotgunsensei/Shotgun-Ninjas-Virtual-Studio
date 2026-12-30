@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+For [large render blocks](docs/MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24), run mixer-live-transitions.spec.ts once with the ordinary settings and separately with `STUDIO_MIXER_DENSE=1`. Check that the latter captures 768 frames per block and edits the original cabinet after input ends and before the delayed response. Keep the true clock error and missing-sample controls.
+
 ## Large mixer navigation
 
 Run mixer-wide-project.spec.ts and mix-chamber-workspace.spec.ts. Keep every channel named and reachable. Pan sideways at the bottom of Mix Chamber and verify an unvisited strip loads without a focus event. Compare [rapid mixer trials](docs/STUDIO_STRESS.md#rapid-mixer-trial) in isolation. Report actual click timing separately from the automation duration.

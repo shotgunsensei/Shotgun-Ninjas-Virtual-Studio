@@ -1,5 +1,7 @@
 # Performance Baseline
 
+**Dense Mix route changes · rc.24.** With 768 frames at 48 kHz, a single block lasts 16 ms. Five instrumented runs with the old 12 ms lead each showed steps of 0.20 or 0.40. [Fourteen later captures](../../docs/evidence/rc24/route-windows.json) using the revised timing stayed below 0.001513, including the deliberate input ramps. These are signal measurements before physical output.
+
 ## rc.24 · 128 tracks in Dense Mix
 
 [Paired production measurements](../../docs/PERFORMANCE_BENCHMARKS.md#rc24--opening-the-128-track-mixer) show 2,767 elements inside the rc.23 track strips on each open, including 15 inside an unvisited piano strip in the 40-track development fixture. The candidate has 1,303 total and zero in that distant strip. The count excludes the named anchors. Median opening frame estimates fell from 88 to 73 ms across 21 opens per build. Total driver timing increased from 326 to 336 ms.

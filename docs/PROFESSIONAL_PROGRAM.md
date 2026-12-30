@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+**[rc.24 audio follow-up](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24)** uses the existing Web Audio timing and introduces no dependency, service or project change. The wider timing allowance affects edits during playback. Revert the timing and associated test edits to restore the earlier cap. Keep this evidence separate from the rc.23 publication and the earlier wide mixer comparison.
+
 **[rc.23 public verification](STUDIO_QUALIFICATION.md#december-30--rc23-on-replit) and rc.24 mixer performance** follow PR 49. The candidate reuses the existing scroll observer and the existing project and audio formats. No package, hosted service or storage change is required. Reverting the channel strip and version edits restores the prior interaction behavior. For a deployed rollback use the [verified release and project precautions](STUDIO_QUALIFICATION.md#project-protection-and-rollback).
 
 The [rc.23 follow-up](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) corrects a one-block dip found during release verification. Its numbered reference uses the same audio context with no new dependency. The [Tactical 808 check](TUNED_808.md) starts directly in the editor. First-visit coverage remains separate.

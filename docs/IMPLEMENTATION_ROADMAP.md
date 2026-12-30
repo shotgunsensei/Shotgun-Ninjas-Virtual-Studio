@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+For [Dense Mix](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24), listen for continuity and assess the additional live edit response time on a real output. Include sustained notes and sharp transients when switching group and send directions, with and without a processed return.
+
 The [rc.23 Replit check](STUDIO_QUALIFICATION.md#december-30--rc23-on-replit) is complete. The rc.24 candidate reduces work on opening a wide mixer. Check first use separately from a session that has visited every channel. A hardware listening pass on parallel compressor changes and an Android device trial remain independent of the desktop browser results.
 
 The [render block follow-up](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) covers synthetic level continuity, including rapid compressor changes. Listen for phase changes during edits to transient and sustained material on real outputs before claiming hardware acceptance.

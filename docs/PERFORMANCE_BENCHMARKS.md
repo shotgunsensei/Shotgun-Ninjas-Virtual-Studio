@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[Dense Mix route trials](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) cover the subsequent timing change at `1c20b03`. The earlier rapid mixer numbers below describe the header change at `4fe0711`. Opening a mixer and changing an audio route have separate timing measurements.
+
 ## rc.24 · opening the 128-track mixer
 
 The [six isolated trials](evidence/rc24/rapid-mixer.json) compared a local copy of the public rc.23 bundles (`f5661e1`) with the production build of `4fe0711`. Both ran three times for 20 seconds on Windows Chrome 159 at 1440 × 980 with the same 128-track input, eight synth tracks, no compressor inserts and [rapid mixer timing](STUDIO_STRESS.md#rapid-mixer-trial). Each run recorded 160 oscillator starts, a 768-frame quantum at 48 kHz and 80 ms base latency in Dense Mix.

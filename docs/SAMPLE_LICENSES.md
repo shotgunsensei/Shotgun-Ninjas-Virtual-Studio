@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+The [Dense Mix comparison](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) generates the pulse, delay reference, filter input and sample counter in memory. Only numerical measurements are recorded. The ten delivery inventories are unchanged.
+
 The [rc.23 publication](evidence/rc23/publication.json) checked 1,637 library audio files totaling 401,732,391 bytes. The 34 demos are separate. The rc.24 mixer trial uses the existing generated tone fixture and carries no new samples, presets or licenses.
 
 The [numbered reference input](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) is an in-memory test sequence of exact fractions. No files are distributed or counted as sounds.
