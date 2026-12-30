@@ -1,4 +1,6 @@
-# 4.6.0-rc.19 · Publication and recovery evidence
+# Studio 4.6 · Publication and recovery evidence
+
+The [rc.23 verification](STUDIO_QUALIFICATION.md#december-30--rc23-on-replit) applies the rc.19 procedure to the deployed tree. Run the gallery and editor in separate tabs of one clean browser context per profile. A failed tab creation leaves the probe incomplete, even when the editor already exported audio.
 
 ## What changed
 

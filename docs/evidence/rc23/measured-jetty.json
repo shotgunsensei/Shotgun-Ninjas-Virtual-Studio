@@ -1,0 +1,20 @@
+{
+  "file": "Jetty.flac",
+  "sha256": "c0dee0bb5b21929f7bef7c5e224359c052ea46e0c797560f8a96feaec76600c7",
+  "bytes": 2131712,
+  "format": "FLAC",
+  "subtype": "PCM_24",
+  "channels": 2,
+  "sampleRate": 48000,
+  "frames": 624000,
+  "seconds": 13.0,
+  "peakDbtp16x": -6.216005751895302,
+  "channelsDbtp": [
+    -6.216005751895302,
+    -6.21616451330379
+  ],
+  "ceiling": -6,
+  "method": "resample_poly per channel 16x Kaiser beta 9",
+  "scipy": "1.18.1",
+  "decoder": "1.2.2"
+}

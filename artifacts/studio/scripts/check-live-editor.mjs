@@ -66,11 +66,14 @@ for (const [name, engine, launch, w, h] of [
     files: [],
   };
   try {
-    const page = await browser.newPage({
+    // The editor and listening gallery need two tabs in the same clean
+    // profile. A page created directly on the browser owns its sole tab.
+    const context = await browser.newContext({
       viewport: { width: w, height: h },
       ...(w < 600 ? { isMobile: true, hasTouch: true } : {}),
       reducedMotion: "reduce",
     });
+    const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.on("pageerror", (e) => r.errors.push(e.message));
     page.on("request", (q) => {
@@ -189,10 +192,10 @@ for (const [name, engine, launch, w, h] of [
         r.installMs = Date.now() - start;
         r.fretFiles = r.files.splice(4).length;
         assert.equal(r.fretFiles, 104);
-        await page.context().setOffline(true);
+        await context.setOffline(true);
         await button("Verify instrument").click();
         await button("Verify instrument").waitFor({ timeout: 15000 });
-        await page.context().setOffline(false);
+        await context.setOffline(false);
       }
     }
     const version = candidate;
@@ -363,7 +366,7 @@ for (const [name, engine, launch, w, h] of [
       }
     }
     if (candidate >= 18) {
-      const gallery = await page.context().newPage();
+      const gallery = await context.newPage();
       gallery.on("pageerror", (e) => r.errors.push(e.message));
       const requests = new Set();
       gallery.on("request", (q) => {

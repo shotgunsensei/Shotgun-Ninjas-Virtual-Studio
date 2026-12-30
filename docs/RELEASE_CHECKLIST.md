@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For rc.24, compare [rapid mixer trials](STUDIO_STRESS.md#rapid-mixer-trial) with the [verified public rc.23 files](evidence/rc23/verified.json). Test both consoles including horizontal scrolling below the header row. Run the waveform probe separately and require desktop Safari. After any new publication generate a new receipt, verify the retained rc.23 digest, and run the public editor and gallery together in a new directory. Keep the rc.23 receipt as historical evidence.
+
 Repeat [the render block controls](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) after probe changes. Require rejection of an omitted block, one corrupt sample number and consecutive clock mismatches. Preserve all earlier incomplete trials in the record.
 
 For [rc.23](MIXER_ROUTE_REVERSAL.md), verify the full level range during parallel compressor edits, undo during a fade, delayed cleanup and a cabinet tail in both directions. Keep any missing frames in the report. Run desktop Safari independently. The owner deferred iOS support for this cycle, so a failed iOS diagnostic stays failed without blocking desktop integration.

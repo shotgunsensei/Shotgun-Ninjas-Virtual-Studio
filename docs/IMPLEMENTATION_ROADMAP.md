@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+The [rc.23 Replit check](STUDIO_QUALIFICATION.md#december-30--rc23-on-replit) is complete. The rc.24 candidate reduces work on opening a wide mixer. Check first use separately from a session that has visited every channel. A hardware listening pass on parallel compressor changes and an Android device trial remain independent of the desktop browser results.
+
 The [render block follow-up](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) covers synthetic level continuity, including rapid compressor changes. Listen for phase changes during edits to transient and sustained material on real outputs before claiming hardware acceptance.
 
 **[Mixer stability · rc.23](MIXER_ROUTE_REVERSAL.md)** covers live compensation edits and cabinet history. Next compare timing on sustained and transient material through a physical output. Keep desktop Safari in the release checks. Resume iPhone qualification when iOS support returns to scope.

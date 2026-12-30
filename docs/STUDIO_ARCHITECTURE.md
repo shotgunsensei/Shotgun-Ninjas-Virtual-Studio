@@ -1,5 +1,7 @@
 # Studio architecture
 
+**Large mixers (rc.24)** use one UI mode subscription per strip bar. For more than 16 tracks, the first four channels render immediately. A shared observer loads others within one channel width of the viewport. Unvisited channels retain a fixed-width, named focus target pinned vertically until first use. This lets horizontal scrolling trigger observation even below the header row. Focus also loads the controls. Previously loaded strips keep their local state and open effects. Browsers without the observer still render every strip.
+
 For a new [compensation path](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) the live router reads the context's render block size, defaulting to 128 frames when unavailable. It adds the margin to the transition time only. The delay plan and master latency stay unchanged.
 
 The [rc.23 live router](MIXER_ROUTE_REVERSAL.md) pairs changes in compensation only within the same output or send, source tap and destination node. It checks for feedback before connecting a replacement. Topology changes keep the existing reconciliation path.

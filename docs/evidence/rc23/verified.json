@@ -1,0 +1,22 @@
+{
+  "archivedAt": "2026-12-30T15:43:17.545Z",
+  "live": {
+    "version": "4.6.0-rc.23",
+    "revision": "f5661e123bef65b8f49800d2f7b0c8d3811ca091",
+    "builtAt": "2026-12-30T14:14:31.616Z"
+  },
+  "origin": "https://shotgunninjas.studio",
+  "entry": "/assets/index-C00V6iHI.js",
+  "active": 134,
+  "manifest": "995807de71400db3047b1a818d28d5f8369b0b894bdb22d04d0c7f0b35dfff1e",
+  "html": "cd66d5727d86e53416fb40c97f9ff67a7da25933a6c2b5c81df3b8a8e2207a7e",
+  "worker": "bcd8136e17a2c6392ed9591572b029ed4f7963797d53f877687313e8477e233e",
+  "previous": {
+    "version": "4.6.0-rc.17",
+    "revision": "9e060258e0a6af98d6324f790d00559346e0b3ad",
+    "builtAt": "2026-12-18T19:08:51.580Z"
+  },
+  "retained": 129,
+  "verifiedUnique": 238,
+  "sharedStaticFiles": "Local public files with deployed worker, index, manifest, and hash-verified assets."
+}

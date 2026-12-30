@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## rc.24 · unseen channels
+
+The earlier mixer deferred presets and faders beyond the viewport while still creating every instrument icon, armed indicator, name and source label. Each strip subscribed independently to UI mode. The [new check](tests/mixer-wide-project.spec.ts) found 15 elements on the last unvisited channel before the change. A short empty target could scroll out of view vertically and then miss lateral entry. The full-screen test pans at the bottom of the console without focusing the target first.
+
 [Two different failures](../../docs/MIXER_ROUTE_REVERSAL.md#render-block-boundaries) occurred during live edits. A clock reading repeated while numbered samples advanced. In another trial the samples arrived continuously but the gain fell before the new delay was ready. Measuring the sequence and the level separately distinguishes the two.
 
 The [Tactical 808 check](../../docs/TUNED_808.md) opened a fresh editor and looked for the transport while onboarding could hide it from the accessibility tree. The timeout occurred before the offline render started. It provides no evidence about synthesis latency.

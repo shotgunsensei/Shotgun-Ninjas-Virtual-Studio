@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.6.0-rc.24 · December 30, 2026
+
+- Delayed unseen channel headers in large mixers until scrolling or keyboard focus brings them into use. Kept track names available to assistive technology and retained the controls of previously visited channels.
+- Added a rapid mixer playback trial and corrected the live browser check so the editor and listening gallery share a fresh browser profile. [Verified the public rc.23 build](docs/STUDIO_QUALIFICATION.md#december-30--rc23-on-replit).
+
 ## 4.6.0-rc.23 · December 30, 2026
 
 - Kept a playing track and its send audible while a longer compensation delay fills after a compressor change on a parallel path.
