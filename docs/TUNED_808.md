@@ -1,5 +1,9 @@
 # Tuned 808
 
+## Editor readiness
+
+The [two 808 tests](../artifacts/studio/tests/tuned-bass.spec.ts) use a returning Advanced profile with automatic restore and autosave off. The live test enables audio. The offline preset check waits for the same visible button before rendering and checking glide, key release and disposal. Run the [first-visit check](../artifacts/studio/tests/basic-learning.spec.ts) separately to exercise onboarding and tutor choices.
+
 ## Playing and editing
 
 Choose **808 Bass** or **Tactical 808** from the Bass category on a bass or piano track. These are two existing synthesized presets. No recordings, effects or catalog entries were added.

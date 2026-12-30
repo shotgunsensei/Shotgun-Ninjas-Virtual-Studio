@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+Both [tuned bass cases](tests/tuned-bass.spec.ts) now set the same editor preferences before navigation. Twelve independent Tactical 808 runs passed with retries disabled. The existing readiness timeout, signal tolerances, welcome flow and shipping code are unchanged.
+
 [rc.23](../../docs/MIXER_ROUTE_REVERSAL.md) fills a replacement delay before fading the matching routes together. A second edit preserves the current mix weights until the next fade. The existing cleanup alarm owns retirement. Initial attachment and suspended contexts keep their immediate paths.
 
 On the [cold iPhone starter](../../docs/SAFARI_TOUCH.md#linked-tab-evidence-at-3a894a1) the harness prepares the target and the first-click observer in one command. The real touch is still separate and cannot be repeated after an ambiguous result.

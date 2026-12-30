@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+For [tuned bass](docs/TUNED_808.md), open both playback and offline cases with the same returning-user editor settings. Keep the audio button check. Run the first-visit flow separately in basic-learning.spec.ts with a fresh profile.
+
 ## Current scope and mixer timing
 
 The owner deferred iOS support for this cycle. Keep its independent checks and failures visible for future qualification. They do not block desktop work. Continue to require desktop Safari verification.

@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The [Tactical 808 check](../../docs/TUNED_808.md) opened a fresh editor and looked for the transport while onboarding could hide it from the accessibility tree. The timeout occurred before the offline render started. It provides no evidence about synthesis latency.
+
 The [rc.23 compensation test](../../docs/MIXER_ROUTE_REVERSAL.md) exposed a 14 ms difference between fade end times. The old gate closed at 22 ms while the incoming gate began opening at 24 ms. Adjacent steps stayed small even through silence. Check extrema across the entire edit.
 
 The [Firefox popup timeout](../../docs/SAFARI_TOUCH.md#verification-scope) occurred at the viewport change before the test compared the reopened record. No inference about a saved project can be drawn from that timeout.

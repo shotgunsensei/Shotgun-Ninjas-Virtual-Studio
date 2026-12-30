@@ -4,6 +4,7 @@
 
 - Kept a playing track and its send audible while a longer compensation delay fills after a compressor change on a parallel path.
 - Added [continuous level and cabinet decay checks](docs/MIXER_ROUTE_REVERSAL.md). iOS support is deferred for this cycle.
+- Stabilized the [Tactical 808 test](docs/TUNED_808.md) when the first-visit dialog opens. This affects test setup only.
 
 ## 4.6.0-rc.22 · December 29, 2026 · [Candidate PR #47](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/47)
 
