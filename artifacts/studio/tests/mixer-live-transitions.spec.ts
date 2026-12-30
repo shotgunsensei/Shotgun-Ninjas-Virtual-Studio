@@ -3,12 +3,13 @@ import { expect, test } from "@playwright/test";
 test.use({ serviceWorkers: "block" });
 
 test("hot mixer route and insert edits preserve waveform continuity and retire old paths", async ({ page }, testInfo) => {
-  await page.addInitScript(() => {
+  const dense = process.env.STUDIO_MIXER_DENSE === "1";
+  await page.addInitScript((latencyMode) => {
     localStorage.setItem("studio.onboardingShown", "1");
     localStorage.setItem("studio.settings.v1", JSON.stringify({
-      uiMode: "expert", tutorEnabled: false, restoreLastProjectOnLaunch: false,
+      uiMode: "expert", tutorEnabled: false, restoreLastProjectOnLaunch: false, latencyMode,
     }));
-  });
+  }, dense ? "dense" : "balanced");
   await page.goto("/studio", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Tap to Enable Audio", exact: true }).first().click();
 
@@ -19,14 +20,14 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
     const context = resolveNativeAudioContext();
     const probeScript = URL.createObjectURL(new Blob([`
       class RouteTransitionProbe extends AudioWorkletProcessor {
-        // Reuse storage and copy four quanta per message. Preserve each
-        // original frame number so batching cannot conceal a missing block.
-        frames = new Float64Array(4);
+        // Four default blocks fit in 11 ms at 48 kHz. Send larger blocks
+        // individually and preserve every original frame number.
         count = 0;
         process(inputs, outputs) {
           const size = outputs[0][0].length;
           if (!this.left || this.left.length !== size * this.frames.length) {
             if (this.count) this.flush();
+            this.frames = new Float64Array(size > 128 ? 1 : 4);
             this.left = new Float32Array(size * this.frames.length);
             this.right = new Float32Array(size * this.frames.length);
             this.index = new Float32Array(size * this.frames.length);
@@ -230,7 +231,10 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
           const processor = router.buses.get(aux.id)!.processing;
           const measurements = [];
           for (const [from, to, change] of [[group.id, aux.id, reverse], [aux.id, group.id, forward]] as const) {
-            const off = context.currentTime + 0.1;
+            // With 80 ms output buffers a fixed 100 ms stop can put the next
+            // callback 60 ms after stop, already inside the delayed pulse.
+            // Move the input, keeping the edit deadline and the 75 ms tap.
+            const off = context.currentTime + Math.max(0.1, 2 * context.baseLatency - 0.02);
             source.offset.setValueAtTime(0, off - 0.02);
             source.offset.linearRampToValueAtTime(0.2 * Math.SQRT2, off - 0.017);
             source.offset.setValueAtTime(0.2 * Math.SQRT2, off - 0.003);
@@ -238,11 +242,12 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
             await waitUntil(off + 0.015);
             requireRoute(from, to);
             change();
-            if (context.currentTime >= off + 0.055) throw Error("Missed the cabinet edit window");
+            const editAfterOff = context.currentTime - off;
+            if (editAfterOff < 0.015 || editAfterOff >= 0.055) throw Error(`Missed the cabinet edit window at ${editAfterOff}s`);
             if (router.buses.get(aux.id)?.processing !== processor) throw Error("Replaced the cabinet processor");
             await waitUntil(off + 0.1);
             requireRoute(to, from);
-            measurements.push(analyze(off + 0.005, off + 0.082, true));
+            measurements.push({ ...analyze(off + 0.005, off + 0.082, true), editAfterOff });
           }
           router.configure([], [track]);
           await waitUntil(context.currentTime + 0.1);
@@ -363,6 +368,7 @@ test("hot mixer route and insert edits preserve waveform continuity and retire o
   });
 
   await testInfo.attach("hot-mixer-pcm", { body: JSON.stringify(results, null, 2), contentType: "application/json" });
+  if (dense) expect(results.blockFrames, "Dense Mix must exercise the requested render size").toEqual([768]);
   if (results.repeatedTimestamps.length) {
     const description = JSON.stringify(results.repeatedTimestamps);
     testInfo.annotations.push({ type: "Repeated worklet timestamps with continuous samples", description });

@@ -1,9 +1,15 @@
 export const MIXER_EDIT_FADE_SECONDS = 0.012;
 
-/** Let a burst of edits settle for at most one fade before a new gate becomes audible. */
+/** Publish both gates together even when a large-block render advances during the edit. */
 export function mixerEditStart(context: BaseAudioContext): number {
+  // Dense Mix can advance two 768-frame blocks while a replacement bus
+  // connects. Keep the ordinary 12 ms cap for default and older contexts.
+  const frames = (context as BaseAudioContext & { renderQuantumSize?: number }).renderQuantumSize ?? 128;
+  const limit = frames > 128
+    ? Math.max(MIXER_EDIT_FADE_SECONDS, 2 * frames / context.sampleRate)
+    : MIXER_EDIT_FADE_SECONDS;
   const lead = context.state === "running" && "baseLatency" in context && typeof context.baseLatency === "number"
-    ? Math.min(context.baseLatency, MIXER_EDIT_FADE_SECONDS) : 0;
+    ? Math.min(context.baseLatency, limit) : 0;
   return context.currentTime + lead;
 }
 
