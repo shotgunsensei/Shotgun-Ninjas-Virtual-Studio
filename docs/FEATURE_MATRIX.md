@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) · rc.25 follow-up.** The desktop candidate restores imported audio through a wrapped mixer track. Coverage includes mute across a loop and removal of a sibling track.
+
 **[Interrupted mixer fades](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) · rc.25 candidate.** Rapid reversals preserve the ramp up to the change on the fallback path. Compressor changes reserve time to connect before lookahead fills. Zero reported latency has separate Firefox coverage. This covers linear mixer gains. Arbitrary automation curves and physical output remain separate checks.
 
 **[Dense Mix route timing](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) · rc.24 candidate.** The full signal trial now covers 768-frame blocks, including delayed and ringing returns, automation, rapid changes and retirement. The Windows WebKit test runner exposed no Web Audio API even on a blank page. Neither the archived rc.23 app nor the candidate entered the editor in that runner. Desktop Safari runs independently.

@@ -3977,6 +3977,7 @@ class AudioEngine {
     preFader.connect(channel);
     // Post-fader sends are attached on the first non-zero value.
     const sends = new Map<SendBusId, Tone.Gain>();
+    let releaseInput: (() => void) | undefined;
     let releaseOutput: (() => void) | undefined;
     const voice: TrackVoice = {
       trackId: track.id,
@@ -3988,6 +3989,8 @@ class AudioEngine {
       sends,
       instrumentGeneration: 0,
       dispose: () => {
+        releaseInput?.();
+        releaseInput = undefined;
         releaseOutput?.();
         releaseOutput = undefined;
         voice.instrumentGeneration += 1;
@@ -4061,6 +4064,7 @@ class AudioEngine {
       },
     };
     try {
+      releaseInput = this.masterChain.activateTrackInput(filter);
       releaseOutput = this.liveMixer.attach(track, resolveToneContextOutput(channel), resolveToneContextOutput(preFader));
       this.prepareAutomatedPaths(voice, this.trackAutomationData.get(track.id) ?? track.automationLanes ?? []);
       if (options.attachInstrument !== false && !(track.frozenMidi && !track.noteClips.length)) this.attachInstrument(voice, track);

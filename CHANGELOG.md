@@ -2,6 +2,8 @@
 
 ## 4.6.0-rc.25 · December 30, 2026
 
+- Restored imported audio that could play silently in Firefox while the transport advanced.
+
 - Kept the existing signal audible during compressor changes while replacement delays fill. When a browser reports zero base latency, allow 24 ms for connections before counting the delay.
 - Preserved the leading part of a mixer fade when another edit cancels its endpoint in a browser without native hold support. Covered repeated edits on the same frame.
 - [Verified the rc.24 publication](docs/STUDIO_QUALIFICATION.md#december-30--rc24-on-replit), including two real upgrades with separate projects open.

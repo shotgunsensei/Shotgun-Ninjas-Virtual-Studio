@@ -1,5 +1,21 @@
 # Studio audio engine
 
+## Firefox clip playback · rc.25
+
+A local production preview exposed a silent imported clip in Firefox 150 on Windows. The same two-second regression was reproduced in development on the first rc.25 merge. A separate four-second listening project reproduced the silence on local rc.24 and rc.25 builds. This is a local reproduction using the source of the deployed release. The public editor, gallery and export probes check other workflows.
+
+### Isolating the failure
+
+The test imported a generated 48 kHz WAV with a 500 Hz tone. A single buffer started on the running Studio clock. The track filter output contained the tone, but no destination feed contained it and the master meter stayed at its −60 dB floor. Keeping the same source playing and attaching the master's existing zero signal to that filter produced a destination peak near 504 Hz and a meter reading of −31 dB. The 4,096-point analyser resolves about 11.7 Hz per bin. It ran on a side connection to the browser destination feed. No output recording was saved.
+
+On a browser using the compatibility context, a native source connects directly to the browser filter. The wrapper can leave the rest of that track inactive because it never observed an incoming connection. [MasterChain](../artifacts/studio/src/lib/audio/master.ts) now attaches its existing silent signal to each realized track filter on that path. [The voice](../artifacts/studio/src/lib/audio/engine.ts) releases just that destination before disposing the filter. The native context path has no activation signal. The repair adds no clocks, per-track sources, saved fields or permission requests. More downstream processing can remain active on a wrapped context. Measure dense wrapped sessions separately from native Chrome.
+
+### Reproduction
+
+Run the [clip playback case](../artifacts/studio/tests/pcm-production.spec.ts) in development and on the static build. It imports an independent project, enables audio, starts playback, checks the master, mutes for a full loop, unmutes and stops. The track must raise the master above −50 dB both times and mute and Stop must reach the meter floor. Chromium exercises the compatibility context by removing the native hold method in that disposable profile. Firefox used its unmodified path. Both failed at the first signal check before the fix and passed after it in development.
+
+The [lifecycle case](../artifacts/studio/tests/audio-continuity.spec.ts) repeatedly realizes a second track, keeps the first connected and forces an output attachment error. Both browsers observed exactly 14 attachments, 14 matching releases and zero remaining test links. The four-second Firefox development probe found the expected frequency on the master after both compressor sequences and across the loop, with one source start. Listening through a device and accepting real recordings remain separate.
+
 For [rc.25 interrupted fades](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), preserve a shortened linear ramp before anchoring its replacement on browsers without native hold support. With zero reported base latency, allow 24 ms for graph connections before counting a new delay. Hot compressor replacements measure readiness after connection. The 12 ms fade and cleanup clock stay unchanged.
 
 For live changes, [rc.24](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) caps the lead at the reported base latency and the larger of 12 ms or two render blocks when the block size exceeds 128. Other contexts keep the 12 ms cap. The fade duration, compressor lookahead, compensation fill margin, initial connection and export schedule stay unchanged.

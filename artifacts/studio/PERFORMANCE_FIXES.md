@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+[Track activation](../../docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25) reuses one silent signal for wrapped inputs. The native fast path stays unchanged. Twelve replacement cycles and a forced failure left no extra test connections.
+
 [rc.25](../../docs/MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) restores the shortened ramp on the existing AudioParam. A repeated edit reuses the same boundary value. Live transitions also allow time for the audio thread to connect a replacement before filling its delay. This adds no timer, audio node or per-frame UI work.
 
 **Archived project selection.** The [upgrade test](tests/pwa-upgrade.spec.ts) reads the predecessor build version in the test runner and gives the second saved project a unique name for modern clients. It exercises both automatic restore settings. No runtime asset, project data format, cache algorithm or audio timing changes.

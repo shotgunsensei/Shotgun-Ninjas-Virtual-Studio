@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+[Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) needs a physical output check during repeated mute and routing changes. Keep the high-track-count native Chrome run separate from the wrapped Firefox result.
+
 [rc.24 is published](STUDIO_QUALIFICATION.md#december-30--rc24-on-replit). For the [rc.25 candidate](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), compare quick A/B and route reversals on physical outputs, especially Firefox. Check each side separately and listen for sudden changes in the stereo image.
 
 For [Dense Mix](MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24), listen for continuity and assess the additional live edit response time on a real output. Include sustained notes and sharp transients when switching group and send directions, with and without a processed return.
