@@ -334,7 +334,11 @@ export class LiveMixerRouting {
     const reuse = next.connected;
     if (!reuse) {
       if (this.closesCycle(source, next.targetBus)) return false;
-      this.connectEdge(source, next, fadeAt);
+      // The audio thread can pick up a new connection one render block
+      // after the clock reading, even when returning to a direct path.
+      const context = source.output.context;
+      const frames = (context as BaseAudioContext & { renderQuantumSize?: number }).renderQuantumSize ?? 128;
+      this.connectEdge(source, next, fadeAt, frames / context.sampleRate);
     }
     const now = source.output.context.currentTime;
     const start = reuse ? Math.max(fadeAt, now) : next.fade.start;
@@ -348,7 +352,7 @@ export class LiveMixerRouting {
     return true;
   }
 
-  private connectEdge(source: LiveOutput, edge: LiveEdge, fadeAt = source.output.context.currentTime): void {
+  private connectEdge(source: LiveOutput, edge: LiveEdge, fadeAt = source.output.context.currentTime, fillMargin = 0): void {
     const context = source.output.context;
     const tap = edge.sourceTap ?? source.output;
     tap.connect(edgeInput(edge));
@@ -360,7 +364,7 @@ export class LiveMixerRouting {
     }
     edge.connected = true;
     if (!edge.connectAtFullLevel) {
-      const start = Math.max(fadeAt, context.currentTime + edge.latency);
+      const start = Math.max(fadeAt, context.currentTime + edge.latency + fillMargin);
       setMixerFade(edge.gate.gain, edge.fade, 1, start, context.state === "running" ? undefined : 0);
     }
   }

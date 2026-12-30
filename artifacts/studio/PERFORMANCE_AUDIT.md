@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+[Two different failures](../../docs/MIXER_ROUTE_REVERSAL.md#render-block-boundaries) occurred during live edits. A clock reading repeated while numbered samples advanced. In another trial the samples arrived continuously but the gain fell before the new delay was ready. Measuring the sequence and the level separately distinguishes the two.
+
 The [Tactical 808 check](../../docs/TUNED_808.md) opened a fresh editor and looked for the transport while onboarding could hide it from the accessibility tree. The timeout occurred before the offline render started. It provides no evidence about synthesis latency.
 
 The [rc.23 compensation test](../../docs/MIXER_ROUTE_REVERSAL.md) exposed a 14 ms difference between fade end times. The old gate closed at 22 ms while the incoming gate began opening at 24 ms. Adjacent steps stayed small even through silence. Check extrema across the entire edit.

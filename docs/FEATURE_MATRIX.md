@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Replacement delay timing](MIXER_ROUTE_REVERSAL.md#render-block-boundaries)** accounts for one render block when a replacement path is new. The synthetic probe compares numbered samples independently of the reported worklet clock. Physical output timing remains unmeasured.
+
 **[Live delay compensation · rc.23](MIXER_ROUTE_REVERSAL.md)** covers parallel compressor edits on a steady dry signal and send. The cabinet test covers a single delayed tap in both routing directions. Listening with real material remains open. The owner has deferred iOS support for this release cycle.
 
 **[Processed returns · rc.22](MIXER_ROUTE_REVERSAL.md)** — Locally verified a low-pass return with scheduled volume and a plain destination. With inserts or automation on both ends, a reversal can still wait for the prior route to disconnect. Physical listening remains open.

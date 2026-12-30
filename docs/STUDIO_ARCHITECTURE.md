@@ -1,5 +1,7 @@
 # Studio architecture
 
+For a new [compensation path](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) the live router reads the context's render block size, defaulting to 128 frames when unavailable. It adds the margin to the transition time only. The delay plan and master latency stay unchanged.
+
 The [rc.23 live router](MIXER_ROUTE_REVERSAL.md) pairs changes in compensation only within the same output or send, source tap and destination node. It checks for feedback before connecting a replacement. Topology changes keep the existing reconciliation path.
 
 The [rc.22 live mixer](MIXER_ROUTE_REVERSAL.md) plans reversals against a complete view of connected buses. A plain destination can own the transition for a source that must preserve its processor. The existing cycle guard remains authoritative.

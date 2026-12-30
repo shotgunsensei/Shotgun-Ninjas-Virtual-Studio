@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+The [sample sequence comparison](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) uses a second input on the test worklet. It reads only a generated counter buffer. Only frame numbers and summary measurements enter the test attachment.
+
 The [rc.23 mixer probe](MIXER_ROUTE_REVERSAL.md) reads synthetic test signals on the existing context. Its attachment contains measurements and timing only. It requests no microphone, recording, network or storage access.
 
 The [Safari test fixture](SAFARI_TOUCH.md) compares a random local marker and test-only project identifiers. It checks the database list before opening an existing database and reads no project body or blobs. The fixture is outside the client build.

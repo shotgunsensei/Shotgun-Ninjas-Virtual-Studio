@@ -1,6 +1,6 @@
 # Studio audio engine
 
-[rc.23](MIXER_ROUTE_REVERSAL.md) starts both sides of the 12 ms crossfade at the later of the mixer edit time and the new delay’s first available output. A connected delay can be reused on undo. Initial playback, compressor lookahead, offline rendering and the shared clock are unchanged.
+[rc.23](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) starts both sides of the 12 ms crossfade at the later of the edit time and the new compensation delay plus one render block. A connected delay can be reused on undo without the fill margin. Initial playback, compressor lookahead, offline rendering and the shared clock are unchanged.
 
 [rc.22](MIXER_ROUTE_REVERSAL.md) keeps scheduled source automation and active inserts on their original processor when a conflicting route can instead use a new plain destination. The lead, fades, master clock and offline rendering remain unchanged.
 

@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+The [rc.23 follow-up](MIXER_ROUTE_REVERSAL.md#render-block-boundaries) corrects a one-block dip found during release verification. Its numbered reference uses the same audio context with no new dependency. The [Tactical 808 check](TUNED_808.md) starts directly in the editor. First-visit coverage remains separate.
+
 **[rc.23 · live mixer timing](MIXER_ROUTE_REVERSAL.md)** follows the processed return work merged in [PR #47](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/pull/47). It uses the existing delay plan and audio clock. The owner deferred iOS support for this cycle on December 30. Keep the iOS diagnostics and their conclusions separate from desktop acceptance. Desktop Safari stays in scope.
 
 **[rc.22 qualification](SAFARI_TOUCH.md)** covers simulator readiness and independent text delivery. Maintain the failed check when input is missing. The separate [live filter comparison](MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) measures sustained decay with the existing mixer and no new dependency.

@@ -8,6 +8,8 @@ The owner deferred iOS support for this cycle. Keep its independent checks and f
 
 For [rc.23](docs/MIXER_ROUTE_REVERSAL.md), change the compressor count on a silent parallel path. Check the minimum and maximum on both the dry output and send throughout the edit. Include rapid changes and late cleanup. Verify a delayed cabinet response against a separate delay in both directions.
 
+Retain [the independent sample sequence](docs/MIXER_ROUTE_REVERSAL.md#render-block-boundaries). Report isolated repeated clock readings only with continuous numbered samples and matching readings on both sides. A missing sample, skipped block or unresolved clock error must fail. Cover the default and Dense Mix block sizes.
+
 ## Processed mixer returns
 
 Compare the ringing low-pass return with the uninterrupted reference in both directions. Require an active late reference, connected routes, complete frames and retirement of the old buses. A small adjacent sample step alone cannot establish preservation of the decay.
