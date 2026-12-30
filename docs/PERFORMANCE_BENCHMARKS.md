@@ -1,5 +1,9 @@
 # Studio Performance Benchmarks
 
+## Keyboard delivery and worklet timing
+
+[Local measurements](KEYBOARD_QUALIFICATION.md) cover cold and warm cache work, PCM sizes, repeat renders and the instrument worklet. The Chrome trace includes other graph nodes. Driver callback batching, musical latency and physical output require separate measurement.
+
 [Compatibility stress · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Document the browser's selected buffer separately from the Dense Mix request. The 128-track Firefox trial had every target frequency but missed synth starts and ran slower than real time.
 
 [Firefox clip recovery](AUDIO_ENGINE.md#firefox-clip-playback--rc25) measured an output peak near 504 Hz for the generated 500 Hz signal after activation. Chrome and Firefox each released all 14 connections in their lifecycle trials.

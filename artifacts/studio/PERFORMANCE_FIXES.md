@@ -1,5 +1,9 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+## Recorded keyboards · bounded preparation
+
+A decode-only context prepares standard-rate instrument media at up to 48 kHz for high-rate graphs. The original audio graph handles rate conversion. Pack installation verifies readable bytes, records separate optional receipts and estimates missing storage. [Reproduction and results](../../docs/KEYBOARD_QUALIFICATION.md).
+
 [Buffer requests · rc.25](../../docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Route the same preferences through Tone's compatibility factory, reuse that context and keep the native PCM lookup separate. Retain the latency request if the render size is rejected.
 
 [Track activation](../../docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25) reuses one silent signal for wrapped inputs. The native fast path stays unchanged. Twelve replacement cycles and a forced failure left no extra test connections.

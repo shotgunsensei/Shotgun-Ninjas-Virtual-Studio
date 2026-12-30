@@ -1,5 +1,9 @@
 # Ninja Audio Engine 2.0 · optional sample player
 
+## Timing evidence for the keyboard milestone
+
+The optional processor exposes queue high-water, resident sample bytes and timer-dependent block metrics. Absent timers return null for missed budgets. [The isolated trace](evidence/keys/worklet.json) includes the surrounding graph and reports the destination quantum separately from driver batches. [Scope and limits](KEYBOARD_QUALIFICATION.md).
+
 The legacy acoustic kit can use this processor for kick and snare when built with `VITE_STUDIO_ENABLE_AUDIO_WORKLETS=1`. The default build omits the processor source. Ordinary named kits continue to use the native drum voices. Forge Room, imported instruments and Shogun Grand continue through their existing multisample paths. No project schema, preset, storage or network origin changes are involved.
 
 ## Reproduced fault

@@ -1,5 +1,9 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+## Recorded keyboards · capacity review
+
+Upsampling a complete Reference bank to 96 kHz before scheduling would require approximately 180 MiB of decoded PCM, above the 96 MiB per-bank cap. An interrupted transfer also counted already retained bytes against remaining quota. See [the capacity and ownership review](../../docs/KEYBOARD_FIDELITY.md).
+
 [Compatibility audio · rc.25](../../docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). A shortcut returned before reading the latency preference. The fallback then created an interactive context. Measuring only the master output confirmed the combined load still ran slowly without the side probes on silent connections.
 
 [The Firefox probe](../../docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25) found a signal at the native track filter and silence at the destination. Attaching the existing silent source to the wrapped filter restored output without a second start.

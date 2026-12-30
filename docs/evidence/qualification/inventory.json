@@ -1,5 +1,5 @@
 {
-  "scope": "Indexed WAV and FLAC deliveries across ten inventories. Includes sampled synthesizers and loops.",
+  "scope": "Indexed WAV and FLAC deliveries across eleven inventories. Includes sampled synthesizers and loops.",
   "exclusions": "Demos, previews, archive mirrors, kit aliases, patches, alternate mixes, MIDI and arrangements.",
   "limits": "A mapped file is not a distinct catalog item. Different PCM fingerprints can share a take. Attack comparisons cover selected families and cannot establish the number of independent performances.",
   "inventories": {
@@ -52,23 +52,29 @@
       "deliveries": 48,
       "bytes": 1291173,
       "indexLfSha256": "0a5eab5badc6defe7b2465fc17593ed216a2b3c23d7aead432fafbf2e9b06b99"
+    },
+    "keys": {
+      "deliveries": 112,
+      "bytes": 13811527,
+      "indexLfSha256": "2d1018b13d866592017f1115859e34c92249597b7fd010dc8fae4269caf1b242"
     }
   },
-  "deliveredFiles": 1637,
-  "deliveredBytes": 401732391,
-  "mappedFilesOutsideVault": 1139,
+  "deliveredFiles": 1749,
+  "deliveredBytes": 415543918,
+  "mappedFilesOutsideVault": 1251,
   "vaultFilesByKind": {
     "sample": 493,
     "loop": 5
   },
   "deliveredFilesBySourceLicense": {
-    "CC0-1.0": 1513,
-    "CC-BY-3.0": 64,
+    "CC0-1.0": 1561,
+    "CC-BY-3.0": 128,
     "CC-BY-4.0": 60
   },
-  "exactSourceReferences": 1637,
-  "distinctSourcePcm32": 1603,
-  "distinctNormalizedSourceMono16": 1603,
+  "exactSourceReferences": 1749,
+  "distinctSourcePcm32": 1715,
+  "distinctNormalizedSourceMono16": 1715,
+  "keyboardPcmEvidence": "docs/evidence/keys/pcm.json",
   "exactNylonSourcePcmPairs": 34,
   "sourcePcmEvidence": "docs/evidence/hand/pcm-fingerprints.json",
   "likelySharedCongaTakes": {

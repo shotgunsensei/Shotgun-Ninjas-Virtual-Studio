@@ -1,20 +1,24 @@
 # Studio 4.6 · Publication and recovery evidence
 
+## Local candidate · eleven inventories
+
+The [updated inventory](evidence/qualification/inventory.json) adds the keys delivery manifest. [Keyboard verification](KEYBOARD_QUALIFICATION.md) distinguishes local build results from published receipts. Retain prior generation assets and repeat the public verifier against the actual merge after publication.
+
 [rc.24 on Replit](STUDIO_QUALIFICATION.md#december-30--rc24-on-replit) was built from the exact GitHub merge. The retained digest matches rc.23. Use the active digest in [the rc.24 receipt](evidence/rc24/publication.json) when verifying the next release.
 
 The [rc.23 verification](STUDIO_QUALIFICATION.md#december-30--rc23-on-replit) applies the rc.19 procedure to the deployed tree. Run the gallery and editor in separate tabs of one clean browser context per profile. A failed tab creation leaves the probe incomplete, even when the editor already exported audio.
 
 ## What changed
 
-The older publication check compared current and retained scripts, the Sound Vault catalog, selected notices, demos, sessions and the more recent packs. It did not compare all older sample files at the public origin. The [extended verifier](../artifacts/studio/scripts/verify-publication.mjs) includes the ten delivery inventories, demos, session files and accompanying credits at the specified merge. It accepts a Windows line-ending change only if normalization recovers the precise tracked text. Binary files have no such conversion. The production comparison uses SHA-256. An identity change during verification fails the check.
+The older publication check compared current and retained scripts, the Sound Vault catalog, selected notices, demos, sessions and the more recent packs. It did not compare all older sample files at the public origin. The [extended verifier](../artifacts/studio/scripts/verify-publication.mjs) includes the eleven delivery inventories, demos, session files and accompanying credits at the specified merge. It accepts a Windows line-ending change only if normalization recovers the precise tracked text. Binary files have no such conversion. The production comparison uses SHA-256. An identity change during verification fails the check.
 
 | Scope | Evidence |
 |---|---|
-| Library | [1,637 delivered audio files](evidence/qualification/inventory.json) totaling 401,732,391 bytes, including 498 Vault files |
-| Source comparison | [1,603 source PCM fingerprints](evidence/hand/pcm-fingerprints.json) with [overlap evidence](evidence/hand/pcm-audit.md) for nylon and conga |
-| Demonstrations | 34 demo files, including different mixes of the same performance |
-| Other public checks | 56 session and metadata files including manifests and notices |
-| Release scope | 1,727 files in those folders, plus the active and retained JavaScript and CSS manifests and every listed bundle |
+| Library | [1,749 delivered audio files](evidence/qualification/inventory.json) totaling 415,543,918 bytes, including 498 Vault files |
+| Source comparison | [1,715 distinct full-source PCM fingerprints](evidence/qualification/inventory.json) including the [keyboard extension](evidence/keys/pcm.json) with [overlap evidence](evidence/hand/pcm-audit.md) for nylon and conga |
+| Demonstrations | 40 demo files, including different mixes of the same performance |
+| Other public checks | 59 session and metadata files including manifests and notices |
+| Release scope | 1,848 files in those folders, plus the active and retained JavaScript and CSS manifests and every listed bundle |
 
 The count includes recorded loops and sampled synthesizers. It excludes MIDI parts, downloads that mirror existing packs and alternate preset settings. Neither the file nor fingerprint count determines the number of unique performances. See the [recording licenses](SAMPLE_LICENSES.md), [original recipes](VAULT_ORIGINALS.md) and [instrument workflow](INSTRUMENT_DISCOVERY.md).
 

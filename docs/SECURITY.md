@@ -1,5 +1,9 @@
 # Studio security and privacy audit
 
+## Factory keyboard data boundaries
+
+[Installation](KEYBOARD_FIDELITY.md) rechecks SHA-256 on cache readback and before use. A separate optional IndexedDB receipt cannot authorize or substitute for media. Preview variants use fixed same-origin filenames. The offline installer never removes user audio. The external trials use pinned files outside the production tree. No service-worker scope or remote trust change is required.
+
 [Buffer selection · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25) reads the existing local latency setting using the same fixed mapping. There are no additional permissions, remote requests, recording paths or storage fields.
 
 [Wrapped clip tests](AUDIO_ENGINE.md#firefox-clip-playback--rc25) use generated PCM and a disposable browser profile. The test-only API change in Chromium stays outside the distribution. No microphone or output recording is required.

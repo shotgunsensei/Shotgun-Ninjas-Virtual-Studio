@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { writeFile } from "node:fs/promises";
 
 test.use({ serviceWorkers: "block" });
 
@@ -29,6 +30,17 @@ test("legacy sample voice downloads once, honors the worklet gate and disposes s
     )
     .toEqual({ ready: optedIn, fallback: !optedIn });
 
+  // Optional trace only for this isolated generated fixture. Retain timing
+  // data, never audio or a browser profile.
+  const report = process.env.STUDIO_WORKLET_REPORT;
+  const session = optedIn && report ? await page.context().newCDPSession(page) : undefined;
+  const events: { name: string; dur: number; tdur?: number; ts: number }[] = [];
+  session?.on("Tracing.dataCollected", ({ value }) => {
+    for (const { name, dur, tdur, ts } of value)
+      if (/audio|renderquantum/i.test(name) && typeof dur === "number")
+        events.push({ name, dur, tdur, ts });
+  });
+  await session?.send("Tracing.start", { categories: "audio,webaudio,disabled-by-default-webaudio.audionode,disabled-by-default-webaudio" });
   const result = await page.evaluate(async (enabled) => {
     const [
       { makeWorkletSampledDrum },
@@ -40,6 +52,7 @@ test("legacy sample voice downloads once, honors the worklet gate and disposes s
       import("/tests/helpers/instrumentWaveFixture.ts"),
     ]);
     const context = resolveNativeAudioContext();
+    const before = (context as any).playbackStats?.underrunEvents;
     const wave = instrumentWave("sample-test.wav", 0.026, [500, 1000]);
     const url = URL.createObjectURL(wave);
     const original = window.fetch;
@@ -193,6 +206,8 @@ test("legacy sample voice downloads once, honors the worklet gate and disposes s
         error,
         rate,
         stress,
+        latency: { base: context.baseLatency, output: context.outputLatency ?? null },
+        underruns: before === undefined ? null : (context as any).playbackStats.underrunEvents - before,
         expired,
         peaks: live.map((ch) =>
           ch.reduce((max, v) => Math.max(max, Math.abs(v)), 0),
@@ -207,6 +222,13 @@ test("legacy sample voice downloads once, honors the worklet gate and disposes s
       URL.revokeObjectURL(url);
     }
   }, optedIn);
+  if (session && report) {
+    const done = new Promise<void>(resolve => session.once("Tracing.tracingComplete", () => resolve()));
+    await session.send("Tracing.end");
+    await done;
+    await session.detach();
+    await writeFile(report, JSON.stringify({ result, events }));
+  }
   expect(result.requests).toBe(1);
   expect(result.fallbackHits).toBe(1);
   expect(result.disposed).toBe(1);
@@ -229,7 +251,7 @@ test("legacy sample voice downloads once, honors the worklet gate and disposes s
   expect(result.stats.lastQuantum).toBeGreaterThan(0);
   expect(Math.max(...result.error)).toBeLessThan(0.00001);
   expect(Math.min(...result.peaks)).toBeGreaterThan(0.2);
-  expect(result.stress).toMatchObject({ late: 1, pending: 128, overflows: 2 });
+  expect(result.stress).toMatchObject({ late: 1, pending: 128, peakPending: 128, overflows: 2 });
   expect(result.stress.maxLateFrames).toBeGreaterThan(0);
   expect(result.expired).toBeNull();
 });

@@ -4,6 +4,11 @@ import {
   type MultisampleDefinition,
 } from "./multisampleDefinition";
 import { MultisamplePlayback } from "./multisamplePlayback";
+import {
+  checkedEvent,
+  type Control,
+  type InstrumentPort,
+} from "./instrumentEvents";
 
 /** The existing Tone and native voices implement this port directly.
  * Times are absolute seconds on the Studio clock. Undefined means play now. */
@@ -20,37 +25,38 @@ export interface LiveInstrument {
   dispose(): unknown;
 }
 
-export type PerformanceControl =
-  | "bend"
-  | "sustain"
-  | "modulation"
-  | "expression";
+export type PerformanceControl = Control;
 export interface PerformanceInput {
-  setPitchBend(value: number): void;
-  setSustain(down: boolean): void;
-  setModWheel(value: number): void;
-  setExpression(value: number): void;
+  setPitchBend(value: number, at?: number): void;
+  setSustain(down: boolean, at?: number): void;
+  setModWheel(value: number, at?: number): void;
+  setExpression(value: number, at?: number): void;
 }
 
 export function performControl(
   input: PerformanceInput,
   control: PerformanceControl,
   value: number,
+  at?: number,
 ) {
-  if (!Number.isFinite(value)) return;
+  if (
+    !Number.isFinite(value) ||
+    (at !== undefined && (!Number.isFinite(at) || at < 0))
+  )
+    return;
   const unit = Math.min(1, Math.max(0, value));
   switch (control) {
     case "bend":
-      input.setPitchBend(Math.max(-1, Math.min(1, value)));
+      input.setPitchBend(Math.max(-1, Math.min(1, value)), at);
       break;
     case "sustain":
-      input.setSustain(unit >= 0.5);
+      input.setSustain(unit >= 0.5, at);
       break;
     case "expression":
-      input.setExpression(unit);
+      input.setExpression(unit, at);
       break;
     case "modulation":
-      input.setModWheel(unit);
+      input.setModWheel(unit, at);
       break;
   }
 }
@@ -120,3 +126,60 @@ export function openMappedInstrument(
 
 export type MappedInstrument = ReturnType<typeof openMappedInstrument>;
 export type MappedToken = NonNullable<ReturnType<MappedInstrument["noteOn"]>>;
+
+/** Adapt an existing voice, never instantiate a parallel sampler. Tone presets
+ * retain their own offline recipes. The owner supplies serialization and any
+ * supported processor parameters, including CC11 on mapped voices. */
+export function instrumentPort<State>(options: {
+  engine: "native" | "tone";
+  mode: "live" | "offline";
+  voice: LiveInstrument;
+  voiceLimit: number;
+  noteName(key: number): string;
+  serialize(): State;
+  assets: "owned" | "borrowed";
+  switches?: MultisampleDefinition["keyswitch"];
+  controls?: PerformanceInput;
+  automate?(id: string, value: number, at: number): boolean;
+}): InstrumentPort<State> {
+  const { voice, switches, controls, assets } = options;
+  let disposed = false;
+  return {
+    engine: options.engine,
+    mode: options.mode,
+    assets,
+    voiceLimit: options.voiceLimit,
+    serialize: options.serialize,
+    send(input) {
+      if (disposed) return false;
+      const event = checkedEvent(input);
+      if (event.kind === "control") {
+        if (!controls) return false;
+        performControl(controls, event.control, event.value, event.at);
+      } else if (event.kind === "parameter") {
+        return options.automate?.(event.id, event.value, event.at) ?? false;
+      } else {
+        const { key, at } = event;
+        if (
+          event.kind === "switch" &&
+          (!switches || key < switches.low || key > switches.high)
+        )
+          return false;
+        const name = options.noteName(key);
+        if (event.kind === "off") voice.triggerRelease(name, at);
+        else
+          voice.triggerAttack(
+            name,
+            at,
+            event.kind === "on" ? event.velocity / 127 : 1,
+          );
+      }
+      return true;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (assets === "owned") voice.dispose();
+    },
+  };
+}

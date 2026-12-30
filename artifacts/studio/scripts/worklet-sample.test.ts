@@ -9,6 +9,10 @@ import {
 } from "../src/lib/audio/worklet-sample-processor";
 
 function samplePlayer(...samples: number[][]) {
+  return timedPlayer(undefined, ...samples);
+}
+
+function timedPlayer(timer: { now(): number } | undefined, ...samples: number[][]) {
   let snapshot: SamplePlayerStats;
   let processor: {
     port: { onmessage: null | ((e: { data: object }) => void) };
@@ -16,6 +20,7 @@ function samplePlayer(...samples: number[][]) {
   };
   let closed = false;
   const env = {
+    performance: timer,
     sampleRate: 48000,
     currentFrame: 0,
     Float32Array,
@@ -67,6 +72,22 @@ function samplePlayer(...samples: number[][]) {
     },
   };
 }
+
+test("block timing needs an independent timer and follows the actual frame budget", () => {
+  const unavailable = samplePlayer([1]);
+  unavailable.run(128);
+  assert.equal(unavailable.stats().overBudget, null);
+  const times = [0, 3, 4, 7];
+  const p = timedPlayer({ now: () => times.shift()! }, [1], [-1]);
+  p.hit(0);
+  p.run(128);
+  p.run(768);
+  assert.equal(p.stats().pcmBytes, 8);
+  assert.equal(p.stats().overBudget, 1);
+  assert.equal(p.stats().measuredBlocks, 2);
+  assert.equal(p.stats().maxBlockMs, 3);
+  assert.equal(p.stats().peakPending, 1);
+});
 
 test("worklet plays at the exact frame in nonuniform blocks and preserves channel polarity", () => {
   const p = samplePlayer([1, 0.5, 0.25], [-1, -0.5, -0.25]);

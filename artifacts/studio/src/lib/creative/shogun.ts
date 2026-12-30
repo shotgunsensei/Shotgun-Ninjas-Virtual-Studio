@@ -1,6 +1,11 @@
 import * as Tone from "tone";
 import { makeRecordedGroup } from "./recordedMix";
 import rows from "./shogun.json";
+import keys from "./keys.json";
+import { keysRegion, lastTrain, neon } from "./recordedKeys";
+import { instrumentDecoder, instrumentRate } from "../audio/instrumentWave";
+import { resolveNativeAudioContext } from "../audio/toneConnection";
+import { audioFormatHints, packReceipt } from "./packReceipt";
 import kit from "./forge.json";
 import handRows from "./hand.json";
 import { handName, handStudy } from "./handStudy";
@@ -27,6 +32,7 @@ import { getStore, makeId, makeTrack } from "../../store";
 import type { NoteClip } from "../../types";
 
 function folder(profile: Profile) {
+  if (profile === "neon" || profile === "Reference") return "keys";
   if (isWind(profile)) return "wind";
   if (isBow(profile)) return "bow";
   if (isFret(profile)) return "fret";
@@ -36,19 +42,41 @@ function folder(profile: Profile) {
 const cacheFor = (profile: Profile) =>
   "sn-instruments-" +
   folder(profile) +
-  (isWind(profile) || isBow(profile) || isFret(profile) ? "-" + profile : "") +
+  (isWind(profile) ||
+  isBow(profile) ||
+  isFret(profile) ||
+  folder(profile) === "keys"
+    ? "-" + profile
+    : "") +
   "-v1";
 const pianoCredit =
   "Salamander Grand Piano v3 · Alexander Holm · CC BY 3.0 · trimmed and remapped";
-export type Profile = "Lite" | "Studio" | "Forge" | "hand" | Fret | Bow | Wind;
+export type Profile =
+  | "Lite"
+  | "Studio"
+  | "Reference"
+  | "neon"
+  | "Forge"
+  | "hand"
+  | Fret
+  | Bow
+  | Wind;
 type Row =
   | ArticulatedSample
   | FretSample
   | (typeof rows)[number]
+  | (typeof keys.neon)[number]
   | (typeof kit)[number];
 const url = (profile: Profile, r: Row) =>
-  import.meta.env.BASE_URL + folder(profile) + "/" + r.sha256 + ".flac";
+  import.meta.env.BASE_URL +
+  (profile === "Reference" && r.layer === 0 ? "shogun" : folder(profile)) +
+  "/" +
+  r.sha256 +
+  ".flac";
+const reference = [...keys.Reference, ...rows.filter((r) => r.layer === 0)];
 function data(profile: Profile): Row[] {
+  if (profile === "neon") return keys.neon;
+  if (profile === "Reference") return reference;
   if (isWind(profile)) return windsIndex[profile];
   if (isBow(profile)) return chamber[profile];
   if (isFret(profile)) return banks[profile];
@@ -61,6 +89,7 @@ function data(profile: Profile): Row[] {
       );
 }
 function study(profile: Profile): NoteClip {
+  if (profile === "neon") return lastTrain();
   if (isWind(profile)) return windStudy(profile);
   if (isBow(profile)) return bowStudy(profile);
   if (isFret(profile)) return fretStudy(profile);
@@ -70,32 +99,37 @@ function study(profile: Profile): NoteClip {
 
 export function profileInfo(profile: Profile) {
   const list = data(profile);
+  const rate = instrumentRate(48000, Tone.getContext().sampleRate);
   return {
     bytes: list.reduce((s, r) => s + r.bytes, 0),
     count: list.length,
     pcm: list.reduce(
       (s, r) =>
         s +
-        Math.ceil((r.frames * Tone.getContext().sampleRate) / 48000) *
+        Math.ceil((r.frames * rate) / 48000) *
           4 *
           ("channels" in r ? r.channels : 2),
       0,
     ),
   };
 }
-export async function installed(profile: Profile) {
+async function storedFiles(profile: Profile) {
   const cacheName = cacheFor(profile);
-  if (!globalThis.caches || !(await caches.has(cacheName))) return 0;
+  if (!globalThis.caches || !(await caches.has(cacheName))) return [];
   const keys = new Set(
     (await (await caches.open(cacheName)).keys()).map((k) => k.url),
   );
   return data(profile).filter((r) =>
     keys.has(new URL(url(profile, r), location.href).href),
-  ).length;
+  );
+}
+export async function installed(profile: Profile) {
+  return (await storedFiles(profile)).length;
 }
 export const removeShogun = exclusivePackOperation(
   async (profile: Profile = "Studio") => {
     await caches.delete(cacheFor(profile));
+    await packReceipt(cacheFor(profile), null);
   },
 );
 
@@ -188,15 +222,17 @@ export const addRecordedBank = exclusivePackOperation(async function (
   const bow = isBow(profile) ? profile : undefined;
   const wind = isWind(profile) ? profile : undefined;
   const bankInfo =
-    profile === "hand"
-      ? { name: handName, credit: "VCSL · Versilian Studios", voices: 16 }
-      : wind
-        ? winds[wind]
-        : bow
-          ? bows[bow]
-          : fret
-            ? frets[fret]
-            : undefined;
+    profile === "neon"
+      ? neon
+      : profile === "hand"
+        ? { name: handName, credit: "VCSL · Versilian Studios", voices: 16 }
+        : wind
+          ? winds[wind]
+          : bow
+            ? bows[bow]
+            : fret
+              ? frets[fret]
+              : undefined;
   const credit = bankInfo
     ? bankInfo.credit + " · CC0 1.0 · trimmed"
     : drums
@@ -229,12 +265,16 @@ export const addRecordedBank = exclusivePackOperation(async function (
       "This audio rate exceeds the instrument memory budget. Use a device rate up to 96 kHz.",
     );
   if (install) {
-    const estimate = await navigator.storage?.estimate?.();
+    const present = await storedFiles(profile);
+    const missing = bytes - present.reduce((sum, r) => sum + r.bytes, 0);
+    const estimate = await navigator.storage
+      ?.estimate?.()
+      .catch(() => undefined);
     if (
       estimate?.quota &&
       estimate.usage !== undefined &&
-      estimate.quota - estimate.usage < bytes &&
-      !(await installed(profile))
+      missing > 0 &&
+      estimate.quota - estimate.usage < missing
     )
       throw Error(
         "Insufficient browser space. Remove an offline pack or free storage first.",
@@ -246,6 +286,24 @@ export const addRecordedBank = exclusivePackOperation(async function (
       ? await caches.open(cacheName)
       : undefined;
   const list = data(profile);
+  const decoder = instrumentDecoder(resolveNativeAudioContext(), 48000);
+  const hints = audioFormatHints();
+  async function decode(bytes: Uint8Array<ArrayBuffer>, row: Row) {
+    const buffer = await decoder.decodeAudioData(bytes.buffer).catch(() => {
+      throw Error(
+        hints.flac
+          ? "This browser could not decode the FLAC recording."
+          : "FLAC decoding is unavailable in this browser. Try another browser.",
+      );
+    });
+    if (
+      buffer.numberOfChannels !== ("channels" in row ? row.channels : 2) ||
+      Math.abs(buffer.duration - row.frames / 48000) > 0.001
+    )
+      throw Error("Unexpected decoded sample format.");
+    current();
+    return buffer;
+  }
   const roots = [...new Set(list.map((r) => r.key))].sort((a, b) => a - b);
   const files: File[] = [];
   const lines = [
@@ -272,24 +330,30 @@ export const addRecordedBank = exclusivePackOperation(async function (
     payload: { path, bytes, cached },
   } of transfers) {
     current();
+    // canPlayType cannot qualify Web Audio. Decode one verified take before
+    // spending storage on the rest of a new installation.
+    if (install && done === 0) await decode(bytes.slice(), row);
     if (cache && !cached) {
       await cache.put(
         path,
         new Response(bytes, { headers: { "Content-Type": "audio/flac" } }),
       );
       current();
+      try {
+        const stored = await cache.match(path);
+        if (!stored)
+          throw Error(
+            "Browser storage did not retain the recording. Free space and retry.",
+          );
+        await checked(stored, row, signal);
+      } catch (error) {
+        if (!signal.aborted) await cache.delete(path);
+        throw error;
+      }
+      current();
     }
     if (!install) {
-      const context = Tone.getContext();
-      const buffer = await context.decodeAudioData(bytes.buffer).catch(() => {
-        throw Error("This browser could not decode the FLAC recording.");
-      });
-      if (
-        buffer.numberOfChannels !== ("channels" in row ? row.channels : 2) ||
-        Math.abs(buffer.duration - row.frames / 48000) > 0.001
-      )
-        throw Error("Unexpected decoded sample format.");
-      current();
+      const buffer = await decode(bytes, row);
       const { blob } = await encodeWav(
         buffer,
         0,
@@ -343,24 +407,45 @@ export const addRecordedBank = exclusivePackOperation(async function (
       const i = roots.indexOf(row.key);
       const lo = i === 0 ? 21 : Math.floor((roots[i - 1] + row.key) / 2) + 1;
       const hi =
-        i === roots.length - 1 ? 108 : Math.floor((roots[i + 1] + row.key) / 2);
+        i === roots.length - 1
+          ? profile === "neon"
+            ? 96
+            : 108
+          : Math.floor((roots[i + 1] + row.key) / 2);
       const region =
         row.layer === 0
           ? "trigger=release volume=-37"
-          : row.layer === 4
-            ? "lovel=1 hivel=" + (profile === "Lite" ? 79 : 55) + " volume=7"
-            : row.layer === 9
-              ? "lovel=56 hivel=96 volume=3"
-              : "lovel=" +
-                (profile === "Lite" ? 80 : 97) +
-                " hivel=127 volume=-2";
+          : profile === "Reference" || profile === "neon"
+            ? keysRegion(profile, row.layer)
+            : row.layer === 4
+              ? "lovel=1 hivel=" + (profile === "Lite" ? 79 : 55) + " volume=7"
+              : row.layer === 9
+                ? "lovel=56 hivel=96 volume=3"
+                : "lovel=" +
+                  (profile === "Lite" ? 80 : 97) +
+                  " hivel=127 volume=-2";
       lines.push(
         `<region> sample=${name} lokey=${lo} hikey=${hi} pitch_keycenter=${row.key} ${region} ampeg_release=0.35`,
       );
     }
     progress(++done);
   }
-  if (install) return;
+  if (install) {
+    if ((await installed(profile)) !== list.length)
+      throw Error("Offline pack incomplete. Resume to recover missing files.");
+    current();
+    await packReceipt(cacheName, {
+      version: 1,
+      cache: cacheName,
+      profile,
+      verifiedAt: Date.now(),
+      files: list.map((r) => r.sha256),
+      encodedBytes: bytes,
+      decodedBytes: pcm,
+      sampleRate: decoder.sampleRate,
+    });
+    return;
+  }
   const name = bankInfo
     ? bankInfo.name
     : drums
@@ -405,7 +490,9 @@ export const addRecordedBank = exclusivePackOperation(async function (
   const groups = p.mixerBuses ?? [];
   const group = withMix
     ? makeRecordedGroup(
-        profile === "hand" ? profile : (wind ?? bow ?? fret ?? drums),
+        profile === "hand" || profile === "neon"
+          ? profile
+          : (wind ?? bow ?? fret ?? drums),
         groups,
         makeId,
       )

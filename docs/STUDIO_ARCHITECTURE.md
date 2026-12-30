@@ -1,5 +1,9 @@
 # Studio architecture
 
+## Recorded keyboards and engine adapters
+
+[The architecture audit](KEYBOARD_FIDELITY.md#architectural-audit) maps shared event validation, per-instance selection, common mixer ownership, offline scheduling, codec choice and bounded preparation. Project media stays in the sample library. Optional verification receipts live in a separate database. The native player remains the production backend for mapped instruments.
+
 [Audio bootstrap · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Both factories read the latency choice before importing the Tone singleton. The wrapped context has a separate reload marker. Only the raw browser context can be the native PCM owner.
 
 A [wrapped track input](AUDIO_ENGINE.md#firefox-clip-playback--rc25) borrows the master's existing zero signal while its voice exists. The master owns the source and each voice owns one connection.

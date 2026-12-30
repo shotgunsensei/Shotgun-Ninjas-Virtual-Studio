@@ -79,3 +79,20 @@ async function readWave(file: Blob, name: string): Promise<WaveLayout> {
 export function instrumentPcmBytes(info: InstrumentWaveInfo, sampleRate: number): number {
   return Math.ceil(info.frames * sampleRate / info.sampleRate) * info.channels * Float32Array.BYTES_PER_ELEMENT;
 }
+
+// Do not double resident memory by upsampling a standard-rate master before playback.
+// AudioBufferSourceNode already converts to the destination rate. The decoder
+// never starts rendering and is scoped to the owning live or export context.
+const decoders = new WeakMap<BaseAudioContext, OfflineAudioContext>();
+export function instrumentRate(source: number, target: number) {
+  return source <= 48000 && target > 48000 ? 48000 : target;
+}
+export function instrumentDecoder(owner: BaseAudioContext, source: number) {
+  if (instrumentRate(source, owner.sampleRate) === owner.sampleRate) return owner;
+  let decoder = decoders.get(owner);
+  if (!decoder) {
+    decoder = new OfflineAudioContext(1, 1, 48000);
+    decoders.set(owner, decoder);
+  }
+  return decoder;
+}

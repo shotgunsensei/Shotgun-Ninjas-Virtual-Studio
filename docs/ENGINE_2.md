@@ -1,5 +1,9 @@
 # Ninja Audio Engine 2.0 · 4.6.0-rc.9
 
+## Current candidate · performance events and WASM trials
+
+[Keyboard fidelity](KEYBOARD_FIDELITY.md) adds an absolute-time event adapter and independent selection checkpoints. [New experiments](KEYBOARD_QUALIFICATION.md) cover the pinned FluidSynth software timeline and a separate sfizz loader with a real FLAC file. The older embedded-only sfizz assessment below describes a previous revision. Neither engine ships.
+
 ## What is available
 
 The existing live voice surface now accepts note down, note up, duration, normalized velocity, absolute audio time, release and disposal without assuming every source is a Tone PolySynth. [Instrument backend](../artifacts/studio/src/lib/audio/instrumentBackend.ts) centralizes native bank validation, the mapped scheduler and sampler envelope conversion. Offline rendering uses its requested sample rate and an independent set of note handles. Tone synthesis still has its existing render recipes. No additional live clock is created.
@@ -44,7 +48,7 @@ node scripts/shogun/browser-wasm-trial.mjs "$PACKAGE" firefox
 
 The three software renders have identical hard-note hashes including repeats. Both real-time worklets returned below 0.0001 RMS after pedal up. File API stubs and the missing channel 9 percussion preset still produce warnings. The trial does not establish real bank compatibility, load tolerance, latency, cross-browser scheduling or safety of allocations in callbacks. Keep both the BSD wrapper and LGPL engine external until the exact build, source, relinking, transitive notices and redistribution obligations have been reviewed.
 
-The separate [sfizz WebAudio demo](https://github.com/sfztools/sfizz-webaudio) documents an in-memory loader for embedded samples and generators on a special Emscripten branch. The present separate-file, versioned SFZ banks cannot be assumed to work unchanged. No sfizz binary or compatibility claim is included.
+The earlier [sfizz WebAudio demo](https://github.com/sfztools/sfizz-webaudio) documented an in-memory loader for embedded samples and generators on a special Emscripten branch. The present separate-file, versioned SFZ banks cannot be assumed to work unchanged. No sfizz binary or compatibility claim is included.
 
 ## Release and rollback
 

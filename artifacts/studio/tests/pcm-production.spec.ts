@@ -28,7 +28,11 @@ for (const [mode, hint, rejectBlock] of [
           return clock;
         },
       });
-      Object.assign(window, { latencyProbe: () => ({
+      Object.assign(window, { latencyReadings: () => clocks.map(c => ({
+        rate: c.sampleRate, block: (c as any).renderQuantumSize ?? null,
+        baseLatency: c.baseLatency ?? null, outputLatency: c.outputLatency ?? null,
+        underruns: (c as any).playbackStats?.underrunEvents ?? null,
+      })), latencyProbe: () => ({
         requests, states: clocks.map(c => c.state), native: !!(window as any).__SN_NATIVE_TONE_CONTEXT__,
       }) });
     }, { mode, rejectBlock });
@@ -41,6 +45,10 @@ for (const [mode, hint, rejectBlock] of [
       requests: rejectBlock ? [options, { latencyHint: hint }] : [options],
       states: ["running"], native: false,
     });
+    if (process.env.STUDIO_LATENCY_REPORT) {
+      const readings = await page.evaluate(() => (window as any).latencyReadings());
+      console.log("PCM clock", JSON.stringify({ browser: test.info().project.name, mode, rejectBlock, readings }));
+    }
     expect(errors).toEqual([]);
   });
 }

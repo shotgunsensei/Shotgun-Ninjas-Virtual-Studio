@@ -1,5 +1,9 @@
 # Performance Baseline
 
+## Recorded keyboards · local baseline
+
+One cold install and warm verification on loopback Chrome took 303.4 and 69.9 ms for Reference, and 211.4 and 53.3 ms for Neon Keys. These are individual local observations. [Measurements](../../docs/KEYBOARD_QUALIFICATION.md) separate PCM size, wall time and rendering deadlines.
+
 [Buffer selection · rc.25](../../docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Before the change, all six wrapped runs observed an interactive request. In a separate 60-second Chrome compatibility test with 128 tracks, 128 compressors and eight synths the browser delivered 128-frame blocks and only 42 seconds of audio. The physical output remains unqualified.
 
 [Firefox 150 clip baseline](../../docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25) on Windows had a running context and a decoded source while the master remained at −60 dB. Both the rc.24 local build and the first rc.25 candidate reproduced it.
