@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+**Tab identity during updates.** The archive check inferred behavior from the existence of an archive. An rc.17 tab uses the last shared save. An rc.23 tab can reopen its own clean project without changing that pointer. The existing demo title made an intended reopen indistinguishable from an empty launch.
+
 **Large-block edit timing.** Two separate issues affected the Dense Mix trial. Its cabinet input ended 60 ms before the next available edit, after the 55 ms deadline. Moving the input exposed a second failure. During real graph changes the audio clock advanced 16–32 ms while the original fade lead was at most 12 ms. The [failure log and controls](../../docs/MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24) separate scheduling misses and signal errors.
 
 ## rc.24 · unseen channels

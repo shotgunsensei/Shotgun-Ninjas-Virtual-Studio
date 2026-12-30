@@ -13,6 +13,16 @@ const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const predecessorDir = process.env.STUDIO_PREVIOUS_PUBLIC_DIR;
 const previousReleaseMeta = 'meta[name="studio-test-previous-release"]';
 
+// The client accepting the update writes the one-use project selection.
+// Only older releases, through rc.19, relied on the shared last save.
+async function usesLegacySelection() {
+  if (!predecessorDir) return false;
+  const { version } = JSON.parse(await readFile(path.join(predecessorDir, "studio-build.json"), "utf8"));
+  if (typeof version !== "string" || !version) throw new Error("Missing predecessor build version");
+  const match = /^4\.6\.0-rc\.(\d+)$/.exec(version);
+  return match !== null && Number(match[1]) < 20;
+}
+
 test.skip(
   process.env.STUDIO_PRODUCTION_TEST !== "1",
   "Built static release verification",
@@ -158,8 +168,10 @@ async function acceptUpdate(
 
 test("two Studio tabs update after individual consent and keep the local project", async ({ context, browserName }, testInfo) => {
   test.setTimeout(120_000);
+  const legacySelection = await usesLegacySelection();
   const host = await startVersionedHost();
   const title = `Service worker release ${randomUUID()}`;
+  const titleB = `Second song ${randomUUID()}`;
   const errors: string[] = [];
   const isChromium = browserName === "chromium";
   // Exercise Firefox and WebKit startup with the normal audio configuration.
@@ -209,6 +221,13 @@ test("two Studio tabs update after individual consent and keep the local project
       await expectEntry(landing, host.predecessor);
     }
 
+    // Name B so losing its selection and booting a fresh demo cannot pass.
+    // A saves last and must remain the ordinary launch target.
+    if (!legacySelection) {
+      await b.getByTestId("project-name-input").fill(titleB);
+      await b.getByTestId("basic-save").click();
+      await expect(b.getByRole("status").filter({ hasText: "Project saved" }).first()).toBeVisible();
+    }
     await a.getByTestId("project-name-input").fill(title);
     await a.getByTestId("basic-save").click();
     await expect(a.getByRole("status").filter({ hasText: "Project saved" }).first()).toBeVisible();
@@ -231,7 +250,9 @@ test("two Studio tabs update after individual consent and keep the local project
     if (!predecessorDir) await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
     await expect(b.getByTestId("project-name-input")).toBeEditable();
     await expect(updateButton(b)).toBeVisible();
-    const titleAfterUpdate = predecessorDir ? title : `${title} edited in B`;
+    if (!legacySelection) await expect(b.getByTestId("project-name-input")).toHaveValue(titleB);
+    const savedTitle = legacySelection ? title : titleB;
+    const titleAfterUpdate = predecessorDir ? savedTitle : `${titleB} edited in B`;
     if (!predecessorDir) {
       // Autosave is disabled in this context. The update button must save this
       // edit before it reloads the document under the newly active worker.
@@ -239,6 +260,7 @@ test("two Studio tabs update after individual consent and keep the local project
     }
     await acceptUpdate(b, host.candidate, isChromium);
     await expect(b.getByTestId("project-name-input")).toHaveValue(titleAfterUpdate);
+    await expect(a.getByTestId("project-name-input")).toHaveValue(title);
     expect(await a.evaluate(() => performance.timeOrigin)).toBe(updatedDocumentA);
     if (landing) {
       const document = await landing.evaluate(() => performance.timeOrigin);
@@ -273,6 +295,7 @@ test("two Studio tabs update after individual consent and keep the local project
         predecessor: { version: host.predecessor.version, entry: host.predecessor.entry },
         candidate: { version: host.candidate.version, entry: host.candidate.entry, sha256: sha256(host.candidate.bytes) },
         exactPredecessor: Boolean(predecessorDir),
+        legacySelection,
         firstReloadControllerState,
         legacyPrecacheThrottleDisabled: process.env.STUDIO_ALLOW_LEGACY_PRECACHE_BURST === "1",
       }, null, 2),
@@ -330,7 +353,7 @@ test("Advanced phone tabs can save and accept an update independently", async ({
 });
 
 test("Save and reload keeps each tab's project once when launch restore is off", async ({ context, browserName }) => {
-  test.skip(Boolean(predecessorDir), "The one-use selection is written by the new client");
+  test.skip(await usesLegacySelection(), "Clients through rc.19 cannot write the one-use selection");
   test.setTimeout(90000);
   const host = await startVersionedHost();
   const isChromium = browserName === "chromium";
@@ -362,7 +385,8 @@ test("Save and reload keeps each tab's project once when launch restore is off",
     await expect(updateButton(a)).toBeVisible();
     await expect(updateButton(b)).toBeVisible();
     await acceptUpdate(a, host.candidate, isChromium);
-    await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
+    if (predecessorDir) await expectEntry(b, host.predecessor);
+    else await expect(b.locator(previousReleaseMeta)).toHaveCount(1);
     await acceptUpdate(b, host.candidate, isChromium);
     await expect.soft(a.getByTestId("project-name-input")).toHaveValue("Session A");
     await expect.soft(b.getByTestId("project-name-input")).toHaveValue("Edited session B");

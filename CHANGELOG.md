@@ -3,6 +3,7 @@
 ## 4.6.0-rc.24 · December 30, 2026
 
 - Reduced abrupt changes during live Dense Mix rerouting by allowing two large render blocks for the paths to connect. At 48 kHz with 768-frame blocks, the edit can begin 20 ms later. [Signal trials and limitations](docs/MIXER_ROUTE_REVERSAL.md#dense-mix-route-timing--rc24).
+- Updated the archived release check to distinguish saved songs in separate tabs from a fresh demo and the shared last save.
 - Delayed unseen channel headers in large mixers until scrolling or keyboard focus brings them into use. Kept track names available to assistive technology and retained the controls of previously visited channels.
 - Added a rapid mixer playback trial and corrected the live browser check so the editor and listening gallery share a fresh browser profile. [Verified the public rc.23 build](docs/STUDIO_QUALIFICATION.md#december-30--rc23-on-replit).
 

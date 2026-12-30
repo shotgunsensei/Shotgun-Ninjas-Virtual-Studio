@@ -1,5 +1,11 @@
 # Explicit project selection · 4.6.0-rc.20
 
+## Upgrading from an archived client
+
+A local rehearsal with the verified rc.23 files and the rc.24 build at `4a75c8e` exposed a stale assertion in [pwa-upgrade.spec.ts](../artifacts/studio/tests/pwa-upgrade.spec.ts). Chrome and Firefox each timed out waiting for the second tab to switch to A. In the Chrome diagnostic, the project list already held a separate saved demo in B before A saved its blank project under a new name. The shared last-project key still named A after B reloaded. The landing page opened A, including after it accepted the update.
+
+Use `STUDIO_PREVIOUS_PUBLIC_DIR` with the complete predecessor, including `studio-build.json`. The client accepting the update determines what it can preserve. Through rc.19 the first upgrade can only follow the shared save. From rc.20 the test names and saves B first, saves A last, then requires each tab to keep its own project. A new demo must fail this comparison. In the restore-off case, save A then B, edit B and update separately. Verify the previous entry while B is still open and the ordinary launch preference after another reload. Dismiss the old release notes on the landing page before accepting its update.
+
 This local candidate starts at rc.19 commit `855373c`. The public rc.17 build and the unmodified rc.19 source both returned to Cyber Dojo Demo when a user opened a saved Window Lines copy with automatic restore disabled. The same saved copy opened correctly with the setting enabled.
 
 ## Selection and recovery
