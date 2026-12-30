@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+The [rc.22 decay measurement](MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) compared 6,928 stereo frames in each of five isolated trials. Maximum error stayed below 0.000000224. Replacing the active filter in a separate control raised it to 0.23415 and failed the test.
+
 [rc.22 delayed return](MIXER_ROUTE_REVERSAL.md) — The five complete Chrome trials settled at 0.60 with a constant lane. The separate ramp test measured 0.50. These synthetic checks measure the captured mix and preserve missing-block failures separately.
 
 [rc.21 mixer measurements](MIXER_ROUTE_REVERSAL.md) cover native graph connection time, settled channel level and adjacent sample steps. Report missing capture frames separately. These measurements cannot establish speaker latency, hardware underruns or listening quality.

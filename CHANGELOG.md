@@ -3,6 +3,7 @@
 ## 4.6.0-rc.22 · December 29, 2026 · Local candidate
 
 - [Reversing a mixer route](docs/MIXER_ROUTE_REVERSAL.md) can now keep a source effect or automation lane running when the destination has no inserts or automation. If both ends carry state the mixer still waits for a safe disconnect.
+- The [filter decay test](docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) compares a live return against an uninterrupted reference through two reversals after the input stops.
 
 ## Safari recovery qualification · December 29, 2026
 

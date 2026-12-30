@@ -16,6 +16,14 @@ A separate fault injection repeated the rc.21 procedure below with one low-pass 
 
 The measured clock resolution is one 128-frame block at 48 kHz. A shared clock reading does not mean zero physical latency. The same Chrome settings and silent signal method below apply. A physical listening check remains outstanding.
 
+### Filter decay through both directions
+
+The [live waveform test](../artifacts/studio/tests/mixer-live-transitions.spec.ts) also compares two resonant 25 Hz low-pass filters at 18 dB resonance on the same audio clock. A 20 ms pulse excites both. The routed return feeds the left channel. A separate half-level send and untouched filter feed the right. The source is silent for at least 15 ms before the first edit. The test checks that Group → Aux changes to Aux → Group and back while the filters are still ringing.
+
+Compare every sample from 5 ms before the first reversal until 70 ms after the second. Require a reference peak above 0.02 in the final 30 ms, an absolute channel difference below 0.0001, a step below 0.004 and no missing frames or retiring buses. The late peak prevents two silent channels from passing.
+
+Five isolated Windows Chrome runs passed with no retries. Each captured 6,928 stereo frames. The largest channel difference was 0.000000224 or less, the largest step was below 0.000889 and the late reference peak reached 0.09096. In a separate negative control, changing only the insert ID at the first reversal caused the mixer to build a fresh filter. The comparison failed at 0.23415 despite the adjacent step staying below 0.001. This checks one filter's decay. Cabinet, compressor and physical listening trials remain separate.
+
 ## Plain bus changes · rc.21
 
 During playback, changing Group → Aux to Aux → Group briefly asks the audio graph to support both directions. The mixer correctly refuses to connect a feedback cycle. Fading a native gain to zero leaves its connection in place until the browser delivers the cleanup callback. Delaying that callback reproduced a missing 0.20 return in the rc.20 measurement window. The original intermittent observation did not record callback timing, so its exact cause is still unconfirmed.

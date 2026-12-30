@@ -2,6 +2,8 @@
 
 ## Processed mixer returns
 
+Compare the ringing low-pass return with the uninterrupted reference in both directions. Require an active late reference, connected routes, complete frames and retirement of the old buses. A small adjacent sample step alone cannot establish preservation of the decay.
+
 For [rc.22](docs/MIXER_ROUTE_REVERSAL.md), test a scheduled volume ramp through the original low-pass processor across reversal. Check the 0.50 left result separately from the constant-level 0.60 trial. With both buses automated, preserve both processors and wait for a safe connection.
 
 ## Native Safari second-tab recovery

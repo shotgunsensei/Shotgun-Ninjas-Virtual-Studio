@@ -1,5 +1,7 @@
 # Performance Baseline
 
+The [filter reset control](../../docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) lost the tail with an adjacent step below 0.001. Its largest difference from the reference reached 0.23415.
+
 [rc.21 processed return](../../docs/MIXER_ROUTE_REVERSAL.md) — With the main thread occupied for 125 ms, a filtered and automated return settled at 0.40 in both complete captures and later recovered to 0.60. A third capture failed on a missing block during send setup.
 
 The [iOS 18.6 diagnostic](../../docs/SAFARI_TOUCH.md) on rc.20 acknowledged Save but never returned a matching drum grid in tab B. The final screen showed onboarding. That observation alone could not establish whether the saved record was still present.

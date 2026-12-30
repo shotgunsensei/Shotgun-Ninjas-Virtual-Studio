@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+An insert can fade out smoothly and still lose its history. The [decay trial](../../docs/MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) isolates this case by stopping the source before both edits and measuring a separate reference on the same clock.
+
 The [processed-return limit](../../docs/MIXER_ROUTE_REVERSAL.md) came from considering only the source for replacement. An active filter or scheduled lane prevented replacement even when the destination had no processing state to preserve.
 
 [Safari recovery](../../docs/SAFARI_TOUCH.md) previously waited for a matching track before recording any tab B grid. A missing or different track could therefore leave nothing to compare. The new diagnostic records storage and selected track before the UI assertion.
