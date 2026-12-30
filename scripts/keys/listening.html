@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listening room · Shotgun Ninjas Virtual Studio</title>
+<style>
+:root{color-scheme:dark;--ink:#f5f3ef;--muted:#b4b9c6;--line:#3a3e47;--mint:#90efc6}
+*{box-sizing:border-box}body{background:#14161b;color:var(--ink);font:16px/1.55 system-ui,sans-serif;margin:0}main{width:min(92%,940px);margin:auto;padding:42px 0 60px}
+header{display:flex;align-items:center;gap:14px}header:before{content:"";background:repeating-linear-gradient(110deg,var(--mint) 0 5px,transparent 5px 9px);width:38px;height:23px}
+small,header{font:680 12px/1.5 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mint)}
+h1{font-size:clamp(42px,8vw,80px);line-height:1.04;letter-spacing:-.055em;margin:32px 0 14px}
+p{color:var(--muted);max-width:74ch;margin:6px 0 16px}a{color:var(--mint);text-underline-offset:4px}
+#deck{display:grid;gap:8px;position:sticky;top:0;z-index:1;background:#232731;border:1px solid #414753;border-radius:12px;padding:14px 18px;margin:25px 0 8px;box-shadow:0 10px 28px #1117}
+#track{font-weight:680}audio{display:block;width:100%;height:40px}
+section{display:grid;grid-template-columns:1fr minmax(250px,36%);column-gap:22px;padding:21px 0 10px;border-bottom:1px solid var(--line);align-items:center}
+h2{font-size:22px;letter-spacing:-.02em;margin:0}nav{display:flex;gap:10px;justify-content:stretch;margin-bottom:10px}
+nav div{flex:1;text-align:center}nav a{font-size:13px}button{display:block;width:100%;cursor:pointer;border:1px solid #4e5666;background:#252932;border-radius:8px;color:var(--ink);padding:13px 6px;font:650 15px system-ui;margin-bottom:4px}
+button:hover{border-color:var(--mint)}button[aria-pressed=true]{background:var(--mint);color:#131820}
+footer{padding-top:30px;font-size:14px}footer a{display:inline-block;margin-right:14px;margin-bottom:10px}
+@media(max-width:680px){main{padding-top:24px}section{display:block}#deck{border-radius:0}header{font-size:10px}nav{max-width:400px}}
+</style></head>
+<body><main>
+<header>Shotgun Ninjas &nbsp; / &nbsp; Virtual Studio</header>
+<h1>Listening room</h1>
+<p>Choose a take to play it. Switch within a pair to keep your place. The WAVs retain the original mix levels. Start at a comfortable volume and listen for changes in tone, timing and decay.</p>
+<div id="deck"><div id="track" aria-live="polite">Shogun Grand · A / Studio</div><audio controls preload="metadata" src="Studio.wav"></audio></div>
+<div id="list"></div>
+<footer>
+<small>Editable Studio projects</small><p>Save your current song first. Import either file as a separate project. Each includes its own recordings.</p>
+<a download href="Reference.snproj.json">Shogun Grand Reference</a><a download href="neon.snproj.json">Neon Keys</a>
+<p>Shogun Grand adapts Alexander Holm’s Salamander Grand Piano v3, remapped by kinwie, CC BY 3.0. Forge Room adapts Lars Muldjord’s MuldjordKit, assembled by Roberto for FreePats, CC BY 4.0. Both use shortened and remapped samples. VCSL, VSCO 2 CE, Karoryfer bass and FreePats nylon recordings are CC0.</p>
+<a href="CREDITS.txt">Full credits and licenses</a><a href="measurements.json">Measurements</a><a href="SHA256SUMS.txt">Checksums</a>
+</footer></main>
+<script>
+const player=document.querySelector("audio"), readout=document.querySelector("#track");
+const rows=[
+ ["Shogun Grand","The same 13 notes at 84 BPM. Compare four attack strengths, then follow the chord from 5.7 seconds through the gap before the final two notes.",["Studio","A / Studio"],["Reference","B / Reference"]],
+ ["Glass Steps","Listen for the change in hammer attack and body on the Reference piano with Blue Lantern EQ.",["Reference-dry","Dry"],["Reference-mixed","Blue Lantern"]],
+ ["Last Train","Three recorded FM dynamics. Compare the bass and upper voice with Night Shift EQ and compression.",["neon-dry","Dry"],["neon-mixed","Night Shift"]],
+ ["Neon Keys","The same four bars at 98 BPM, recorded from a TX81Z and played with Studio’s native sampler.",["neon","Last Train"]],
+ ["Forge Room","Four snare pairs at increasing velocities lead into a beat and descending tom fill.",["Forge","Iron Gate"]],
+ ["Hollow Five","Compare the fingered bass attacks, short notes and recorded releases.",["finger","Jetty"]],
+ ["Cedar Nylon","Listen for repeated attacks and string changes. This guitar has one recorded dynamic.",["nylon","Nylon guitar"]],
+ ["Solstice","Listen for sustain, spiccato and pizzicato as the violin changes articulation each bar.",["violin","Ascending Glass"]],
+ ["Long light","At 72 BPM the violin and double bass sustain for nearly eight beats while the inner voices move.",["strings","Four string parts"]],
+ ["Night crossing","Two keyboards, bass, guitar, violin and drums. Follow the violin through the busiest chords.",["ensemble","Full ensemble"]]
+];
+let group=0,selected="Studio";
+rows.forEach(([title,description,...takes],i)=>{
+ const section=document.createElement("section"), notes=document.createElement("div"), nav=document.createElement("nav");
+ notes.innerHTML="<h2>"+title+"</h2><p>"+description+"</p>";
+ nav.setAttribute("aria-label",title);
+ for(const [file,label] of takes){
+  const box=document.createElement("div"), button=document.createElement("button"), a=document.createElement("a");
+  button.textContent=label;
+  button.setAttribute("aria-pressed",String(selected===file));
+  a.download=file+".wav";a.href=a.download;a.textContent="Save WAV";a.setAttribute("aria-label","Save "+title+" "+label+" WAV");
+  box.append(button,a);nav.append(box);
+  button.onclick=()=>{
+   const position=group===i && selected!==file && !player.ended?player.currentTime:0;
+   group=i;selected=file;
+   document.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+   readout.textContent=title+" · "+label;
+   player.src=file+".wav";
+   player.currentTime=position;
+   player.play().catch(e=>{if(e.name!=="AbortError")readout.textContent="Use Play or extract the complete archive first."});
+  };
+ }
+ section.append(notes,nav);document.querySelector("#list").append(section);
+});
+</script></body></html>

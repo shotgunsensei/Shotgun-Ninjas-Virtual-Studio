@@ -1,0 +1,22 @@
+{
+  "browser": "159.0.8154.113",
+  "width": 390,
+  "height": 844,
+  "simulatedTouchPoints": 1,
+  "initial": 0,
+  "delayMs": 60,
+  "coldMs": 3556,
+  "warmMs": 55,
+  "coldCalls": 104,
+  "warmCalls": 0,
+  "unique": 104,
+  "peak": 2,
+  "pending": 0,
+  "stored": 104,
+  "bytes": 2894092,
+  "count": 104,
+  "pcm": 31200000,
+  "unchanged": true,
+  "steps": 104,
+  "ordered": true
+}

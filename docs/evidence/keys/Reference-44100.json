@@ -1,0 +1,41 @@
+{
+  "browser": "159.0.8154.113",
+  "cold": 277.7999999523163,
+  "warm": 76.70000004768372,
+  "bytes": 8396558,
+  "count": 80,
+  "pcm": 86689288,
+  "stored": 80,
+  "receipt": 80,
+  "rate": 44100,
+  "codecs": {
+    "flac": "probably",
+    "opus": "probably",
+    "vorbis": "probably"
+  },
+  "peak": -31.33786993414786,
+  "renders": [
+    {
+      "label": "mixed",
+      "sampleRate": 44100,
+      "max": 8649,
+      "ms": 1034.1000000238419
+    },
+    {
+      "label": "dry",
+      "sampleRate": 44100,
+      "max": 9923,
+      "ms": 933.7000000476837
+    },
+    {
+      "label": "high",
+      "sampleRate": 96000,
+      "max": 9924,
+      "ms": 2406.6999999284744
+    }
+  ],
+  "zones": 80,
+  "files": 80,
+  "mix": "Blue Lantern v1",
+  "removed": true
+}

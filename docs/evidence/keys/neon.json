@@ -1,0 +1,41 @@
+{
+  "browser": "159.0.8154.113",
+  "cold": 211.39999997615814,
+  "warm": 53.299999952316284,
+  "bytes": 5744728,
+  "count": 48,
+  "pcm": 36334084,
+  "stored": 48,
+  "receipt": 48,
+  "rate": 48000,
+  "codecs": {
+    "flac": "probably",
+    "opus": "probably",
+    "vorbis": "probably"
+  },
+  "peak": -36.55106908743414,
+  "renders": [
+    {
+      "label": "mixed",
+      "sampleRate": 44100,
+      "max": 4397,
+      "ms": 1151.1999999284744
+    },
+    {
+      "label": "dry",
+      "sampleRate": 44100,
+      "max": 2627,
+      "ms": 939.7000000476837
+    },
+    {
+      "label": "high",
+      "sampleRate": 96000,
+      "max": 2674,
+      "ms": 2267.5
+    }
+  ],
+  "zones": 48,
+  "files": 48,
+  "mix": "Night Shift v1",
+  "removed": true
+}

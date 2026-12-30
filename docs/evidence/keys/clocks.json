@@ -1,0 +1,174 @@
+{
+  "development": [
+    {
+      "browser": "chromium",
+      "mode": "balanced",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": 128,
+          "baseLatency": 0.01,
+          "outputLatency": 0.04,
+          "underruns": 0
+        }
+      ]
+    },
+    {
+      "browser": "chromium",
+      "mode": "dense",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": 768,
+          "baseLatency": 0.08,
+          "outputLatency": 0.112,
+          "underruns": 0
+        }
+      ]
+    },
+    {
+      "browser": "chromium",
+      "mode": "dense",
+      "rejectBlock": true,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": 128,
+          "baseLatency": 0.08,
+          "outputLatency": 0.112,
+          "underruns": 0
+        }
+      ]
+    },
+    {
+      "browser": "firefox",
+      "mode": "balanced",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": null,
+          "baseLatency": 0,
+          "outputLatency": 0.040375,
+          "underruns": null
+        }
+      ]
+    },
+    {
+      "browser": "firefox",
+      "mode": "dense",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": null,
+          "baseLatency": 0,
+          "outputLatency": 0.0305,
+          "underruns": null
+        }
+      ]
+    },
+    {
+      "browser": "firefox",
+      "mode": "dense",
+      "rejectBlock": true,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": null,
+          "baseLatency": 0,
+          "outputLatency": 0.0320208,
+          "underruns": null
+        }
+      ]
+    }
+  ],
+  "static": [
+    {
+      "browser": "chromium",
+      "mode": "balanced",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": 128,
+          "baseLatency": 0.01,
+          "outputLatency": 0.04,
+          "underruns": 0
+        }
+      ]
+    },
+    {
+      "browser": "chromium",
+      "mode": "dense",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": 768,
+          "baseLatency": 0.08,
+          "outputLatency": 0.112,
+          "underruns": 0
+        }
+      ]
+    },
+    {
+      "browser": "chromium",
+      "mode": "dense",
+      "rejectBlock": true,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": 128,
+          "baseLatency": 0.08,
+          "outputLatency": 0.112,
+          "underruns": 0
+        }
+      ]
+    },
+    {
+      "browser": "firefox",
+      "mode": "balanced",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": null,
+          "baseLatency": 0,
+          "outputLatency": 0.04025,
+          "underruns": null
+        }
+      ]
+    },
+    {
+      "browser": "firefox",
+      "mode": "dense",
+      "rejectBlock": false,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": null,
+          "baseLatency": 0,
+          "outputLatency": 0.0300208,
+          "underruns": null
+        }
+      ]
+    },
+    {
+      "browser": "firefox",
+      "mode": "dense",
+      "rejectBlock": true,
+      "readings": [
+        {
+          "rate": 48000,
+          "block": null,
+          "baseLatency": 0,
+          "outputLatency": 0.0407916,
+          "underruns": null
+        }
+      ]
+    }
+  ]
+}

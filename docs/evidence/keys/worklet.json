@@ -1,0 +1,98 @@
+{
+  "sampleProbe": {
+    "requests": 1,
+    "stats": {
+      "type": "stats",
+      "id": 2,
+      "pending": 0,
+      "active": 0,
+      "peakVoices": 3,
+      "starts": 4,
+      "late": 0,
+      "maxLateFrames": 0,
+      "overflows": 0,
+      "stolen": 0,
+      "rejected": 0,
+      "discontinuities": 0,
+      "lastQuantum": 128,
+      "renderedFrames": 17280,
+      "peakPending": 4,
+      "pcmBytes": 9984,
+      "measuredBlocks": 0,
+      "overBudget": null,
+      "maxBlockMs": null
+    },
+    "fallbackHits": 1,
+    "disposed": 1,
+    "error": [
+      0,
+      0
+    ],
+    "rate": 48000,
+    "stress": {
+      "type": "stats",
+      "id": 5,
+      "pending": 128,
+      "active": 1,
+      "peakVoices": 3,
+      "starts": 5,
+      "late": 1,
+      "maxLateFrames": 4800,
+      "overflows": 2,
+      "stolen": 0,
+      "rejected": 0,
+      "discontinuities": 0,
+      "lastQuantum": 128,
+      "renderedFrames": 17792,
+      "peakPending": 128,
+      "pcmBytes": 9984,
+      "measuredBlocks": 0,
+      "overBudget": null,
+      "maxBlockMs": null
+    },
+    "latency": {
+      "base": 0.01,
+      "output": 0.04
+    },
+    "underruns": 0,
+    "expired": null,
+    "peaks": [
+      0.26703694462776184,
+      0.26703694462776184
+    ]
+  },
+  "periodUs": 2666.6666666666665,
+  "handlers": {
+    "RealtimeAudioDestinationHandler::Render": {
+      "events": 153,
+      "meanUs": 644.4444444444445,
+      "maxUs": 1202,
+      "p95Us": 869,
+      "threadCpuUs": 60758,
+      "overQuantumBudget": 0,
+      "threadCpuFraction": 0.14891666666666667
+    },
+    "AudioWorkletHandler::Process": {
+      "events": 433,
+      "meanUs": 25.237875288683604,
+      "maxUs": 274,
+      "p95Us": 65,
+      "threadCpuUs": 10703
+    },
+    "AudioDestination::RequestRender": {
+      "events": 40,
+      "meanUs": 2450.25,
+      "maxUs": 3944,
+      "p95Us": 3034,
+      "threadCpuUs": 60295
+    },
+    "AudioOutputDevice::FireRenderCallback": {
+      "events": 40,
+      "meanUs": 2517.925,
+      "maxUs": 4004,
+      "p95Us": 3092,
+      "threadCpuUs": 1392
+    }
+  },
+  "scope": "Short Chrome trace of generated stereo hits including instrumentation and other graph nodes. Realtime destination durations are compared to a quantum, not speaker deadlines. Worklet timing includes the metronome and capture processor. Driver callbacks are batched."
+}

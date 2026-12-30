@@ -18,6 +18,12 @@ Local candidate based on `c03b8436c17f824e029cd4936d1489b4aef2d6d0`. No publicat
 
 The Reference figure includes 16 existing release files. Its independent cache can hold another copy of those bytes. Lite and Studio still share a cache. These are bank payloads, excluding transient decoder memory, stored WAVs, browser overhead and other tracks. Lite is the initial choice. Try Studio before Reference on a constrained device. A Reference project alone can require about 45 MiB of WAV data. The decoded limit is per bank, so multiple instances with different recordings can consume more than that limit in aggregate.
 
+## Bringing a keyboard into an existing project
+
+The optional SFZ archives contain an instrument file, dry PCM16 WAVs, a manifest, attribution and notices. Extract each complete folder. In Advanced, select a new melodic track and choose **Import SF2 or SFZ**. Pick the instrument file, choose its folder or the matching WAVs and select **Import to track**. This replaces the sound of the selected track. Keep the source credits with the samples. The supplied SFZs use the generic importer’s 32-voice default. The Vault version of Neon Keys requests 24. Use the Vault for the named mixer chains and the separate compact songs for the studies.
+
+The keyboard mixes use registered filters and optional compression. Adjust or bypass the inserts on their new group. The separate track, send and master controls remain available for stereo positioning, reverb, delay and saturation. Amp Arsenal and the [local cabinet loader](CABINET.md) accept user-selected processing. No third-party cabinet response was added to the factory banks.
+
 ## Recording and adaptation decisions
 
 [Shogun Grand](SHOGUN_GRAND.md) uses Alexander Holm’s **Salamander Grand Piano v3** and the edition remapped by kinwie under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The [exact edition](https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404) has 16 source velocities. Reference selects 3, 7, 11 and 16. Each key has one active attack zone and a mechanical hammer release. The 16 roots cover A0 through C8. Attacks extend up to 3.75 seconds versus 2.4 seconds in Studio. Pitch shifting changes the resulting duration. A raised-cosine fade ends each prepared attack. There is no artificial piano loop, pedal-noise layer or modeled string resonance. The shorter maps and older saved songs are unchanged.

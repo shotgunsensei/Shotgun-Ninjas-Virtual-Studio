@@ -1,0 +1,123 @@
+{
+  "rate": 48000,
+  "frames": 72000,
+  "events": [
+    {
+      "at": 0.02,
+      "kind": "on",
+      "key": 57,
+      "velocity": 41
+    },
+    {
+      "at": 0.1,
+      "kind": "control",
+      "control": "sustain",
+      "value": 1
+    },
+    {
+      "at": 0.18,
+      "kind": "off",
+      "key": 57
+    },
+    {
+      "at": 0.22,
+      "kind": "on",
+      "key": 63,
+      "velocity": 67
+    },
+    {
+      "at": 0.3,
+      "kind": "control",
+      "control": "expression",
+      "value": 0.65
+    },
+    {
+      "at": 0.36,
+      "kind": "on",
+      "key": 69,
+      "velocity": 95
+    },
+    {
+      "at": 0.42,
+      "kind": "control",
+      "control": "bend",
+      "value": 0.25
+    },
+    {
+      "at": 0.52,
+      "kind": "on",
+      "key": 63,
+      "velocity": 0
+    },
+    {
+      "at": 0.6,
+      "kind": "off",
+      "key": 69
+    },
+    {
+      "at": 0.68,
+      "kind": "control",
+      "control": "sustain",
+      "value": 0
+    },
+    {
+      "at": 0.74,
+      "kind": "on",
+      "key": 57,
+      "velocity": 112
+    },
+    {
+      "at": 0.88,
+      "kind": "off",
+      "key": 57
+    }
+  ],
+  "channels": [
+    {
+      "onset": [
+        970,
+        970
+      ],
+      "correlation": 0.9992186752537028,
+      "worst": 0.005496197380125523,
+      "relativeRms": 0.03952851544970526,
+      "energyDb": -0.0008666815900356741,
+      "firstDifferenceEnergyDb": 0.001158419113163161
+    },
+    {
+      "onset": [
+        987,
+        987
+      ],
+      "correlation": 0.9993744469697632,
+      "worst": 0.0053911833092570305,
+      "relativeRms": 0.03537129118670459,
+      "energyDb": -0.011025827005045355,
+      "firstDifferenceEnergyDb": -0.005345250748985957
+    }
+  ],
+  "repeat": [
+    {
+      "onset": [
+        970,
+        970
+      ],
+      "correlation": 0.9999999999999891,
+      "worst": 1.4901161193847656e-8,
+      "relativeRms": 6.241378907609782e-8,
+      "energyDb": 7.825637924962659e-9,
+      "firstDifferenceEnergyDb": 1.317802661746522e-8
+    },
+    {
+      "onset": [
+        987,
+        987
+      ],
+      "correlation": 0.9999999999999887,
+      "worst": 2.2351741790771484e-8,
+      "relativeRms": 4.94615240053021e-8,
+      "energyDb": -3.577635615836958e-9,
+      "firstDifferenceEnergyDb": -1.7636900888850503e-8
+    }
+  ]
+}

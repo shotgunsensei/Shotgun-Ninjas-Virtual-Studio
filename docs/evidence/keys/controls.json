@@ -1,0 +1,17 @@
+{
+  "browser": "159.0.8154.113",
+  "trials": [
+    {
+      "performanceMode": false,
+      "segments": 255,
+      "hiddenDelta": 0,
+      "errors": []
+    },
+    {
+      "performanceMode": true,
+      "segments": 63,
+      "hiddenDelta": 0,
+      "errors": []
+    }
+  ]
+}

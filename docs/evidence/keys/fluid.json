@@ -1,0 +1,40 @@
+{
+  "soft": {
+    "velocity": 48,
+    "requested": 1280,
+    "onset": 1284,
+    "rms": 0.00878550176551557,
+    "frequency": 441.6,
+    "ms": 5.388599999999997,
+    "hash": "c2ca367a774e4d32122426c6e3c5857e2ae8fd58966a6c121bee922223ee625c"
+  },
+  "hard": {
+    "velocity": 110,
+    "requested": 1280,
+    "onset": 1283,
+    "rms": 0.04610696852929462,
+    "frequency": 441.6,
+    "ms": 1.9335999999999842,
+    "hash": "03e6cca005903430b78940b4d4a7e6a9cc2af92464ae13b1d1b9f8116893bccc"
+  },
+  "repeat": {
+    "velocity": 110,
+    "requested": 1280,
+    "onset": 1283,
+    "rms": 0.04610696852929462,
+    "frequency": 441.6,
+    "ms": 2.4225999999999885,
+    "hash": "03e6cca005903430b78940b4d4a7e6a9cc2af92464ae13b1d1b9f8116893bccc"
+  },
+  "shifted": {
+    "velocity": 110,
+    "requested": 1317,
+    "onset": 1347,
+    "rms": 0.046047466309062514,
+    "frequency": 439.2,
+    "ms": 0.9840000000000089,
+    "hash": "5a4c3a784b6477ac35895168a9db3f6b92c8a8bdc6ca4d56f4aa2364c06c7c88"
+  },
+  "shiftErrorFrames": 27,
+  "meetsOneFrameTolerance": false
+}

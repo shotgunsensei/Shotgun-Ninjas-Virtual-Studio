@@ -1,0 +1,258 @@
+[
+  {
+    "key": "chrome",
+    "profile": "neon",
+    "version": "159.0.8154.113",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 453,
+    "assets": 48,
+    "clocks": 1,
+    "rate": 48000,
+    "block": 128,
+    "baseLatency": 0.01,
+    "outputLatency": 0.04,
+    "underruns": 0,
+    "master": [
+      -13.215875660042366,
+      -13.215875660042366
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 36334084
+      }
+    ]
+  },
+  {
+    "key": "chrome",
+    "profile": "Reference",
+    "version": "159.0.8154.113",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 967,
+    "assets": 80,
+    "clocks": 1,
+    "rate": 48000,
+    "block": 128,
+    "baseLatency": 0.01,
+    "outputLatency": 0.04,
+    "underruns": 0,
+    "master": [
+      -13.544570400126204,
+      -13.544570400126204
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 94355608
+      }
+    ]
+  },
+  {
+    "key": "msedge",
+    "profile": "neon",
+    "version": "159.0.4402.72",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 435,
+    "assets": 48,
+    "clocks": 1,
+    "rate": 48000,
+    "block": 128,
+    "baseLatency": 0.01,
+    "outputLatency": 0.04,
+    "underruns": 0,
+    "master": [
+      -13.375772027538119,
+      -13.375772027538119
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 36334084
+      }
+    ]
+  },
+  {
+    "key": "msedge",
+    "profile": "Reference",
+    "version": "159.0.4402.72",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 979,
+    "assets": 80,
+    "clocks": 1,
+    "rate": 48000,
+    "block": 128,
+    "baseLatency": 0.01,
+    "outputLatency": 0.04,
+    "underruns": 0,
+    "master": [
+      -15.271079836100414,
+      -15.271079836100414
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 94355608
+      }
+    ]
+  },
+  {
+    "key": "firefox",
+    "profile": "neon",
+    "version": "150.0.2",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 1303,
+    "assets": 48,
+    "clocks": 1,
+    "rate": 48000,
+    "block": null,
+    "baseLatency": 0,
+    "outputLatency": 0.0333541,
+    "underruns": null,
+    "master": [
+      -15.685092386625719,
+      -15.685092386625719
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 36334084
+      }
+    ]
+  },
+  {
+    "key": "firefox",
+    "profile": "Reference",
+    "version": "150.0.2",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 1856,
+    "assets": 80,
+    "clocks": 1,
+    "rate": 48000,
+    "block": null,
+    "baseLatency": 0,
+    "outputLatency": 0.0361875,
+    "underruns": null,
+    "master": [
+      -17.23335572715278,
+      -17.23335572715278
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 94355608
+      }
+    ]
+  },
+  {
+    "key": "touch",
+    "profile": "neon",
+    "version": "159.0.8154.113",
+    "mobileEmulation": true,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 380,
+    "assets": 48,
+    "clocks": 1,
+    "rate": 48000,
+    "block": 128,
+    "baseLatency": 0.01,
+    "outputLatency": 0.04,
+    "underruns": 0,
+    "master": [
+      -12.610899021874928,
+      -12.610899021874928
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 36334084
+      }
+    ]
+  },
+  {
+    "key": "touch",
+    "profile": "Reference",
+    "version": "159.0.8154.113",
+    "mobileEmulation": true,
+    "errors": [],
+    "passed": true,
+    "overflow": 0,
+    "installMs": 890,
+    "assets": 80,
+    "clocks": 1,
+    "rate": 48000,
+    "block": 128,
+    "baseLatency": 0.01,
+    "outputLatency": 0.04,
+    "underruns": 0,
+    "master": [
+      -15.528544357712118,
+      -15.528544357712118
+    ],
+    "instruments": [
+      {
+        "status": "ready",
+        "activeSources": 1,
+        "decodedPcmBytes": 94355608
+      }
+    ]
+  },
+  {
+    "key": "webkit",
+    "profile": "neon",
+    "version": "26.4",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": false,
+    "api": {
+      "audioContext": "undefined",
+      "webkitAudioContext": "undefined",
+      "offlineAudioContext": "undefined",
+      "workletNode": "undefined"
+    },
+    "failure": "Error: No standard AudioContext constructor on the same-origin metadata page",
+    "status": []
+  },
+  {
+    "key": "webkit",
+    "profile": "Reference",
+    "version": "26.4",
+    "mobileEmulation": false,
+    "errors": [],
+    "passed": false,
+    "api": {
+      "audioContext": "undefined",
+      "webkitAudioContext": "undefined",
+      "offlineAudioContext": "undefined",
+      "workletNode": "undefined"
+    },
+    "failure": "Error: No standard AudioContext constructor on the same-origin metadata page",
+    "status": []
+  }
+]

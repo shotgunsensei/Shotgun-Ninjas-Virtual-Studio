@@ -1,0 +1,2830 @@
+{
+  "scope": "pnpm verify:release before the 44.1 kHz rate correction",
+  "fields": [
+    "result",
+    "browser",
+    "test",
+    "attempt",
+    "automatedMs"
+  ],
+  "suites": {
+    "development": [
+      [
+        "ok",
+        "chromium",
+        "afterglow-import.spec.ts > Afterglow stays on demand and editable through offline restore",
+        1,
+        10925
+      ],
+      [
+        "ok",
+        "chromium",
+        "amp-processing-pcm.spec.ts > native amp voicings add real harmonics, shape tone, and expose gain automation",
+        1,
+        436
+      ],
+      [
+        "ok",
+        "chromium",
+        "arrangement-audio-edit.spec.ts > splitting at the timeline playhead preserves source media, undo and WAV playback",
+        1,
+        4293
+      ],
+      [
+        "ok",
+        "chromium",
+        "arrangement-audio-edit.spec.ts > live split clips share a decode and retired playback receives no late buffer",
+        1,
+        884
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > phone offers a retry after active playback is interrupted without duplicating transport",
+        1,
+        1652
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > a denied phone microphone leaves the song editable and releases recording ownership",
+        1,
+        1485
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > bypassing a compressor removes its lookahead and re-enabling creates one live insert",
+        1,
+        1290
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > a wrapped track releases only its own activation connection on removal or failed setup",
+        1,
+        1356
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > the last mixer reader releases both stereo analysers and a later reader can reconnect",
+        1,
+        1187
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > fallback metronome coalesces equal-time clicks and ignores retired schedules",
+        1,
+        1208
+      ],
+      [
+        "skipped",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > opt-in AudioWorklet metronome remains audible through the master chain",
+        1,
+        110
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > Panic does not strand live pads or preset previews behind the master hold",
+        1,
+        2743
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > Panic remains authoritative over late Transport drum callbacks",
+        1,
+        2207
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > Sound Library preview stays bounded, audible, and Panic-owned",
+        1,
+        3574
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > live faders and lazily realized saved mixer settings reach the audio graph",
+        1,
+        1559
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > a restored kit id converges from immediate lean audio to its saved kit",
+        1,
+        1268
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > native drum controls, fixed mixer, choke ownership, and Panic stay bounded",
+        1,
+        2394
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > user-paced named kit switches keep one isolated native drum voice audible",
+        1,
+        10882
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > one Play click resumes a suspended AudioContext and starts transport",
+        1,
+        1807
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > a sound pack selected during Play preparation remains authoritative",
+        1,
+        2257
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > Stop revokes Play and Record while AudioContext unlock is pending",
+        1,
+        1852
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > dense demo playback keeps native drum connects responsive through repeated pack switches",
+        1,
+        11552
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-continuity.spec.ts > real-audio continuity > rapid direct pack changes preserve output and converge on the final set",
+        1,
+        8122
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-ownership.spec.ts > authoritative drum selectors release Chop Lab ownership for that track only",
+        1,
+        1721
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-ownership.spec.ts > Performance Mode follows in-place persisted project replacement",
+        1,
+        2099
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-ownership.spec.ts > same-id replacement clears Chop state while ordinary panel remount preserves it",
+        1,
+        2340
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-project-lifecycle.spec.ts > project replacement retires playing and still-loading instrument previews",
+        1,
+        1733
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-project-lifecycle.spec.ts > removing and reusing an ID cannot revive a pending microphone request",
+        1,
+        1337
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-project-lifecycle.spec.ts > automation targets follow adding, undoing and restoring a track",
+        1,
+        1392
+      ],
+      [
+        "ok",
+        "chromium",
+        "audio-project-lifecycle.spec.ts > live kit and instrument changes and project replacements keep one transport schedule",
+        1,
+        12017
+      ],
+      [
+        "ok",
+        "chromium",
+        "automation-availability.spec.ts > Advanced Studio offers live automation and retains unsupported settings from saved projects",
+        1,
+        2968
+      ],
+      [
+        "ok",
+        "chromium",
+        "bank-index.spec.ts > recorded search, favorites, collections and recent auditions at 1480",
+        1,
+        5603
+      ],
+      [
+        "ok",
+        "chromium",
+        "bank-index.spec.ts > recorded search, favorites, collections and recent auditions at 320",
+        1,
+        7269
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > first visit offers two versions and the independent optional tutor up front",
+        1,
+        2068
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > editing a beat and changing versions preserves the complete project",
+        1,
+        1659
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > tutor remembers progress and off state; restart never changes the song",
+        1,
+        2546
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > focused beat buttons work with Space without starting transport",
+        1,
+        1294
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > Delete and Backspace keep Basic clips safe while Advanced timeline deletion works",
+        1,
+        2120
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > phone Advanced tutor offers reachable Basic practice without changing the song",
+        1,
+        1454
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > new beat, bass, and melody align after existing music and undo preserves earlier work",
+        1,
+        1663
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > repeated song sections grow linearly and switching tutor never mutates the project",
+        1,
+        1536
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > Basic creation works on a phone without overflowing the page",
+        1,
+        1801
+      ],
+      [
+        "ok",
+        "chromium",
+        "basic-learning.spec.ts > Basic real audio plays across mode changes and Stop/Panic release playback",
+        1,
+        2474
+      ],
+      [
+        "skipped",
+        "chromium",
+        "basic-production.spec.ts > production Basic makes, saves, downloads, and reloads a song",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "basic-production.spec.ts > production playback stays responsive for ten minutes across studio versions",
+        1,
+        0
+      ],
+      [
+        "ok",
+        "chromium",
+        "bow.spec.ts > Solstice installs verified takes and renders its study after offline save and portable restore",
+        1,
+        11033
+      ],
+      [
+        "ok",
+        "chromium",
+        "bow.spec.ts > Amber Row installs verified takes and renders its study after offline save and portable restore",
+        1,
+        13505
+      ],
+      [
+        "ok",
+        "chromium",
+        "bow.spec.ts > Ember Row installs verified takes and renders its study after offline save and portable restore",
+        1,
+        11801
+      ],
+      [
+        "ok",
+        "chromium",
+        "bow.spec.ts > Bedrock installs verified takes and renders its study after offline save and portable restore",
+        1,
+        9370
+      ],
+      [
+        "ok",
+        "chromium",
+        "bow.spec.ts > compact bow > the smallest touch layout can select, insert and play bow recordings",
+        1,
+        9432
+      ],
+      [
+        "ok",
+        "chromium",
+        "bow.spec.ts > bow studies export and reimport their MIDI and key switches",
+        1,
+        709
+      ],
+      [
+        "ok",
+        "chromium",
+        "cabinet-processing.spec.ts > cabinet impulse, onset, stereo, wet automation, rate conversion, gain protection and disposal",
+        1,
+        908
+      ],
+      [
+        "ok",
+        "chromium",
+        "cabinet-processing.spec.ts > live amp and cabinet match offline stereo levels and replacing the IR rebuilds the live branch",
+        1,
+        2147
+      ],
+      [
+        "ok",
+        "chromium",
+        "cabinet.spec.ts > Amp Arsenal keeps a loaded IR reversible and signed stereo audio survives save, backup, reopen and export",
+        1,
+        3136
+      ],
+      [
+        "ok",
+        "chromium",
+        "cabinet.spec.ts > metadata-only relinking and local sync serialization preserve mix automation and separate the IR asset",
+        1,
+        1685
+      ],
+      [
+        "ok",
+        "chromium",
+        "cabinet.spec.ts > a mixer cabinet can be loaded, floated, reset and bypassed without replacing its IR",
+        1,
+        3058
+      ],
+      [
+        "ok",
+        "chromium",
+        "clip-envelope.spec.ts > clip automation agrees across the live player, partial bounce and compact recovery",
+        1,
+        3563
+      ],
+      [
+        "ok",
+        "chromium",
+        "clip-envelope.spec.ts > overlap edits make a complementary crossfade, preserve dry stems and undo both sides",
+        1,
+        2408
+      ],
+      [
+        "skipped",
+        "chromium",
+        "cloud-workspace.spec.ts > optional cloud workspace round-trips verified media, comments and local recovery",
+        1,
+        1
+      ],
+      [
+        "ok",
+        "chromium",
+        "compact-backup.spec.ts > offline compact download restores eight edits and an independent v2 copy",
+        1,
+        2547
+      ],
+      [
+        "ok",
+        "chromium",
+        "creative-compass.spec.ts > The Dojo > inserts a chosen Roman-numeral chord into the selected clip as one undoable edit",
+        1,
+        3135
+      ],
+      [
+        "ok",
+        "chromium",
+        "creative-compass.spec.ts > The Dojo > adapts its guidance and recovers an unrecorded jam as an undoable clip",
+        1,
+        2253
+      ],
+      [
+        "ok",
+        "chromium",
+        "creative-compass.spec.ts > The Dojo > adds and develops an editable idea without replacing work or starting audio",
+        1,
+        2197
+      ],
+      [
+        "ok",
+        "chromium",
+        "creative-compass.spec.ts > The Dojo > stays within tablet and mobile viewports and exposes the same Create entry point",
+        1,
+        6019
+      ],
+      [
+        "ok",
+        "chromium",
+        "creative-compass.spec.ts > The Dojo > keeps the conditional install action reachable without header overflow",
+        1,
+        3802
+      ],
+      [
+        "ok",
+        "chromium",
+        "creative-compass.spec.ts > The Dojo > browser tabs use roving focus and activate with arrow, Home, and End keys",
+        1,
+        1463
+      ],
+      [
+        "ok",
+        "chromium",
+        "creative-compass.spec.ts > Sound Library turns a preview pack into scoped, undoable editable clips",
+        1,
+        2169
+      ],
+      [
+        "ok",
+        "chromium",
+        "custom-instrument-persistence-export.spec.ts > custom instrument audio survives save, draft, Save As, source deletion and portable import",
+        1,
+        727
+      ],
+      [
+        "ok",
+        "chromium",
+        "custom-instrument-persistence-export.spec.ts > WAV and MP3 transpose a custom source by octaves and report missing/corrupt sources as silent",
+        1,
+        3594
+      ],
+      [
+        "ok",
+        "chromium",
+        "custom-instrument-ui.spec.ts > uploads a named instrument, maps octaves, persists its source and switches back to a preset",
+        1,
+        3451
+      ],
+      [
+        "ok",
+        "chromium",
+        "custom-instrument-ui.spec.ts > rejects a corrupt upload and cancellation leaves the project intact",
+        1,
+        1949
+      ],
+      [
+        "ok",
+        "chromium",
+        "custom-instrument-ui.spec.ts > custom sample controls remain available on a phone",
+        1,
+        1122
+      ],
+      [
+        "ok",
+        "chromium",
+        "desktop-tablet-workspaces.spec.ts > desktop split panes resize, dock, and restore independently of the project",
+        1,
+        4889
+      ],
+      [
+        "ok",
+        "chromium",
+        "desktop-tablet-workspaces.spec.ts > named workspaces lead to the selected track, actual sound browser, and established tools",
+        1,
+        4548
+      ],
+      [
+        "ok",
+        "chromium",
+        "desktop-tablet-workspaces.spec.ts > landscape tablet > touch workspace drawers preserve timeline room and the export remains reachable",
+        1,
+        4767
+      ],
+      [
+        "ok",
+        "chromium",
+        "dojo-sessions.spec.ts > Dojo Sessions shares a fixed project with audio and merges reviewer feedback across profiles",
+        1,
+        7803
+      ],
+      [
+        "ok",
+        "chromium",
+        "drum-pattern-editing.spec.ts > the final bank of a selected drum pattern can be edited, undone, and exported",
+        1,
+        2900
+      ],
+      [
+        "ok",
+        "chromium",
+        "dry-source-stems.spec.ts > dry-source ZIP preserves aligned decoded clips and sampler attacks before mixer processing",
+        1,
+        4025
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > loads VCSL Tanzanian Kalimba from same-origin assets with bounded fetch concurrency",
+        1,
+        1755
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > loads Grand Piano from same-origin assets with bounded fetch concurrency",
+        1,
+        2485
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > loads Steinway B Grand from same-origin assets with bounded fetch concurrency",
+        1,
+        2024
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > loads French Harpsichord from same-origin assets with bounded fetch concurrency",
+        1,
+        2118
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > loads Chapel Pipe Organ from same-origin assets with bounded fetch concurrency",
+        1,
+        2006
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > loads Concert Marimba from same-origin assets with bounded fetch concurrency",
+        1,
+        1984
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > loads Orchestral Glockenspiel from same-origin assets with bounded fetch concurrency",
+        1,
+        1981
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-instruments.spec.ts > CC0 factory instruments > renders sampled preset zones into an offline WAV export",
+        1,
+        1109
+      ],
+      [
+        "ok",
+        "chromium",
+        "factory-voices.spec.ts > Synth Lab, kits and instruments survive save, undo and offline portable restore",
+        1,
+        7768
+      ],
+      [
+        "ok",
+        "chromium",
+        "flac.spec.ts > FLAC and WAV renders match sample for sample at all eight integer resolutions",
+        1,
+        5520
+      ],
+      [
+        "ok",
+        "chromium",
+        "flac.spec.ts > irregular PCM windows preserve nonfinite replacement, entropy and a one-sample last block",
+        1,
+        1639
+      ],
+      [
+        "ok",
+        "chromium",
+        "flac.spec.ts > cancellation stops the worker and failed or unsupported FLAC releases the export slot",
+        1,
+        1898
+      ],
+      [
+        "ok",
+        "chromium",
+        "flac.spec.ts > the export dialog offers an actual tagged FLAC and preserves the float WAV choice",
+        1,
+        2599
+      ],
+      [
+        "ok",
+        "chromium",
+        "flac.spec.ts > lossless choices and tags stay reachable without horizontal scrolling",
+        1,
+        3624
+      ],
+      [
+        "ok",
+        "chromium",
+        "forge-room.spec.ts > Forge Room installs, plays and keeps the verified layered kit on offline restore",
+        1,
+        8406
+      ],
+      [
+        "ok",
+        "chromium",
+        "freeze.spec.ts > freeze drops the pitched voice, survives compact restore and thaws with edited media intact",
+        1,
+        1971
+      ],
+      [
+        "ok",
+        "chromium",
+        "freeze.spec.ts > a frozen instrument plays through the existing mixer without a melodic voice",
+        1,
+        2911
+      ],
+      [
+        "ok",
+        "chromium",
+        "fret.spec.ts > Hollow Five installs verified takes and renders its study after offline save and portable restore",
+        1,
+        11017
+      ],
+      [
+        "ok",
+        "chromium",
+        "fret.spec.ts > Bolt Five installs verified takes and renders its study after offline save and portable restore",
+        1,
+        9498
+      ],
+      [
+        "ok",
+        "chromium",
+        "fret.spec.ts > Cedar Nylon installs verified takes and renders its study after offline save and portable restore",
+        1,
+        8396
+      ],
+      [
+        "ok",
+        "chromium",
+        "fret.spec.ts > Neon Bridge installs verified takes and renders its study after offline save and portable restore",
+        1,
+        10703
+      ],
+      [
+        "ok",
+        "chromium",
+        "fret.spec.ts > compact fretboard > the smallest touch layout can select, insert and play fretted recordings",
+        1,
+        9391
+      ],
+      [
+        "ok",
+        "chromium",
+        "genre-scores.spec.ts > genre scores have distinct rhythms, valid voices and round-trip as editable arrangements",
+        1,
+        1399
+      ],
+      [
+        "ok",
+        "chromium",
+        "genre-scores.spec.ts > preview, save independently and insert editable parts as one undo",
+        1,
+        4178
+      ],
+      [
+        "skipped",
+        "chromium",
+        "genre-scores.spec.ts > render every saved score to a non-silent WAV after reload",
+        1,
+        735
+      ],
+      [
+        "ok",
+        "chromium",
+        "hand-touch.spec.ts > Palm Room at 320 > play each touch pad and reach the velocity control",
+        1,
+        5134
+      ],
+      [
+        "ok",
+        "chromium",
+        "hand-touch.spec.ts > Palm Room at 390 > play each touch pad and reach the velocity control",
+        1,
+        4889
+      ],
+      [
+        "ok",
+        "chromium",
+        "hand.spec.ts > Palm Room sends only the requested listening excerpts",
+        1,
+        2723
+      ],
+      [
+        "ok",
+        "chromium",
+        "hand.spec.ts > Harbor Steps keeps live pads, velocity pairs, chokes, edited notes and reversible mixes offline",
+        1,
+        9426
+      ],
+      [
+        "ok",
+        "chromium",
+        "input-tuner.spec.ts > bass tuner reads real low E and releases active and late microphone streams",
+        1,
+        1831
+      ],
+      [
+        "ok",
+        "chromium",
+        "instrument-backend.spec.ts > native mapped voice and offline planner agree, cache is shared and CC11 is per instrument",
+        1,
+        816
+      ],
+      [
+        "ok",
+        "chromium",
+        "instrument-showcase.spec.ts > browse every recorded family silently, then play real dry and mixed renders by keyboard",
+        1,
+        2959
+      ],
+      [
+        "ok",
+        "chromium",
+        "instrument-showcase.spec.ts > piano and gallery are mutually exclusive, switching instruments cancels without autoplay",
+        1,
+        1042
+      ],
+      [
+        "ok",
+        "chromium",
+        "instrument-showcase.spec.ts > a missing excerpt is recoverable and never selects another recording",
+        1,
+        1069
+      ],
+      [
+        "ok",
+        "chromium",
+        "instrument-showcase.spec.ts > compact gallery 390 > instrument choices and mix controls fit and remain usable by touch",
+        1,
+        1554
+      ],
+      [
+        "ok",
+        "chromium",
+        "instrument-showcase.spec.ts > compact gallery 320 > instrument choices and mix controls fit and remain usable by touch",
+        1,
+        1552
+      ],
+      [
+        "ok",
+        "chromium",
+        "lean-drum-routing.spec.ts > a pack loaded while stopped keeps lean drums audible on first Play",
+        1,
+        2735
+      ],
+      [
+        "ok",
+        "chromium",
+        "left-browser-routing.spec.ts > sidebar kits and presets use the authoritative engine selector paths",
+        1,
+        1762
+      ],
+      [
+        "ok",
+        "chromium",
+        "left-browser-routing.spec.ts > sidebar project load preserves current work and performs a full project reset",
+        1,
+        2214
+      ],
+      [
+        "ok",
+        "chromium",
+        "left-browser-routing.spec.ts > channel-strip presets replace modern selectors instead of leaving the old sound active",
+        1,
+        2029
+      ],
+      [
+        "ok",
+        "chromium",
+        "live-mixer-lean-drum.spec.ts > native lean kick follows the group and independent aux routes",
+        1,
+        2824
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-pitch.spec.ts > measured pitch edits survive undo, IndexedDB, portable restore and isolated WAV export",
+        1,
+        4102
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-pitch.spec.ts > phone 320 > tap a measured note, edit and add the rendered take without clipping",
+        1,
+        2851
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-pitch.spec.ts > phone 390 > tap a measured note, edit and add the rendered take without clipping",
+        1,
+        2878
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-save-autosave.spec.ts > Header Save leaves no draft or periodic write for the committed revision",
+        1,
+        1427
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-save-autosave.spec.ts > Ctrl+S Save leaves no draft or periodic write for the committed revision",
+        1,
+        1382
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-save-autosave.spec.ts > Basic Save leaves no draft or periodic write for the committed revision",
+        1,
+        1099
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-save-autosave.spec.ts > phone Save leaves no draft or periodic write for the committed revision",
+        1,
+        2313
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-save-autosave.spec.ts > a pending save skips duplicate work but protects edits made during the write",
+        1,
+        1413
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-save-autosave.spec.ts > a stale save cannot promote a reloaded transient project or suppress its recovery draft",
+        1,
+        1646
+      ],
+      [
+        "ok",
+        "chromium",
+        "manual-save-autosave.spec.ts > a failed manual save keeps draft recovery and periodic retry active",
+        1,
+        1469
+      ],
+      [
+        "ok",
+        "chromium",
+        "mapped-range-history.spec.ts > custom and loop WAV ranges preserve full-render round-robin selection without scheduling earlier audio",
+        1,
+        2607
+      ],
+      [
+        "ok",
+        "chromium",
+        "mapped-range-history.spec.ts > dense unsorted history preserves event order and can be cancelled during replay",
+        1,
+        1205
+      ],
+      [
+        "ok",
+        "chromium",
+        "mapped-range-history.spec.ts > dense range replay preserves event order and cancellation with the timer fallback",
+        1,
+        1217
+      ],
+      [
+        "ok",
+        "chromium",
+        "mapped-retrigger-order.spec.ts > live and exported WAV follow the same keyswitch and choke between mapped retriggers",
+        1,
+        4646
+      ],
+      [
+        "ok",
+        "chromium",
+        "mastering-workspace.spec.ts > the mastering workspace measures real master PCM and a reference WAV",
+        1,
+        5834
+      ],
+      [
+        "ok",
+        "chromium",
+        "missing-samples-relink.spec.ts > Missing Samples relink validates, persists, hydrates the exact owner, and reconciles the pad engine",
+        1,
+        1920
+      ],
+      [
+        "ok",
+        "chromium",
+        "missing-samples-relink.spec.ts > a short WAV cannot replace a mapped loop through either recovery entry point",
+        1,
+        4042
+      ],
+      [
+        "ok",
+        "chromium",
+        "mix-audition.spec.ts > recorded auditions verify delivery, play through the Studio and stop without downloading a bank",
+        1,
+        3951
+      ],
+      [
+        "ok",
+        "chromium",
+        "mix-chamber-workspace.spec.ts > Mix Chamber edits the same mixer graph through keyboard controls and floating plugin windows",
+        1,
+        5354
+      ],
+      [
+        "ok",
+        "chromium",
+        "mix-chamber-workspace.spec.ts > group and auxiliary meters display their measured post-fader output",
+        1,
+        3065
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-automation-transport.spec.ts > a bus keeps its prior ramp through an early wrap with native or fallback cancellation",
+        1,
+        266
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-automation-transport.spec.ts > bus AudioParams follow wraps, Pause, Resume, seeks and lane removal",
+        1,
+        3751
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-pdc.spec.ts > native compressor latency matches the mixer frame plan at supported sample rates",
+        1,
+        253
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-pdc.spec.ts > parallel bus inserts align in live playback and WAV export without moving the exported beat",
+        1,
+        2598
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-preroll.spec.ts > a ranged mix and bus stem retain insert history while encoding only the selected output",
+        1,
+        3790
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-preroll.spec.ts > ranged inserts warm from a held note's attack and report a history limit",
+        1,
+        4302
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-processing-pcm.spec.ts > bus inserts, solo, automation and chained sends match live and ranged WAV",
+        1,
+        8151
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-routing-ui.spec.ts > the mixer routes tracks, nested groups, and auxiliary returns with guarded removal and undo",
+        1,
+        3508
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-routing-ui.spec.ts > bus settings edit inserts and automation, solo a bus, and guard sends against feedback",
+        1,
+        5079
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-routing-ui.spec.ts > phone mixer > uses the same bus strips in the mobile mixer",
+        1,
+        2119
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-bus-routing-ui.spec.ts > phone mixer > opens and edits bus settings with touch",
+        1,
+        2957
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-console-processing.spec.ts > dry voices defer unused feedback and sends, then reuse each enabled graph",
+        1,
+        1747
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-console-processing.spec.ts > track pre-fader sends remain audible with a closed fader and keep trim and polarity in bounce",
+        1,
+        2944
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-console-processing.spec.ts > channel controls and insert presets are editable from the resizable mixer",
+        1,
+        3063
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-console-processing.spec.ts > adding a guitar amplifier preserves downstream routing and undoes as one edit",
+        1,
+        2108
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-console-processing.spec.ts > native inserts change measured bands and compensate the compressor dry blend",
+        1,
+        1415
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-fades.spec.ts > an interrupted mixer fade keeps every sample up to the reversal",
+        1,
+        302
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-live-transitions.spec.ts > hot mixer route and insert edits preserve waveform continuity and retire old paths",
+        1,
+        5768
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-routing-pcm.spec.ts > custom bus routing matches live and WAV, including isolated source and bus stems",
+        1,
+        5136
+      ],
+      [
+        "ok",
+        "chromium",
+        "mixer-wide-project.spec.ts > wide mixers defer distant controls and preserve keyboard, automation and effect state",
+        1,
+        3867
+      ],
+      [
+        "ok",
+        "chromium",
+        "mobile-workspaces.spec.ts > uses the same tracks, patterns, effects and export tools across phone workspaces",
+        1,
+        4398
+      ],
+      [
+        "ok",
+        "chromium",
+        "mobile-workspaces.spec.ts > keeps task and footer touch targets reachable at 320 CSS pixels",
+        1,
+        1582
+      ],
+      [
+        "ok",
+        "chromium",
+        "multisample-playback.spec.ts > SFZ velocity, round robin, stereo, key switch and release use actual PCM",
+        1,
+        743
+      ],
+      [
+        "ok",
+        "chromium",
+        "multisample-playback.spec.ts > continuous loop, sustain, bend and choke follow the Web Audio clock",
+        1,
+        726
+      ],
+      [
+        "ok",
+        "chromium",
+        "multisample-playback.spec.ts > live mapped retriggers enforce a source budget and Panic deletes every source",
+        1,
+        901
+      ],
+      [
+        "ok",
+        "chromium",
+        "multisample-playback.spec.ts > SFZ key-up plays release-only layers and preserves the format's amp defaults",
+        1,
+        728
+      ],
+      [
+        "ok",
+        "chromium",
+        "multisample-playback.spec.ts > range WAV export chases a prior keyswitch without rendering prior notes",
+        1,
+        1052
+      ],
+      [
+        "ok",
+        "chromium",
+        "multisample-playback.spec.ts > a pre-range retrigger advances later in-range state without allocating audio",
+        1,
+        1482
+      ],
+      [
+        "ok",
+        "chromium",
+        "musical-transport.spec.ts > arrangement notes and audio clips retain sub-tick offsets on the same clock",
+        1,
+        2226
+      ],
+      [
+        "ok",
+        "chromium",
+        "musical-transport.spec.ts > mapped note release crosses a loop wrap and pending releases cancel on Stop",
+        1,
+        5693
+      ],
+      [
+        "ok",
+        "chromium",
+        "musical-transport.spec.ts > seeking during a mapped retrigger cancels the remaining hits from the old position",
+        1,
+        4636
+      ],
+      [
+        "ok",
+        "chromium",
+        "musical-transport.spec.ts > mapped retriggers before the effective pause position still play",
+        1,
+        2581
+      ],
+      [
+        "ok",
+        "chromium",
+        "offline-export-context.spec.ts > offline export audio ownership > shows indeterminate native rendering and discards a cancelled render",
+        1,
+        3711
+      ],
+      [
+        "ok",
+        "chromium",
+        "offline-export-context.spec.ts > offline export audio ownership > renders sampled MP3 natively without disturbing the live Tone context",
+        1,
+        1376
+      ],
+      [
+        "ok",
+        "chromium",
+        "offline-export-context.spec.ts > offline export audio ownership > uses assigned drum-pad audio in both WAV and MP3 exports",
+        1,
+        1710
+      ],
+      [
+        "ok",
+        "chromium",
+        "offline-export-context.spec.ts > offline export audio ownership > keeps repeated long assigned-pad one-shots overlapping live and in native exports",
+        1,
+        2103
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > desktop > Hollow Five fetches exactly 104 verified FLACs and rechecks from cache",
+        1,
+        3140
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > touch-desktop > Hollow Five fetches exactly 104 verified FLACs and rechecks from cache",
+        1,
+        4904
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > phone > Hollow Five fetches exactly 104 verified FLACs and rechecks from cache",
+        1,
+        4876
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > cancelling an install preserves exactly the ordered prefix and releases ownership for resume",
+        1,
+        1664
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > a corrupt concurrent take aborts a stalled first read and leaves no writes",
+        1,
+        1014
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > reopening the same project during decode or cancelling the final take prevents track edits",
+        1,
+        1825
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > reserve 1024 KiB at 1480px with 0 touch points and reject oversized files before fetch",
+        1,
+        863
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > reserve 512 KiB at 1480px with 10 touch points and reject oversized files before fetch",
+        1,
+        833
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > reserve 512 KiB at 768px with 0 touch points and reject oversized files before fetch",
+        1,
+        809
+      ],
+      [
+        "ok",
+        "chromium",
+        "pack-transfer.spec.ts > one failed GET can recover without retrying a bad response or an aborted request",
+        1,
+        1790
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > PCM punch keeps both edges, archives the old take and survives comp, undo, portable restore and actual WAV export",
+        1,
+        7200
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > stopping before punch and cancelling the count-in release the input without a new clip",
+        1,
+        2374
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > a blocked worklet never starts an unbounded punch and free PCM falls back to the browser encoder",
+        1,
+        3073
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > count-in to mono punch stops at a fractional beat, including WAV alignment",
+        1,
+        4005
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > Panic cancels PCM, and an input disconnect flushes a new take only once",
+        1,
+        3419
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > phone can reach punch fields and edit both beats on a narrow recording panel",
+        1,
+        2482
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > PCM waiting on permission cannot own a replacement project",
+        1,
+        1960
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-capture.spec.ts > two manual Stops finalize one free PCM take on the transport clock and detach the input",
+        1,
+        2916
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > wrapped audio requests balanced latency on one clock",
+        1,
+        1302
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > wrapped audio requests dense latency on one clock",
+        1,
+        1096
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > wrapped audio requests dense latency when the block size is rejected on one clock",
+        1,
+        1197
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > a looping audio clip reaches the master on a wrapped audio context",
+        1,
+        8683
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > Vocal Lab loads the PCM processor on demand and captures a timed take on the existing clock",
+        1,
+        4113
+      ],
+      [
+        "ok",
+        "chromium",
+        "piano-roll-workflow.spec.ts > edits the selected MIDI clip across the full pitch range and commits a group drag once",
+        1,
+        2251
+      ],
+      [
+        "ok",
+        "chromium",
+        "piano-roll-workflow.spec.ts > phone > opens the MIDI editor on demand and edits the same clip by touch",
+        1,
+        1941
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-editing.spec.ts > All six production instructions preserve original tracks through undo and portable backup",
+        1,
+        11588
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-editing.spec.ts > Measured channel fix can be independently reviewed, deselected, applied as a group and reverted",
+        1,
+        4865
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-form.spec.ts > local form builds allowed plans across every style, reviews offline and undoes all tracks together",
+        1,
+        4044
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-production.spec.ts > Producer previews, compares, saves a preset and reverts one editable transaction offline",
+        1,
+        14913
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-production.spec.ts > Producer is usable on a narrow phone and keeps external providers off",
+        1,
+        3356
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-render.spec.ts > Ninja Producer linear faders, pan and kick ducking reach offline excerpts, exports and drum sends",
+        1,
+        3776
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-song.spec.ts > a cold Producer worker failure reports an error and a fresh scan can retry",
+        1,
+        1453
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-song.spec.ts > Producer's incremental meter follows an uninterrupted render through an odd-tempo boundary",
+        1,
+        4023
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-song.spec.ts > Producer scans through silence, isolates late mix evidence and safely reviews a fix",
+        1,
+        8400
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > the Safari starter observer requires an unobscured target and the first real click",
+        1,
+        759
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > the Safari field observer distinguishes a trusted key from a committed edit",
+        1,
+        230
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > a phone-sized second tab reopens the saved drum edit and the recovery probe distinguishes isolated storage",
+        1,
+        4141
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > Open honors the selected copy once with automatic restore off",
+        1,
+        5879
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > Open honors the selected copy once with automatic restore on",
+        1,
+        6184
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > Import, Save as, New and the sidebar select the intended project with restore off",
+        1,
+        7692
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-replacement-safety.spec.ts > New durably preserves the latest project before replacement",
+        1,
+        1809
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-replacement-safety.spec.ts > opening the current project reloads its newest in-memory edits",
+        1,
+        1292
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-replacement-safety.spec.ts > New keeps an edited transient demo available for recovery",
+        1,
+        2900
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-replacement-safety.spec.ts > World Picker preserves an edited demo before loading another demo",
+        1,
+        3221
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-replacement-safety.spec.ts > Restore Last Session reloads the just-preserved current revision",
+        1,
+        1464
+      ],
+      [
+        "ok",
+        "chromium",
+        "public-entry-quality.spec.ts > the actual workspace preview is available to keyboard users",
+        1,
+        731
+      ],
+      [
+        "ok",
+        "chromium",
+        "public-entry-quality.spec.ts > quick-start disclosure reports its state and controls all six steps",
+        1,
+        704
+      ],
+      [
+        "ok",
+        "chromium",
+        "public-entry-quality.spec.ts > public entry fits desktop and mobile while the font remains local",
+        1,
+        1292
+      ],
+      [
+        "ok",
+        "chromium",
+        "public-entry-quality.spec.ts > feedback points to the existing contact page with isolated external navigation",
+        1,
+        663
+      ],
+      [
+        "ok",
+        "chromium",
+        "public-entry-quality.spec.ts > studio tour and comparison players work without preloading audio",
+        1,
+        1292
+      ],
+      [
+        "skipped",
+        "chromium",
+        "pwa-upgrade.spec.ts > two Studio tabs update after individual consent and keep the local project",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "pwa-upgrade.spec.ts > Advanced phone tabs can save and accept an update independently",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "pwa-upgrade.spec.ts > Save and reload keeps each tab's project once when launch restore is off",
+        1,
+        0
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorded-keys.spec.ts > Data Saver auditions verified compressed excerpts with duration-checked FLAC fallback",
+        1,
+        1444
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorded-keys.spec.ts > Reference installs, restores independently, plays and exports up to 96 kHz",
+        1,
+        12750
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorded-keys.spec.ts > neon installs, restores independently, plays and exports up to 96 kHz",
+        1,
+        9314
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorded-keys.spec.ts > unreadable cache commits and insufficient remaining quota never qualify a partial pack",
+        1,
+        1436
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorded-mix.spec.ts > Shogun Grand creates one editable, undoable mix with real processor readouts",
+        1,
+        9865
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorded-mix.spec.ts > Forge Room creates one editable, undoable mix with real processor readouts",
+        1,
+        9421
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorder-lifecycle.spec.ts > Stop silences an active vocal take immediately and commits it only once",
+        1,
+        2692
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorder-lifecycle.spec.ts > Stop cancels an active count-in and restores the saved metronome setting",
+        1,
+        1884
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorder-lifecycle.spec.ts > count-in waits for the audio clock and starts capture after it resumes",
+        1,
+        4174
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorder-lifecycle.spec.ts > concurrent vocal Stop calls share one MediaRecorder finalization",
+        1,
+        1411
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorder-lifecycle.spec.ts > Panic cancellation invalidates pending microphone permission",
+        1,
+        1396
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorder-lifecycle.spec.ts > a microphone stream granted after leaving Studio is released without starting a take",
+        1,
+        2075
+      ],
+      [
+        "ok",
+        "chromium",
+        "recorder-lifecycle.spec.ts > the capture meter reads a real stream and releases its graph at Stop",
+        1,
+        1610
+      ],
+      [
+        "ok",
+        "chromium",
+        "recording-compensation.spec.ts > saved input compensation places fresh vocal takes and preserves their source at project zero",
+        1,
+        6546
+      ],
+      [
+        "ok",
+        "chromium",
+        "reference-sessions.spec.ts > reference sessions keep playback running, save independent media and reject damage",
+        1,
+        9898
+      ],
+      [
+        "ok",
+        "chromium",
+        "reference-sessions.spec.ts > each reference opens, keeps processing and round-trips without aliasing keys",
+        1,
+        778
+      ],
+      [
+        "ok",
+        "chromium",
+        "release-select-startup.spec.ts > 4.0.0-launch release guards > loads a built-in demo and changes a track preset without empty Select value crashes",
+        1,
+        3008
+      ],
+      [
+        "ok",
+        "chromium",
+        "revision-safety.spec.ts > another tab saving during Open cannot redirect this tab's reload",
+        1,
+        5084
+      ],
+      [
+        "ok",
+        "chromium",
+        "revision-safety.spec.ts > a failed preservation write cancels Open and keeps the current edit",
+        1,
+        1337
+      ],
+      [
+        "ok",
+        "chromium",
+        "revision-safety.spec.ts > same project in two tabs rejects stale save, draft, relink and delete, preserving both edits",
+        1,
+        2149
+      ],
+      [
+        "ok",
+        "chromium",
+        "revision-safety.spec.ts > snapshot and restore keep the source open and own their media after independent deletion",
+        1,
+        1781
+      ],
+      [
+        "ok",
+        "chromium",
+        "revision-safety.spec.ts > independent drafts survive interrupted media writes and stale discard",
+        1,
+        1373
+      ],
+      [
+        "ok",
+        "chromium",
+        "revision-safety.spec.ts > a fresh tab protects a newer draft until explicitly recovered",
+        1,
+        1634
+      ],
+      [
+        "ok",
+        "chromium",
+        "rhythm-lane.spec.ts > Beat Forge writes phase-aligned Euclidean triplets, undoes one bank and exports the restored pattern",
+        1,
+        2347
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-envelope.spec.ts > custom sample endings and short gates stay continuous at multiple pitches",
+        1,
+        801
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-envelope.spec.ts > early note-off releases a scheduled gate without canceling a later same-pitch note",
+        1,
+        732
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-envelope.spec.ts > zero gates, exact attack endpoints and releases inside the natural fade remain continuous",
+        1,
+        729
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-envelope.spec.ts > dense retriggering keeps the native voice budget and releases every source",
+        1,
+        995
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-envelope.spec.ts > custom WAV export smooths the recording's natural endpoint",
+        1,
+        1035
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-instrument-audio.spec.ts > one recording transposes chords, follows mixer and sound controls, and bounds/stops voices",
+        1,
+        1221
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-instrument-audio.spec.ts > missing, corrupt and relinked samples keep selector ownership without factory substitution",
+        1,
+        1124
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-instrument-audio.spec.ts > late decode cannot revive a sample after factory selection, track deletion or project replacement",
+        1,
+        1005
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-preview-assignment.spec.ts > assigned drum-pad audio reaches the master and safely falls back to the kit",
+        1,
+        3684
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-preview-assignment.spec.ts > modeled closed hat chokes a playing assigned open hat",
+        1,
+        1428
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-preview-assignment.spec.ts > assigned closed hat chokes a playing modeled open hat",
+        1,
+        1045
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-preview-assignment.spec.ts > recorded-take review updates the exact timeline clip and preserves its shared source sibling",
+        1,
+        1849
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-preview-assignment.spec.ts > invalid audio cannot be saved or assigned",
+        1,
+        1536
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-preview-assignment.spec.ts > pad resource construction failure stays non-throwing and falls back to the kit",
+        1,
+        837
+      ],
+      [
+        "ok",
+        "chromium",
+        "sample-preview-assignment.spec.ts > an in-flight sample save cannot mutate a replacement project",
+        1,
+        1922
+      ],
+      [
+        "ok",
+        "chromium",
+        "shogun.spec.ts > Shogun Grand verifies, resumes, plays and exports after offline cache removal",
+        1,
+        8710
+      ],
+      [
+        "ok",
+        "chromium",
+        "sidechain-control.spec.ts > a stereo track key controls gain, automation, bypass, depth and disposal",
+        1,
+        908
+      ],
+      [
+        "ok",
+        "chromium",
+        "sidechain-control.spec.ts > Mix Chamber key selection, actual live gain reduction and compact reopen",
+        1,
+        3000
+      ],
+      [
+        "ok",
+        "chromium",
+        "sidechain-control.spec.ts > processed track and bus stems keep key detection without the key audio",
+        1,
+        1805
+      ],
+      [
+        "skipped",
+        "chromium",
+        "sidechain-control.spec.ts > Two Blocks house comparison exports",
+        1,
+        727
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-library-sketch.spec.ts > pack sketch undo survives tab changes and restores the prior project sound",
+        1,
+        2454
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-library-sketch.spec.ts > an editable sketch reconciles an existing audio voice before Play and Panic",
+        1,
+        2970
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-library-sketch.spec.ts > pack sketch undo restores custom audio and respects a later custom instrument selection",
+        1,
+        2784
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-quality.spec.ts > every modeled preset renders finite audio, its release, and distinct timbres",
+        1,
+        1166
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-quality.spec.ts > live plucks respond to velocity, dampening and release without a worklet",
+        1,
+        810
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-quality.spec.ts > WAV export keeps preset timbre and the grand piano's actual concert pitch",
+        1,
+        2168
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-quality.spec.ts > shared spaces are stereo, causal and decaying; delays preserve authored timing",
+        1,
+        953
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > Sound Vault supports search, preferences, MIDI downloads and arrangement insertion",
+        1,
+        4177
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > Sound Vault drops on the compatible track at beat offset 2 with fit zoom",
+        1,
+        2463
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > Sound Vault drops on the compatible track at beat offset 2 with reset zoom",
+        1,
+        2170
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > Sound Vault catalog fits and works at a 320px phone viewport",
+        1,
+        3144
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > original loops insert editable instrument clips at project tempo with reversible timeline extension",
+        1,
+        4891
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > a Vault preview reaches the master bus and stops without touching the arrangement",
+        1,
+        2988
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > Porch and Relay parts preview, insert and reopen together at the project tempo",
+        1,
+        10203
+      ],
+      [
+        "ok",
+        "chromium",
+        "sound-vault.spec.ts > Vault WAV loops download at source tempo and insert a project-tempo audio clip that survives save",
+        1,
+        3080
+      ],
+      [
+        "ok",
+        "chromium",
+        "soundfont-import.spec.ts > SoundFont import selects audible velocity layers and rejects an unsupported preset without mutation",
+        1,
+        2554
+      ],
+      [
+        "ok",
+        "chromium",
+        "soundfont-import.spec.ts > SoundFont waves survive project reload and the exported mix preserves velocity selection",
+        1,
+        4411
+      ],
+      [
+        "skipped",
+        "chromium",
+        "staged-acoustic.spec.ts > reviewed clarinet and contrabass import with playable soft and loud takes",
+        1,
+        111
+      ],
+      [
+        "skipped",
+        "chromium",
+        "staged-guitars.spec.ts > reviewed spanish-classical imports, plays velocity changes and releases on key-up",
+        1,
+        104
+      ],
+      [
+        "skipped",
+        "chromium",
+        "staged-guitars.spec.ts > reviewed growlybass imports, plays velocity changes and releases on key-up",
+        1,
+        109
+      ],
+      [
+        "skipped",
+        "chromium",
+        "staged-guitars.spec.ts > reviewed emilyguitar imports, plays velocity changes and releases on key-up",
+        1,
+        118
+      ],
+      [
+        "skipped",
+        "chromium",
+        "staged-percussion.spec.ts > World-48-58 imports, decodes every recording and plays each mapped key",
+        1,
+        113
+      ],
+      [
+        "skipped",
+        "chromium",
+        "staged-percussion.spec.ts > World-59-71 imports, decodes every recording and plays each mapped key",
+        1,
+        113
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > static release identifies its source and UTC build",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > first Studio visit caches Basic for offline reload without opening Advanced panels",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > a missing shell revokes Offline readiness until an online reload repairs it",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > a first save before the offline confirmation survives a connection cut",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > uncached startup > an interrupted editor import can reopen the saved song in a clean tab",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > uncached startup > missing App script gives a cold-start retry without clearing site data",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > uncached startup > missing index script gives a cold-start retry without clearing site data",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > built static / loads directly and after reload without runtime or asset errors",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > built static /studio loads directly and after reload without runtime or asset errors",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > built mobile routes retain browser zoom and a device-width layout",
+        1,
+        0
+      ],
+      [
+        "skipped",
+        "chromium",
+        "static-release.spec.ts > configured information routes load directly and unknown resources keep their 404",
+        1,
+        0
+      ],
+      [
+        "ok",
+        "chromium",
+        "storage-persistence.spec.ts > simultaneous blob fingerprints keep a single full-buffer read in flight",
+        1,
+        248
+      ],
+      [
+        "ok",
+        "chromium",
+        "storage-persistence.spec.ts > a temporary fingerprint read failure can be retried on the same blob",
+        1,
+        160
+      ],
+      [
+        "ok",
+        "chromium",
+        "storage-persistence.spec.ts > persistence calls stay FIFO even when the first blob hash resolves last",
+        1,
+        928
+      ],
+      [
+        "ok",
+        "chromium",
+        "storage-persistence.spec.ts > duplicate reowns assigned and missing sample keys across a storage roundtrip",
+        1,
+        789
+      ],
+      [
+        "ok",
+        "chromium",
+        "storage-persistence.spec.ts > portable import reowns pad references and persists both present and missing blobs",
+        1,
+        811
+      ],
+      [
+        "ok",
+        "chromium",
+        "studio-visual.spec.ts > tall instrument, Fit and keyboard clip actions stay reachable",
+        1,
+        3248
+      ],
+      [
+        "ok",
+        "chromium",
+        "studio-visual.spec.ts > tablet drawer exposes modulation beside MIDI",
+        1,
+        2124
+      ],
+      [
+        "skipped",
+        "chromium",
+        "studio-visual.spec.ts > workspace tour during transport",
+        1,
+        124
+      ],
+      [
+        "ok",
+        "chromium",
+        "studio-visual.spec.ts > four bars fill the visible arrangement until manual zoom takes over",
+        1,
+        2375
+      ],
+      [
+        "ok",
+        "chromium",
+        "synth-series.spec.ts > Shape presets produce six distinct live and offline signals without changing the score",
+        1,
+        10286
+      ],
+      [
+        "ok",
+        "chromium",
+        "time-stretch.spec.ts > linked WSOLA keeps pitch, silence and side polarity at native rates",
+        1,
+        645
+      ],
+      [
+        "ok",
+        "chromium",
+        "time-stretch.spec.ts > stretched preview of reversed trim is undoable, saved, portable and rendered at pitch",
+        1,
+        3142
+      ],
+      [
+        "ok",
+        "chromium",
+        "track-management.spec.ts > the track browser adds, renames, duplicates and reorders tracks with undo and shared media",
+        1,
+        9346
+      ],
+      [
+        "ok",
+        "chromium",
+        "transport-route-exit.spec.ts > Back to home stops Tone and re-entry schedules one note and one metronome",
+        1,
+        2436
+      ],
+      [
+        "ok",
+        "chromium",
+        "transport-route-exit.spec.ts > browser Back revokes a Play action waiting to unlock audio",
+        1,
+        2150
+      ],
+      [
+        "ok",
+        "chromium",
+        "transport-route-exit.spec.ts > browser Back clears the active Record count-in and leaves no recorder active",
+        1,
+        2063
+      ],
+      [
+        "ok",
+        "chromium",
+        "transport-route-exit.spec.ts > a clip load that rejects just after route exit stays handled",
+        1,
+        1521
+      ],
+      [
+        "ok",
+        "chromium",
+        "trap-starter-headroom.spec.ts > Trap Starter keeps headroom in raw float exports and live playback",
+        1,
+        43459
+      ],
+      [
+        "ok",
+        "chromium",
+        "true-peak.spec.ts > WAV and FLAC apply the same linked gain at all integer resolutions and leave the source alone",
+        1,
+        7699
+      ],
+      [
+        "ok",
+        "chromium",
+        "true-peak.spec.ts > invalid modes fail before render, cancellation releases its worker and the default path is byte-transparent",
+        1,
+        3287
+      ],
+      [
+        "ok",
+        "chromium",
+        "true-peak.spec.ts > Export song saves Night Signal dry.wav",
+        1,
+        3211
+      ],
+      [
+        "ok",
+        "chromium",
+        "true-peak.spec.ts > Export song saves Night Signal limited.wav",
+        1,
+        3940
+      ],
+      [
+        "ok",
+        "chromium",
+        "true-peak.spec.ts > Export song saves Night Signal limited.flac",
+        1,
+        3207
+      ],
+      [
+        "ok",
+        "chromium",
+        "true-peak.spec.ts > the worker catches an intersample overload across a block edge and ignores the discarded pre-roll",
+        1,
+        1502
+      ],
+      [
+        "ok",
+        "chromium",
+        "tuned-bass.spec.ts > linked 808 pitches survive undo, storage and restore and slide on the transport and dry WAV",
+        1,
+        3873
+      ],
+      [
+        "ok",
+        "chromium",
+        "tuned-bass.spec.ts > Tactical 808 retains its preset glide without sound overrides and releases the current key",
+        1,
+        953
+      ],
+      [
+        "ok",
+        "chromium",
+        "user-synth-presets.spec.ts > Shape captures editable endpoints, applies a single blend and restores it through undo and redo",
+        1,
+        2275
+      ],
+      [
+        "ok",
+        "chromium",
+        "user-synth-presets.spec.ts > Undo blend belongs only to the edited track when both use Mica",
+        1,
+        2253
+      ],
+      [
+        "ok",
+        "chromium",
+        "user-synth-presets.spec.ts > synth presets save real controls, download, import, persist, and apply to the playable factory voice",
+        1,
+        4190
+      ],
+      [
+        "ok",
+        "chromium",
+        "user-synth-presets.spec.ts > invalid imports and blocked local writes show errors without adding presets or changing the track",
+        1,
+        1665
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-fit.spec.ts > recorded Vault loops preview at project tempo, add in one step and reopen offline",
+        1,
+        3309
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings-production.spec.ts > Vault browsing requests only the index, then one verified WAV serves download and insertion",
+        1,
+        6066
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings-production.spec.ts > Vault phone search and recording actions fit 320px",
+        1,
+        3623
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings.spec.ts > a recorded loop previews through the master and stops without editing",
+        1,
+        4489
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings.spec.ts > corrupt index and WAV are rejected, originals remain available and retries work",
+        1,
+        3305
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings.spec.ts > count-in prevents fetching and an interrupted preview cannot double-fetch or play late",
+        1,
+        2561
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings.spec.ts > closing or replacing the project during a download cannot insert stale audio",
+        1,
+        2876
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings.spec.ts > largest recording survives offline local save, portable backup, undo and redo",
+        1,
+        3527
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-sync.spec.ts > fitted preview joins the running project after decoding, follows a short loop and releases on pause",
+        1,
+        3036
+      ],
+      [
+        "ok",
+        "chromium",
+        "vocal-cleanup.spec.ts > Vocal Lab previews independent offline cleanup, preserves edits through undo and restores real PCM",
+        1,
+        3006
+      ],
+      [
+        "ok",
+        "chromium",
+        "vocal-cleanup.spec.ts > take cleanup rejects oversized jobs and releases the worker on cancellation",
+        1,
+        1084
+      ],
+      [
+        "ok",
+        "chromium",
+        "vocal-cleanup.spec.ts > compact take controls > a phone can reach cleanup and add the preview without horizontal clipping",
+        1,
+        1852
+      ],
+      [
+        "ok",
+        "chromium",
+        "vocal-pitch-production.spec.ts > vocal tuning renders real PCM and preserves both takes through undo and save",
+        1,
+        3139
+      ],
+      [
+        "ok",
+        "chromium",
+        "wav-export.spec.ts > a long stereo range preserves sustained clips through both joins and crops the tail once",
+        1,
+        6460
+      ],
+      [
+        "ok",
+        "chromium",
+        "wav-export.spec.ts > native range rendering decodes at each output rate, keeps stereo and does not feed dry audio into the effect tail",
+        1,
+        2703
+      ],
+      [
+        "ok",
+        "chromium",
+        "wav-export.spec.ts > legacy clip IDs shared across tracks bounce only the source owned by each track",
+        1,
+        1507
+      ],
+      [
+        "ok",
+        "chromium",
+        "wav-export.spec.ts > export dialog downloads a real 96 kHz float WAV with opt-in metadata and integer-only dither disabled",
+        1,
+        2485
+      ],
+      [
+        "ok",
+        "chromium",
+        "wav-synth-windows.spec.ts > windowed synthesis matches eager WAV samples across sustained notes, retriggers and effect tails",
+        1,
+        3234
+      ],
+      [
+        "ok",
+        "chromium",
+        "welcome-flow.spec.ts > Welcome flow & Remix button > shows the welcome modal with five starting-mode tiles on first load",
+        1,
+        1607
+      ],
+      [
+        "ok",
+        "chromium",
+        "welcome-flow.spec.ts > Welcome flow & Remix button > picking a starting-mode tile loads the demo and shows the coach card",
+        1,
+        1825
+      ],
+      [
+        "ok",
+        "chromium",
+        "welcome-flow.spec.ts > Welcome flow & Remix button > Remix button forks the demo with a '(remix)' suffix and leaves source untouched",
+        1,
+        2273
+      ],
+      [
+        "ok",
+        "chromium",
+        "welcome-flow.spec.ts > Welcome flow & Remix button > welcome modal does not re-appear once onboardingShown flag is set",
+        1,
+        2697
+      ],
+      [
+        "ok",
+        "chromium",
+        "wind.spec.ts > Mistglass installs verified takes and renders its study after offline save and portable restore",
+        1,
+        9863
+      ],
+      [
+        "ok",
+        "chromium",
+        "wind.spec.ts > Blackwood installs verified takes and renders its study after offline save and portable restore",
+        1,
+        10052
+      ],
+      [
+        "ok",
+        "chromium",
+        "wind.spec.ts > Ridgeline installs verified takes and renders its study after offline save and portable restore",
+        1,
+        9480
+      ],
+      [
+        "ok",
+        "chromium",
+        "wind.spec.ts > Signal Bell installs verified takes and renders its study after offline save and portable restore",
+        1,
+        11470
+      ],
+      [
+        "ok",
+        "chromium",
+        "wind.spec.ts > Copper Slide installs verified takes and renders its study after offline save and portable restore",
+        1,
+        9919
+      ],
+      [
+        "ok",
+        "chromium",
+        "wind.spec.ts > compact wind > the smallest touch layout can select, insert and play wind recordings",
+        1,
+        9334
+      ],
+      [
+        "ok",
+        "chromium",
+        "wind.spec.ts > wind studies export and reimport their MIDI and key switches",
+        1,
+        709
+      ],
+      [
+        "ok",
+        "chromium",
+        "worklet-sample.spec.ts > legacy sample voice downloads once, honors the worklet gate and disposes safely",
+        1,
+        1156
+      ],
+      [
+        "ok",
+        "chromium",
+        "workspace-command-palette.spec.ts > keyboard search finds a workspace and Enter opens it",
+        1,
+        2103
+      ],
+      [
+        "ok",
+        "chromium",
+        "workspace-command-palette.spec.ts > no results are reported and Escape restores the invoking control",
+        1,
+        1969
+      ],
+      [
+        "ok",
+        "chromium",
+        "workspace-command-palette.spec.ts > a command can pass keyboard focus to another dialog",
+        1,
+        2286
+      ],
+      [
+        "ok",
+        "chromium",
+        "workspace-command-palette.spec.ts > phone > command palette fits the screen and opens the export dialog on tap",
+        1,
+        1771
+      ]
+    ],
+    "static": [
+      [
+        "ok",
+        "chromium",
+        "basic-production.spec.ts > production Basic makes, saves, downloads, and reloads a song",
+        1,
+        11335
+      ],
+      [
+        "skipped",
+        "chromium",
+        "basic-production.spec.ts > production playback stays responsive for ten minutes across studio versions",
+        1,
+        120
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > wrapped audio requests balanced latency on one clock",
+        1,
+        980
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > wrapped audio requests dense latency on one clock",
+        1,
+        954
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > wrapped audio requests dense latency when the block size is rejected on one clock",
+        1,
+        953
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > a looping audio clip reaches the master on a wrapped audio context",
+        1,
+        7400
+      ],
+      [
+        "ok",
+        "chromium",
+        "pcm-production.spec.ts > Vocal Lab loads the PCM processor on demand and captures a timed take on the existing clock",
+        1,
+        3199
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-production.spec.ts > Producer previews, compares, saves a preset and reverts one editable transaction offline",
+        1,
+        12557
+      ],
+      [
+        "ok",
+        "chromium",
+        "producer-production.spec.ts > Producer is usable on a narrow phone and keeps external providers off",
+        1,
+        3436
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > the Safari starter observer requires an unobscured target and the first real click",
+        1,
+        778
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > the Safari field observer distinguishes a trusted key from a committed edit",
+        1,
+        261
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > a phone-sized second tab reopens the saved drum edit and the recovery probe distinguishes isolated storage",
+        1,
+        4046
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > Open honors the selected copy once with automatic restore off",
+        1,
+        5406
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > Open honors the selected copy once with automatic restore on",
+        1,
+        4503
+      ],
+      [
+        "ok",
+        "chromium",
+        "project-open.spec.ts > Import, Save as, New and the sidebar select the intended project with restore off",
+        1,
+        5112
+      ],
+      [
+        "ok",
+        "chromium",
+        "pwa-upgrade.spec.ts > two Studio tabs update after individual consent and keep the local project",
+        1,
+        8589
+      ],
+      [
+        "ok",
+        "chromium",
+        "pwa-upgrade.spec.ts > Advanced phone tabs can save and accept an update independently",
+        1,
+        10041
+      ],
+      [
+        "ok",
+        "chromium",
+        "pwa-upgrade.spec.ts > Save and reload keeps each tab's project once when launch restore is off",
+        1,
+        6368
+      ],
+      [
+        "ok",
+        "chromium",
+        "release-select-startup.spec.ts > 4.0.0-launch release guards > loads a built-in demo and changes a track preset without empty Select value crashes",
+        1,
+        1864
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > static release identifies its source and UTC build",
+        1,
+        26
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > first Studio visit caches Basic for offline reload without opening Advanced panels",
+        1,
+        2384
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > a missing shell revokes Offline readiness until an online reload repairs it",
+        1,
+        4488
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > a first save before the offline confirmation survives a connection cut",
+        1,
+        2964
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > uncached startup > an interrupted editor import can reopen the saved song in a clean tab",
+        1,
+        2839
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > uncached startup > missing App script gives a cold-start retry without clearing site data",
+        1,
+        2512
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > uncached startup > missing index script gives a cold-start retry without clearing site data",
+        1,
+        2176
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > built static / loads directly and after reload without runtime or asset errors",
+        1,
+        2118
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > built static /studio loads directly and after reload without runtime or asset errors",
+        1,
+        2221
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > built mobile routes retain browser zoom and a device-width layout",
+        1,
+        2193
+      ],
+      [
+        "ok",
+        "chromium",
+        "static-release.spec.ts > configured information routes load directly and unknown resources keep their 404",
+        1,
+        47
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings-production.spec.ts > Vault browsing requests only the index, then one verified WAV serves download and insertion",
+        1,
+        4049
+      ],
+      [
+        "ok",
+        "chromium",
+        "vault-recordings-production.spec.ts > Vault phone search and recording actions fit 320px",
+        1,
+        3477
+      ]
+    ]
+  }
+}
