@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+[Wrapped audio · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Keep the heavy Firefox project outside qualified capacity until real-time clock, spectrum, retriggers and device playback are verified together. Measure the compressor and synth workloads separately before further optimization.
+
 [Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) needs a physical output check during repeated mute and routing changes. Keep the high-track-count native Chrome run separate from the wrapped Firefox result.
 
 [rc.24 is published](STUDIO_QUALIFICATION.md#december-30--rc24-on-replit). For the [rc.25 candidate](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25), compare quick A/B and route reversals on physical outputs, especially Firefox. Check each side separately and listen for sudden changes in the stereo image.

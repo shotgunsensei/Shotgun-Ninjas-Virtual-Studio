@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+[Compatibility startup · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25) changes no recordings, attribution or distribution rights. The clock checks use browser instrumentation and generated test tones.
+
 [Firefox playback checks](AUDIO_ENGINE.md#firefox-clip-playback--rc25) use a generated 500 Hz technical signal outside the catalog. The recording counts and license inventory remain unchanged.
 
 [rc.24 production](evidence/rc24/publication.json) matched all ten inventories, including 1,637 library recordings. The rc.25 fade trial uses a constant test signal and adds no recordings or sources to those counts.

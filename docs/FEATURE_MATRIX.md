@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+[Latency selection · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Preference forwarding works on the compatibility path. Actual buffer selection depends on the browser. The 128-track combined stress load remains unqualified on Firefox.
+
 **[Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) · rc.25 follow-up.** The desktop candidate restores imported audio through a wrapped mixer track. Coverage includes mute across a loop and removal of a sibling track.
 
 **[Interrupted mixer fades](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) · rc.25 candidate.** Rapid reversals preserve the ramp up to the change on the fallback path. Compressor changes reserve time to connect before lookahead fills. Zero reported latency has separate Firefox coverage. This covers linear mixer gains. Arbitrary automation curves and physical output remain separate checks.

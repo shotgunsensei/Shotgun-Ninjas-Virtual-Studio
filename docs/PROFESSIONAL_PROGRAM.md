@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+[Compatibility buffer selection · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25) follows PR 54. The existing Tone factory and local preference require no new packages, hosting changes or migration. Revert the bootstrap and its version note to restore the prior implicit buffer choice.
+
 The [rc.25 Firefox follow-up](AUDIO_ENGINE.md#firefox-clip-playback--rc25) follows PR 53 and addresses silent imported audio. It reuses the existing output clock and requires no new packages, accounts, storage or hosting. Revert the master and voice changes together to roll back the activation link.
 
 **[rc.24 on Replit](STUDIO_QUALIFICATION.md#december-30--rc24-on-replit) and [rc.25 desktop candidate](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25).** Audio reliability remains the priority. The candidate uses existing Web Audio automation and the shared clock. Revert the fade helper, live routing, insert scheduling and version together to restore rc.24 behavior. No dependencies, data conversion or service changes are required.

@@ -1,5 +1,7 @@
 # Studio architecture
 
+[Audio bootstrap · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Both factories read the latency choice before importing the Tone singleton. The wrapped context has a separate reload marker. Only the raw browser context can be the native PCM owner.
+
 A [wrapped track input](AUDIO_ENGINE.md#firefox-clip-playback--rc25) borrows the master's existing zero signal while its voice exists. The master owns the source and each voice owns one connection.
 
 The [rc.25 fade helper](MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) stores one optional endpoint on a live gain transition. Routing, insert replacement and mastering comparison share it. It expires with the gain and is absent from saved songs.

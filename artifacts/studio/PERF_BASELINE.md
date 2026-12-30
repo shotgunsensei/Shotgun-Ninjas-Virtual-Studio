@@ -1,5 +1,7 @@
 # Performance Baseline
 
+[Buffer selection · rc.25](../../docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Before the change, all six wrapped runs observed an interactive request. In a separate 60-second Chrome compatibility test with 128 tracks, 128 compressors and eight synths the browser delivered 128-frame blocks and only 42 seconds of audio. The physical output remains unqualified.
+
 [Firefox 150 clip baseline](../../docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25) on Windows had a running context and a decoded source while the master remained at −60 dB. Both the rc.24 local build and the first rc.25 candidate reproduced it.
 
 [rc.24 interrupted fade baseline](../../docs/MIXER_ROUTE_REVERSAL.md#interrupted-fades--rc25) at 48 kHz showed single-sample steps of 0.25, 0.50, 0.75 and 1.00 at four points within a 12 ms full-scale ramp on the fallback path.

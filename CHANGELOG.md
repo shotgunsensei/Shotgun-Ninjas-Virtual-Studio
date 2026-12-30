@@ -2,6 +2,7 @@
 
 ## 4.6.0-rc.25 · December 30, 2026
 
+- Passed the saved latency setting through the [compatibility audio path](docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Browsers can ignore the requested size. Firefox on Windows fell behind under the combined 128-track stress load.
 - Restored imported audio that could play silently in Firefox while the transport advanced.
 
 - Kept the existing signal audible during compressor changes while replacement delays fill. When a browser reports zero base latency, allow 24 ms for connections before counting the delay.

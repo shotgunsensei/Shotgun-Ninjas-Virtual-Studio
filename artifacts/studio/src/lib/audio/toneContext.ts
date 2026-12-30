@@ -2,12 +2,14 @@
 // eagerly reads getContext() for legacy singleton exports, which would create
 // the standardized context before this bootstrap can replace it.
 import { setContext } from "tone/build/esm/core/Global.js";
+import { createAudioContext } from "tone/build/esm/core/context/AudioContext.js";
 
 import { audioLatencyHint } from "./latency";
 
 type StudioAudioWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
   __SN_NATIVE_TONE_CONTEXT__?: AudioContext;
+  __SN_WRAPPED_TONE_CONTEXT__?: AudioContext;
 };
 
 const listenerParams = [
@@ -34,6 +36,8 @@ export function installNativeToneContext(): AudioContext | null {
   const studioWindow = window as StudioAudioWindow;
   const existing = studioWindow.__SN_NATIVE_TONE_CONTEXT__;
   if (existing && existing.state !== "closed") return existing;
+  const wrapped = studioWindow.__SN_WRAPPED_TONE_CONTEXT__;
+  if (wrapped && wrapped.state !== "closed") return null;
 
   const AudioContextConstructor =
     window.AudioContext ?? studioWindow.webkitAudioContext;
@@ -42,13 +46,14 @@ export function installNativeToneContext(): AudioContext | null {
   // Tone initializes the listener even in a stereo mix and uses cancel/hold
   // for ramps. Use its standardized context when a browser needs either shim.
   const listenerPrototype = window.AudioListener?.prototype;
-  if (
+  const needsWrapper =
     !listenerPrototype ||
     !listenerParams.every((param) => param in listenerPrototype) ||
-    typeof window.AudioParam?.prototype.cancelAndHoldAtTime !== "function"
-  ) {
-    return null;
-  }
+    typeof window.AudioParam?.prototype.cancelAndHoldAtTime !== "function";
+  // Tone's implicit context always requests interactive latency. Pass the
+  // same options through its compatibility factory before the first import.
+  const create = needsWrapper ? createAudioContext :
+    (options?: AudioContextOptions) => new AudioContextConstructor(options);
 
   const latencyHint = audioLatencyHint();
   const options: AudioContextOptions & { renderSizeHint?: number } = { latencyHint };
@@ -57,17 +62,22 @@ export function installNativeToneContext(): AudioContext | null {
   if (latencyHint === 0.08) options.renderSizeHint = 768;
   let context: AudioContext;
   try {
-    context = new AudioContextConstructor(options);
+    context = create(options);
   } catch {
     try {
-      context = new AudioContextConstructor({ latencyHint });
+      context = create({ latencyHint });
     } catch {
       // Older WebKit implementations expose AudioContext but reject options.
-      context = new AudioContextConstructor();
+      context = create();
     }
   }
 
   setContext(context);
+  if (needsWrapper) {
+    // Native PCM consumers still need to resolve the underlying browser clock.
+    studioWindow.__SN_WRAPPED_TONE_CONTEXT__ = context;
+    return null;
+  }
   studioWindow.__SN_NATIVE_TONE_CONTEXT__ = context;
   return context;
 }
