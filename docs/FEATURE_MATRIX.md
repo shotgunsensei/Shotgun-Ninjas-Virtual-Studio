@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+**[Live delay compensation · rc.23](MIXER_ROUTE_REVERSAL.md)** covers parallel compressor edits on a steady dry signal and send. The cabinet test covers a single delayed tap in both routing directions. Listening with real material remains open. The owner has deferred iOS support for this release cycle.
+
 **[Processed returns · rc.22](MIXER_ROUTE_REVERSAL.md)** — Locally verified a low-pass return with scheduled volume and a plain destination. With inserts or automation on both ends, a reversal can still wait for the prior route to disconnect. Physical listening remains open.
 
 **[Live route reversal · rc.21](MIXER_ROUTE_REVERSAL.md)** is a local candidate. Plain buses support immediate reverse connections. Sources with insert or automation state still wait for a safe disconnect when the previous route would cause feedback.

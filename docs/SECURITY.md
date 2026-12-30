@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+The [rc.23 mixer probe](MIXER_ROUTE_REVERSAL.md) reads synthetic test signals on the existing context. Its attachment contains measurements and timing only. It requests no microphone, recording, network or storage access.
+
 The [Safari test fixture](SAFARI_TOUCH.md) compares a random local marker and test-only project identifiers. It checks the database list before opening an existing database and reads no project body or blobs. The fixture is outside the client build.
 
 The simulator test link keeps an opener only between two runner-owned documents on the same loopback origin. Its fixed path contains no project identifiers or settings. Neither document reads or writes the other window. The key counters store no individual keystrokes.

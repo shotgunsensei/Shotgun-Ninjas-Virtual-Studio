@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The [rc.23 compensation test](../../docs/MIXER_ROUTE_REVERSAL.md) exposed a 14 ms difference between fade end times. The old gate closed at 22 ms while the incoming gate began opening at 24 ms. Adjacent steps stayed small even through silence. Check extrema across the entire edit.
+
 The [Firefox popup timeout](../../docs/SAFARI_TOUCH.md#verification-scope) occurred at the viewport change before the test compared the reopened record. No inference about a saved project can be drawn from that timeout.
 
 The first [iOS 26.5 run on rc.22](../../docs/SAFARI_TOUCH.md#establish-simulator-readiness) stalled before sending the Studio tap. The independent field retained its initial text. Its old trace recorded only input events, so it could not establish whether the field received any keys.

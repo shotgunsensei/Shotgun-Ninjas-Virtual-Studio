@@ -1,4 +1,30 @@
-# Live mixer route reversal · 4.6.0-rc.21 and rc.22
+# Live mixer route changes · 4.6.0-rc.21–rc.23
+
+## Parallel delay changes · rc.23
+
+At [21883d9](https://github.com/shotgunsensei/Shotgun-Ninjas-Virtual-Studio/commit/21883d9f4aab2fd1a3f548851b7d144cc3b7d232), adding four native compressors on a silent parallel path moved the mixer's compensation from zero to 24 ms at 48 kHz. With a 10 ms edit lead and 12 ms fade, the old output reached zero at 22 ms. The replacement reached full gain at 36 ms. The [unit test](../artifacts/studio/scripts/live-mixer-routing.test.ts) exposed the 14 ms mismatch. The [live probe](../artifacts/studio/tests/mixer-live-transitions.spec.ts) measured silence on both channels even though the largest adjacent change was only 0.000695 and both final levels were correct.
+
+The live router now connects a new delay at zero gain after checking for feedback. It holds the existing contribution until the replacement can supply samples, then fades both together. This only applies to the same source tap, target and output or send. Repeated edits hold the current blend. Reusing a connected path avoids waiting for a second fill. Cleanup follows the audio clock. No added startup delay is scheduled.
+
+### Measurements on December 30, 2026
+
+Use one Chrome worker and no other local build, playback or export. Run the routing unit suite separately. In the live test the only input is a synthetic constant, with zero oscillators. Pan the dry group left at 0.40 and its half-level send right at 0.20. Route a second, silent track to the master and the same return through a separate group. Add four compressors, reduce to one and remove the last one. Repeat with a burst of changes. Compare **every** sample with each reference level within 0.0005. Record the frame numbers in arrival order and reject missing, repeated or incomplete blocks.
+
+The cabinet check sends a 20 ms pulse with short ramps through a single impulse tap at 75 ms. The opposite channel uses a plain delay outside the mixer. Reverse the route after the input stops and before the delayed pulse arrives. Repeat in the opposite direction. Require the original processor, a late reference of 0.20, a peak step below 0.004 and a channel error below 0.0001. The separate resonant filter, automated 0.50 and steady 0.60 checks remain active.
+
+Chrome 159 on Windows used 48 kHz, 128-frame blocks and 10 ms reported base latency. All ten routing unit cases passed, including repeated configuration, undo during a fade and a late cleanup alarm.
+
+| Isolated trial | Outcome |
+| --- | --- |
+| rc.22 parallel baseline | One complete capture dropped to zero on both channels. Two failed with 128 missing frames during the earlier track send and rapid edits. |
+| rc.23 before batching | Seven of ten passed. Three failed with 128 missing frames during compressor addition, removal and the burst. |
+| rc.23 with four blocks per message | Six of eight passed. Two failed on repeated block timestamps during the preceding bus send and the filter trial. Keeping arrival order exposes duplicates that a map keyed by frame could overwrite. |
+| Unedited control | Eight of eight 3.3 s captures with the same probe on the attached track and no edits had continuous timestamps. This does not establish the cause of the active failures. |
+| Final rc.23 with reusable sample analysis storage | Five of eight passed. Three failed on repeated timestamps during reset, removal and the resonant filter trial. Both channels stayed within 0.0000004 of target in all five complete parallel trials. Maximum cabinet error was below 0.00000036 in both directions. |
+
+To repeat the unedited control in a disposable copy, keep the source and probe active after the initial 100 ms wait. Omit all edits. Collect 3.3 seconds and compare each block's frame number to the previous block's end. Run eight times in isolation without retries.
+
+These synthetic tests isolate gain changes. They cannot establish hardware underrun totals, listening quality or phase behavior with arbitrary musical input.
 
 ## Processed returns · rc.22
 
@@ -60,5 +86,7 @@ Chrome 159 on Windows used the balanced setting, 48 kHz, 128-frame capture block
 All seven routing unit tests passed. The expanded browser test passed three consecutive runs without retries. Capture gaps in the separate stress trials count as failures. These checks cannot determine hardware underrun totals, perceived latency or listening quality. Repeat on physical devices with sustained material and effects before extending the result to other configurations.
 
 ## Rollback
+
+Revert the rc.23 mixer change and rebuild to restore the rc.22 compensation timing. No project conversion is needed.
 
 Revert the rc.22 routing change and rebuild to restore the rc.21 plain-source behavior. To return to rc.20, revert the earlier rc.21 change as well. No stored projects, recordings, identity, infrastructure or dependency changes need reversal.

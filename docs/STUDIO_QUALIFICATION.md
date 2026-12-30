@@ -1,5 +1,7 @@
 # Studio 4.6 · release evidence
 
+From rc.23 the owner has deferred iOS support. Retain the [native evidence](SAFARI_TOUCH.md) for any future iOS release. Desktop Safari remains a separate requirement. No simulator or physical iPhone acceptance is claimed.
+
 These are release candidates. A successful desktop run does not qualify a phone, an audio interface or a listening session. Each linked publication report records the exact GitHub merge, matching tree, hosting revision, build date, entry, active and retained digests and check time. Later candidates replace the live build identifier.
 
 | Candidate | GitHub | Production | Browser checks |

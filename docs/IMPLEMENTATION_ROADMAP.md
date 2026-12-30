@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+**[Mixer stability · rc.23](MIXER_ROUTE_REVERSAL.md)** covers live compensation edits and cabinet history. Next compare timing on sustained and transient material through a physical output. Keep desktop Safari in the release checks. Resume iPhone qualification when iOS support returns to scope.
+
 **[Mixer stability · rc.22](MIXER_ROUTE_REVERSAL.md)** adds the plain destination case. A resonant filter now has a measured decay comparison through both reversals. Keep changes that would reset two active processors out of the fast transition path. Verify other insert types and native device playback separately.
 
 **[Mixer stability · rc.21](MIXER_ROUTE_REVERSAL.md)** covers plain bus reversals and burst edits. Follow up with repeated hardware listening and a separate test for effect tails and scheduled automation before extending the replacement path to processed buses.

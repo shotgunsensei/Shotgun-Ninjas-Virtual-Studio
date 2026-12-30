@@ -1,5 +1,11 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Current scope and mixer timing
+
+The owner deferred iOS support for this cycle. Keep its independent checks and failures visible for future qualification. They do not block desktop work. Continue to require desktop Safari verification.
+
+For [rc.23](docs/MIXER_ROUTE_REVERSAL.md), change the compressor count on a silent parallel path. Check the minimum and maximum on both the dry output and send throughout the edit. Include rapid changes and late cleanup. Verify a delayed cabinet response against a separate delay in both directions.
+
 ## Processed mixer returns
 
 Compare the ringing low-pass return with the uninterrupted reference in both directions. Require an active late reference, connected routes, complete frames and retirement of the old buses. A small adjacent sample step alone cannot establish preservation of the decay.

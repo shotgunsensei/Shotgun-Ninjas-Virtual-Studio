@@ -45,6 +45,7 @@ class MockNode {
 
 class MockGain extends MockNode { readonly gain = new MockParam(); }
 class MockPanner extends MockNode { readonly pan = new MockParam(); }
+class MockDelay extends MockNode { readonly delayTime = new MockParam(); }
 class MockContext {
   currentTime = 1;
   baseLatency = 0.01;
@@ -79,6 +80,15 @@ class MockContext {
     const gain = new MockGain(this);
     this.gains.push(gain);
     return gain;
+  }
+
+  createDelay() { return new MockDelay(this); }
+
+  createDynamicsCompressor() {
+    return Object.assign(new MockNode(this), {
+      threshold: new MockParam(), ratio: new MockParam(), attack: new MockParam(),
+      release: new MockParam(), knee: new MockParam(),
+    });
   }
 
   createStereoPanner() {
@@ -329,4 +339,63 @@ test("live output gates share a bounded start time and an initial attachment sta
     assert.equal((output as MockGain).gain.lastRampEnd, context.currentTime + 2 * MIXER_EDIT_FADE_SECONDS);
   }
   router.dispose();
+});
+
+test("a compensation change holds the matching dry gate through lookahead and cleans up on the audio clock", () => {
+  const context = new MockContext();
+  context.state = "running";
+  const master = context.createGain();
+  const source = context.createGain();
+  const router = new LiveMixerRouting(() => master.asAudioNode());
+  const dry = { id: "dry" } as Track;
+  const group: MixerBus = { id: "bus", name: "Bus", kind: "group", volume: 1, pan: 0, muted: false };
+  const other = { id: "parallel", outputBusId: group.id } as Track;
+  const plan = (count: number) => router.configure([{ ...group, inserts: Array.from({ length: count }, (_, i) =>
+    ({ id: String(i), kind: "compressor" as const, enabled: true, threshold: -24, ratio: 4 })) }], [dry, other]);
+  router.attach(dry, source.asAudioNode());
+  const original = source.onlyOutput() as MockGain;
+  plan(4);
+  const delayed = [...source.outputs].find(node => node instanceof MockDelay)!;
+  const incoming = delayed.onlyOutput() as MockGain;
+  const end = 1 + 4 * 0.006 + MIXER_EDIT_FADE_SECONDS;
+  assert.equal(incoming.gain.lastRampEnd, end);
+  assert.equal(original.gain.lastRampEnd, end);
+  context.currentTime += 0.005;
+  plan(4);
+  assert.equal(incoming.gain.lastRampEnd, end, "an unchanged plan must not restart the fade");
+  assert.equal(source.outputs.size, 2);
+  context.currentTime = end - 0.001;
+  context.deliverAlarms();
+  assert.ok(original.reaches(master));
+  context.currentTime = end + 0.001;
+  context.deliverAlarms();
+  assert.equal(source.onlyOutput(), delayed);
+  assert.equal(original.outputs.size, 0);
+
+  // Undo a second edit before the next delay has filled.
+  plan(1);
+  context.currentTime += 0.005;
+  plan(4);
+  context.currentTime += 0.1;
+  context.deliverAlarms();
+  assert.equal(source.onlyOutput(), delayed);
+  assert.equal(incoming.gain.value, 1);
+
+  // At the midpoint both delays contribute. Reverse them and deliver the
+  // original cleanup alarm late, before the new crossfade has ended.
+  plan(1);
+  context.currentTime += context.baseLatency + MIXER_EDIT_FADE_SECONDS / 2;
+  plan(4);
+  const undoEnd = context.currentTime + context.baseLatency + MIXER_EDIT_FADE_SECONDS;
+  assert.equal(incoming.gain.lastRampEnd, undoEnd);
+  assert.equal(source.outputs.size, 2);
+  context.currentTime = undoEnd - 0.001;
+  context.deliverAlarms();
+  assert.equal(source.outputs.size, 2);
+  context.currentTime = undoEnd + 0.001;
+  context.deliverAlarms();
+  assert.equal(source.onlyOutput(), delayed);
+  router.dispose();
+  assert.equal(source.outputs.size, 0);
+  assert.equal(delayed.outputs.size, 0);
 });

@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+The [rc.23 cabinet test](MIXER_ROUTE_REVERSAL.md) creates a single nonzero tap in memory. The input and comparison signal are synthetic and silent at the speakers. There are no new distributable files or inventory entries.
+
 The [rc.22 return test](MIXER_ROUTE_REVERSAL.md) filters the existing synthetic signal. No recordings, arrangements, effects or licenses are added to the inventory.
 
 The [mixer continuity check](MIXER_ROUTE_REVERSAL.md) generates a constant signal and silence locally. It adds no recordings, samples or presets to inventory.

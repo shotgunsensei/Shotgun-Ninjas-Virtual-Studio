@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+The [rc.23 parallel compressor trial](MIXER_ROUTE_REVERSAL.md#parallel-delay-changes--rc23) checks the entire edit because the previous mixer could fall silent with an adjacent step below 0.0007. All six complete batched captures kept both channels within 0.0000004 of 0.40 and 0.20. The largest cabinet error was below 0.00000036. Two other trials failed on repeated timestamps. See the measurement log for earlier gaps and the idle control.
+
 The [rc.22 decay measurement](MIXER_ROUTE_REVERSAL.md#filter-decay-through-both-directions) compared 6,928 stereo frames in each of five isolated trials. Maximum error stayed below 0.000000224. Replacing the active filter in a separate control raised it to 0.23415 and failed the test.
 
 [rc.22 delayed return](MIXER_ROUTE_REVERSAL.md) — The five complete Chrome trials settled at 0.60 with a constant lane. The separate ramp test measured 0.50. These synthetic checks measure the captured mix and preserve missing-block failures separately.
