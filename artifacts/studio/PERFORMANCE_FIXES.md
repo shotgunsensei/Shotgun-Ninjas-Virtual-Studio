@@ -2,6 +2,8 @@
 
 ## Recorded keyboards · bounded preparation
 
+Updated the scoped Orval parser override from 4.3.2 to 4.3.3. [Generation and audit checks](../../docs/SECURITY.md#keyboard-release-follow-up--api-tooling) verified the development tool change without modifying the live audio graph.
+
 A decode-only context prepares standard-rate instrument media at up to 48 kHz for high-rate graphs. The original audio graph handles rate conversion. Pack installation verifies readable bytes, records separate optional receipts and estimates missing storage. [Reproduction and results](../../docs/KEYBOARD_QUALIFICATION.md).
 
 [Buffer requests · rc.25](../../docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Route the same preferences through Tone's compatibility factory, reuse that context and keep the native PCM lookup separate. Retain the latency request if the render size is rejected.

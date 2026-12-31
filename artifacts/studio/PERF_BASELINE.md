@@ -2,6 +2,8 @@
 
 ## Recorded keyboards · local baseline
 
+The [API tooling update](../../docs/SECURITY.md#keyboard-release-follow-up--api-tooling) leaves the generated sources unchanged. Keep the keyboard measurements below as the audio baseline.
+
 One cold install and warm verification on loopback Chrome took 303.4 and 69.9 ms for Reference, and 211.4 and 53.3 ms for Neon Keys. These are individual local observations. [Measurements](../../docs/KEYBOARD_QUALIFICATION.md) separate PCM size, wall time and rendering deadlines.
 
 [Buffer selection · rc.25](../../docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Before the change, all six wrapped runs observed an interactive request. In a separate 60-second Chrome compatibility test with 128 tracks, 128 compressors and eight synths the browser delivered 128-frame blocks and only 42 seconds of audio. The physical output remains unqualified.

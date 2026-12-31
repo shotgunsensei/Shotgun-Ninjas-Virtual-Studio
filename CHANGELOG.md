@@ -2,6 +2,8 @@
 
 ## Unreleased · recorded keyboards
 
+Updated the development-only Orval YAML parser to 4.3.3. [Both dependency audits and the generated API comparison passed](docs/SECURITY.md#keyboard-release-follow-up--api-tooling).
+
 Added a four-layer Shogun Grand Reference profile with longer piano decay and a playable three-layer TX81Z FM piano, Neon Keys. The existing Lite and Studio sounds are unchanged. New installations verify cache writes and can resume using the space needed for the missing files. Standard-rate instrument recordings now use bounded decoding during high-rate export. See [recordings and controls](docs/KEYBOARD_FIDELITY.md).
 
 ## 4.6.0-rc.25 · December 30, 2026

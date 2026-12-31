@@ -1,5 +1,16 @@
 # Studio security and privacy audit
 
+## Keyboard release follow-up · API tooling
+
+The workspace audit flagged [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j) on Orval's development-only YAML parser. The generator reads the repository's `lib/api-spec/openapi.yaml`. The Studio client has no runtime dependency on this parser. Keep the scoped override on `js-yaml` 4.3.3 or a reviewed patched successor. The one-day minimum release age remains in effect.
+
+The previous pin was 4.3.2 at `146bc4a`. A frozen install resolved 4.3.3, both pnpm audits reported no advisories, the health route parsed unchanged with LF and CRLF, and an invalid YAML control was rejected. The React client and Zod source trees produced by Orval 8.52.0 were byte-identical across the change. The checks compare the local checkout and do not imply a deployment.
+
+| Git content, SHA-256 | Before | After |
+|---|---|---|
+| `pnpm-lock.yaml` | `7dff9305aa5a47583c8dc5095a9b2684e31bab9434b5892697f5592e14c2d671` | `3dac6ed19bbadf5710a78599712f20bbd508dec2ee2809ddc4b27a3b96038d52` |
+| `pnpm-workspace.yaml` | `6f55f0fdb6664ea603782204b0cfe01b8758c1c22fdaa66c021d7c4cfab90d44` | `9955691dc54d2f973677aadcc133b460a1fbe0e34f1d66db5b6f3e59ed03b267` |
+
 ## Factory keyboard data boundaries
 
 [Installation](KEYBOARD_FIDELITY.md) rechecks SHA-256 on cache readback and before use. A separate optional IndexedDB receipt cannot authorize or substitute for media. Preview variants use fixed same-origin filenames. The offline installer never removes user audio. The external trials use pinned files outside the production tree. No service-worker scope or remote trust change is required.
