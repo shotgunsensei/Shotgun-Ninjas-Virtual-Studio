@@ -102,8 +102,15 @@ function toRegion(values: Record<string, string>, defaultPath: string): SfzRegio
   return region;
 }
 
+/** Only the worker can bake these static region effects. Never drop them on
+ * the native path. Construct fresh numeric opcodes rather than passing SFZ
+ * directives, sample names or arbitrary text to a third-party runtime. */
+const regionEffects = {
+  pan: [-100, 100], cutoff: [20, 20000], resonance: [0, 40], width: [-100, 100],
+} as const;
+
 /** Parse the documented, portable SFZ subset and report unsupported syntax. */
-export function parseSfz(source: string): SfzRegion[] {
+export function parseSfz(source: string, effects?: string[]): SfzRegion[] {
   const regions: SfzRegion[] = [];
   const scopes: Record<string, Record<string, string>> = {
     global: {}, master: {}, group: {}, region: {},
@@ -113,7 +120,11 @@ export function parseSfz(source: string): SfzRegion[] {
   const finishRegion = () => {
     if (scope !== "region") return;
     if (regions.length >= MAX_INSTRUMENT_ZONES) throw new Error("SFZ exceeds the supported region budget.");
-    regions.push(toRegion({ ...scopes.global, ...scopes.master, ...scopes.group, ...scopes.region }, defaultPath));
+    const values = { ...scopes.global, ...scopes.master, ...scopes.group, ...scopes.region };
+    regions.push(toRegion(values, defaultPath));
+    effects?.push(Object.entries(regionEffects).flatMap(([opcode, [min, max]]) =>
+      values[opcode] === undefined ? [] : [opcode + "=" + numeric(opcode, values[opcode], min, max, false)]
+    ).join(" "));
   };
   for (const [index, input] of source.split(/\r?\n/).entries()) {
     const line = input.split("//", 1)[0].trim();
@@ -142,7 +153,9 @@ export function parseSfz(source: string): SfzRegion[] {
         if (!value) throw new Error(`SFZ opcode "${opcode}" has no value.`);
         if (scope === "control" && opcode === "default_path") defaultPath = normalizeSfzPath(value);
         else {
-          if (!scopes[scope] || !opcodes.has(opcode)) throw new Error(`Unsupported SFZ opcode "${opcode}".`);
+          if (!scopes[scope] || !(opcodes.has(opcode) || (effects && Object.hasOwn(regionEffects, opcode)))) {
+            throw new Error(`Unsupported SFZ opcode "${opcode}".`);
+          }
           if (opcode === "key") {
             scopes[scope].lokey = value;
             scopes[scope].hikey = value;

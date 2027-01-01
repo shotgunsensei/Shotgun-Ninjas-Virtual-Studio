@@ -97,6 +97,9 @@ const basePath = process.env.BASE_PATH ?? "/";
 const emitSourceMaps = process.env.STUDIO_BUILD_SOURCEMAP === "1";
 
 export default defineConfig({
+  // Workers already use type="module". The instrument renderer shares the
+  // WAV encoder, whose optional FLAC branch must stay a lazy import.
+  worker: { format: "es" },
   base: basePath,
   define: { __STUDIO_BUILD__: JSON.stringify(identity) },
   plugins: [

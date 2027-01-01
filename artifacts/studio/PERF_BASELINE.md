@@ -1,5 +1,7 @@
 # Performance Baseline
 
+[rc.26 worker rendering](../../docs/INSTRUMENT_MODULES.md) addresses the measured 64-frame response to a 37-frame FluidSynth timing shift and the sfizz wrapper’s fixed 128-frame dispatch. These direct dispatch constraints still apply.
+
 ## Recorded keyboards · local baseline
 
 The [API tooling update](../../docs/SECURITY.md#keyboard-release-follow-up--api-tooling) leaves the generated sources unchanged. Keep the keyboard measurements below as the audio baseline.

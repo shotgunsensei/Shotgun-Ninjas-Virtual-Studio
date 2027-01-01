@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+[rc.26](INSTRUMENT_MODULES.md) adds worker-based instrument preparation. Further work on direct real-time dispatch requires measured per-event timing at arbitrary frame phases, bounded callback allocation, voice stress and device acceptance. Bundling requires separate binary and source review.
+
 ## Recorded keyboards · integration order
 
 Implemented the bounded native profiles and recorded keyboard transfer path. Next, review the [paired studies and device checks](KEYBOARD_QUALIFICATION.md). Require a matching WASM build and complete notices, bounded real-time scheduling, repeatable offline rendering and browser measurements before offering either external engine. Keep a larger piano library deferred until it fits a measured streaming budget.

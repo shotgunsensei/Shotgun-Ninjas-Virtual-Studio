@@ -1,5 +1,7 @@
 # Ninja Audio Engine 2.0 · 4.6.0-rc.9
 
+[rc.26](INSTRUMENT_MODULES.md) adds a user-initiated worker render path for the engines evaluated below. The early live trials remain external. No engine binary is shipped with Studio.
+
 ## Current candidate · performance events and WASM trials
 
 [Keyboard fidelity](KEYBOARD_FIDELITY.md) adds an absolute-time event adapter and independent selection checkpoints. [New experiments](KEYBOARD_QUALIFICATION.md) cover the pinned FluidSynth software timeline and a separate sfizz loader with a real FLAC file. The older embedded-only sfizz assessment below describes a previous revision. Neither engine ships.

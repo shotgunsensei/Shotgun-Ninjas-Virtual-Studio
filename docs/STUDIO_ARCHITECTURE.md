@@ -1,5 +1,7 @@
 # Studio architecture
 
+[rc.26 instrument preparation](INSTRUMENT_MODULES.md) runs one disposable module worker per optional import. A successful import hands the existing store an ordinary project-owned WAV bank. The compiled workers use ES modules so the shared encoder can retain its lazy FLAC branch. No project migration or audio graph change.
+
 ## Recorded keyboards and engine adapters
 
 [The architecture audit](KEYBOARD_FIDELITY.md#architectural-audit) maps shared event validation, per-instance selection, common mixer ownership, offline scheduling, codec choice and bounded preparation. Project media stays in the sample library. Optional verification receipts live in a separate database. The native player remains the production backend for mapped instruments.

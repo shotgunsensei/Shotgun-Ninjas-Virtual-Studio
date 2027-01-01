@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+[Instrument modules · rc.26](INSTRUMENT_MODULES.md#engine-supply) are user-initiated upstream downloads. See the [pinned files and notices](evidence/keys/licenses.json). No recording is bundled by this change. Capturing a bank does not grant permission to share its samples. The fixture is an original generated 440 Hz test tone.
+
 ## New keyboard deliveries · manifest v1
 
 [Keyboard rights and adaptations](KEYBOARD_FIDELITY.md#recording-and-adaptation-decisions) cover 64 additional Salamander v3 attacks under CC BY 3.0 and 48 VCSL FM recordings under CC0. Sixteen prior hammer releases are reused. The [source lock](../scripts/keys/sources.json) and [delivery manifest](../artifacts/studio/public/keys/manifest.json) bind the exact editions and notices. [External engine notices](evidence/keys/licenses.json) identify open redistribution work.

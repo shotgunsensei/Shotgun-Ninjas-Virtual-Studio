@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+[Optional instruments · rc.26](INSTRUMENT_MODULES.md) depends on separately downloaded pinned js-synthesizer 1.13.0 / FluidSynth 2.4.6 and sfizz-webaudio files. Desktop preparation and export have independent checks. The direct worklet trials, binary redistribution and musician acceptance remain separate.
+
 ## Keyboard fidelity milestone · local candidate
 
 [Reference and Neon Keys](KEYBOARD_FIDELITY.md) depend on the existing mapped player, project-owned media and editable groups. [Qualification](KEYBOARD_QUALIFICATION.md) records the local evidence and outstanding listening, device and licensing work. Do not include WASM binaries in the release. No paid feature, hosted dependency, project migration or publication was introduced.

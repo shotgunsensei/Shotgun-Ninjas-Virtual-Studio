@@ -1,5 +1,7 @@
 # Studio audio engine
 
+[Optional renderers · rc.26](INSTRUMENT_MODULES.md) run pinned FluidSynth and sfizz modules before the audio thread receives any notes. The existing mapped instrument handles all live and offline timing, controller events, voice limits and routing. The 37-frame test measures that path. It does not qualify the two direct worklet trials.
+
 ## Instrument event timing and resident PCM
 
 See the [backend audit](KEYBOARD_FIDELITY.md#architectural-audit). A shared event list uses absolute audio seconds, stable ordering and MIDI velocities. An idle mapped instance can restore its selection independently of other tracks. For high-rate output, standard-rate instrument media stays at a bounded preparation rate. Source nodes convert it into the existing graph. Loop positions stay in seconds. Clip and master export rates are unchanged.

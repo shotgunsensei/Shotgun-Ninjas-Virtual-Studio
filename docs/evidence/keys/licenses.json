@@ -1,6 +1,13 @@
 {
   "version": 1,
-  "publication": "Native only. Neither experimental engine, wrapper nor toolchain is distributed.",
+  "publication": "rc.25 native only. rc.26 adds opt-in worker rendering via verified user-initiated upstream downloads. Neither engine, third-party wrapper nor toolchain is bundled or hosted by Studio.",
+  "optionalDownloads": {
+    "loader": "artifacts/studio/src/lib/audio/instrumentModules.ts",
+    "fluid": "https://cdn.jsdelivr.net/npm/js-synthesizer@1.13.0/externals/libfluidsynth-2.4.6.js",
+    "wrapper": "https://cdn.jsdelivr.net/npm/js-synthesizer@1.13.0/dist/js-synthesizer.min.js",
+    "sfizz": "https://sfztools.github.io/sfizz-webaudio/sfizz.wasm",
+    "glue": "https://sfztools.github.io/sfizz-webaudio/sfizz.js"
+  },
   "recordings": [
     {
       "inventory": "artifacts/studio/public/keys/manifest.json",

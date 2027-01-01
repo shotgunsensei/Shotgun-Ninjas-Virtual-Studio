@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+[rc.26](../../docs/INSTRUMENT_MODULES.md) confines downloads, verification, module creation and WAV encoding to instrument preparation. A cancelled or finished job terminates its worker. Prepared notes moved exactly 37 frames in both engines’ mapped playback tests.
+
 ## Recorded keyboards · bounded preparation
 
 Updated the scoped Orval parser override from 4.3.2 to 4.3.3. [Generation and audit checks](../../docs/SECURITY.md#keyboard-release-follow-up--api-tooling) verified the development tool change without modifying the live audio graph.

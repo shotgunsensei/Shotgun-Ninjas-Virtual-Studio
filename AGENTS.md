@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+Test the [optional renderers](docs/INSTRUMENT_MODULES.md) with the verified external fixtures and on the built app. Check a corrupt same-length download, cancellation and both upstream and offline imports. Keep the original direct worklet trials separate. Run the Safari workflow with the module input enabled when changing the adapter.
+
 ## Engine 2 keyboard acceptance
 
 Run [recorded-keys.spec.ts](artifacts/studio/tests/recorded-keys.spec.ts) at the default rate and separately with `STUDIO_KEYS_RATE=44100`. Keep native playback and 96 kHz export under the existing bank limits. Check all eleven inventories, including the keyboard previews and notices. Use [the listening procedure](docs/KEYBOARD_QUALIFICATION.md). Keep both WASM trials outside the application and separate simulated browsers from native device checks.

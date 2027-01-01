@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+[rc.26 costs](../../docs/INSTRUMENT_MODULES.md#timing-and-limits) include module memory and transient input in addition to the saved bank. Stereo 24-bit WAVs would exceed the encoded limit for the full Reference pack. The 16-bit path measured 47,181,324 bytes for its 80 output files.
+
 ## Recorded keyboards · capacity review
 
 The follow-up [YAML resource consumption advisory](../../docs/SECURITY.md#keyboard-release-follow-up--api-tooling) applies to local OpenAPI generation. The production dependency audit was clean before and after the update.

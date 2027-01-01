@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+[Optional instruments · rc.26](INSTRUMENT_MODULES.md#acceptance-and-rollback). Check default-off behavior, cold and offline engine imports in Chrome, Edge and Firefox, the explicit native Safari module run, invalid bytes, cancellation, the 37-frame shift, full portable packs and 96 kHz export after removal. Recheck the live build with its publication receipt.
+
 ## Recorded keyboard gate
 
 Follow [keyboard qualification](KEYBOARD_QUALIFICATION.md) in isolation. Compare eleven inventories with the release tree. Confirm that the Reference installation includes its hammer releases, then restore the portable songs after removal. Keep the earlier build and hashed assets available. Check native desktop Safari and listening results before sign-off. Keep independent iOS results visible. See [rollback](KEYBOARD_FIDELITY.md#recovery).
