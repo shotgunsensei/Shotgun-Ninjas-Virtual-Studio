@@ -1,5 +1,9 @@
 # Studio Release Checklist
 
+## Recorded keyboard gate
+
+Follow [keyboard qualification](KEYBOARD_QUALIFICATION.md) in isolation. Compare eleven inventories with the release tree. Confirm that the Reference installation includes its hammer releases, then restore the portable songs after removal. Keep the earlier build and hashed assets available. Check native desktop Safari and listening results before sign-off. Keep independent iOS results visible. See [rollback](KEYBOARD_FIDELITY.md#recovery).
+
 [Compatibility buffers · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Check one running clock from before imports, the requested hint and the fallback after block rejection. Compare the browser's reported latency, render size, elapsed audio time and starts. Keep real Firefox measurements separate from Chrome's simulated compatibility path.
 
 [Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) requires signal at the master, recovery from mute across a loop, silence on Stop and release after setup failure. Include the built Firefox project-import case in the release checks.

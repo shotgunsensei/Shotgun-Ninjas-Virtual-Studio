@@ -1,0 +1,78 @@
+{
+  "browser": "150.0.2",
+  "sha": "a10442c5b35084d2b71160a7114a71cbbc9aba6c271cbd8b6312ae80ca98d285",
+  "regions": 1,
+  "missing": [],
+  "attack": 0.013299569625762002,
+  "pedal": 0.0110145770449079,
+  "tail": 0,
+  "software": {
+    "ms": 8,
+    "hash": "adcd07c8a38461e02110e027d3f188c425179f2e31050683af7b98a56c8e3e90",
+    "memory": 67108864,
+    "onset": 1280,
+    "pedal": 0.009893246907689491,
+    "tail": 0
+  },
+  "repeat": {
+    "ms": 7,
+    "hash": "adcd07c8a38461e02110e027d3f188c425179f2e31050683af7b98a56c8e3e90",
+    "memory": 67108864,
+    "onset": 1280,
+    "pedal": 0.009893246907689491,
+    "tail": 0
+  },
+  "portable": [
+    {
+      "name": "Shogun-Grand-Reference",
+      "regions": 80,
+      "missing": [],
+      "ms": 328,
+      "layers": [
+        {
+          "velocity": 38,
+          "active": 0.0017202240503138096,
+          "released": 0
+        },
+        {
+          "velocity": 56,
+          "active": 0.0046063135803458615,
+          "released": 0
+        },
+        {
+          "velocity": 87,
+          "active": 0.013786874497439018,
+          "released": 0
+        },
+        {
+          "velocity": 114,
+          "active": 0.02660049162932223,
+          "released": 0
+        }
+      ]
+    },
+    {
+      "name": "Neon-Keys",
+      "regions": 48,
+      "missing": [],
+      "ms": 173,
+      "layers": [
+        {
+          "velocity": 38,
+          "active": 0.0023895892422214396,
+          "released": 0
+        },
+        {
+          "velocity": 76,
+          "active": 0.009480110577687334,
+          "released": 0
+        },
+        {
+          "velocity": 114,
+          "active": 0.018216698408021856,
+          "released": 0
+        }
+      ]
+    }
+  ]
+}

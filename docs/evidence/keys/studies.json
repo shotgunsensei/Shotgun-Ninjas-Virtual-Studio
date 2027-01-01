@@ -1,0 +1,77 @@
+{
+  "browser": "159.0.8154.113",
+  "results": {
+    "Studio": {
+      "bpm": 84,
+      "tracks": 1,
+      "events": 13,
+      "prepareMs": 1058.3999999761581,
+      "renderMs": 1283.6999999284744,
+      "bytes": 2770332
+    },
+    "Reference": {
+      "bpm": 84,
+      "tracks": 1,
+      "events": 13,
+      "prepareMs": 1624.6000000238419,
+      "renderMs": 1249.7999999523163,
+      "bytes": 2770332
+    },
+    "neon": {
+      "bpm": 98,
+      "tracks": 1,
+      "events": 20,
+      "prepareMs": 813.2999999523163,
+      "renderMs": 936.8999999761581,
+      "bytes": 2456864
+    },
+    "Forge": {
+      "bpm": 98,
+      "tracks": 1,
+      "events": 53,
+      "prepareMs": 775.2999999523163,
+      "renderMs": 1193,
+      "bytes": 2456864
+    },
+    "finger": {
+      "bpm": 98,
+      "tracks": 1,
+      "events": 27,
+      "prepareMs": 958.4000000953674,
+      "renderMs": 1374.7999999523163,
+      "bytes": 2456864
+    },
+    "nylon": {
+      "bpm": 98,
+      "tracks": 1,
+      "events": 32,
+      "prepareMs": 518.1000000238419,
+      "renderMs": 904.0999999046326,
+      "bytes": 2456864
+    },
+    "violin": {
+      "bpm": 98,
+      "tracks": 1,
+      "events": 24,
+      "prepareMs": 857.4000000953674,
+      "renderMs": 1069.1000000238419,
+      "bytes": 2456864
+    },
+    "ensemble": {
+      "bpm": 106,
+      "tracks": 6,
+      "events": 148,
+      "prepareMs": 0,
+      "renderMs": 3000.399999976158,
+      "bytes": 2314912
+    },
+    "strings": {
+      "bpm": 72,
+      "tracks": 4,
+      "events": 13,
+      "prepareMs": 2427,
+      "renderMs": 2122.8000000715256,
+      "bytes": 3136044
+    }
+  }
+}

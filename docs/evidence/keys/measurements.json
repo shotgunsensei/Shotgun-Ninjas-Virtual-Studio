@@ -1,0 +1,115 @@
+{
+  "Studio": {
+    "bytes": 2770332,
+    "sha256": "a711f43d6b3b624f21848418a07dc4718a8b6467c19553592b7704900e7f9527",
+    "frames": 692572,
+    "sampleRate": 48000,
+    "peakDbfs": -13.464304972249565,
+    "rmsDbfs": -35.27596951196284,
+    "lateRmsDbfs": -240.0
+  },
+  "Reference": {
+    "bytes": 2770332,
+    "sha256": "23770d24fb32a12b321e253a991ad6f80481340b99456533dd1a3a98c45dbe6b",
+    "frames": 692572,
+    "sampleRate": 48000,
+    "peakDbfs": -12.047563893009343,
+    "rmsDbfs": -34.31079552400628,
+    "lateRmsDbfs": -49.06384476887118
+  },
+  "neon": {
+    "bytes": 2456864,
+    "sha256": "fb1f74060885e3dedc632faac04b8478464b82c31445a067738fa2f21c290d58",
+    "frames": 614205,
+    "sampleRate": 48000,
+    "peakDbfs": -21.933032887387288,
+    "rmsDbfs": -39.39251119950442
+  },
+  "Forge": {
+    "bytes": 2456864,
+    "sha256": "e87a7010edf9f285f98b4ca402a5c7e42d635da8e6ced9303f6e54d70cd1ed5b",
+    "frames": 614205,
+    "sampleRate": 48000,
+    "peakDbfs": -8.782016349325183,
+    "rmsDbfs": -31.207084442452913,
+    "pairedSnareCorrelation": [
+      0.7872143040389252,
+      0.9639532159454627,
+      0.9564092168554781,
+      0.9247365036092758
+    ]
+  },
+  "finger": {
+    "bytes": 2456864,
+    "sha256": "952192171b868c90d966a4b9d91fe144adb9e678502ba44a293feb03c428784b",
+    "frames": 614205,
+    "sampleRate": 48000,
+    "peakDbfs": -13.021150596182585,
+    "rmsDbfs": -33.89959636342219
+  },
+  "nylon": {
+    "bytes": 2456864,
+    "sha256": "abb4b1445d61acb32a8105ecdae7fe447d399f30432d5a464c3c5552a52d7fd8",
+    "frames": 614205,
+    "sampleRate": 48000,
+    "peakDbfs": -15.724082554688225,
+    "rmsDbfs": -31.36236774898556
+  },
+  "violin": {
+    "bytes": 2456864,
+    "sha256": "2cba8c84edc255be981a0b287b8bb62d2518d27f4649db8330a83c99cdb1d0d3",
+    "frames": 614205,
+    "sampleRate": 48000,
+    "peakDbfs": -10.53692783228108,
+    "rmsDbfs": -32.4666056288867
+  },
+  "ensemble": {
+    "bytes": 2314912,
+    "sha256": "4215c269b736fcabbcb1ec5b0fc01f38aeba753d53d33def4e0e613321e8b897",
+    "frames": 578717,
+    "sampleRate": 48000,
+    "peakDbfs": -9.430755357169275,
+    "rmsDbfs": -27.205993297243552
+  },
+  "strings": {
+    "bytes": 3136044,
+    "sha256": "f6d2c16cbfcecbef485dcf7de92d23d4d8bdc3672e4b6a63d39f7f06db58b417",
+    "frames": 784000,
+    "sampleRate": 48000,
+    "peakDbfs": -14.558372376649674,
+    "rmsDbfs": -28.49917560081263,
+    "quietestHoldDbfs": -29.910870267493284
+  },
+  "neon-dry": {
+    "bytes": 2257244,
+    "sha256": "c58a7a009b2c4543618eba60abb2d026e5b72f5c085576d8937f3a1a2d349ac2",
+    "frames": 564300,
+    "sampleRate": 44100,
+    "peakDbfs": -21.919797243472953,
+    "rmsDbfs": -39.3905805322765
+  },
+  "neon-mixed": {
+    "bytes": 2257244,
+    "sha256": "a287b5ca8349296ce080f30ee0e9cb2400f75863ab2ce298804dcc46982b19bc",
+    "frames": 564300,
+    "sampleRate": 44100,
+    "peakDbfs": -17.445869386800233,
+    "rmsDbfs": -34.7774414142185
+  },
+  "Reference-dry": {
+    "bytes": 2257244,
+    "sha256": "80e281928459fc20c8874d10a312a251fd6ed7bf4e3cebf286ce02eccf979772",
+    "frames": 564300,
+    "sampleRate": 44100,
+    "peakDbfs": -10.37613887208491,
+    "rmsDbfs": -28.875223059854065
+  },
+  "Reference-mixed": {
+    "bytes": 2257244,
+    "sha256": "6fb4e161f0f465baf36cc0531a6cf43e4ead3a284eaea393253aa4820fa23038",
+    "frames": 564300,
+    "sampleRate": 44100,
+    "peakDbfs": -11.568676549898074,
+    "rmsDbfs": -29.906717406157682
+  }
+}

@@ -67,7 +67,33 @@ export class MultisamplePlayback {
     }
   }
 
-  setPolyphony(value: number): void { this.polyphony = value; }
+  setPolyphony(value: number): void {
+    if (!Number.isInteger(value) || value < 1 || value > 64) throw RangeError("Invalid voice limit");
+    this.polyphony = value;
+  }
+
+  /** A selection checkpoint, never a snapshot of running nodes. Rebuild held
+   * notes, pedal and automation by replaying the performance on the owner clock. */
+  selection() {
+    return {
+      version: 1 as const, instrument: this.definition.id, switchNote: this.switchNote,
+      sequence: this.definition.zones.map(zone => this.sequence.get(zone) ?? 0),
+    };
+  }
+
+  restoreSelection(state: ReturnType<MultisamplePlayback["selection"]>) {
+    const { keyswitch, zones } = this.definition;
+    const key = state.switchNote;
+    if (this.voices.size || this.held.size || this.sustained.size || this.pedal ||
+        state.version !== 1 || state.instrument !== this.definition.id ||
+        (keyswitch ? key === undefined || !Number.isInteger(key) || key < keyswitch.low || key > keyswitch.high : key !== undefined) ||
+        !Array.isArray(state.sequence) || state.sequence.length !== zones.length ||
+        zones.some((zone, i) => !Number.isInteger(state.sequence[i]) || state.sequence[i] < 0 ||
+          state.sequence[i] >= (zone.sequence?.length ?? 1))) throw Error("Incompatible or active instrument selection");
+    this.switchNote = key;
+    this.sequence.clear();
+    zones.forEach((zone, i) => { if (zone.sequence) this.sequence.set(zone, state.sequence[i]); });
+  }
 
   /** State-only events restore export history without starting or choking audio. */
   noteOn(midi: number, velocity: number, time: number, stateOnly = false): PlayedNote | undefined {

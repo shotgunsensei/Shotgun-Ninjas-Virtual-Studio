@@ -7,7 +7,7 @@ import { instrumentPcm, type InstrumentLease } from "./instrumentPcm";
 import { MAX_INSTRUMENT_PCM_BYTES, type MultisampleDefinition } from "./multisampleDefinition";
 import { openMappedInstrument, validateInstrumentBank, type MappedInstrument, type MappedToken } from "./instrumentBackend";
 import { defaultMultisampleRelease } from "./multisamplePlayback";
-import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
+import { inspectInstrumentWave, instrumentPcmBytes, instrumentRate } from "./instrumentWave";
 import {
   scheduleSampleEnvelope,
   releaseSampleEnvelope,
@@ -100,7 +100,7 @@ export class SampleInstrumentVoice {
       for (const [index, asset] of definition.assets.entries()) {
         const info = await inspectInstrumentWave(files[index]!, asset.path);
         if (this.disposed) return;
-        estimatedBytes += instrumentPcmBytes(info, this.context.sampleRate);
+        estimatedBytes += instrumentPcmBytes(info, instrumentRate(info.sampleRate, this.context.sampleRate));
         if (estimatedBytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB browser memory budget.");
       }
       for (const [index, asset] of definition.assets.entries()) {
@@ -128,19 +128,19 @@ export class SampleInstrumentVoice {
     this.notify();
   }
 
-  setSustain(down: boolean): void {
-    this.mapped?.setSustain(down, this.context.currentTime);
+  setSustain(down: boolean, at = this.context.currentTime): void {
+    this.mapped?.setSustain(down, at);
   }
 
-  setPitchBend(value: number): void {
-    this.mapped?.setPitchBend(value, this.context.currentTime);
+  setPitchBend(value: number, at = this.context.currentTime): void {
+    this.mapped?.setPitchBend(value, at);
   }
 
-  setModWheel(value: number): void { this.mapped?.setModWheel(value, this.context.currentTime); }
+  setModWheel(value: number, at = this.context.currentTime): void { this.mapped?.setModWheel(value, at); }
 
-  setExpression(value: number): void {
+  setExpression(value: number, at = this.context.currentTime): void {
     if (!this.mapped || !Number.isFinite(value)) return;
-    this.output.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), this.context.currentTime, 0.008);
+    this.output.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), at, 0.008);
   }
 
   releasePerformanceKeys(): void {
@@ -252,6 +252,7 @@ export class SampleInstrumentVoice {
   /** Stop also cancels sources already scheduled in the look-ahead window. */
   releaseAll() {
     this.mapped?.stopAll();
+    if (this.mapped) this.output.gain.cancelScheduledValues(this.context.currentTime);
     this.setExpression(1);
     for (const playing of Array.from(this.active)) this.disposeSource(playing);
     return this;

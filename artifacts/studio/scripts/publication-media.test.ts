@@ -29,6 +29,10 @@ test("release includes legacy media and credits but separates demos", () => {
     publicationMedia(tree + entry("hand/file.flac"), [], inventory),
   );
   assert.throws(() =>
+    publicationMedia(tree + entry("keys/attack.flac"), [], inventory),
+  );
+  assert.equal(publicationMedia(tree + entry("demos/preview.ogg"), [], inventory).demos, 2);
+  assert.throws(() =>
     publicationMedia(tree, [], { ...inventory, deliveredBytes: 3 }),
   );
 });

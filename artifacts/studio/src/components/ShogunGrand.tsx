@@ -16,6 +16,7 @@ import { getStore, useStore } from "../store";
 import { Button } from "./ui/button";
 
 import { bankId, profileKey, type Bank } from "../lib/creative/bankIndex";
+import { neon } from "../lib/creative/recordedKeys";
 
 type PackProps = {
   reveal?: { key: Bank };
@@ -34,6 +35,7 @@ export function ShogunGrand(props: PackProps) {
   return (
     <>
       <RecordedPack {...props} />
+      <RecordedPack {...props} family="keys" />
       <RecordedPack {...props} family="kit" />
       <RecordedPack {...props} family="hand" />
       <RecordedPack {...props} family="fret" />
@@ -43,11 +45,18 @@ export function ShogunGrand(props: PackProps) {
   );
 }
 
-const names = { ...frets, ...bows, ...winds };
+const names = { neon, ...frets, ...bows, ...winds };
 const sections = {
   piano: {
     initial: "Lite",
     title: "Shogun Grand",
+    label: "",
+    instruments: [],
+    Icon: Piano,
+  },
+  keys: {
+    initial: "neon",
+    title: neon.name,
     label: "",
     instruments: [],
     Icon: Piano,
@@ -112,7 +121,11 @@ function RecordedPack({
   const id = bankId(profile);
   const starred = favorites.includes(id);
   const source =
-    profile === "hand" || isWind(profile) || isBow(profile) || isFret(profile)
+    profile === "neon" ||
+    profile === "hand" ||
+    isWind(profile) ||
+    isBow(profile) ||
+    isFret(profile)
       ? profile
       : drums;
   const instrument =
@@ -194,7 +207,7 @@ function RecordedPack({
       if (action === "remove") {
         await removeShogun(profile);
         setMessage(
-          instrument
+          instrument || profile === "Reference"
             ? "Offline instrument removed. Saved projects keep their own audio."
             : drums
               ? "Offline kit removed. Saved projects keep their own audio."
@@ -237,13 +250,15 @@ function RecordedPack({
       <summary className="cursor-pointer text-sm font-semibold text-amber-100">
         <Icon className="inline mx-2 size-4" /> {title}{" "}
         <span className="ml-2 inline-block text-xs font-normal text-muted-foreground">
-          {profile === "hand"
-            ? "Recorded hand percussion"
-            : selectable
-              ? instruments.length + " recorded instruments"
-              : drums
-                ? "Recorded acoustic kit"
-                : "Recorded concert piano"}
+          {profile === "neon"
+            ? neon.family
+            : profile === "hand"
+              ? "Recorded hand percussion"
+              : selectable
+                ? instruments.length + " recorded instruments"
+                : drums
+                  ? "Recorded acoustic kit"
+                  : "Recorded concert piano"}
         </span>
       </summary>
       <div className="grid gap-2 py-2 text-xs">
@@ -336,7 +351,11 @@ function RecordedPack({
               Salamander Grand Piano v3 by Alexander Holm ·{" "}
               <a
                 className="underline"
-                href="/shogun/manifest.json"
+                href={
+                  profile === "Reference"
+                    ? "/keys/manifest.json"
+                    : "/shogun/manifest.json"
+                }
                 target="_blank"
                 rel="noreferrer"
               >
@@ -357,13 +376,23 @@ function RecordedPack({
               >
                 <option value="Lite">Lite · 9 roots · 2 velocities</option>
                 <option value="Studio">Studio · 16 roots · 3 velocities</option>
+                <option value="Reference">
+                  Reference · 16 roots · 4 velocities
+                </option>
               </select>
             </label>
             <p>
-              88 keys · hammer releases · finite attacks up to 2.4 s ·{" "}
+              88 keys · hammer releases · finite attacks up to{" "}
+              {profile === "Reference" ? "3.75" : "2.4"} s ·{" "}
               {bytes.toLocaleString()} bytes · {(pcm / 1048576).toFixed(1)} MiB
               decoded
             </p>
+            {profile === "Reference" && (
+              <p>
+                For larger sessions on limited memory, choose Lite or Studio.
+                Reference installs separately.
+              </p>
+            )}
           </>
         )}
         <div className="flex flex-wrap items-center gap-2">

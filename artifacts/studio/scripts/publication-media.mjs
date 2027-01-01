@@ -15,7 +15,7 @@ export function publicationMedia(tree, required, inventory) {
     const [, id, length, path] = match;
     const folder = path.split("/")[0];
     if (
-      !/^(acoustic|afterglow|samples|vault|forge|shogun|hand|fret|bow|wind|demos|sessions)$/.test(
+      !/^(acoustic|afterglow|samples|vault|forge|shogun|hand|fret|bow|wind|keys|demos|sessions)$/.test(
         folder,
       )
     )
@@ -26,7 +26,7 @@ export function publicationMedia(tree, required, inventory) {
     );
     assert(!files.has(path), path);
     files.set(path, { id, bytes: Number(length) });
-    if (/\.(wav|flac)$/.test(path)) {
+    if (/\.(wav|flac|ogg)$/.test(path)) {
       if (folder === "demos") demos++;
       else {
         recordings++;
@@ -59,7 +59,7 @@ export function releaseBytes(path, bytes, expected) {
       .update(data)
       .digest("hex") === expected.id;
   if (matches(bytes)) return bytes;
-  if (!/\.(wav|flac)$/.test(path)) {
+  if (!/\.(wav|flac|ogg)$/.test(path)) {
     const normalized = Buffer.from(
       bytes.toString("utf8").replaceAll("\r\n", "\n"),
     );

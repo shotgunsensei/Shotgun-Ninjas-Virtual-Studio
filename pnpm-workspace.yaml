@@ -164,7 +164,7 @@ overrides:
   "cross-spawn@7": "7.1.2"
   # Compatible security updates for transitive build and code generation packages.
   "ajv>fast-uri": "3.1.9"
-  "orval>js-yaml": "4.3.2"
+  "orval>js-yaml": "4.3.3"
   "browserslist@4": "4.28.7"
   "lodash@4": "4.18.1"
   "nanoid@3": "3.3.18"

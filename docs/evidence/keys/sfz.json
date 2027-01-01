@@ -1,0 +1,55 @@
+{
+  "Shogun-Grand-Reference": {
+    "wavs": 80,
+    "bytes": 32642955,
+    "sha256": "e83369d7e6dc643a1b361416988ba5e34a2587fb74ff3a015f16e06f383e1d29",
+    "sfzSha256": "0f2680f0a712815e661e9a3ca9561807e789cf3eff36f53ce4c4daf301d067fc",
+    "manifestSha256": "2cc7d8235383fc454f531458e0a21a7c79dc286bfa9c0840458782f2d2513355",
+    "layers": [
+      {
+        "velocity": 38,
+        "peak": -50.79711208610299,
+        "remaining": 0
+      },
+      {
+        "velocity": 56,
+        "peak": -44.38868195427601,
+        "remaining": 0
+      },
+      {
+        "velocity": 87,
+        "peak": -35.145075332012404,
+        "remaining": 0
+      },
+      {
+        "velocity": 114,
+        "peak": -29.155806746612978,
+        "remaining": 0
+      }
+    ]
+  },
+  "Neon-Keys": {
+    "wavs": 48,
+    "bytes": 11555164,
+    "sha256": "8f59be4fe24037435027bc1626f3de1b20babdf42abf5cb25fb28fc2c927f723",
+    "sfzSha256": "29c63217f3e3fed19c5e5250fc34f993dda87e670cdc332ebc11e43cfaef5d8e",
+    "manifestSha256": "fc2106a485dfe5209c94de67a711605a6ea6a6d6701f5693ae6c7f3fd98b7034",
+    "layers": [
+      {
+        "velocity": 38,
+        "peak": -54.09375433290779,
+        "remaining": 0
+      },
+      {
+        "velocity": 76,
+        "peak": -40.802650716960606,
+        "remaining": 0
+      },
+      {
+        "velocity": 114,
+        "peak": -34.392960800332645,
+        "remaining": 0
+      }
+    ]
+  }
+}

@@ -20,6 +20,7 @@ sources = [
     ("bow", "manifest.json", "assets", "flac"),
     ("wind", "manifest.json", "assets", "flac"),
     ("hand", "manifest.json", "assets", "flac"),
+    ("keys", "manifest.json", "assets", "flac"),
 ]
 counts = {}
 deliveries = {}
@@ -62,6 +63,41 @@ for folder, index, field, fmt in sources:
     require(disk == expected, "Unindexed assets in " + folder)
     counts[folder] = dict(deliveries=len(rows), bytes=total, indexLfSha256=sha256(raw.replace(b"\r\n", b"\n")).hexdigest())
 
+# Check all keyboard references even on release hosts without audio libraries.
+creative = PUBLIC.parent / "src/lib/creative"
+keys = json.loads((PUBLIC / "keys/manifest.json").read_bytes())
+lock = json.loads((ROOT / "scripts/keys/sources.json").read_bytes())
+runtime = json.loads((creative / "keys.json").read_bytes())
+mixes = json.loads((creative / "recordedMixes.json").read_bytes())
+require(keys["version"] == 1 and keys["codec"] == "flac" and keys["sampleRate"] == 48000, "Keyboard format")
+require(set(runtime) == set(keys["banks"]) == {"neon", "Reference"}, "Keyboard catalog")
+for name, source, folder, count in (("Reference", "sal", "shogun", 64), ("neon", "vcsl", "keys", 48)):
+    edition = lock[source]
+    group = keys["banks"][name]
+    require(group["source"] == edition["url"], name)
+    require(group["optionalMix"] == mixes["shogun" if name == "Reference" else name], name)
+    for filename in ("LICENSE", "README.md"):
+        digest = sha256((PUBLIC / folder / filename).read_bytes()).hexdigest()
+        require(digest == edition["files"][filename], "Source notice " + filename)
+        if folder == "keys":
+            require(keys["notices"][filename] == digest, "Keyboard notice " + filename)
+    selected = [r for r in keys["assets"] if r["bank"] == name]
+    require(len(selected) == len(runtime[name]) == count, "Keyboard layers")
+    for row, play in zip(selected, runtime[name]):
+        require(row["sourceSha256"] == edition["files"][row["source"]] and
+                row["license"] == group["license"], "Keyboard original " + row["source"])
+        require(play == {field: row[field] for field in ("key", "layer", "channels", "frames", "bytes", "sha256")},
+                "Keyboard playback map")
+require(keys["previews"] == json.loads((creative / "keysPreviews.json").read_bytes()), "Preview index")
+for label in ("dry", "mixed"):
+    item = keys["previews"]["neon"][label]
+    for preview in (item, item["alternates"]["opus"], item["alternates"]["vorbis"]):
+        require(re.fullmatch(r"keys-neon-" + label + r"(?:\.flac|-(?:opus|vorbis)\.ogg)", preview["file"]),
+                "Unexpected preview path")
+        data = (PUBLIC / "demos" / preview["file"]).read_bytes()
+        require(len(data) == preview["bytes"] and sha256(data).hexdigest() == preview["sha256"],
+                preview["file"])
+
 # The full upstream takes were also decoded and compared across formats.
 # Pin both sides to the exact files. Never infer a new take from a codec change.
 known = json.loads((ROOT / "docs/evidence/fret/overlap.json").read_bytes())
@@ -89,6 +125,12 @@ require(related["fingerprintReport"] == audit["HAND_EXPECTED"], "Stale attack co
 
 rows = base["rows"] + extension["rows"]
 require(audit["hand_report"](rows, base) == extension, "Stale PCM comparison")
+keyboard = audit["read"](ROOT / "docs/evidence/keys/pcm.json")
+require(audit["canonical_hash"](keyboard) == "b7b3bf817522eb2670e6f9dd8a1507361568270958cc5ca93fe81ebb248d198d",
+        "Unexpected keyboard source evidence")
+rows += keyboard
+for field in ("sourceSha256", "deliveredPcm32", "deliveredMono16"):
+    require(len({r[audit["FIELDS"].index(field)] for r in rows}) == len(rows), "Repeated " + field)
 assets = {row[0]: dict(zip(audit["FIELDS"], row)) for row in rows}
 require(len(assets) == len(deliveries) and
         {a["deliveredSha256"] for a in assets.values()} == deliveries.keys(),
@@ -121,7 +163,7 @@ require(left | right == mean and left.isdisjoint(right) and
         all(a in assets and b in assets for a, b in mean), "Incomplete channel comparison")
 
 print(json.dumps(dict(
-    scope="Indexed WAV and FLAC deliveries across ten inventories. Includes sampled synthesizers and loops.",
+    scope="Indexed WAV and FLAC deliveries across eleven inventories. Includes sampled synthesizers and loops.",
     exclusions="Demos, previews, archive mirrors, kit aliases, patches, alternate mixes, MIDI and arrangements.",
     limits="A mapped file is not a distinct catalog item. Different PCM fingerprints can share a take. Attack comparisons cover selected families and cannot establish the number of independent performances.",
     inventories=counts,
@@ -131,8 +173,9 @@ print(json.dumps(dict(
     vaultFilesByKind=Counter(row["kind"] for folder, _, row in deliveries.values() if folder == "vault"),
     deliveredFilesBySourceLicense=Counter(a["license"] for a in assets.values()),
     exactSourceReferences=len(source_refs),
-    distinctSourcePcm32=extension["distinct"]["sourcePcm32"],
-    distinctNormalizedSourceMono16=extension["distinct"]["sourceMono16"],
+    distinctSourcePcm32=len({a["sourcePcm32"] for a in assets.values()}),
+    distinctNormalizedSourceMono16=len({a["sourceMono16"] for a in assets.values()}),
+    keyboardPcmEvidence="docs/evidence/keys/pcm.json",
     exactNylonSourcePcmPairs=len(pairs),
     sourcePcmEvidence="docs/evidence/hand/pcm-fingerprints.json",
     likelySharedCongaTakes=dict(

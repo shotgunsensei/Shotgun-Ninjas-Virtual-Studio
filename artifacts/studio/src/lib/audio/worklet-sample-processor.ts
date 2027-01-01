@@ -18,6 +18,11 @@ export interface SamplePlayerStats {
   discontinuities: number;
   lastQuantum: number;
   renderedFrames: number;
+  peakPending: number;
+  pcmBytes: number;
+  measuredBlocks: number;
+  overBudget: number | null;
+  maxBlockMs: number | null;
 }
 
 // Bundled into the manager's existing Blob. Use this exact same code in the
@@ -35,6 +40,10 @@ class SamplePlayerProcessor extends AudioWorkletProcessor {
     this.overflows = this.stolen = this.rejected = 0;
     this.discontinuities = this.lastQuantum = this.renderedFrames = 0;
     this.nextFrame = -1;
+    this.peakPending = this.measuredBlocks = this.overBudget = this.maxBlockMs = 0;
+    // AudioWorkletGlobalScope does not always expose a monotonic wall timer.
+    // Never substitute currentTime, which is constant during a callback.
+    this.timer = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance : null;
     this.port.onmessage = (e) => this.receive(e.data);
   }
 
@@ -58,6 +67,7 @@ class SamplePlayerProcessor extends AudioWorkletProcessor {
       // Latest first, stable for equal times. Insert on receipt so dispatch
       // during process() only reads from the end and decrements a count.
       let i = this.pending++;
+      if (this.pending > this.peakPending) this.peakPending = this.pending;
       const slot = this.queue[i];
       while (i > 0 && this.queue[i - 1].frame <= frame) {
         this.queue[i] = this.queue[i - 1];
@@ -94,7 +104,11 @@ class SamplePlayerProcessor extends AudioWorkletProcessor {
         maxLateFrames: this.maxLateFrames, overflows: this.overflows,
         stolen: this.stolen, rejected: this.rejected,
         discontinuities: this.discontinuities, lastQuantum: this.lastQuantum,
-        renderedFrames: this.renderedFrames
+        renderedFrames: this.renderedFrames, peakPending: this.peakPending,
+        pcmBytes: this.channels ? this.channels[0].byteLength * this.channels.length : 0,
+        measuredBlocks: this.measuredBlocks,
+        overBudget: this.measuredBlocks ? this.overBudget : null,
+        maxBlockMs: this.measuredBlocks ? this.maxBlockMs : null
       });
     }
   }
@@ -151,6 +165,7 @@ class SamplePlayerProcessor extends AudioWorkletProcessor {
     const out = outputs[0];
     if (!out || !out[0]) return true;
     const size = out[0].length;
+    const start = this.timer ? this.timer.now() : 0;
     for (let c = 0; c < out.length; c++) out[c].fill(0);
     if (this.nextFrame >= 0 && currentFrame !== this.nextFrame) this.discontinuities++;
     this.lastQuantum = size;
@@ -168,6 +183,12 @@ class SamplePlayerProcessor extends AudioWorkletProcessor {
       offset = first;
     }
     if (this.active) this.render(out, offset, size);
+    if (this.timer) {
+      const elapsed = this.timer.now() - start;
+      this.measuredBlocks++;
+      if (elapsed > this.maxBlockMs) this.maxBlockMs = elapsed;
+      if (elapsed * sampleRate > 1000 * size) this.overBudget++;
+    }
     return true;
   }
 }

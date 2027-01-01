@@ -21,7 +21,7 @@ import { insertVaultAsset } from "../lib/creative/vaultArrangement";
 import { downloadBlob } from "../lib/export/download";
 import { getStore, useStore } from "../store";
 import { loadRecordingCatalog, searchRecordings, type VaultRecording } from "../lib/creative/recordingCatalog";
-import { mixPreview, loadMixPreview } from "../lib/creative/mixAudition";
+import { mixPreview, decodePreview } from "../lib/creative/mixAudition";
 import { startGridPreview } from "../lib/creative/vaultSync";
 import { fetchRecording, insertRecording, fitLoop, gridFor } from "../lib/creative/recordings";
 
@@ -201,12 +201,9 @@ export function SoundVault({ onClose, returnFocus }: { onClose: () => void; retu
     try {
       await audio.unlock();
       signal.throwIfAborted();
-      const bytes = await loadMixPreview(item,signal);
-      const buffer = await Tone.getContext().decodeAudioData(bytes);
+      const buffer = await decodePreview(item, signal, bytes => Tone.getContext().decodeAudioData(bytes));
       if (signal.aborted) return;
       if (generation !== audio.getSilenceGeneration()) return stop();
-      if (Math.abs(buffer.duration-item.frames/item.sampleRate) > .001)
-        throw Error("Unexpected preview duration.");
       const voice = player.current = new Tone.Player({url:buffer});
       audio.connectToMaster(voice);
       voice.volume.value = -5;

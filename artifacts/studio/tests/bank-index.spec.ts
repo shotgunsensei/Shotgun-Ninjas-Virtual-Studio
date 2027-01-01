@@ -25,7 +25,7 @@ for (const [width, height] of [
       const files: string[] = [];
       page.on("request", (request) => {
         if (
-          /\/(fret|bow|wind|hand|shogun|forge|demos)\/[^/]+\.flac$/.test(
+          /\/(keys|fret|bow|wind|hand|shogun|forge|demos)\/[^/]+\.flac$/.test(
             request.url(),
           )
         )
@@ -49,11 +49,12 @@ for (const [width, height] of [
         name: "Matching playable instruments",
       });
       await type.selectOption("bank");
-      await expect(matches.getByRole("listitem")).toHaveCount(16);
+      await expect(matches.getByRole("listitem")).toHaveCount(17);
       for (const [q, target] of [
         ["CÉDAR nylon", "Cedar Nylon"],
         ["bongo harbor", "Palm Room"],
         ["hammer releases", "Shogun Grand"],
+        ["TX81Z electric", "Neon Keys"],
         ["Iron Gate", "Forge Room"],
         ["solstice spiccato", "Solstice"],
         ["jetty", "Hollow Five"],

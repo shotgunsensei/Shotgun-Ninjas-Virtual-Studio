@@ -1,5 +1,9 @@
 # Sample licenses and provenance
 
+## New keyboard deliveries · manifest v1
+
+[Keyboard rights and adaptations](KEYBOARD_FIDELITY.md#recording-and-adaptation-decisions) cover 64 additional Salamander v3 attacks under CC BY 3.0 and 48 VCSL FM recordings under CC0. Sixteen prior hammer releases are reused. The [source lock](../scripts/keys/sources.json) and [delivery manifest](../artifacts/studio/public/keys/manifest.json) bind the exact editions and notices. [External engine notices](evidence/keys/licenses.json) identify open redistribution work.
+
 [Compatibility startup · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25) changes no recordings, attribution or distribution rights. The clock checks use browser instrumentation and generated test tones.
 
 [Firefox playback checks](AUDIO_ENGINE.md#firefox-clip-playback--rc25) use a generated 500 Hz technical signal outside the catalog. The recording counts and license inventory remain unchanged.

@@ -1,0 +1,19 @@
+{
+  "browser": "159.0.8154.113",
+  "audioLinks": 13,
+  "reports": [
+    {
+      "profile": "neon",
+      "meter": "-41",
+      "pcm": 36334084,
+      "fetches": 0
+    },
+    {
+      "profile": "Reference",
+      "meter": "-51",
+      "pcm": 94355608,
+      "fetches": 0
+    }
+  ],
+  "errors": []
+}

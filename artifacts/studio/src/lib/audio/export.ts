@@ -37,7 +37,7 @@ import {
   MAX_MAPPED_ARRANGEMENT_ADVANCE_SEC,
   type MappedArrangementOrder,
 } from "./mappedArrangementTiming";
-import { inspectInstrumentWave, instrumentPcmBytes } from "./instrumentWave";
+import { inspectInstrumentWave, instrumentPcmBytes, instrumentDecoder, instrumentRate } from "./instrumentWave";
 import {
   loadSampleLayers,
   type DecodedSampleLayer,
@@ -928,6 +928,7 @@ async function decodeAudioClips(
     { blob: Blob; assignedSampleName?: string; timelineClipName?: string; reversed?: boolean; instrumentSampleName?: string }
   >();
   const forwardTimelineSources = new Set<Blob>();
+  const mappedRates = new WeakMap<Blob, number>();
   for (const t of plan.audibleTracks) {
     if (hasInstrumentNotesInRange(t, plan)) {
       const samples = instrumentSampleKeys(t.sampleInstrument!).map((key) => sampleByBlobKey.get(key));
@@ -938,7 +939,8 @@ async function decodeAudioClips(
           for (const sample of samples) {
             signal?.throwIfAborted();
             const info = await inspectInstrumentWave(sample!.blob!, sample!.name);
-            estimatedBytes += instrumentPcmBytes(info, Math.max(plan.sampleRate, info.sampleRate));
+            mappedRates.set(sample!.blob!, info.sampleRate);
+            estimatedBytes += instrumentPcmBytes(info, Math.max(instrumentRate(info.sampleRate, plan.sampleRate), info.sampleRate));
             if (estimatedBytes > MAX_INSTRUMENT_PCM_BYTES) throw new Error("Decoded instrument exceeds the 96 MiB PCM budget.");
           }
         } catch (error) {
@@ -989,10 +991,10 @@ async function decodeAudioClips(
   // output device rate. The decoder never starts a render or owns live audio.
   const ac = new OfflineAudioContext(1, 1, plan.sampleRate);
   const timelineSources = new Map<Blob, { forward: Promise<AudioBuffer>; reversed?: Promise<AudioBuffer> }>();
-  const decode = async (blob: Blob) => {
+  const decode = async (blob: Blob, mapped = false) => {
     const data = await blob.arrayBuffer();
     signal?.throwIfAborted();
-    return ac.decodeAudioData(data);
+    return (mapped ? instrumentDecoder(ac, mappedRates.get(blob) ?? plan.sampleRate) : ac).decodeAudioData(data);
   };
   const decodeTimelineSource = (blob: Blob, reversed: boolean): Promise<AudioBuffer> => {
     let source = timelineSources.get(blob);
@@ -1017,7 +1019,7 @@ async function decodeAudioClips(
       batch.map(async ({ bufferKey, blob, assignedSampleName, timelineClipName, reversed, instrumentSampleName }) => {
         try {
           const decoded = timelineClipName === undefined
-            ? await decode(blob)
+            ? await decode(blob, instrumentSampleName !== undefined)
             : await decodeTimelineSource(blob, !!reversed);
           if (!signal?.aborted) out.set(bufferKey, decoded);
         } catch {

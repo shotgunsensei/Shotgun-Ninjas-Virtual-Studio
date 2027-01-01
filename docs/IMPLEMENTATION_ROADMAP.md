@@ -1,5 +1,9 @@
 # Virtual Studio implementation roadmap
 
+## Recorded keyboards · integration order
+
+Implemented the bounded native profiles and recorded keyboard transfer path. Next, review the [paired studies and device checks](KEYBOARD_QUALIFICATION.md). Require a matching WASM build and complete notices, bounded real-time scheduling, repeatable offline rendering and browser measurements before offering either external engine. Keep a larger piano library deferred until it fits a measured streaming budget.
+
 [Wrapped audio · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Keep the heavy Firefox project outside qualified capacity until real-time clock, spectrum, retriggers and device playback are verified together. Measure the compressor and synth workloads separately before further optimization.
 
 [Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) needs a physical output check during repeated mute and routing changes. Keep the high-track-count native Chrome run separate from the wrapped Firefox result.

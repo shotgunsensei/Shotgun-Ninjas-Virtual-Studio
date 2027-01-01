@@ -3104,10 +3104,10 @@ class AudioEngine {
     jamCapture.noteOff(trackId, note);
   }
 
-  setMappedInstrumentMidi(trackId: string, control: PerformanceControl, value: number) {
+  setMappedInstrumentMidi(trackId: string, control: PerformanceControl, value: number, at?: number) {
     const voice = this.voices.get(trackId)?.poly;
     if (!(voice instanceof SampleInstrumentVoice)) return;
-    performControl(voice, control, value);
+    performControl(voice, control, value, at);
   }
 
   releaseInstrumentPerformanceKeys(trackId: string) {

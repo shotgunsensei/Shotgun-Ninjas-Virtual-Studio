@@ -1,5 +1,9 @@
 # Studio audio engine
 
+## Instrument event timing and resident PCM
+
+See the [backend audit](KEYBOARD_FIDELITY.md#architectural-audit). A shared event list uses absolute audio seconds, stable ordering and MIDI velocities. An idle mapped instance can restore its selection independently of other tracks. For high-rate output, standard-rate instrument media stays at a bounded preparation rate. Source nodes convert it into the existing graph. Loop positions stay in seconds. Clip and master export rates are unchanged.
+
 ## Buffer requests on the compatibility path · rc.25
 
 When native listener controls or hold automation are unavailable, Studio needs Tone's compatibility layer. Returning before latency selection left that layer to create an interactive context on first use. The [bootstrap](../artifacts/studio/src/lib/audio/toneContext.ts) now creates the wrapped context through Tone's own factory and installs it before any singleton reads the clock. A separate marker prevents a second context during module reload. Native clip sources still resolve the browser context underneath the wrapper.

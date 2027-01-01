@@ -1,5 +1,9 @@
 # Virtual Studio feature matrix
 
+## Instrument fidelity · local candidate
+
+The candidate adds one FM bank and a higher-detail profile to the existing piano. The Vault now lists seventeen playable entries. The broader library has eleven delivery inventories. [Capabilities and limits](KEYBOARD_FIDELITY.md) list the real layers, releases and unsupported controls. Experimental FluidSynth and sfizz trials are external. Musician and native-device acceptance remain open.
+
 [Latency selection · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25). Preference forwarding works on the compatibility path. Actual buffer selection depends on the browser. The 128-track combined stress load remains unqualified on Firefox.
 
 **[Firefox clip playback](AUDIO_ENGINE.md#firefox-clip-playback--rc25) · rc.25 follow-up.** The desktop candidate restores imported audio through a wrapped mixer track. Coverage includes mute across a loop and removal of a sibling track.

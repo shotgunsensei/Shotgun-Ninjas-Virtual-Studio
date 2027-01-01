@@ -1,4 +1,14 @@
 {
+  "neon": {
+    "version": 1,
+    "name": "Night Shift",
+    "summary": "Cut rumble, warm the low mids and soften the hardest strikes with parallel compression.",
+    "inserts": [
+      { "kind": "highpass", "frequency": 45, "q": -3 },
+      { "kind": "peaking", "frequency": 340, "q": 0.9, "gain": 1.8 },
+      { "kind": "compressor", "threshold": -28, "ratio": 2.5, "mix": 0.35 }
+    ]
+  },
   "hand": {
     "version": 1,
     "name": "High Tide",

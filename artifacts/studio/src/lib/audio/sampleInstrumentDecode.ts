@@ -1,3 +1,5 @@
+import { inspectInstrumentWave, instrumentDecoder } from "./instrumentWave";
+
 interface DecodeJob {
   blob: Blob;
   context: BaseAudioContext;
@@ -52,7 +54,12 @@ function drain(): void {
 async function run(job: DecodeJob): Promise<AudioBuffer | null> {
   const current = () => Array.from(job.consumers).some((isCurrent) => isCurrent());
   if (!current()) return null;
+  // Single-sample voices can also use compressed files with no WAV header.
+  const info = job.context.sampleRate > 48000
+    ? await inspectInstrumentWave(job.blob, "instrument").catch(() => undefined)
+    : undefined;
+  if (!current()) return null;
   const bytes = await job.blob.arrayBuffer();
   if (!current()) return null;
-  return job.context.decodeAudioData(bytes);
+  return (info ? instrumentDecoder(job.context, info.sampleRate) : job.context).decodeAudioData(bytes);
 }

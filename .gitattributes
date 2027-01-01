@@ -24,3 +24,5 @@ artifacts/studio/public/fret/** -text -whitespace
 artifacts/studio/public/bow/** -text -whitespace
 artifacts/studio/public/wind/** -text -whitespace
 artifacts/studio/public/hand/** -text -whitespace
+artifacts/studio/public/keys/** -text -whitespace
+artifacts/studio/public/demos/*.ogg binary

@@ -1,5 +1,9 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+## Engine 2 keyboard acceptance
+
+Run [recorded-keys.spec.ts](artifacts/studio/tests/recorded-keys.spec.ts) at the default rate and separately with `STUDIO_KEYS_RATE=44100`. Keep native playback and 96 kHz export under the existing bank limits. Check all eleven inventories, including the keyboard previews and notices. Use [the listening procedure](docs/KEYBOARD_QUALIFICATION.md). Keep both WASM trials outside the application and separate simulated browsers from native device checks.
+
 For [compatibility buffer requests](docs/AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25), count native AudioContext constructions before importing Studio in pcm-production.spec.ts. Exercise the default, Dense Mix and rejected block options on the wrapped path in development and on the built app. Report each browser's actual block size separately when available. Missing underrun telemetry cannot establish a clean hardware result.
 
 For [Firefox clip playback](docs/AUDIO_ENGINE.md#firefox-clip-playback--rc25), test pcm-production.spec.ts on the built app and in development. Check the master before mute and after a whole muted loop. In audio-continuity.spec.ts verify sibling isolation, repeated track removal and failed construction on the compatibility context.
@@ -50,7 +54,7 @@ For offline readiness, run service-worker-update.test.ts and static-release.spec
 
 ## Release coverage
 
-Check [all ten inventories](docs/QUALIFICATION.md) against the publication tree. Execute the inventory script from source, the media verifier tests, the native Safari controls and the public browser probe. A failed rename stays failed even if touch persistence succeeds. Separate checked evidence from physical device acceptance.
+Check [all eleven inventories](docs/QUALIFICATION.md) against the publication tree. Execute the inventory script from source, the media verifier tests, the native Safari controls and the public browser probe. A failed rename stays failed even if touch persistence succeeds. Separate checked evidence from physical device acceptance.
 
 ## Vault discovery and listening gallery
 

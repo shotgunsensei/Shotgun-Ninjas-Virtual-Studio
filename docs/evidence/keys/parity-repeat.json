@@ -1,0 +1,172 @@
+{
+  "rate": 48000,
+  "frames": 72000,
+  "phase": 96,
+  "events": [
+    {
+      "at": 0.02,
+      "kind": "on",
+      "key": 57,
+      "velocity": 41
+    },
+    {
+      "at": 0.1,
+      "kind": "control",
+      "control": "sustain",
+      "value": 1
+    },
+    {
+      "at": 0.18,
+      "kind": "off",
+      "key": 57
+    },
+    {
+      "at": 0.22,
+      "kind": "on",
+      "key": 63,
+      "velocity": 67
+    },
+    {
+      "at": 0.3,
+      "kind": "control",
+      "control": "expression",
+      "value": 0.65
+    },
+    {
+      "at": 0.36,
+      "kind": "on",
+      "key": 69,
+      "velocity": 95
+    },
+    {
+      "at": 0.42,
+      "kind": "control",
+      "control": "bend",
+      "value": 0.25
+    },
+    {
+      "at": 0.52,
+      "kind": "on",
+      "key": 63,
+      "velocity": 0
+    },
+    {
+      "at": 0.6,
+      "kind": "off",
+      "key": 69
+    },
+    {
+      "at": 0.68,
+      "kind": "control",
+      "control": "sustain",
+      "value": 0
+    },
+    {
+      "at": 0.74,
+      "kind": "on",
+      "key": 57,
+      "velocity": 112
+    },
+    {
+      "at": 0.88,
+      "kind": "off",
+      "key": 57
+    }
+  ],
+  "channels": [
+    {
+      "onset": [
+        970,
+        970
+      ],
+      "correlation": 0.9999996310549154,
+      "worst": 0.00333251990377903,
+      "relativeRms": 0.0008590077518017688,
+      "energyDb": -0.000021209031920786828,
+      "firstDifferenceEnergyDb": 0.00043043757634107435
+    },
+    {
+      "onset": [
+        987,
+        987
+      ],
+      "correlation": 0.999999987575701,
+      "worst": 0.0008529657498002052,
+      "relativeRms": 0.00015763454622754313,
+      "energyDb": 0.000002332034769775797,
+      "firstDifferenceEnergyDb": 0.000037799714686409325
+    }
+  ],
+  "noPreroll": [
+    {
+      "onset": [
+        970,
+        970
+      ],
+      "correlation": 0.9992184427942397,
+      "worst": 0.005496197380125523,
+      "relativeRms": 0.039534353233529475,
+      "energyDb": -0.0008878738441207178,
+      "firstDifferenceEnergyDb": 0.0015888599115792732
+    },
+    {
+      "onset": [
+        987,
+        987
+      ],
+      "correlation": 0.9993744339645281,
+      "worst": 0.0053911833092570305,
+      "relativeRms": 0.035371653512372585,
+      "energyDb": -0.011023490107459982,
+      "firstDifferenceEnergyDb": -0.00530744370804917
+    }
+  ],
+  "singleRepeat": [
+    {
+      "onset": [
+        970,
+        970
+      ],
+      "correlation": 1,
+      "worst": 0,
+      "relativeRms": 0,
+      "energyDb": 0,
+      "firstDifferenceEnergyDb": 0
+    },
+    {
+      "onset": [
+        987,
+        987
+      ],
+      "correlation": 1,
+      "worst": 0,
+      "relativeRms": 0,
+      "energyDb": 0,
+      "firstDifferenceEnergyDb": 0
+    }
+  ],
+  "repeat": [
+    {
+      "onset": [
+        970,
+        970
+      ],
+      "correlation": 0.9999999999999903,
+      "worst": 1.4901161193847656e-8,
+      "relativeRms": 5.870530514725647e-8,
+      "energyDb": -7.4477888823259715e-9,
+      "firstDifferenceEnergyDb": -5.98790268956367e-9
+    },
+    {
+      "onset": [
+        987,
+        987
+      ],
+      "correlation": 0.9999999999999862,
+      "worst": 1.4901161193847656e-8,
+      "relativeRms": 5.052937633717611e-8,
+      "energyDb": 1.4613900589423018e-9,
+      "firstDifferenceEnergyDb": 1.3699866638410933e-8
+    }
+  ]
+}

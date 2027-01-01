@@ -67,6 +67,7 @@ for (const session of sessions) {
 const instruments = new Map();
 for (const [pack, expected, banks, notice] of [
   ["hand", 48, 1, /^(?:LICENSE|README)\.txt$/],
+  ["keys", 112, 1, /^(?:LICENSE|README\.md)$/],
   ["fret", 240, 4, /^[a-z0-9-]+\.txt$/],
   ["wind", 282, 5, /^(?:LICENSE|Readme\.txt|README\.md)$/],
   ["bow", 307, 4, /^(?:LICENSE|Readme\.txt|README\.md)$/],
@@ -90,10 +91,15 @@ for (const [pack, expected, banks, notice] of [
       assert.match(preview.file, /^[a-z-]+\.flac$/);
       assert(preview.file.startsWith(pack + "-"));
       add("demos/" + preview.file, preview.sha256);
+      for (const alt of Object.values(preview.alternates ?? {})) {
+        assert.match(alt.file, /^keys-neon-(dry|mixed)-(opus|vorbis)\.ogg$/);
+        add("demos/" + alt.file, alt.sha256);
+      }
     }
   }
 }
 const media = [
+  "keys/manifest.json",
   "fret/manifest.json",
   "bow/manifest.json",
   "wind/manifest.json",

@@ -1,6 +1,10 @@
 # Shogun Grand · 4.6.0-rc.2
 
-Open Advanced → Sound Vault → Browse Sound Vault catalog → Shogun Grand. Choose Lite or Studio and Keep offline. Use Verify download to check again. A cancelled transfer resumes at the first missing file. Stop playback to add the instrument alone or with Glass Steps. The latter adds four bars of editable notes at bar one, preserving project tempo. Solo the new track to listen. Try different note velocities, then save a backup with samples. Removing the offline pack clears both profiles. Songs already saved with their recordings retain that audio.
+## Current candidate · Reference
+
+[The third profile](KEYBOARD_FIDELITY.md) adds four recorded dynamics and longer attacks. Its independent installation reuses the same 16 mechanical releases. Lite and Studio continue to share their original cache, mappings and studies. The figures below describe the earlier two-profile release.
+
+Open Advanced → Sound Vault → Browse Sound Vault catalog → Shogun Grand. Choose Lite, Studio or Reference and Keep offline. Use Verify download to check again. A cancelled transfer resumes at the first missing file. Stop playback to add the instrument alone or with Glass Steps. The latter adds four bars of editable notes at bar one, preserving project tempo. Solo the new track to listen. Try different note velocities, then save a backup with samples. Removing the original offline pack clears Lite and Studio. Reference has a separate remove button. Songs already saved with their recordings retain that audio.
 
 ## Recording inventory
 
@@ -11,7 +15,7 @@ The [source lock](../scripts/shogun/source.json) pins the [Salamander Grand Pian
 | Lite | 9 | 1–79, 80–127 | 9 | 1,739,314 | 18,165,624 | 16 |
 | Studio | 16 | 1–55, 56–96, 97–127 | 16 | 4,514,624 | 47,040,040 | 32 |
 
-One piano. Lite reuses 27 of the 64 files. There are 48 distinct attacks and 16 mechanical releases. Attacks last up to 2.4 seconds, with 350 ms tail fades. Audition held notes for decay, especially across root boundaries. No artificial sustain loop, modeled resonance, round robin or Reference edition. The larger source is outside the qualified memory envelope. Existing 12 VCSL presets and 62 zones are unchanged. Other unreviewed catalogs are excluded.
+In the original profiles, Lite reuses 27 of the 64 files. There are 48 distinct attacks and 16 mechanical releases. Attacks last up to 2.4 seconds, with 350 ms tail fades. Audition held notes for decay, especially across root boundaries. The full 16-layer source is outside the current memory envelope. The additional Reference selection uses no artificial sustain loop, modeled resonance or round robin. Existing 12 VCSL presets and 62 zones are unchanged. Other unreviewed catalogs are excluded.
 
 ## Delivery and playback
 

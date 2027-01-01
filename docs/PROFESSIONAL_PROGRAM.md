@@ -1,5 +1,9 @@
 # Studio professional program · 4.6 candidates
 
+## Keyboard fidelity milestone · local candidate
+
+[Reference and Neon Keys](KEYBOARD_FIDELITY.md) depend on the existing mapped player, project-owned media and editable groups. [Qualification](KEYBOARD_QUALIFICATION.md) records the local evidence and outstanding listening, device and licensing work. Do not include WASM binaries in the release. No paid feature, hosted dependency, project migration or publication was introduced.
+
 [Compatibility buffer selection · rc.25](AUDIO_ENGINE.md#buffer-requests-on-the-compatibility-path--rc25) follows PR 54. The existing Tone factory and local preference require no new packages, hosting changes or migration. Revert the bootstrap and its version note to restore the prior implicit buffer choice.
 
 The [rc.25 Firefox follow-up](AUDIO_ENGINE.md#firefox-clip-playback--rc25) follows PR 53 and addresses silent imported audio. It reuses the existing output clock and requires no new packages, accounts, storage or hosting. Revert the master and voice changes together to roll back the activation link.

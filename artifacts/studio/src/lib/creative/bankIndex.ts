@@ -4,6 +4,7 @@ import { frets } from "./fretNames";
 import type { Profile } from "./shogun";
 import type { MixSource } from "./recordedMix";
 import mixes from "./recordedMixes.json";
+import { neon } from "./recordedKeys";
 
 type Entry = {
   name: string;
@@ -18,9 +19,10 @@ const index = {
     name: "Shogun Grand",
     family: "Concert grand piano",
     title: "Glass Steps",
-    info: "Lite Studio hammer releases",
+    info: "Lite Studio Reference hammer releases",
     credit: "Alexander Holm Salamander CC BY 3.0",
   },
+  neon,
   Forge: {
     name: "Forge Room",
     family: "Acoustic drum kit",
@@ -38,11 +40,11 @@ const index = {
   ...frets,
   ...bows,
   ...winds,
-} satisfies Record<Exclude<Profile, "Lite">, Entry>;
+} satisfies Record<Exclude<Profile, "Lite" | "Reference">, Entry>;
 
 export type Bank = keyof typeof index;
 export function profileKey(profile: Profile): Bank {
-  return profile === "Lite" ? "Studio" : profile;
+  return profile === "Lite" || profile === "Reference" ? "Studio" : profile;
 }
 export function bankForPreview(source: MixSource): Bank {
   return typeof source === "string" ? source : source ? "Forge" : "Studio";

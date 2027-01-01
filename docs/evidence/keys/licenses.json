@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "publication": "Native only. Neither experimental engine, wrapper nor toolchain is distributed.",
+  "recordings": [
+    {
+      "inventory": "artifacts/studio/public/keys/manifest.json",
+      "sourceDigests": "scripts/keys/sources.json",
+      "releaseInventory": "artifacts/studio/public/shogun/manifest.json",
+      "credit": "Salamander Grand Piano v3 by Alexander Holm, SFZ remapping by kinwie. CC BY 3.0. Selected, shortened, faded, requantized and remapped for Shogun Grand. Retain credit, attribution links, changes and license.",
+      "license": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    {
+      "inventory": "artifacts/studio/public/keys/manifest.json",
+      "sourceDigests": "scripts/keys/sources.json",
+      "credit": "TX81Z FM Piano, Versilian Studios LLC, VCSL. CC0 1.0. Selected, resampled, shortened and remapped for Neon Keys.",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "js-synthesizer": {
+    "version": "1.13.0",
+    "package": "https://registry.npmjs.org/js-synthesizer/-/js-synthesizer-1.13.0.tgz",
+    "integrity": "sha512-KXhyJcY90mUvJwbfF1aBNurodm16w8R/wrZYRRc+SSlm58EtL88bspbs7ixtAmoV9QQvf/2EuPAwxj2ExdZSmQ==",
+    "runtimeDependencies": {},
+    "wrapper": "BSD-3-Clause",
+    "engine": "FluidSynth 2.4.6 via fluidsynth-emscripten, LGPL 2.1 notice, without libsndfile. No SF3 claim.",
+    "files": {
+      "LICENSE": "be14d3d561986d0fcda80cd9a3b9fb414f5e992ab2805ef9ae08628d89647918",
+      "externals/LICENSE.fluidsynth.txt": "9b872a8a070b8ad329c4bd380fb1bf0000f564c75023ec8e1e6803f15364b9e9",
+      "externals/README.md": "69466a9f41ac42d9a386584058724a91d8c3e7e7d3a02135ae603eeb1a07ecf6",
+      "dist/js-synthesizer.min.js": "ea3932ef941246960064817bced92ab80a17d9c9e8404cc59fee6cacd1acb6d7",
+      "externals/libfluidsynth-2.4.6.js": "42ece3b53ef3289a3b30e0e1ebb4951e9da9987ae6ca975c57a0aabc91237f66"
+    },
+    "buildReference": "https://github.com/jet2jet/fluidsynth-emscripten/tree/99bf7094cf517095b7a944ccf5f74072436bfa3f",
+    "beforeDistribution": "Retain notices, disclaimers and no-endorsement terms. Establish exact build, full linked dependency inventory and toolchain runtime terms. Supply matching LGPL source and modifications, build and relink or replacement method and applicable debugging rights. Binary correspondence is open."
+  },
+  "sfizz-webaudio": {
+    "wrapper": "MIT",
+    "source": "https://github.com/sfztools/sfizz-webaudio/tree/b05cef09cc5df918ed727a466865869bac0cc99c",
+    "core": "BSD-2-Clause",
+    "sourcePin": "https://github.com/sfztools/sfizz/tree/ecef627bc96b5d283451d65de6a2a8c66fd9593b",
+    "wrapperNotice": "45f0b279cc8be18b8e876f4dd00ff8d5b4c946a9dc106b18ceb024fee3ed310d",
+    "coreNotice": "21b2105196b4e6a769cebc2534f66852c8efad3e28dbd3bbd1cc3058fba89e7d",
+    "buildInstructions": "a201bc4db285b81745073733ea87351c08b0e29fc470b2ee736d81d5473eec23",
+    "externalLabFiles": {
+      "engine.js": "13c6226bbed55034c1925ba946b9914608a5c834d6b9dda9b5b871623ff9b94c",
+      "processor.js": "1f2f98a7e3a796364c494fbf37d766f035849b147adfc20df5fb9be6841dcd7d",
+      "sfizz.js": "625c61b04e1d82c3aeb13d25542e2893dc5a22a69ef131db3fbc2987ba1d5c37",
+      "sfizz.wasm": "71ed854cd876be83514b1767cd435313e146e15e166620f38a39cde8c039dd43"
+    },
+    "sourceNotices": [
+      {
+        "file": "external/atomic_queue/LICENSE",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/atomic_queue/LICENSE",
+        "sha256": "22e4fce4f072000d810546875f26ad1e8b23fcb942fe0a00c85602eb3626c1bb",
+        "notice": "MIT"
+      },
+      {
+        "file": "external/cephes/LICENSE.txt",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/cephes/LICENSE.txt",
+        "sha256": "156ed8eca4810889c1f1e4462a9aa2c7a688a75c0d4f0aa25156a3b9f0349bc2",
+        "notice": "Cephes custom permission, review required"
+      },
+      {
+        "file": "external/cpuid/LICENSE.rst",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/cpuid/LICENSE.rst",
+        "sha256": "5ea2b3becf410c4bdb31e9db37a1b2bc095a41bc9bb142a0b0e345b3410a1914",
+        "notice": "BSD-3-Clause"
+      },
+      {
+        "file": "external/cpuid/platform/LICENSE.rst",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/cpuid/platform/LICENSE.rst",
+        "sha256": "34e16d722bd20205ce7c8828605497fb19c0237ff4539b402048e2435d65e0ce",
+        "notice": "BSD-3-Clause"
+      },
+      {
+        "file": "external/fmidi/LICENSE.md",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/fmidi/LICENSE.md",
+        "sha256": "7e8834a6413a473b201094d5ba144239fcc81bd8ca4ddc3ee0c730c395ded5a4",
+        "notice": "BSL-1.0"
+      },
+      {
+        "file": "external/hiir/license.txt",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/hiir/license.txt",
+        "sha256": "a7dea6b02c25b101ca92d21fb23a0a752e02b62cdc52c965bdb50b223c49e881",
+        "notice": "WTFPL-2.0"
+      },
+      {
+        "file": "external/jsl/LICENSE.md",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/jsl/LICENSE.md",
+        "sha256": "7e8834a6413a473b201094d5ba144239fcc81bd8ca4ddc3ee0c730c395ded5a4",
+        "notice": "BSL-1.0"
+      },
+      {
+        "file": "external/mda/LICENSE",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/mda/LICENSE",
+        "sha256": "e2155904edd34758bb70a52467e114ac655ec4d1b52dac54ea512f2ffa5449f9",
+        "notice": "MIT"
+      },
+      {
+        "file": "external/spline/LICENSE",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/spline/LICENSE",
+        "sha256": "42bcd5d7a5f2ef962a5a32996d245cfb6525704f285bd1c6e94fe55f9433afb4",
+        "notice": "BSD-3-Clause"
+      },
+      {
+        "file": "external/st_audiofile/LICENSE.md",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/st_audiofile/LICENSE.md",
+        "sha256": "0fb00d84b851152e598191116d6d356bd27b1effec32d911da692cbd554b0a4a",
+        "notice": "BSD-2-Clause"
+      },
+      {
+        "file": "external/st_audiofile/thirdparty/stb_vorbis/LICENSE",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/st_audiofile/thirdparty/stb_vorbis/LICENSE",
+        "sha256": "eb36e45c704dd0b59730115523e089b051852625b4db0a6fe76c991900af20e7",
+        "notice": "Public domain or MIT"
+      },
+      {
+        "file": "external/tunings/LICENSE.md",
+        "url": "https://raw.githubusercontent.com/sfztools/sfizz/ecef627bc96b5d283451d65de6a2a8c66fd9593b/external/tunings/LICENSE.md",
+        "sha256": "ee3bd73591efbb9272e28d066fc430790a1e9eeb75b6658864f4377fe79dc558",
+        "notice": "MIT"
+      }
+    ],
+    "beforeDistribution": "Preserve copyright, notices, disclaimers, no-endorsement restrictions and source attribution terms as applicable. Verify Cephes conditions, generated runtime, exact linked components and other bundled dependencies. Source entries are not a binary bill of materials. Reproducible correspondence is open."
+  }
+}
