@@ -1,5 +1,7 @@
 # Studio professional program · 4.6 candidates
 
+[Preview compatibility · rc.26](AUDIO_ENGINE.md#sound-library-previews--rc26) reuses the wrapped input activation introduced for track playback. Check audible output, individual connection cleanup and dense pack switches alongside the instrument release.
+
 [Optional instruments · rc.26](INSTRUMENT_MODULES.md) depends on separately downloaded pinned js-synthesizer 1.13.0 / FluidSynth 2.4.6 and sfizz-webaudio files. Desktop preparation and export have independent checks. The direct worklet trials, binary redistribution and musician acceptance remain separate.
 
 ## Keyboard fidelity milestone · local candidate

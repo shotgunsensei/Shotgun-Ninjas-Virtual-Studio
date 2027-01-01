@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+The wrapped context could leave a Sound Library channel inactive even with native drum sources scheduled. Separately, Firefox profiling showed repeated accessibility snapshots during startup in the dense demo test. See the [isolated measurements](../../docs/PERFORMANCE_BENCHMARKS.md#preview-and-dense-demo--rc26).
+
 [rc.26 costs](../../docs/INSTRUMENT_MODULES.md#timing-and-limits) include module memory and transient input in addition to the saved bank. Stereo 24-bit WAVs would exceed the encoded limit for the full Reference pack. The 16-bit path measured 47,181,324 bytes for its 80 output files.
 
 ## Recorded keyboards · capacity review

@@ -1,5 +1,9 @@
 # Studio audio engine
 
+## Sound Library previews · rc.26
+
+Native one-shots bypass the compatibility context’s activity tracking. Each preview channel connects to the master and registers with its existing silent activation source when present. Disposing the preview disconnects only that channel. The native path adds no source. To roll back this change alone, restore the earlier preview connection and remove `connectPreviewChannel`. The earlier Firefox silence may return.
+
 [Optional renderers · rc.26](INSTRUMENT_MODULES.md) run pinned FluidSynth and sfizz modules before the audio thread receives any notes. The existing mapped instrument handles all live and offline timing, controller events, voice limits and routing. The 37-frame test measures that path. It does not qualify the two direct worklet trials.
 
 ## Instrument event timing and resident PCM

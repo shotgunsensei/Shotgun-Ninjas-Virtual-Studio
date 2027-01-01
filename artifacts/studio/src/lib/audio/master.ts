@@ -140,11 +140,11 @@ export class MasterChain {
 
   /** Native clips and samples enter below Tone's wrappers. Register the track
    * with the same silent source that keeps the wrapped master graph active. */
-  activateTrackInput(filter: Tone.BiquadFilter): (() => void) | undefined {
+  activateTrackInput(input: Tone.BiquadFilter | Tone.Channel): (() => void) | undefined {
     const source = this.inputActivationSource;
     if (!source) return;
-    source.connect(filter);
-    return () => source.disconnect(filter);
+    source.connect(input);
+    return () => source.disconnect(input);
   }
 
   setFixedReturnsMuted(muted: boolean): void {

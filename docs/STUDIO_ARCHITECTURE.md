@@ -1,5 +1,7 @@
 # Studio architecture
 
+The [Sound Library channel](AUDIO_ENGINE.md#sound-library-previews--rc26) now uses the same compatibility activation and cleanup as native track inputs. It shares the running context, master output and Panic handling.
+
 [rc.26 instrument preparation](INSTRUMENT_MODULES.md) runs one disposable module worker per optional import. A successful import hands the existing store an ordinary project-owned WAV bank. The compiled workers use ES modules so the shared encoder can retain its lazy FLAC branch. No project migration or audio graph change.
 
 ## Recorded keyboards and engine adapters

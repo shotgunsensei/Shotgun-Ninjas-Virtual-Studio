@@ -490,6 +490,38 @@ test.describe("real-audio continuity", () => {
     expect(errors).toEqual([]);
   });
 
+  test("wrapped library previews reach the master and release their inputs on Stop and Panic", async ({ page }) => {
+    await page.addInitScript(() => { Reflect.deleteProperty(AudioParam.prototype, "cancelAndHoldAtTime"); });
+    await openRealAudioStudio(page);
+    await page.getByRole("tab", { name: "Library" }).click();
+    const preview = page.getByTestId("preview-sound-pack-demon-truck");
+    const counts = await page.evaluateHandle(async () => {
+      const { audio } = await import("/src/lib/audio/engine.ts");
+      const connect = audio.connectPreviewChannel.bind(audio);
+      const counts = { connected: 0, released: 0 };
+      audio.connectPreviewChannel = channel => {
+        const release = connect(channel);
+        if (!release) throw Error("Expected a compatibility input");
+        counts.connected++;
+        return () => {
+          release();
+          counts.released++;
+        };
+      };
+      return counts;
+    });
+    for (const [index, stop] of [preview, page.getByRole("button", { name: /^Panic/ }).first()].entries()) {
+      await preview.click();
+      await expect(preview).toHaveText(/Stop/);
+      expect((await captureOutput(page, 1_000)).peakDb).toBeGreaterThan(-60);
+      expect(await counts.jsonValue()).toEqual({ connected: index + 1, released: index });
+      await stop.click();
+      await expect(preview).toHaveText(/Preview/);
+      await expect.poll(() => counts.jsonValue()).toEqual({ connected: index + 1, released: index + 1 });
+    }
+    await counts.dispose();
+  });
+
   test("live faders and lazily realized saved mixer settings reach the audio graph", async ({
     page,
   }) => {
@@ -1332,9 +1364,16 @@ test.describe("real-audio continuity", () => {
       source.disconnect();
       return result;
     });
+    // Assert the host's expected outer context independently. Both paths must
+    // still use the unwrapped browser context for transient drum sources.
+    const needsWrapper = await page.evaluate(() =>
+      typeof AudioParam.prototype.cancelAndHoldAtTime !== "function" ||
+      !window.AudioListener ||
+      ["positionX", "positionY", "positionZ", "forwardX", "forwardY", "forwardZ", "upX", "upY", "upZ"]
+        .some(field => !(field in AudioListener.prototype)));
     expect(nativeRouting).toEqual({
-      toneUsesBootstrapContext: true,
-      toneHasStandardizedProxyOwner: false,
+      toneUsesBootstrapContext: !needsWrapper,
+      toneHasStandardizedProxyOwner: needsWrapper,
       contextHasWrapperOwner: false,
       sourceIsBrowserNative: true,
       connectIsBrowserNative: true,
@@ -1369,6 +1408,10 @@ test.describe("real-audio continuity", () => {
       (window as typeof window & { __snDenseDemoProbe?: typeof probe }).__snDenseDemoProbe = probe;
     });
     await page.getByRole("button", { name: "Play" }).first().click();
+    // While Play is preparing the graph, failed Playwright assertions collect
+    // full-page accessibility snapshots. Wait for the same control before
+    // asserting it, so that diagnostic traversal cannot stall the heartbeat.
+    await page.locator('button[aria-label="Pause"]').first().waitFor({ state: "visible" });
     await expect(page.getByRole("button", { name: "Pause" }).first()).toBeVisible();
     await page.getByRole("tab", { name: "Library" }).click();
     for (const id of ["vcsl-neon-keys", "demon-truck", "vcsl-tenor-alley"]) {
@@ -1402,6 +1445,7 @@ test.describe("real-audio continuity", () => {
 
     expect(output.playbackState).toBe("playing");
     expect(output.peakDb).toBeGreaterThan(-60);
+    if (process.env.STUDIO_HEARTBEAT_REPORT) console.log("Dense demo heartbeat", state.ticks, state.maxGapMs);
     expect(state.ticks).toBeGreaterThan(40);
     expect(state.maxGapMs).toBeLessThan(750);
     expect(state.selector).toMatchObject({ hasNativeKit: true, hasToneKit: false });

@@ -1,5 +1,7 @@
 # Performance Baseline
 
+Before the [preview fix](../../docs/AUDIO_ENGINE.md#sound-library-previews--rc26), three Firefox runs produced a silent master during the Demon Truck preview. The existing test requires a peak above −60 dB and zero active one-shots after Panic.
+
 [rc.26 worker rendering](../../docs/INSTRUMENT_MODULES.md) addresses the measured 64-frame response to a 37-frame FluidSynth timing shift and the sfizz wrapper’s fixed 128-frame dispatch. These direct dispatch constraints still apply.
 
 ## Recorded keyboards · local baseline

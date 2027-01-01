@@ -69,9 +69,16 @@ async function startPreview(
 
   let channel: Tone.Channel | null = null;
   let drumVoice: ReturnType<typeof createLeanDrumVoice> | null = null;
+  let releaseInput: (() => void) | undefined;
+  const disposePreview = () => {
+    try { melodicVoice?.dispose(); } catch { /* best effort */ }
+    try { drumVoice?.dispose(); } catch { /* best effort */ }
+    try { releaseInput?.(); } catch { /* best effort */ }
+    try { channel?.dispose(); } catch { /* best effort */ }
+  };
   try {
     channel = new Tone.Channel({ volume: -3 });
-    audio.connectToMaster(channel);
+    releaseInput = audio.connectPreviewChannel(channel);
     const previewTrack: Track = {
       id: makeId(),
       name: `${pack.name} Preview Drums`,
@@ -91,16 +98,12 @@ async function startPreview(
     if (!drumVoice.isReady()) throw new Error("Preview drum route is unavailable.");
     melodicVoice?.connect(channel);
   } catch (error) {
-    try { melodicVoice?.dispose(); } catch { /* best effort */ }
-    try { drumVoice?.dispose(); } catch { /* best effort */ }
-    try { channel?.dispose(); } catch { /* best effort */ }
+    disposePreview();
     throw error;
   }
 
   if (!shouldContinue()) {
-    try { melodicVoice?.dispose(); } catch { /* best effort */ }
-    try { drumVoice.dispose(); } catch { /* best effort */ }
-    try { channel.dispose(); } catch { /* best effort */ }
+    disposePreview();
     return null;
   }
 
@@ -149,12 +152,6 @@ async function startPreview(
       }
     }
   }
-
-  const disposePreview = () => {
-    try { melodicVoice?.dispose(); } catch { /* ignore */ }
-    try { drumVoice.dispose(); } catch { /* ignore */ }
-    try { channel.dispose(); } catch { /* ignore */ }
-  };
 
   const totalMs = steps * stepSec * 1000 + 2000;
   const finishHandle = setTimeout(() => {

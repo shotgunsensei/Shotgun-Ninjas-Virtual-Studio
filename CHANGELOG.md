@@ -2,6 +2,8 @@
 
 **4.6.0-rc.26** · [Optional instrument renderers](docs/INSTRUMENT_MODULES.md). Import an SF2 preset through FluidSynth with a selectable range, duration and velocity layers. Bake SFZ stereo placement and static filters with sfizz. Prepared samples play and export offline through the native instrument. Native import remains the default.
 
+Sound Library pack previews now reach the master in Firefox. Stop and Panic release the preview channel’s connection without interrupting other channels.
+
 ## Unreleased · recorded keyboards
 
 Updated the development-only Orval YAML parser to 4.3.3. [Both dependency audits and the generated API comparison passed](docs/SECURITY.md#keyboard-release-follow-up--api-tooling).

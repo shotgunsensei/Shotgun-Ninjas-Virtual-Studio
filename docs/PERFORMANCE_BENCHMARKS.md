@@ -1,5 +1,9 @@
 # Studio Performance Benchmarks
 
+## Preview and dense demo · rc.26
+
+On Windows with Playwright Firefox, repeated accessibility snapshots while waiting for Pause contributed to 759–792 ms heartbeat gaps. Waiting for that button before the same accessibility assertion produced maxima of 199, 183 and 210 ms in three isolated runs. The 750 ms limit, audible master check and native drum requirements are unchanged. This measures the page event loop. Hardware underruns require independent telemetry.
+
 [rc.26 qualification](INSTRUMENT_MODULES.md#acceptance-and-rollback) separates worker preparation from real-time scheduling. Both 48 kHz fixtures retained the exact 37-frame shift after preparation in Chrome and Firefox. In the local production smoke test the download, render and readiness ranges were 397–1,205 ms cold and 288–818 ms offline across Chrome, Edge and Firefox. These are individual small fixtures, not guaranteed latencies.
 
 ## Keyboard delivery and worklet timing
