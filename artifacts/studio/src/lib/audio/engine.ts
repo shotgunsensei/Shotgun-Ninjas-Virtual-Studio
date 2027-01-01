@@ -701,6 +701,12 @@ class AudioEngine {
     node.connect(this.masterChain.input);
   }
 
+  /** Native preview sources bypass the compatibility context's activity tracking. */
+  connectPreviewChannel(channel: Tone.Channel) {
+    this.connectToMaster(channel);
+    return this.masterChain.activateTrackInput(channel);
+  }
+
   /**
    * Context-level input for the studio master chain. World ambience and other
    * sources created from Tone's raw context use this so Panic, master volume,

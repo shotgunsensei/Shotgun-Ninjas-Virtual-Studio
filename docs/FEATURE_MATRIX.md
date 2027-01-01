@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+[Pack preview · rc.26](AUDIO_ENGINE.md#sound-library-previews--rc26) routes native drums through the shared master on Firefox’s compatibility graph. Stop and Panic release the preview input.
+
 [rc.26 · Optional WASM rendering](INSTRUMENT_MODULES.md) supports local SF2 key and velocity capture with FluidSynth and mapped SFZ region rendering with sfizz. Prepared banks are playable offline. Direct worklet synthesis, general SFZ execution and SF3 remain unavailable.
 
 ## Instrument fidelity · local candidate
