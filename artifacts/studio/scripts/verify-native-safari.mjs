@@ -723,6 +723,11 @@ try {
   assert.deepEqual(failures, [], "All requested JS and CSS loaded");
   result.documents = { oldA, updatedA, oldB, updatedB };
   if (checks) checks.twoTabUpdate = "passed";
+  if (!result.simulator && process.env.STUDIO_SAFARI_MODULES === "1") {
+    result.phase = "Verified instrument downloads and stereo render";
+    const { verifySafariModules } = await import("./verify-safari-modules.mjs");
+    result.modules = await verifySafariModules(executeAsync, deployment.publicDir);
+  }
   finishSafariChecks(result, blockedInput);
 } catch (error) {
   const checks = result.simulator?.studioChecks;

@@ -1,5 +1,7 @@
 # Virtual Studio feature matrix
 
+[rc.26 · Optional WASM rendering](INSTRUMENT_MODULES.md) supports local SF2 key and velocity capture with FluidSynth and mapped SFZ region rendering with sfizz. Prepared banks are playable offline. Direct worklet synthesis, general SFZ execution and SF3 remain unavailable.
+
 ## Instrument fidelity · local candidate
 
 The candidate adds one FM bank and a higher-detail profile to the existing piano. The Vault now lists seventeen playable entries. The broader library has eleven delivery inventories. [Capabilities and limits](KEYBOARD_FIDELITY.md) list the real layers, releases and unsupported controls. Experimental FluidSynth and sfizz trials are external. Musician and native-device acceptance remain open.

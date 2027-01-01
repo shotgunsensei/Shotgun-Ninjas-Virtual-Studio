@@ -4,7 +4,7 @@
  * Bumped manually as each Phase 3 task lands. Surfaced in the footer,
  * the About dialog, and any future PWA update toast.
  */
-export const APP_VERSION = "4.6.0-rc.25";
+export const APP_VERSION = "4.6.0-rc.26";
 export const APP_NAME = "Shotgun Ninjas Virtual Studio";
 /** Canonical landing URL stamped on exported projects so a JSON file
  *  always tells you where it came from. The browser preview rewrites
@@ -28,6 +28,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: APP_VERSION,
+    date: "2026-12-31",
+    highlights: [
+      "Choose FluidSynth when importing an SF2 preset to capture selected keys and velocity layers.",
+      "Use sfizz to render SFZ pan, stereo width, cutoff and resonance. Both optional downloads run locally.",
+      "Play, save and export the prepared instrument offline, even after clearing the engine downloads.",
+    ],
+  },
+  {
+    version: "4.6.0-rc.25",
     date: "2026-12-30",
     highlights: [
       "Request your saved audio buffer setting in Firefox too. The browser chooses the actual buffer size.",

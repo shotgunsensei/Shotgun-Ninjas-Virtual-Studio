@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+[rc.26 trust boundary](INSTRUMENT_MODULES.md#engine-supply). Optional engine requests use four fixed credential-free GET locations with size caps, no redirects, no referrer and SHA-256 checks including cache hits. No file or project can specify a module. A dedicated worker is a lifecycle boundary and has origin privileges. Review upstream scripts, executable bytes and licenses before updating any pin. No arbitrary loader, user script, second service or new token.
+
 ## Keyboard release follow-up · API tooling
 
 The workspace audit flagged [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j) on Orval's development-only YAML parser. The generator reads the repository's `lib/api-spec/openapi.yaml`. The Studio client has no runtime dependency on this parser. Keep the scoped override on `js-yaml` 4.3.3 or a reviewed patched successor. The one-day minimum release age remains in effect.

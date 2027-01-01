@@ -3,6 +3,11 @@ name: Native Safari verification
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      test_modules:
+        description: Fetch verified optional instrument modules on desktop Safari
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,6 +81,7 @@ jobs:
         run: node artifacts/studio/scripts/verify-native-safari.mjs
         env:
           STUDIO_SAFARI_RESULT: ${{ runner.temp }}/studio-native-safari/result.json
+          STUDIO_SAFARI_MODULES: ${{ matrix.target == 'desktop' && inputs.test_modules && '1' || '0' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:

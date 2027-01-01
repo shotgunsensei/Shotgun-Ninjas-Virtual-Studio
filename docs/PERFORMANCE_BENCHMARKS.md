@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[rc.26 qualification](INSTRUMENT_MODULES.md#acceptance-and-rollback) separates worker preparation from real-time scheduling. Both 48 kHz fixtures retained the exact 37-frame shift after preparation in Chrome and Firefox. In the local production smoke test the download, render and readiness ranges were 397–1,205 ms cold and 288–818 ms offline across Chrome, Edge and Firefox. These are individual small fixtures, not guaranteed latencies.
+
 ## Keyboard delivery and worklet timing
 
 [Local measurements](KEYBOARD_QUALIFICATION.md) cover cold and warm cache work, PCM sizes, repeat renders and the instrument worklet. The Chrome trace includes other graph nodes. Driver callback batching, musical latency and physical output require separate measurement.

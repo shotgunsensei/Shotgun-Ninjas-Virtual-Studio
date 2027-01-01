@@ -9,9 +9,19 @@ import { buildInstrumentImport, MAX_INSTRUMENT_IMPORT_BYTES, type ImportAsset, t
 import { inspectInstrumentWave, instrumentPcmBytes, type InstrumentWaveInfo } from "./instrumentWave";
 
 export async function importSfz(file: File, folder: readonly File[], signal?: AbortSignal): Promise<InstrumentImport> {
+  return readSfz(file, folder, signal);
+}
+
+export async function prepareSfizz(file: File, folder: readonly File[]) {
+  const effects: string[] = [];
+  const source = await readSfz(file, folder, undefined, effects);
+  return { source, effects };
+}
+
+async function readSfz(file: File, folder: readonly File[], signal?: AbortSignal, effects?: string[]): Promise<InstrumentImport> {
   if (file.size > MAX_SFZ_BYTES) throw new Error("SFZ definitions must fit within 512 KiB.");
   const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-  const regions = parseSfz(text);
+  const regions = parseSfz(text, effects);
   const paths = [...new Set(regions.map((region) => region.sampleId))];
   if (paths.length > MAX_INSTRUMENT_ASSETS) throw new Error("The SFZ references more than 128 sample files.");
   const files = new Map<string, File>();
