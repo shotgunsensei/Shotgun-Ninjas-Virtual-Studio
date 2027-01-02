@@ -1,3 +1,4 @@
+import { directDeviceLatency } from "./directTiming";
 import { directStreamCode } from "./directStream";
 import type { DirectEvent, DirectSink } from "./multisamplePlayback";
 import type { MultisampleDefinition } from "./multisampleDefinition";
@@ -161,9 +162,7 @@ export async function liveDirect(
     signal.throwIfAborted();
     if (!ready) throw Error("Direct engine did not start.");
     const rate = context.sampleRate;
-    const bufferFrames = Math.ceil(
-      rate * Math.max(0.01, (context as AudioContext).baseLatency || 0.02),
-    );
+    const bufferFrames = Math.ceil(rate * directDeviceLatency(context));
     // Until the sink reports its quantum, allow for large device buffers.
     let inputFrames = bufferFrames + Math.ceil(0.021 * rate) + 2048;
     node = new AudioWorkletNode(context, "sn-direct-stream", {

@@ -76,6 +76,7 @@ import { createClipMeter, createStereoSignalMeter, type LevelMeter } from "./met
 import { ClipPlayer } from "./clipPlayer";
 import { trackTrimGain } from "./trackMixControls";
 import { DrumPadSampleManager } from "./drumPadSamples";
+import { directDeviceLatency } from "./directTiming";
 import { SampleInstrumentVoice, type MappedArrangementNote } from "./sampleInstrumentVoice";
 import { instrumentSampleKeys } from "./multisampleDefinition";
 import { reverseAudioClipSource } from "./audioClipSource";
@@ -1524,7 +1525,7 @@ class AudioEngine {
     if (direct && this.directPreviousLookAhead === undefined) {
       // Leave room for the mapped ordering window and a batched device
       // callback on either side of the worker queue. Keep the same clock.
-      const latency = (studioAudioContext ?? resolveNativeAudioContext())?.baseLatency || .020;
+      const latency = directDeviceLatency(studioAudioContext ?? resolveNativeAudioContext());
       this.mappedPreviousUpdateInterval ??= context.updateInterval;
       this.directPreviousLookAhead = context.lookAhead;
       context.lookAhead = Math.max(context.lookAhead, .1 + 2 * latency);

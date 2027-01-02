@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { directMargins } from "../src/lib/audio/directTiming.ts";
 import { directStreamCode } from "../src/lib/audio/directStream.ts";
 
 // This function is serialized for both SafariDriver and Playwright. It uses
 // the already unlocked Studio clock and the actual deployed synthesis worker.
-async function probe({ file, engine, base64, stream }) {
+async function probe({ file, engine, base64, stream, margins }) {
   const wrap = window.__SN_WRAPPED_TONE_CONTEXT__;
   const ctx =
     window.__SN_NATIVE_TONE_CONTEXT__ ??
@@ -108,7 +109,15 @@ async function probe({ file, engine, base64, stream }) {
       outputChannelCount: [2],
       processorOptions: {
         originFrame: Math.floor(ctx.currentTime * rate),
-        bufferFrames: Math.ceil(rate * Math.max(0.01, ctx.baseLatency || 0.02)),
+        bufferFrames: Math.ceil(
+          rate *
+            Math.max(
+              navigator.vendor?.startsWith("Apple")
+                ? margins.apple
+                : margins.minimum,
+              ctx.baseLatency || margins.unavailable,
+            ),
+        ),
       },
     });
     node.port.postMessage(channel.port2, [channel.port2]);
@@ -193,6 +202,7 @@ export async function directSignal(executeAsync, file, engine, base64) {
     engine,
     base64,
     stream: directStreamCode,
+    margins: directMargins,
   });
   console.log("Desktop direct signal", JSON.stringify(result));
   assert(!result.error, result.error);
