@@ -1,5 +1,7 @@
 # Virtual Studio implementation roadmap
 
+[Direct synthesis · rc.27](DIRECT_SYNTHESIS.md) follows prepared instruments. Higher polyphony, more bank-specific controller behavior, mobile qualification and broader listening acceptance remain open.
+
 The [Firefox preview repair](AUDIO_ENGINE.md#sound-library-previews--rc26) is included in the desktop instrument release. Physical playback and musician review remain separate from browser signal checks.
 
 [rc.26](INSTRUMENT_MODULES.md) adds worker-based instrument preparation. Further work on direct real-time dispatch requires measured per-event timing at arbitrary frame phases, bounded callback allocation, voice stress and device acceptance. Bundling requires separate binary and source review.

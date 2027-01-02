@@ -1,5 +1,7 @@
 # AGENTS.md - Shotgun Ninjas Virtual Studio Stabilization Rules
 
+For [direct synthesis](docs/DIRECT_SYNTHESIS.md), preserve the original block-aligned negative controls. Run the independent stereo ramp, 37-frame shift, MIDI, transport, Stop, Panic, project restore, split-window and WAV checks. Repeat at 44.1 kHz and in Dense Mix. Exercise the built workers in desktop Safari with test_modules enabled.
+
 Run `audio-continuity.spec.ts` in Firefox and Chrome. Keep both the ordinary preview and forced compatibility path audible through the master. Check Stop and Panic release each preview input. Preserve the [dense demo heartbeat limit](docs/PERFORMANCE_BENCHMARKS.md#preview-and-dense-demo--rc26).
 
 Test the [optional renderers](docs/INSTRUMENT_MODULES.md) with the verified external fixtures and on the built app. Check a corrupt same-length download, cancellation and both upstream and offline imports. Keep the original direct worklet trials separate. Run the Safari workflow with the module input enabled when changing the adapter.

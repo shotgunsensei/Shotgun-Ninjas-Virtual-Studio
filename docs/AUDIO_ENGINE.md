@@ -1,5 +1,7 @@
 # Studio audio engine
 
+[Direct WASM · rc.27](DIRECT_SYNTHESIS.md) uses independent lane origins for off-grid attacks, a device-sized queue, generation resets and continuous DSP state across offline windows. The original external worklet experiments remain separate.
+
 ## Sound Library previews · rc.26
 
 Native one-shots bypass the compatibility context’s activity tracking. Each preview channel connects to the master and registers with its existing silent activation source when present. Disposing the preview disconnects only that channel. The native path adds no source. To roll back this change alone, restore the earlier preview connection and remove `connectPreviewChannel`. The earlier Firefox silence may return.

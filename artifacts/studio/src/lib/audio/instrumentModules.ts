@@ -56,7 +56,7 @@ async function verified(response: Response, expected: number, digest: string) {
   return bytes;
 }
 
-async function read(name: keyof typeof resources) {
+async function read(name: keyof typeof resources, online: boolean) {
   const [url, size, digest] = resources[name];
   let cache: Cache | undefined;
   try {
@@ -74,6 +74,10 @@ async function read(name: keyof typeof resources) {
       await cache?.delete(key).catch(() => false);
     }
   }
+  if (!online)
+    throw Error(
+      "The direct instrument module is missing. Restore the engine online.",
+    );
   const response = await fetch(url, {
     redirect: "error",
     credentials: "omit",
@@ -87,6 +91,20 @@ async function read(name: keyof typeof resources) {
   const bytes = await verified(response, size, digest);
   await cache?.put(key, new Response(bytes)).catch(() => {});
   return bytes;
+}
+
+export async function checkDirectModule(
+  engine: "fluidsynth" | "sfizz",
+  install = false,
+) {
+  const pair =
+    engine === "fluidsynth"
+      ? (["fluid", "wrapper"] as const)
+      : (["glue", "wasm"] as const);
+  for (const file of pair) {
+    if (install) await read(file, true);
+    await read(file, false);
+  }
 }
 
 async function load<T>(parts: BlobPart[]): Promise<T> {
@@ -114,6 +132,7 @@ interface FluidSynth {
     bank: number,
     program: number,
   ): void;
+  isPlaying(): boolean;
   midiNoteOn(channel: number, key: number, velocity: number): void;
   midiNoteOff(channel: number, key: number): void;
   midiAllSoundsOff(channel: number): void;
@@ -122,9 +141,13 @@ interface FluidSynth {
 }
 
 export async function fluidModule() {
+  return (await fluidFactory(true))();
+}
+
+export async function fluidFactory(online: boolean) {
   const [library, wrapper] = await Promise.all([
-    read("fluid"),
-    read("wrapper"),
+    read("fluid", online),
+    read("wrapper", online),
   ]);
   // Place the unmodified UMD wrapper in a module-local namespace.
   const js = await load<{
@@ -133,19 +156,25 @@ export async function fluidModule() {
       initializeWithFluidSynthModule(module: unknown): void;
     };
     waitForReady(): Promise<void>;
+    heapBytes(): number;
   }>([
     library,
     "\nconst namespace = {}; (function(){\n",
     wrapper,
-    "\n}).call(namespace); namespace.JSSynth.Synthesizer.initializeWithFluidSynthModule(Module); export default namespace.JSSynth;",
+    "\n}).call(namespace); namespace.JSSynth.Synthesizer.initializeWithFluidSynthModule(Module); namespace.JSSynth.heapBytes=()=>Module.HEAPU8?.byteLength??0; export default namespace.JSSynth;",
   ]);
   await js.waitForReady();
-  return new js.Synthesizer();
+  return Object.assign(() => new js.Synthesizer(), {
+    heapBytes: () => js.heapBytes(),
+  });
 }
 
 interface Sfizz {
   _engine_create(rate: number): void;
   _engine_render(): void;
+  _engine_cc(cc: number, value: number): void;
+  _engine_num_regions(): number;
+  _engine_num_voices(): number;
   _engine_note_on(key: number, velocity: number): void;
   _engine_note_off(key: number, velocity: number): void;
   _engine_output(channel: number): number;
@@ -162,7 +191,14 @@ interface Sfizz {
 }
 
 export async function sfizzModule() {
-  const [glue, wasmBinary] = await Promise.all([read("glue"), read("wasm")]);
+  return (await sfizzFactory(true))();
+}
+
+export async function sfizzFactory(online: boolean) {
+  const [glue, wasmBinary] = await Promise.all([
+    read("glue", online),
+    read("wasm", online),
+  ]);
   // A blob module cannot resolve relative URLs. Supplying locateFile keeps
   // Emscripten on the in-memory binary supplied above.
   const create = await load<
@@ -171,5 +207,5 @@ export async function sfizzModule() {
       locateFile: (name: string) => string;
     }) => Promise<Sfizz>
   >([glue]);
-  return create({ wasmBinary, locateFile: (name) => name });
+  return () => create({ wasmBinary, locateFile: (name) => name });
 }

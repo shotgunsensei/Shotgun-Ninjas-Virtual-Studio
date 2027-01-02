@@ -11,6 +11,7 @@ import {
 import { bank } from "../../../scripts/shogun/soundfont-fixture.mjs";
 import { waveHeader } from "../src/lib/export/wav.ts";
 import { once } from "node:events";
+import { directSignal } from "./direct-signal.mjs";
 import assert from "node:assert/strict";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const server = createStaticReleaseServer(
@@ -64,9 +65,12 @@ try {
           }),
         );
       });
+      let file;
       const req = [],
         errors = [];
       ctx.on("request", (r) => {
+        if (/\/assets\/directSynthWorker-[\w-]+\.js$/.test(r.url()))
+          file = r.url();
         if (
           /^https:\/\/(cdn\.jsdelivr\.net|sfztools\.github\.io)\//.test(r.url())
         )
@@ -99,7 +103,12 @@ try {
       for (const mode of ["FluidSynth", "sfizz"]) {
         const fluid = mode === "FluidSynth";
         const before = req.length;
-        for (const cold of [true, false]) {
+        for (const [cold, direct] of [
+          [true, true],
+          [true, false],
+          [false, true],
+          [false, false],
+        ]) {
           if (!cold) await ctx.setOffline(true);
           await panel
             .getByRole("button", { name: "Import SF2 or SFZ", exact: true })
@@ -125,11 +134,15 @@ try {
               .setInputFiles(folder);
           }
           await dialog.getByRole("checkbox", { name: /Render with/ }).check();
-          if (fluid) {
+          if (direct)
+            await dialog
+              .getByRole("checkbox", { name: /Play directly/ })
+              .check();
+          if (fluid && !direct) {
             await dialog.getByLabel("First MIDI key").fill("69");
             await dialog.getByLabel("Last MIDI key").fill("69");
           }
-          if (cold) assert.equal(req.length, before);
+          if (cold && direct) assert.equal(req.length, before);
           const start = Date.now();
           await dialog
             .getByRole("button", { name: "Import to track", exact: true })
@@ -148,10 +161,25 @@ try {
             .first()
             .waitFor();
           await page
-            .getByText("Multisample instrument ready", { exact: true })
+            .getByText(
+              direct ? "Direct WASM ready" : "Multisample instrument ready",
+              { exact: true },
+            )
             .first()
             .waitFor();
-          runs.push({ mode, cold, ms: Date.now() - start });
+          runs.push({ mode, online: cold, direct, ms: Date.now() - start });
+          if (!cold && !direct) {
+            assert(file, "Missing built synthesis worker");
+            const data = fluid
+              ? Buffer.from(bank)
+              : await readFile(join(folder, "A.wav"));
+            await directSignal(
+              (probe, args) => page.evaluate(probe, { ...args, stream: "" }),
+              file,
+              mode.toLowerCase(),
+              data.toString("base64"),
+            );
+          }
           await ctx.setOffline(false);
           assert.equal(req.length, before + 2);
         }

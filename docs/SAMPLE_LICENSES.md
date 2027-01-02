@@ -1,5 +1,7 @@
 # Sample licenses and provenance
 
+[Direct synthesis · rc.27](DIRECT_SYNTHESIS.md) uses the [existing downloads and notices](evidence/keys/licenses.json). No engine binary or source bank is added to the publication. Direct SoundFont projects retain the entire original bank. Check source redistribution rights before sharing.
+
 The [Firefox preview regression](AUDIO_ENGINE.md#sound-library-previews--rc26) uses the existing Demon Truck pack. The routing change adds no recordings or third-party code.
 
 [Instrument modules · rc.26](INSTRUMENT_MODULES.md#engine-supply) are user-initiated upstream downloads. See the [pinned files and notices](evidence/keys/licenses.json). No recording is bundled by this change. Capturing a bank does not grant permission to share its samples. The fixture is an original generated 440 Hz test tone.

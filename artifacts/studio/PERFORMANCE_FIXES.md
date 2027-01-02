@@ -1,5 +1,7 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
+[Direct performance](../../docs/DIRECT_SYNTHESIS.md) · Prime FluidSynth, open each voice at its own origin, adapt the transferable buffer queue to base latency and leave room for live input. Check independent bounces across the 12-second boundary.
+
 [Sound Library previews](../../docs/AUDIO_ENGINE.md#sound-library-previews--rc26) reuse the compatibility graph’s silent activation source. The preview owns its individual connection through setup, cancellation, natural completion, Stop and Panic. The dense playback test waits for the Pause control before requesting a full accessibility assertion.
 
 [rc.26](../../docs/INSTRUMENT_MODULES.md) confines downloads, verification, module creation and WAV encoding to instrument preparation. A cancelled or finished job terminates its worker. Prepared notes moved exactly 37 frames in both engines’ mapped playback tests.

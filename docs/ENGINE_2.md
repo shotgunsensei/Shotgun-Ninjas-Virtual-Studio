@@ -1,5 +1,7 @@
 # Ninja Audio Engine 2.0 · 4.6.0-rc.9
 
+[Direct synthesis · rc.27](DIRECT_SYNTHESIS.md) extends the shared mapped instrument and offline planner with per-note timing for the two optional verified engines. The historical trials below remain separate.
+
 [rc.26](INSTRUMENT_MODULES.md) adds a user-initiated worker render path for the engines evaluated below. The early live trials remain external. No engine binary is shipped with Studio.
 
 ## Current candidate · performance events and WASM trials

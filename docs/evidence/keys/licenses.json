@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "publication": "rc.25 native only. rc.26 adds opt-in worker rendering via verified user-initiated upstream downloads. Neither engine, third-party wrapper nor toolchain is bundled or hosted by Studio.",
+  "publication": "rc.25 native only. rc.26 adds opt-in worker rendering via verified user-initiated upstream downloads. rc.27 uses the same verified downloads for direct synthesis and independent export. Neither engine, third-party wrapper nor toolchain is bundled or hosted by Studio.",
   "optionalDownloads": {
     "loader": "artifacts/studio/src/lib/audio/instrumentModules.ts",
     "fluid": "https://cdn.jsdelivr.net/npm/js-synthesizer@1.13.0/externals/libfluidsynth-2.4.6.js",

@@ -725,6 +725,10 @@ try {
   if (checks) checks.twoTabUpdate = "passed";
   if (!result.simulator && process.env.STUDIO_SAFARI_MODULES === "1") {
     result.phase = "Verified instrument downloads and stereo render";
+    await command("POST", "/timeouts", { script: 60_000 });
+    if (await execute("return [...document.querySelectorAll('button')].some(b=>b.textContent.includes('Tap to Enable Audio'))")) {
+      await click("button", "Tap to Enable Audio");
+    }
     const { verifySafariModules } = await import("./verify-safari-modules.mjs");
     result.modules = await verifySafariModules(executeAsync, deployment.publicDir);
   }
