@@ -158,7 +158,7 @@ export function makeWorkletSampledDrum(
     connect(dest) {
       if (disposed || dest === destination) return;
       destination = dest;
-      player.connect(dest);
+      connectToneCompatible(player, dest);
       fallbackVoice.connect(dest);
       if (node) {
         try {

@@ -56,7 +56,7 @@ async function prepare(page: Page) {
   return page.getByRole("dialog", { name: "Import multisample instrument" });
 }
 
-async function input(page: Page, kind: string, folder: string) {
+async function input(page: Page, kind: string, folder: string, envelope = "") {
   const dialog = await prepare(page);
   const file = dialog.getByLabel("Instrument file", { exact: true });
   if (kind === "FluidSynth") {
@@ -82,7 +82,9 @@ async function input(page: Page, kind: string, folder: string) {
       name: "test.sfz",
       mimeType: "text/plain",
       buffer: Buffer.from(
-        "<group> key=69 sample=sine.wav\n<region> lovel=1 hivel=64 pan=-95 cutoff=1400\n<region> lovel=65 hivel=127 pan=95\n",
+        "<group> key=69 sample=sine.wav\n<region> lovel=1 hivel=64 pan=-95 cutoff=1400\n<region> lovel=65 hivel=127 pan=95 " +
+          envelope +
+          "\n",
       ),
     });
     await dialog.getByLabel("Folder containing the SFZ").setInputFiles(folder);
@@ -476,7 +478,12 @@ for (const kind of ["FluidSynth", "sfizz"]) {
           });
         });
       }
-      const dialog = await input(page, kind, info.outputPath("direct"));
+      const dialog = await input(
+        page,
+        kind,
+        info.outputPath("direct"),
+        "ampeg_attack=0.025 ampeg_decay=0.010 ampeg_sustain=25",
+      );
       const option = dialog.getByRole("checkbox", { name: /Play directly/ });
       await expect(option).not.toBeChecked();
       await option.check();
@@ -770,6 +777,17 @@ for (const kind of ["FluidSynth", "sfizz"]) {
           onsets: [onset(0), onset(10000)],
           metrics,
           repeat: pcm.every((v, i) => v === repeat.pcm[i]),
+          attackRatio:
+            peak(
+              1280 + Math.floor(0.022 * rate),
+              1280 + Math.floor(0.025 * rate),
+              1,
+            ) /
+            peak(
+              1280 + Math.floor(0.05 * rate),
+              1280 + Math.floor(0.07 * rate),
+              1,
+            ),
           pitch: pitch(2400, 5600),
           bent: pitch(23000, 25000),
           hold: peak(24000, 26700, 0),
@@ -808,6 +826,10 @@ for (const kind of ["FluidSynth", "sfizz"]) {
       expect(signal.hold).toBeGreaterThan(0.0001);
       if (kind === "sfizz")
         expect(signal.hold).toBeGreaterThan(signal.softRight * 3);
+      if (kind === "sfizz") {
+        expect(signal.attackRatio).toBeGreaterThan(3.7);
+        expect(signal.attackRatio).toBeLessThan(4.1);
+      }
       expect(signal.quiet).toBe(0);
       expect(Math.abs(signal.pitch - 440)).toBeLessThan(2);
       expect(Math.abs(signal.bent - 493.883)).toBeLessThan(3);

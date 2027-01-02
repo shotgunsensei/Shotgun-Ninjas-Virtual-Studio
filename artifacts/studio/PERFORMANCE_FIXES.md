@@ -1,6 +1,6 @@
 # Performance Fixes — Shotgun Ninjas Virtual Studio
 
-[Direct performance](../../docs/DIRECT_SYNTHESIS.md) · Prime FluidSynth, open each voice at its own origin, adapt the transferable buffer queue to base latency and leave room for live input. Check independent bounces across the 12-second boundary.
+[Direct performance](../../docs/DIRECT_SYNTHESIS.md) · Prime FluidSynth, open each voice at its own origin, adapt the transferable buffer queue to base latency and leave room for live input. Check independent bounces across the 12-second boundary. Frozen tracks release their slot. The direct SFZ host owns all four envelope stages. The legacy sample worklet uses the shared Tone connection helper for Firefox.
 
 [Sound Library previews](../../docs/AUDIO_ENGINE.md#sound-library-previews--rc26) reuse the compatibility graph’s silent activation source. The preview owns its individual connection through setup, cancellation, natural completion, Stop and Panic. The dense playback test waits for the Pause control before requesting a full accessibility assertion.
 

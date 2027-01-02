@@ -76,7 +76,7 @@ import { createClipMeter, createStereoSignalMeter, type LevelMeter } from "./met
 import { ClipPlayer } from "./clipPlayer";
 import { trackTrimGain } from "./trackMixControls";
 import { DrumPadSampleManager } from "./drumPadSamples";
-import { directDeviceLatency } from "./directTiming";
+import { directDeviceLatency, usesDirectInstrument } from "./directTiming";
 import { SampleInstrumentVoice, type MappedArrangementNote } from "./sampleInstrumentVoice";
 import { instrumentSampleKeys } from "./multisampleDefinition";
 import { reverseAudioClipSource } from "./audioClipSource";
@@ -1521,7 +1521,7 @@ class AudioEngine {
     const context = this.mappedArrangementContext;
     if (this.noAudio || !(context instanceof Tone.Context)) return;
     const active = tracks.some((track) => usesTuned808(track) || Boolean(track.sampleInstrument?.definition));
-    const direct = tracks.some((track) => track.sampleInstrument?.definition?.direct);
+    const direct = tracks.some(usesDirectInstrument);
     if (direct && this.directPreviousLookAhead === undefined) {
       // Leave room for the mapped ordering window and a batched device
       // callback on either side of the worker queue. Keep the same clock.

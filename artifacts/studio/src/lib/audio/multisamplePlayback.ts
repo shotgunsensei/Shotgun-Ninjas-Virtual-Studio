@@ -23,7 +23,7 @@ export interface DirectSink {
 }
 
 export type DirectEvent =
-  | { type: "on"; time: number; id: number; key: number; velocity: number; zone: number; attack: number; release: number; limit: number }
+  | { type: "on"; time: number; id: number; key: number; velocity: number; zone: number; attack: number; decay?: number; sustain?: number; release: number; limit: number }
   | { type: "off" | "cancel"; time: number; id: number }
   | { type: "bend" | "mod"; time: number; value: number };
 
@@ -263,6 +263,7 @@ export class MultisamplePlayback {
         type: "on", time, id: note.directId, key: note.midi, velocity,
         zone: this.definition.zones.indexOf(zone), limit: this.polyphony,
         attack: zone.envelope?.attack ?? this.attack, release: zone.envelope?.release ?? this.release,
+        decay: zone.envelope?.decay ?? this.decay, sustain: zone.envelope?.sustain ?? this.sustain,
       });
       return;
     }

@@ -6,6 +6,7 @@ import {
   listSoundFontPresets,
 } from "../lib/audio/instrumentImport";
 import { renderInstrument } from "../lib/audio/wasmInstrument";
+import { usesDirectInstrument } from "../lib/audio/directTiming";
 import { moduleCache } from "../lib/audio/instrumentModules";
 import {
   Dialog,
@@ -111,8 +112,7 @@ export default function InstrumentImportDialog({
       const checkCapacity = () => {
         if (!direct) return;
         const others = getStore().state.project.tracks.filter(
-          (track) =>
-            track.id !== trackId && track.sampleInstrument?.definition?.direct,
+          (track) => track.id !== trackId && usesDirectInstrument(track),
         );
         if (others.length >= 2)
           throw Error(

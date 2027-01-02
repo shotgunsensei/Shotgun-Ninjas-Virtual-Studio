@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { usesDirectInstrument } from "../src/lib/audio/directTiming";
 import { directStreamCode } from "../src/lib/audio/directStream";
 
 test("new WASM sink starts on the running clock and still reports later gaps", () => {
@@ -56,4 +57,25 @@ test("new WASM sink starts on the running clock and still reports later gaps", (
   assert.equal(sink.queued, 0);
   sink.port.onmessage({ data: "close" });
   assert.equal(sink.process([], []), false);
+});
+
+test("a frozen direct program retains its mapping without reserving a live instrument", () => {
+  const track = {
+    sampleInstrument: { definition: { direct: { engine: "sfizz" } } },
+    noteClips: [],
+    frozenMidi: { printId: "print" },
+  } as unknown as Parameters<typeof usesDirectInstrument>[0];
+  assert.equal(usesDirectInstrument(track), false);
+  assert.equal(usesDirectInstrument({ ...track, frozenMidi: undefined }), true);
+  assert.equal(
+    usesDirectInstrument({
+      ...track,
+      noteClips: [{ id: "playing", start: 0, length: 4, notes: [] }],
+    }),
+    true,
+  );
+  assert.equal(
+    usesDirectInstrument({ ...track, sampleInstrument: undefined }),
+    false,
+  );
 });

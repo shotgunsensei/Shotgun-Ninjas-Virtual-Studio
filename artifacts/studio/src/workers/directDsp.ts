@@ -134,11 +134,8 @@ async function engines(
           (z.tuneCents ?? 0) +
           " volume=" +
           (z.gainDb ?? 0) +
-          " ampeg_attack=0 ampeg_release=0 ampeg_decay=" +
-          (z.envelope?.decay ?? 0) +
-          " ampeg_sustain=" +
-          100 * (z.envelope?.sustain ?? 1) +
-          " " +
+          // Apply one ordered ADSR on the Studio clock, including attack.
+          " ampeg_attack=0 ampeg_release=0 ampeg_decay=0 ampeg_sustain=100 " +
           loop +
           " " +
           program.effects[i]
@@ -216,6 +213,9 @@ class Lane {
   lastR = 0;
   nextL = 0;
   nextR = 0;
+  attackFrames = 1;
+  decayFrames = 1;
+  sustain = 1;
   releaseAt = Infinity;
   end = Infinity;
   level = 0;
@@ -253,6 +253,9 @@ class Lane {
     this.at = frame;
     this.phase = 0;
     this.index = block;
+    this.attackFrames = Math.max(0.002, e.attack) * this.rate;
+    this.decayFrames = Math.max(1, (e.decay ?? 0) * this.rate);
+    this.sustain = e.sustain ?? 1;
     this.releaseAt = this.end = Infinity;
     this.engine.start(e);
     this.advance();
@@ -281,13 +284,15 @@ class Lane {
     this.nextR = this.channels[1][this.index++];
   }
   gain(frame: number) {
-    return frame < this.releaseAt
-      ? Math.min(
-          1,
-          (frame - this.at + 1) / Math.max(1, this.note!.attack * this.rate),
-        )
-      : (this.level * Math.max(0, this.end - frame)) /
-          (this.end - this.releaseAt);
+    if (frame >= this.releaseAt)
+      return (
+        (this.level * Math.max(0, this.end - frame)) /
+        (this.end - this.releaseAt)
+      );
+    const elapsed = frame - this.at;
+    if (elapsed <= this.attackFrames) return elapsed / this.attackFrames;
+    const decay = Math.min(1, (elapsed - this.attackFrames) / this.decayFrames);
+    return 1 + (this.sustain - 1) * decay;
   }
   release(frame: number, seconds: number) {
     const end = frame + Math.max(1, Math.round(this.rate * seconds));
