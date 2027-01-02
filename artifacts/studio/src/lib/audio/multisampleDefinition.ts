@@ -27,7 +27,13 @@ export interface InstrumentAsset {
   bytes: number;
 }
 
+/** Opt-in direct instruments keep the source and use only pinned local modules on reopen. */
+export type DirectProgram =
+  | { engine: "fluidsynth"; bank: number; program: number }
+  | { engine: "sfizz"; effects: string[] };
+
 export interface MultisampleDefinition {
+  direct?: DirectProgram;
   id: string;
   name: string;
   family: "imported";
@@ -147,7 +153,32 @@ export function normalizeInstrumentDefinition(raw: unknown): MultisampleDefiniti
     return normalized;
   });
   if (used.size !== ids.size || !normalizedZones.some((zone) => zone.trigger !== "release")) invalid("unused assets or no attack zones");
+  let direct: DirectProgram | undefined;
+  if (def.direct !== undefined) {
+    const d = object(def.direct, "direct program");
+    if (source === "sf2" && d.engine === "fluidsynth" && assets.length === 1 && zones.length === 1) {
+      direct = { engine: "fluidsynth", bank: bounded(d.bank, 0, 128, "bank"), program: bounded(d.program, 0, 127, "program") };
+    } else if (source === "sfz" && d.engine === "sfizz" && zones.length <= 128 &&
+        Array.isArray(d.effects) && d.effects.length === zones.length) {
+      const ranges = { pan: [-100, 100], width: [-100, 100], cutoff: [20, 20000], resonance: [0, 40] };
+      const effects = d.effects.map(text => {
+        if (typeof text !== "string" || text.length > 192) invalid("region effects");
+        if (!text) return "";
+        const used = new Set<string>();
+        return text.split(" ").map(token => {
+          const [key, raw] = token.split("=");
+          if (!Object.hasOwn(ranges, key) || used.has(key) || !raw || token !== key + "=" + raw) invalid("region effect");
+          used.add(key);
+          const [min, max] = ranges[key as keyof typeof ranges];
+          return key + "=" + bounded(Number(raw), min, max, "region parameter", false);
+        }).join(" ");
+      });
+      direct = { engine: "sfizz", effects };
+    } else invalid("direct engine or program");
+    bounded(def.polyphony, 1, 4, "direct voice limit");
+  }
   return {
+    ...(direct ? { direct } : {}),
     id: string(def.id, "ID"), name: string(def.name, "name"), version: 1, family: "imported", source,
     license: "user-provided", polyphony: bounded(def.polyphony, 1, 64, "polyphony"),
     assets: normalizedAssets, zones: normalizedZones, ...(keyswitch ? { keyswitch } : {}),

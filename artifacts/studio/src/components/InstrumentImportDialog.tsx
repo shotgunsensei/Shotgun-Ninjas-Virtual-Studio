@@ -6,6 +6,7 @@ import {
   listSoundFontPresets,
 } from "../lib/audio/instrumentImport";
 import { renderInstrument } from "../lib/audio/wasmInstrument";
+import { usesDirectInstrument } from "../lib/audio/directTiming";
 import { moduleCache } from "../lib/audio/instrumentModules";
 import {
   Dialog,
@@ -31,6 +32,7 @@ export default function InstrumentImportDialog({
   const [presets, setPresets] = useState<Preset[]>([]);
   const [choice, setChoice] = useState(0);
   const [render, setRender] = useState(false);
+  const [direct, setDirect] = useState(false);
   const [progress, setProgress] = useState("");
   const [first, setFirst] = useState(48);
   const [last, setLast] = useState(72);
@@ -48,6 +50,7 @@ export default function InstrumentImportDialog({
   const tooLarge = count > 128 || bytes > 48 * 1024 * 1024;
   const invalid =
     render &&
+    !direct &&
     sf2 &&
     (tooLarge ||
       first < 0 ||
@@ -86,6 +89,7 @@ export default function InstrumentImportDialog({
     setPresets([]);
     setChoice(0);
     setRender(false);
+    setDirect(false);
     setProgress("");
     setError("");
     if (input?.name.toLowerCase().endsWith(".sf2")) {
@@ -105,8 +109,24 @@ export default function InstrumentImportDialog({
       const destination = getStore().state.project.tracks.find(
         (track) => track.id === trackId,
       );
+      const checkCapacity = () => {
+        if (!direct) return;
+        const others = getStore().state.project.tracks.filter(
+          (track) => track.id !== trackId && usesDirectInstrument(track),
+        );
+        if (others.length >= 2)
+          throw Error(
+            "Two direct instruments are in this project. Freeze a track or use rendered import.",
+          );
+      };
+      checkCapacity();
       const result = render
-        ? await renderInstrument(
+        ? await (
+            direct
+              ? (await import("../lib/audio/directInstrument"))
+                  .prepareDirectInstrument
+              : renderInstrument
+          )(
             sfz
               ? { engine: "sfizz", file, folder }
               : {
@@ -125,6 +145,7 @@ export default function InstrumentImportDialog({
           ? await importSfz(file, folder, signal)
           : await importSoundFont(file, presets[choice], signal);
       signal.throwIfAborted();
+      checkCapacity();
       const store = getStore();
       if (
         store.state.project.tracks.find((track) => track.id === trackId) !==
@@ -214,6 +235,7 @@ export default function InstrumentImportDialog({
                 checked={render}
                 onChange={(event) => {
                   setRender(event.target.checked);
+                  setDirect(false);
                   setProgress("");
                   setError("");
                 }}
@@ -222,17 +244,38 @@ export default function InstrumentImportDialog({
             </label>
             {render && (
               <>
-                <p className="text-xs text-muted-foreground">
-                  {sfz
-                    ? "Bake SFZ pan, width, cutoff and resonance into stereo samples. Studio keeps the region mappings."
-                    : "Capture each selected key at fixed velocities. Held notes fade at the capture length. Studio handles release and pedal."}{" "}
-                  The project keeps{" "}
-                  {sfz
-                    ? "24-bit samples, or 16-bit for larger banks"
-                    : "24-bit samples"}
-                  . Playback and export use Studio’s native sampler.
-                </p>
-                {sf2 && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={direct}
+                    onChange={(e) => setDirect(e.target.checked)}
+                  />
+                  Play directly with {engine} in real time
+                </label>
+                {direct ? (
+                  <p className="text-xs text-muted-foreground">
+                    Live synthesis and offline export use the same engine. The
+                    project keeps the original{" "}
+                    {sfz ? "samples" : "SoundFont, including all presets"}. Up
+                    to 4 voices, 12 MiB of source material and 2 live
+                    instruments. Allow {sfz ? "256" : "64"} MiB of engine memory
+                    per instrument, plus extra memory during export. Keep the
+                    verified engine download for offline use. Keep the engine
+                    installed for future playback.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {sfz
+                      ? "Bake SFZ pan, width, cutoff and resonance into stereo samples. Studio keeps the region mappings."
+                      : "Capture each selected key at fixed velocities. Held notes fade at the capture length. Studio handles release and pedal."}{" "}
+                    The project keeps{" "}
+                    {sfz
+                      ? "24-bit samples, or 16-bit for larger banks"
+                      : "24-bit samples"}
+                    . Playback and export use Studio’s native sampler.
+                  </p>
+                )}
+                {sf2 && !direct && (
                   <>
                     <div className="grid grid-cols-2 gap-2">
                       <label className="grid gap-1">

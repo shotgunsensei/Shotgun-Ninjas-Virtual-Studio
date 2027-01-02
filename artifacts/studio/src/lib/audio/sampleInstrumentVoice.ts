@@ -39,6 +39,10 @@ export class SampleInstrumentVoice {
   private attackSec = 0.002;
   private releaseSec: number;
   private mapped?: MappedInstrument;
+  private direct?: import("./directInstrument").LiveStream;
+  private readonly abort = new AbortController();
+
+  directStats() { return this.direct?.stats(); }
   private pcmBytes = 0;
   private readonly leases: InstrumentLease[] = [];
 
@@ -95,6 +99,24 @@ export class SampleInstrumentVoice {
   private async decodeMapped(definition: MultisampleDefinition, files: readonly (Blob | undefined)[]): Promise<void> {
     try {
       const buffers = new Map<string, AudioBuffer>();
+      if (definition.direct) {
+        const { liveDirect } = await import("./directInstrument");
+        if (this.disposed) return;
+        const stream = await liveDirect(this.context, this.output, definition, files as Blob[], this.abort.signal, message => {
+          this.error = message;
+          this.status = "error";
+          this.notify();
+        });
+        if (this.disposed) { stream.dispose(); return; }
+        this.direct = stream;
+        this.mapped = openMappedInstrument(this.context, this.output, { definition, buffers }, "live", stream);
+        this.mapped.attack = this.attack;
+        this.mapped.release = this.release;
+        this.output.gain.value = 1;
+        this.status = "ready";
+        this.notify();
+        return;
+      }
       let bytes = 0;
       let estimatedBytes = 0;
       for (const [index, asset] of definition.assets.entries()) {
@@ -128,23 +150,23 @@ export class SampleInstrumentVoice {
     this.notify();
   }
 
-  setSustain(down: boolean, at = this.context.currentTime): void {
+  setSustain(down: boolean, at = this.toTime()): void {
     this.mapped?.setSustain(down, at);
   }
 
-  setPitchBend(value: number, at = this.context.currentTime): void {
+  setPitchBend(value: number, at = this.toTime()): void {
     this.mapped?.setPitchBend(value, at);
   }
 
-  setModWheel(value: number, at = this.context.currentTime): void { this.mapped?.setModWheel(value, at); }
+  setModWheel(value: number, at = this.toTime()): void { this.mapped?.setModWheel(value, at); }
 
-  setExpression(value: number, at = this.context.currentTime): void {
+  setExpression(value: number, at = this.toTime()): void {
     if (!this.mapped || !Number.isFinite(value)) return;
     this.output.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), at, 0.008);
   }
 
   releasePerformanceKeys(): void {
-    this.mapped?.releaseKeys(this.context.currentTime);
+    this.mapped?.releaseKeys(this.toTime());
     this.setExpression(1);
   }
 
@@ -277,6 +299,9 @@ export class SampleInstrumentVoice {
     if (this.disposed) return this;
     this.disposed = true;
     this.releaseAll();
+    this.abort.abort();
+    this.direct?.dispose();
+    this.direct = undefined;
     this.mapped = undefined;
     this.pcmBytes = 0;
     this.buffer = null;
@@ -287,7 +312,7 @@ export class SampleInstrumentVoice {
 
   private toTime(time?: Tone.Unit.Time): number {
     return time === undefined
-      ? this.context.currentTime
+      ? this.direct?.inputTime() ?? this.context.currentTime
       : Math.max(this.context.currentTime, Tone.Time(time).toSeconds());
   }
 

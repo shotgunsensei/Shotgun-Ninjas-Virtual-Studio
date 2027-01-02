@@ -1,5 +1,7 @@
 # Studio Performance Benchmarks
 
+[Direct synthesis · rc.27](DIRECT_SYNTHESIS.md) requires zero missing performance frames and exact relative onsets in the generated stereo trials. Track packet overruns separately. At 48 kHz Chrome reported 128 frames normally and 768 in Dense Mix with a 4,608-frame queue in Dense Mix.
+
 ## Preview and dense demo · rc.26
 
 On Windows with Playwright Firefox, repeated accessibility snapshots while waiting for Pause contributed to 759–792 ms heartbeat gaps. Waiting for that button before the same accessibility assertion produced maxima of 199, 183 and 210 ms in three isolated runs. The 750 ms limit, audible master check and native drum requirements are unchanged. This measures the page event loop. Hardware underruns require independent telemetry.

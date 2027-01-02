@@ -1,5 +1,7 @@
 # Recorded keyboard qualification
 
+[Direct worker acceptance · rc.27](DIRECT_SYNTHESIS.md) exercises independently phased voices and the actual shipped bridge. Preserve the results for the older external worklets below as separate trials.
+
 Local Windows candidate from `c03b843` on `codex/engine-2-fidelity`. See [profile specifications and rollback](KEYBOARD_FIDELITY.md). Browser runs used fresh test data and local resources. No customer song, microphone input, loopback recording or production service was used for the performance studies.
 
 ## Measured sources and resource use

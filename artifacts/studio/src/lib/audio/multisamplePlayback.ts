@@ -15,7 +15,20 @@ interface LayerVoice {
   end: number;
 }
 
+export interface DirectSink {
+  inputTime?(): number;
+  send(event: DirectEvent): void;
+  stop(): void;
+  active(): number;
+}
+
+export type DirectEvent =
+  | { type: "on"; time: number; id: number; key: number; velocity: number; zone: number; attack: number; decay?: number; sustain?: number; release: number; limit: number }
+  | { type: "off" | "cancel"; time: number; id: number }
+  | { type: "bend" | "mod"; time: number; value: number };
+
 interface PlayedNote {
+  directId?: number;
   midi: number;
   velocity: number;
   voices?: LayerVoice[];
@@ -37,6 +50,7 @@ function midiVelocity(velocity: number): number {
 
 /** Shared live/offline node scheduler. All timestamps use the owning context. */
 export class MultisamplePlayback {
+  private ordinal = 0;
   private readonly voices = new Set<LayerVoice>();
   private readonly keyZones = Array.from({ length: 128 }, () => [] as InstrumentZone[]);
   private readonly sequence = new Map<InstrumentZone, number>();
@@ -58,6 +72,7 @@ export class MultisamplePlayback {
     private readonly definition: MultisampleDefinition,
     private readonly buffers: ReadonlyMap<string, AudioBuffer>,
     private readonly planning = false,
+    private readonly direct?: DirectSink,
   ) {
     this.polyphony = definition.polyphony;
     this.release = defaultMultisampleRelease(definition);
@@ -111,6 +126,7 @@ export class MultisamplePlayback {
       switchNote: this.switchNote,
       stateOnly,
     };
+    if (this.direct && !stateOnly) note.directId = ++this.ordinal;
     this.playRegions(note, time, false);
     return note;
   }
@@ -118,6 +134,7 @@ export class MultisamplePlayback {
   noteOff(note: PlayedNote, time: number): void {
     if (note.released) return;
     note.released = true;
+    if (note.directId) this.direct?.send({ type: "off", time, id: note.directId });
     if (note.voices) {
       for (const voice of note.voices) {
         if (voice.zone.trigger !== "one-shot") {
@@ -129,6 +146,7 @@ export class MultisamplePlayback {
   }
 
   cancelNote(note: PlayedNote): void {
+    if (note.directId) this.direct?.send({ type: "cancel", time: this.direct.inputTime?.() ?? this.context.currentTime, id: note.directId });
     note.released = true;
     if (!note.voices) return;
     for (const voice of note.voices) {
@@ -166,6 +184,7 @@ export class MultisamplePlayback {
 
   setPitchBend(value: number, time: number): void {
     if (!Number.isFinite(value)) return;
+    if (this.direct) return this.direct.send({ type: "bend", value, time });
     this.bendCents = Math.min(1, Math.max(-1, value)) * 200;
     for (const voice of this.voices) {
       if (voice.end > time) {
@@ -176,6 +195,7 @@ export class MultisamplePlayback {
 
   setModWheel(value: number, time: number): void {
     if (!Number.isFinite(value)) return;
+    if (this.direct) return this.direct.send({ type: "mod", value, time });
     const cents = Math.min(1, Math.max(0, value)) * 35;
     if (!this.vibrato) {
       if (cents === 0) return;
@@ -199,6 +219,7 @@ export class MultisamplePlayback {
   }
 
   stopAll(): void {
+    this.direct?.stop();
     for (const voice of this.voices) this.remove(voice, true);
     this.held.clear();
     this.sustained.clear();
@@ -216,7 +237,7 @@ export class MultisamplePlayback {
 
   snapshot() {
     return {
-      activeSources: this.voices.size,
+      activeSources: this.direct?.active() ?? this.voices.size,
       playbackRates: Array.from(this.voices, ({ source }) => source.playbackRate.value),
     };
   }
@@ -237,6 +258,15 @@ export class MultisamplePlayback {
       if (!note.stateOnly) (selected ??= []).push(zone);
     }
     if (!selected?.length) return;
+    if (this.direct && note.directId) {
+      for (const zone of selected) this.direct.send({
+        type: "on", time, id: note.directId, key: note.midi, velocity,
+        zone: this.definition.zones.indexOf(zone), limit: this.polyphony,
+        attack: zone.envelope?.attack ?? this.attack, release: zone.envelope?.release ?? this.release,
+        decay: zone.envelope?.decay ?? this.decay, sustain: zone.envelope?.sustain ?? this.sustain,
+      });
+      return;
+    }
     const groups = new Set(selected.map((zone) => zone.group));
     for (const voice of this.voices) {
       if (this.planning && voice.end <= time) this.voices.delete(voice);

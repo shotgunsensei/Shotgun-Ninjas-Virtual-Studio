@@ -1,5 +1,7 @@
 # Studio security and privacy audit
 
+[Direct modules · rc.27](DIRECT_SYNTHESIS.md) recheck pinned bytes locally for every engine start. Reopening a song cannot choose a URL or download code. Explicit import or engine restoration may download the pinned files. Treat SoundFonts as untrusted data and share only banks whose redistribution is permitted.
+
 The [preview routing fix](AUDIO_ENGINE.md#sound-library-previews--rc26) changes only local graph connections. It adds no network requests, microphone access or stored data.
 
 [rc.26 trust boundary](INSTRUMENT_MODULES.md#engine-supply). Optional engine requests use four fixed credential-free GET locations with size caps, no redirects, no referrer and SHA-256 checks including cache hits. No file or project can specify a module. A dedicated worker is a lifecycle boundary and has origin privileges. Review upstream scripts, executable bytes and licenses before updating any pin. No arbitrary loader, user script, second service or new token.

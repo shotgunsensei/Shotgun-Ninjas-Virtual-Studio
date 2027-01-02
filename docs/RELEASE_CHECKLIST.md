@@ -1,5 +1,7 @@
 # Studio Release Checklist
 
+For [direct synthesis · rc.27](DIRECT_SYNTHESIS.md#acceptance), run the external fixture matrix, 44.1 kHz, Dense Mix, the production worker checks and native desktop Safari with modules enabled. Verify both offline imports and the digital signal against the publication receipt.
+
 For [pack previews](AUDIO_ENGINE.md#sound-library-previews--rc26), play Demon Truck through the master with the normal and forced compatibility contexts. Check Stop, replay, Panic and sibling isolation in Chrome and Firefox. Keep the 750 ms dense demo limit.
 
 [Optional instruments · rc.26](INSTRUMENT_MODULES.md#acceptance-and-rollback). Check default-off behavior, cold and offline engine imports in Chrome, Edge and Firefox, the explicit native Safari module run, invalid bytes, cancellation, the 37-frame shift, full portable packs and 96 kHz export after removal. Recheck the live build with its publication receipt.

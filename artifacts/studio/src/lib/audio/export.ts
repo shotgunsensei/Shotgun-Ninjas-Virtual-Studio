@@ -930,7 +930,7 @@ async function decodeAudioClips(
   const forwardTimelineSources = new Set<Blob>();
   const mappedRates = new WeakMap<Blob, number>();
   for (const t of plan.audibleTracks) {
-    if (hasInstrumentNotesInRange(t, plan)) {
+    if (hasInstrumentNotesInRange(t, plan) && !t.sampleInstrument?.definition?.direct) {
       const samples = instrumentSampleKeys(t.sampleInstrument!).map((key) => sampleByBlobKey.get(key));
       let canDecode = samples.every((sample) => sample?.blob);
       if (canDecode && t.sampleInstrument?.definition) {
@@ -1259,7 +1259,7 @@ const SYNTH_WINDOW_SECONDS = 12;
 
 async function renderWithSynthWindows(
   ctx: OfflineAudioContext,
-  windows: Map<number, Array<() => void>>,
+  windows: Map<number, Array<() => void | Promise<void>>>,
   signal?: AbortSignal,
   onProgress?: (p: RenderProgress) => void,
 ) {
@@ -1279,7 +1279,8 @@ async function renderWithSynthWindows(
           await yieldToMain();
           signal?.throwIfAborted();
         }
-        start();
+        const pending = start();
+        if (pending) await pending;
       }
       windows.delete(at);
       const next = times[index + 1];
@@ -1307,13 +1308,14 @@ async function renderNativeMix(
   const untrackOfflineRender = trackAudioResource("native-offline-render");
   const cleanupNodes: AudioNode[] = [];
   const bassVoices: Tuned808[] = [];
+  const directBounces: Array<{ dispose(): void }> = [];
   let mixerBuses: NativeMixerBusGraph | undefined;
 
   try {
     const { delayCompensation } = plan;
     const frames = Math.max(1, plan.outputFrames + plan.preRollFrames + delayCompensation.masterLatencySamples);
     const ctx = new OfflineAudioContext(CHANNELS, frames, plan.sampleRate);
-    const windows = new Map<number, Array<() => void>>();
+    const windows = new Map<number, Array<() => void | Promise<void>>>();
     const deferSynth = frames > SYNTH_WINDOW_SECONDS * 2 * plan.sampleRate &&
       typeof ctx.suspend === "function" && typeof ctx.resume === "function";
     const startSynth = (time: number, start: () => void) => {
@@ -1392,6 +1394,51 @@ async function renderNativeMix(
           scheduled++;
         }, undefined, project, track, plan, groove, signal);
         recordExportTrace("native-source", { kind: "ModeledVoice", trackKind: track.kind, presetId: bassPreset.id, engine: "808" });
+      } else if (isMappedTrack && track.sampleInstrument?.definition?.direct && hasInstrumentNotesInRange(track, plan)) {
+        const definition = track.sampleInstrument.definition;
+        const files = definition.assets.map(asset => {
+          const file = project.samples?.find(s => s.blobKey === asset.blobKey)?.blob;
+          if (!file) throw Error("Missing direct instrument source for " + track.name);
+          return file;
+        });
+        const events: import("./multisamplePlayback").DirectEvent[] = [];
+        const mapped = openMappedInstrument(ctx, graph.input, { definition, buffers: new Map() }, "offline", {
+          active: () => 0, stop: () => { events.length = 0; },
+          send: event => {
+            if (events.length >= 262144) throw Error("Too many direct synthesis events in this range.");
+            events.push(event);
+          },
+        });
+        applySampleControls(mapped, track.sound);
+        await scheduleMappedExportNotes(mapped, definition, project, track, plan, groove, signal);
+        const { openDirectBounce } = await import("./directInstrument");
+        if (directBounces.length >= 2) throw Error("Freeze a direct instrument before mixing more than two.");
+        const bounce = await openDirectBounce(definition, files, plan.sampleRate, events, signal);
+        directBounces.push(bounce);
+        const stride = deferSynth ? SYNTH_WINDOW_SECONDS * plan.sampleRate : frames;
+        const destination = graph.input;
+        for (let offset = 0; offset < frames; offset += stride) {
+          const schedule = async () => {
+            const size = Math.min(stride, frames - offset);
+            const { pcm } = await bounce.next(size);
+            signal?.throwIfAborted();
+            const buffer = ctx.createBuffer(2, size, plan.sampleRate);
+            const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+            for (let i = 0; i < size; i++) { left[i] = pcm[i*2]; right[i] = pcm[i*2+1]; }
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(destination);
+            source.start(offset / plan.sampleRate);
+            source.onended = () => source.disconnect();
+          };
+          if (offset === 0) await schedule();
+          else {
+            const at = offset / plan.sampleRate - 1;
+            const pending = windows.get(at) ?? [];
+            pending.push(schedule);
+            windows.set(at, pending);
+          }
+        }
       } else if (isMappedTrack && mappedBank) {
         const mapped = openMappedInstrument(ctx, graph.input, mappedBank, "offline");
         applySampleControls(mapped, track.sound);
@@ -1515,6 +1562,7 @@ async function renderNativeMix(
     signal?.throwIfAborted();
     return await renderWithSynthWindows(ctx, windows, signal, onProgress);
   } finally {
+    for (const bounce of directBounces) bounce.dispose();
     for (const bass of bassVoices) bass.dispose();
     mixerBuses?.dispose();
     for (const node of cleanupNodes) {

@@ -1,5 +1,7 @@
 # Performance Baseline
 
+[Direct timing baseline](../../docs/DIRECT_SYNTHESIS.md) · A requested 37-frame shift became 64 frames in the external FluidSynth trial. The old sfizz bridge accepted whole 128-frame blocks. The first short-queue Chrome Dense Mix trial missed 36,864 sink frames. Check a 25 ms SFZ attack followed by 10 ms of decay to 25% sustain against a peak-to-sustain ratio near four.
+
 Before the [preview fix](../../docs/AUDIO_ENGINE.md#sound-library-previews--rc26), three Firefox runs produced a silent master during the Demon Truck preview. The existing test requires a peak above −60 dB and zero active one-shots after Panic.
 
 [rc.26 worker rendering](../../docs/INSTRUMENT_MODULES.md) addresses the measured 64-frame response to a 37-frame FluidSynth timing shift and the sfizz wrapper’s fixed 128-frame dispatch. These direct dispatch constraints still apply.

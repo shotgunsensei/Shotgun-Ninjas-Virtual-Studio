@@ -1,5 +1,7 @@
 # Optional WASM instrument rendering · rc.26
 
+For continuous playback and project-owned original sources see [direct synthesis · rc.27](DIRECT_SYNTHESIS.md). The prepared mode below creates reusable WAVs. Direct tracks require verified local engine bytes on reopen and export.
+
 ## Using the renderers
 
 In Advanced, select a piano, guitar or bass track and choose **Import SF2 or SFZ**. Select the instrument first. The normal import still works without the network. Checking **Render with FluidSynth** or **Render with sfizz** and then pressing **Import to track** starts the corresponding download if needed. No installation, sign-in or service is required for project playback. Use only banks whose terms allow rendering into project samples and any subsequent sharing.

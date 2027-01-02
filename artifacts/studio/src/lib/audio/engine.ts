@@ -76,6 +76,7 @@ import { createClipMeter, createStereoSignalMeter, type LevelMeter } from "./met
 import { ClipPlayer } from "./clipPlayer";
 import { trackTrimGain } from "./trackMixControls";
 import { DrumPadSampleManager } from "./drumPadSamples";
+import { directDeviceLatency, usesDirectInstrument } from "./directTiming";
 import { SampleInstrumentVoice, type MappedArrangementNote } from "./sampleInstrumentVoice";
 import { instrumentSampleKeys } from "./multisampleDefinition";
 import { reverseAudioClipSource } from "./audioClipSource";
@@ -383,6 +384,7 @@ class AudioEngine {
   private readonly mappedArrangementEvents = new Map<number, Set<PendingMappedArrangementEvent>>();
   private mappedArrangementInvalidBefore = -Infinity;
   private readonly mappedArrangementPauses: number[] = [];
+  private directPreviousLookAhead: number | undefined;
   private mappedPreviousUpdateInterval: number | undefined;
   private metronomeId: number | null = null;
   private metronomeEnabled = false;
@@ -613,7 +615,7 @@ class AudioEngine {
     if (this.disposed) return;
     this.disposed = true;
     this.mappedArrangementContext.off("tick", this.drainMappedArrangementEvents);
-    this.setMappedArrangementCadence(false);
+    this.setMappedArrangementCadence([]);
     this.pendingSamplerPromotions.clear();
     if (this.samplerPromotionDrainTimer !== null) {
       globalThis.clearTimeout(this.samplerPromotionDrainTimer);
@@ -1477,7 +1479,7 @@ class AudioEngine {
       this.masterChain.setFixedReturnsMuted(buses.some((bus) => bus.solo));
       if (this.liveMixer.configure(buses, tracks)) this.syncBusAutomation();
     }
-    this.setMappedArrangementCadence(tracks.some((track) => usesTuned808(track) || Boolean(track.sampleInstrument?.definition)));
+    this.setMappedArrangementCadence(tracks);
     this.soloSet = new Set(
       tracks.filter((track) => track.solo).map((track) => track.id),
     );
@@ -1515,12 +1517,25 @@ class AudioEngine {
     }
   }
 
-  private setMappedArrangementCadence(active: boolean): void {
+  private setMappedArrangementCadence(tracks: readonly Track[]): void {
     const context = this.mappedArrangementContext;
     if (this.noAudio || !(context instanceof Tone.Context)) return;
+    const active = tracks.some((track) => usesTuned808(track) || Boolean(track.sampleInstrument?.definition));
+    const direct = tracks.some(usesDirectInstrument);
+    if (direct && this.directPreviousLookAhead === undefined) {
+      // Leave room for the mapped ordering window and a batched device
+      // callback on either side of the worker queue. Keep the same clock.
+      const latency = directDeviceLatency(studioAudioContext ?? resolveNativeAudioContext());
+      this.mappedPreviousUpdateInterval ??= context.updateInterval;
+      this.directPreviousLookAhead = context.lookAhead;
+      context.lookAhead = Math.max(context.lookAhead, .1 + 2 * latency);
+    } else if (!direct && this.directPreviousLookAhead !== undefined) {
+      context.lookAhead = this.directPreviousLookAhead;
+      this.directPreviousLookAhead = undefined;
+      // Tone resets the update interval whenever its lookahead changes.
+      context.updateInterval = this.mappedPreviousUpdateInterval!;
+    }
     if (active && context.updateInterval > MAPPED_TRANSPORT_UPDATE_INTERVAL_SEC) {
-      // Keep the existing lookahead. More frequent ticks leave time to
-      // submit audio after the 50 ms early-note ordering window closes.
       this.mappedPreviousUpdateInterval ??= context.updateInterval;
       context.updateInterval = MAPPED_TRANSPORT_UPDATE_INTERVAL_SEC;
     } else if (!active && this.mappedPreviousUpdateInterval !== undefined) {
@@ -1549,6 +1564,11 @@ class AudioEngine {
     } catch {
       return undefined;
     }
+  }
+
+  directInstrumentStats(trackId: string) {
+    const voice = this.voices.get(trackId)?.poly;
+    return voice instanceof SampleInstrumentVoice ? voice.directStats() : undefined;
   }
 
   getSampleInstrumentSnapshot() {
@@ -1931,8 +1951,7 @@ class AudioEngine {
     const removedMapping = usesTuned808(removed) || removed?.sampleInstrument?.definition;
     this.projectTrackSnapshots.delete(trackId);
     if (removedMapping) {
-      this.setMappedArrangementCadence(Array.from(this.projectTrackSnapshots.values())
-        .some((track) => usesTuned808(track) || Boolean(track.sampleInstrument?.definition)));
+      this.setMappedArrangementCadence(Array.from(this.projectTrackSnapshots.values()));
     }
     this.drumPadSampleManager.removeTrack(trackId);
     this.vocalMonitorGeneration.delete(trackId);
@@ -2267,6 +2286,7 @@ class AudioEngine {
     if (
       v.sampleInstrument?.blobKey === config.blobKey &&
       v.sampleInstrument?.definition?.zones === config.definition?.zones &&
+      v.sampleInstrument?.definition?.direct === config.definition?.direct &&
       v.sampleInstrument?.definition?.assets === config.definition?.assets &&
       v.sampleFiles?.length === files.length &&
       v.sampleFiles.every((file, index) => file === files[index]) &&

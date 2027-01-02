@@ -1,5 +1,7 @@
 # Changelog
 
+**4.6.0-rc.27** · [Direct synthesis](docs/DIRECT_SYNTHESIS.md). Choose live FluidSynth or sfizz when importing a local instrument. Play and export the same program with independent timing for up to four voices per instrument. Prepared and native imports remain available.
+
 **4.6.0-rc.26** · [Optional instrument renderers](docs/INSTRUMENT_MODULES.md). Import an SF2 preset through FluidSynth with a selectable range, duration and velocity layers. Bake SFZ stereo placement and static filters with sfizz. Prepared samples play and export offline through the native instrument. Native import remains the default.
 
 Sound Library pack previews now reach the master in Firefox. Stop and Panic release the preview channel’s connection without interrupting other channels.

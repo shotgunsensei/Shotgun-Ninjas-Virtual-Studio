@@ -1,5 +1,6 @@
 // Run after desktop Safari's existing app checks. No project data, recording
 // or user-supplied executable is read here. Use the actual built worker.
+import { directSignal } from "./direct-signal.mjs";
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -11,6 +12,10 @@ export async function verifySafariModules(executeAsync, root) {
     /^instrumentRenderer-[\w-]+\.js$/.test(f),
   );
   assert.equal(files.length, 1);
+  const direct = (await readdir(join(root, "assets"))).filter((f) =>
+    /^directSynthWorker-[\w-]+\.js$/.test(f),
+  );
+  assert.equal(direct.length, 1);
   const wav = Buffer.alloc(96000);
   for (let i = 0; i < 48000; i++)
     wav.writeInt16LE(
@@ -62,6 +67,21 @@ export async function verifySafariModules(executeAsync, root) {
       response.peak > 0.001 && response.onset >= 1317 && response.onset < 1350,
     );
     checks.push(response);
+    const run = (probe, args) =>
+      executeAsync(
+        `const [input,done]=arguments; (${probe.toString()})(input).then(done,e=>done({error:String(e)}));`,
+        args,
+      );
+    checks.push(
+      await directSignal(
+        run,
+        "/assets/" + direct[0],
+        engine,
+        (engine === "fluidsynth" ? Buffer.from(bank) : bytes).toString(
+          "base64",
+        ),
+      ),
+    );
   }
   return checks;
 }

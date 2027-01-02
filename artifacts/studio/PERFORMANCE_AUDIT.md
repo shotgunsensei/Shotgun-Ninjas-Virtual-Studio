@@ -1,5 +1,7 @@
 # Performance Audit — Shotgun Ninjas Virtual Studio
 
+[Direct timing audit](../../docs/DIRECT_SYNTHESIS.md) · A shared partial library block changes attack offsets. One browser callback can consume multiple quanta before the worker replies. Count late events, missing packets and worker time independently from device underruns. Under CPU saturation a Firefox sfizz probe counted 256 missing frames despite identical captured PCM. Allow 20 ms for devices without a usable latency report. Desktop Safari also missed 1,024 frames with a running clock and a 1 ms maximum worker call. Reserve a larger margin for its port handoff. The Firefox opt-in legacy drum probe separately exposed an invalid connection from a wrapped Tone player to a native output.
+
 The wrapped context could leave a Sound Library channel inactive even with native drum sources scheduled. Separately, Firefox profiling showed repeated accessibility snapshots during startup in the dense demo test. See the [isolated measurements](../../docs/PERFORMANCE_BENCHMARKS.md#preview-and-dense-demo--rc26).
 
 [rc.26 costs](../../docs/INSTRUMENT_MODULES.md#timing-and-limits) include module memory and transient input in addition to the saved bank. Stereo 24-bit WAVs would exceed the encoded limit for the full Reference pack. The 16-bit path measured 47,181,324 bytes for its 80 output files.

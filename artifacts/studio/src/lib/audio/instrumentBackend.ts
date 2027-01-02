@@ -114,6 +114,7 @@ export function openMappedInstrument(
   destination: AudioNode,
   bank: InstrumentBank,
   mode: "live" | "offline",
+  direct?: import("./multisamplePlayback").DirectSink,
 ) {
   return new MultisamplePlayback(
     context,
@@ -121,6 +122,7 @@ export function openMappedInstrument(
     bank.definition,
     bank.buffers,
     mode === "offline",
+    direct,
   );
 }
 

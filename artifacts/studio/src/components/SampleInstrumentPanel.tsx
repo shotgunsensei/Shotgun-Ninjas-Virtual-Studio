@@ -60,6 +60,7 @@ export function SampleInstrumentPanel({ track }: { track: Track }) {
   const projectId = useStore((state) => state.project.id);
   const [lab, setLab] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const [, refresh] = useState(0);
   useEffect(() => {
     const onChange = () => refresh((revision) => revision + 1);
@@ -122,8 +123,23 @@ export function SampleInstrumentPanel({ track }: { track: Track }) {
       )}
       {definition ? (
         <>
-          <p className="text-xs font-mono">{definition.name} · {definition.zones.length} sample zones</p>
-          <label className="flex items-center gap-2 text-xs font-mono">
+          <p className="text-xs font-mono">{definition.name} · {definition.direct ? "Direct WASM" : definition.zones.length + " sample zones"}</p>
+          {definition.direct && state?.status === "error" && (
+            <button type="button" disabled={installing} className="text-xs underline" onClick={async () => {
+              setInstalling(true);
+              try {
+                const { checkDirectModule } = await import("../lib/audio/instrumentModules");
+                await checkDirectModule(definition.direct!.engine, true);
+                const store = getStore();
+                const current = store.state.project.tracks.find(t => t.id === track.id);
+                if (current?.sampleInstrument === config && store.state.project.id === projectId) {
+                  store.patchTrack(track.id, { sampleInstrument: { ...config!, definition: { ...definition, assets: [...definition.assets] } } });
+                }
+              } catch (error) { getStore().setStatus((error as Error).message, "error"); }
+              finally { setInstalling(false); }
+            }}>{installing ? "Checking…" : "Restore verified engine and retry"}</button>
+          )}
+          {!definition.direct && <label className="flex items-center gap-2 text-xs font-mono">
             Polyphony
             <input aria-label="Instrument polyphony" className="w-16 rounded border bg-background px-2"
               type="number" min="1" max="64" value={definition.polyphony}
@@ -133,12 +149,12 @@ export function SampleInstrumentPanel({ track }: { track: Track }) {
                   getStore().patchTrack(track.id, { sampleInstrument: { ...config, definition: { ...definition, polyphony } } });
                 }
               }} />
-          </label>
+          </label>}
           <p className="text-xs font-mono" role="status" data-testid="sample-instrument-status">
             {state?.status === "missing" ? `${state.error ?? "Instrument sample missing."} Use Samples → Locate sample.`
               : state?.status === "error" ? state.error ?? "Instrument could not load."
               : state?.status === "loading" ? "Preparing your instrument…"
-              : state?.status === "ready" ? "Multisample instrument ready"
+              : state?.status === "ready" ? (definition.direct ? "Direct WASM ready" : "Multisample instrument ready")
               : "Enable audio to prepare your instrument"}
           </p>
         </>
