@@ -6,6 +6,9 @@ class DirectStream extends AudioWorkletProcessor {
   constructor({processorOptions}){
     super();
     this.bufferFrames=processorOptions.bufferFrames;
+    this.originFrame=processorOptions.originFrame;
+    this.preOrigin=0;
+    this.firstFrame=-1;
     this.pool = new Array(64);
     this.ready = new Array(64);
     this.free = 0;
@@ -22,7 +25,7 @@ class DirectStream extends AudioWorkletProcessor {
     this.port.onmessage = ({data}) => {
       if(data === "close"){ this.closed=true; this.worker?.close(); return; }
       if(data === "stats"){
-        this.port.postMessage({missing:this.missing,repeated:this.repeated,gaps:this.gaps,quantum:this.quantum,lead:this.lead});
+        this.port.postMessage({origin:this.originFrame,preOrigin:this.preOrigin,first:this.firstFrame,missing:this.missing,repeated:this.repeated,gaps:this.gaps,quantum:this.quantum,lead:this.lead});
         return;
       }
       if(typeof data === "number"){this.reset(data);return;}
@@ -51,6 +54,12 @@ class DirectStream extends AudioWorkletProcessor {
     if(!this.worker || this.ack!==this.epoch){this.expected=-1;return true;}
     const left=outputs[0][0],right=outputs[0][1],n=left.length;
     let frame=currentFrame;
+    // WebKit can report frame zero during registration on an already
+    // running context. Never request DSP for time before this node existed.
+    if(this.firstFrame<0){
+      if(frame+n<=this.originFrame){this.preOrigin++;return true}
+      this.firstFrame=frame;
+    }
     if(this.expected>=0 && frame!==this.expected){
       if(frame===this.expected-n){this.repeated++;frame=this.expected}
       else this.gaps++;

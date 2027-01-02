@@ -167,7 +167,10 @@ export async function liveDirect(
     // Until the sink reports its quantum, allow for large device buffers.
     let inputFrames = bufferFrames + Math.ceil(0.021 * rate) + 2048;
     node = new AudioWorkletNode(context, "sn-direct-stream", {
-      processorOptions: { bufferFrames },
+      processorOptions: {
+        bufferFrames,
+        originFrame: Math.floor(context.currentTime * rate),
+      },
       numberOfInputs: 0,
       numberOfOutputs: 1,
       outputChannelCount: [2],

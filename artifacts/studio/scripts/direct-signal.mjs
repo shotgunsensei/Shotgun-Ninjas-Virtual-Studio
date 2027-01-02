@@ -107,6 +107,7 @@ async function probe({ file, engine, base64, stream }) {
       numberOfOutputs: 1,
       outputChannelCount: [2],
       processorOptions: {
+        originFrame: Math.floor(ctx.currentTime * rate),
         bufferFrames: Math.ceil(rate * Math.max(0.01, ctx.baseLatency || 0.02)),
       },
     });
@@ -205,5 +206,6 @@ export async function directSignal(executeAsync, file, engine, base64) {
   assert.equal(result.stats.active, 0);
   assert.equal(result.stats.late, 0);
   assert.equal(result.timing.missing, 0);
+  assert.equal(result.timing.gaps, 0);
   return result;
 }
